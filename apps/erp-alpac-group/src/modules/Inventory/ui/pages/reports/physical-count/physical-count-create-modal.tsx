@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { Button, Modal, Textarea } from "@alpac/design-system";
+
+import { warehouseHttpHandler } from "@app/core/adapters";
+import { useAlertState } from "@app/shared/hooks/useAlertState";
+import { useUserStore } from "@app/shared/stores/useUserStore";
+import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
+
+import {
+   inputClassName,
+   labelClassName,
+} from "@app/modules/purchasing/ui/pages/supplier/utils/style";
+
+import type { PhysicalCountCreateType } from "@app/modules/Inventory/application/interfaces/services/IInventoryReportsServices";
+
+const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandler);
+
+const MAX_NOTES_LENGTH = 500;
+
+export const PhysicalCountCreateModal = function ({
+   isOpen,
+   onClose,
+   onCreated,
+}: {
+   isOpen: boolean;
+   onClose: () => void;
+   onCreated: () => void;
+}) {
+   const { companyId, moduleCode } = useUserStore();
+   const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
+
+   const [notes, setNotes] = useState("");
+   const [isCreating, setIsCreating] = useState(false);
+
+   const handleClose = () => {
+      if (isCreating) return;
+
+      setNotes("");
+      onClose();
+   };
+
+   const handleSubmit = async () => {
+      if (!companyId || !moduleCode || isCreating) return;
+
+      setIsCreating(true);
+      try {
+         const payload: PhysicalCountCreateType = {
+            company_id: companyId,
+            module_code: moduleCode,
+            notes: notes.trim() || undefined,
+         };
+
+         await inventoryReportsServices.CreatePhysicalCount(payload);
+
+         handleRequestSuccess("Levantamiento físico generado correctamente.");
+         setNotes("");
+         onCreated();
+         onClose();
+      } catch (error) {
+         handleRequestError(error, "Error al generar el levantamiento físico.");
+      } finally {
+         setIsCreating(false);
+      }
+   };
+
+   return (
+      <Modal
+         isOpen={isOpen}
+         onClose={handleClose}
+         title="Generar levantamiento"
+         description="Se creará un levantamiento con las existencias actuales de tu sucursal."
+         size="lg"
+         variant="form"
+      >
+         <form
+            className="flex flex-col gap-4"
+            onSubmit={(event) => {
+               event.preventDefault();
+               void handleSubmit();
+            }}
+         >
+            <Textarea
+               label="Observaciones"
+               placeholder="Observaciones adicionales (opcional)"
+               value={notes}
+               onChange={(event) => setNotes(event.target.value)}
+               maxLength={MAX_NOTES_LENGTH}
+               enableCharacterCount
+               disabled={isCreating}
+               className={inputClassName}
+               labelClassName={labelClassName}
+            />
+
+            <div className="flex justify-end gap-3">
+               <Button
+                  type="button"
+                  label="Cancelar"
+                  onClick={handleClose}
+                  disabled={isCreating}
+               />
+               <Button
+                  type="submit"
+                  label="Generar levantamiento"
+                  isLoading={isCreating}
+                  disabled={isCreating}
+               />
+            </div>
+         </form>
+
+         {AlertComponent}
+      </Modal>
+   );
+};

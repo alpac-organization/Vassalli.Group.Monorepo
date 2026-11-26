@@ -3,6 +3,7 @@ import type { OutputLineEquipmentReport } from "@app/modules/Inventory/domain/ap
 import type { OutputDetailByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-detail-by-equipment-report.response";
 import type { OutputConsolidatedByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-consolidated-by-equipment-report.response";
 import type { PeriodInventoryReport } from "@app/modules/Inventory/domain/api-contract/responses/period-inventory-report.response";
+import type { CreatePhysicalCountResponse, PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
 export type StockDailyReportType = {
    company_id: string;
@@ -36,6 +37,17 @@ export type PeriodInventoryReportType = {
    cost_center_id?: string;
 };
 
+export type PhysicalCountListType = {
+   company_id: string;
+   module_code: string;
+};
+
+export type PhysicalCountCreateType = {
+   company_id: string;
+   module_code: string;
+   notes?: string;
+};
+
 export interface IInventoryReportsServices {
    GetStockDailyReport(payload: StockDailyReportType): Promise<StockDailyReport>;
 
@@ -46,4 +58,8 @@ export interface IInventoryReportsServices {
    GetOutputsConsolidatedByEquipmentReport(payload: EquipmentReportType): Promise<OutputConsolidatedByEquipmentReport>;
 
    GetPeriodInventoryReport(payload: PeriodInventoryReportType): Promise<PeriodInventoryReport>;
+
+   GetPhysicalCounts(payload: PhysicalCountListType): Promise<PhysicalCountListItem[]>;
+
+   CreatePhysicalCount(payload: PhysicalCountCreateType): Promise<CreatePhysicalCountResponse>;
 }

@@ -73,6 +73,12 @@ const {
   reportsSection
 } = getInventoryRoutes();
 
+const inventoryAllowedSections = [
+  inventoryControl,
+  inventoryEntriesAndOutputs,
+  reportsSection
+];
+
 export const routeConfig = {
   [ModuleEnum.PAYROLL]: {
     [RoleEnum.ADMINISTRATOR]: [
@@ -186,13 +192,9 @@ export const routeConfig = {
     [RoleEnum.ADMINISTRATOR]: [analyzedQuoteSection],
   },
   [ModuleEnum.INVENTORY]: {
-    [RoleEnum.ADMINISTRATOR]: [
-      inventoryControl,
-      inventoryEntriesAndOutputs,
-      reportsSection
-    ],
-    [RoleEnum.MANAGER]: [
-      inventoryControl
-    ]
+    [RoleEnum.ADMINISTRATOR]: inventoryAllowedSections,
+    [RoleEnum.SUPERVISOR]: inventoryAllowedSections,
+    [RoleEnum.MANAGER]: inventoryAllowedSections,
+    [RoleEnum.OPERATOR]: inventoryAllowedSections
   }
 };

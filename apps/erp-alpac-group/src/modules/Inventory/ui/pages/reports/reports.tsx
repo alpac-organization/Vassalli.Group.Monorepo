@@ -37,9 +37,9 @@ const existenceReports: ReportCardItem[] = [
       badgeColor: "bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800",
    },
    {
-      slug: "stock-valuation",
-      title: "Valorización de inventario",
-      description: "Valor total del inventario por categoría y centro de costo.",
+      slug: "physical-count",
+      title: "Levantamiento físico",
+      description: "Registro y seguimiento de los levantamientos físicos de inventario.",
       badge: "Nuevo",
       badgeColor: "bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800",
    },
