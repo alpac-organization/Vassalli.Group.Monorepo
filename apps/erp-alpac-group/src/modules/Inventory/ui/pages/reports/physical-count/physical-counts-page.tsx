@@ -14,6 +14,10 @@ import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/
 import { GetPhysicalCountsColumnsToTable } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count.variants";
 import { PhysicalCountCreateModal } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-create-modal";
 import { PhysicalCountDeleteModal } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-delete-modal";
+import {
+   downloadPhysicalCountPdf,
+   getPhysicalCountPdfFileName,
+} from "@app/modules/Inventory/ui/pages/reports/physical-count/download-physical-count-pdf";
 
 import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
@@ -34,6 +38,7 @@ export const PhysicalCountsPage = function () {
    const [isLoading, setIsLoading] = useState(false);
    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
    const [physicalCountToDelete, setPhysicalCountToDelete] = useState<PhysicalCountListItem | null>(null);
+   const [isPrintingId, setIsPrintingId] = useState<string | null>(null);
 
    const loadPhysicalCounts = useCallback(async () => {
       if (!companyId || !moduleCode) return;
@@ -65,9 +70,36 @@ export const PhysicalCountsPage = function () {
       [baseUrl, moduleBasePath, navigate],
    );
 
+   const handlePrint = useCallback(
+      async (item: PhysicalCountListItem) => {
+         if (!companyId || !moduleCode || isPrintingId) return;
+
+         setIsPrintingId(item.physical_count_id);
+         try {
+            const blob = await inventoryReportsServices.GetPhysicalCountPdf({
+               company_id: companyId,
+               module_code: moduleCode,
+               physical_count_id: item.physical_count_id,
+            });
+
+            downloadPhysicalCountPdf(
+               blob,
+               getPhysicalCountPdfFileName(item.created_at),
+            );
+         } catch (error) {
+            handleRequestError(error, "Error al generar el reporte de levantamiento físico.");
+         } finally {
+            setIsPrintingId(null);
+         }
+      },
+      [companyId, moduleCode, isPrintingId, handleRequestError],
+   );
+
    const columns = GetPhysicalCountsColumnsToTable({
       onEdit: (item) => goToDetail(item.physical_count_id),
       onDelete: setPhysicalCountToDelete,
+      onPrint: (item) => void handlePrint(item),
+      isPrintingId,
       canDelete,
    });
 

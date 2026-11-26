@@ -60,6 +60,12 @@ export type PhysicalCountLinesType = {
    page_size?: number;
 };
 
+export type PhysicalCountPdfType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+};
+
 export type PhysicalCountDeleteType = {
    company_id: string;
    module_code: string;
@@ -95,6 +101,8 @@ export interface IInventoryReportsServices {
    CreatePhysicalCount(payload: PhysicalCountCreateType): Promise<CreatePhysicalCountResponse>;
 
    GetPhysicalCountLines(payload: PhysicalCountLinesType): Promise<PhysicalCountLinesPage>;
+
+   GetPhysicalCountPdf(payload: PhysicalCountPdfType): Promise<Blob>;
 
    CancelPhysicalCount(payload: PhysicalCountDeleteType): Promise<boolean>;
 

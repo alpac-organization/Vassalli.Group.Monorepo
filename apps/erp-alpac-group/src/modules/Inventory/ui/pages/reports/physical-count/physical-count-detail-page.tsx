@@ -20,6 +20,10 @@ import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
 import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
+import {
+   downloadPhysicalCountPdf,
+   getPhysicalCountPdfFileName,
+} from "@app/modules/Inventory/ui/pages/reports/physical-count/download-physical-count-pdf";
 
 import type { UpdatePhysicalCountLineItemType } from "@app/modules/Inventory/application/interfaces/services/IInventoryReportsServices";
 import type { TableColumn } from "@alpac/design-system";
@@ -190,6 +194,7 @@ export const PhysicalCountDetailPage = function () {
    const [page, setPage] = useState(1);
    const [isLoading, setIsLoading] = useState(false);
    const [isSaving, setIsSaving] = useState(false);
+   const [isPrinting, setIsPrinting] = useState(false);
    const [originalLines, setOriginalLines] = useState<Record<string, PhysicalCountLine>>({});
    const [lineDrafts, setLineDrafts] = useState<Record<string, PhysicalCountLineDraft>>({});
 
@@ -356,6 +361,35 @@ export const PhysicalCountDetailPage = function () {
       handleRequestWarning,
    ]);
 
+   const handlePrint = useCallback(async () => {
+      if (!companyId || !moduleCode || !physical_count_id || isPrinting) return;
+
+      setIsPrinting(true);
+      try {
+         const blob = await inventoryReportsServices.GetPhysicalCountPdf({
+            company_id: companyId,
+            module_code: moduleCode,
+            physical_count_id,
+         });
+
+         downloadPhysicalCountPdf(
+            blob,
+            getPhysicalCountPdfFileName(physicalCount?.created_at),
+         );
+      } catch (error) {
+         handleRequestError(error, "Error al generar el reporte de levantamiento físico.");
+      } finally {
+         setIsPrinting(false);
+      }
+   }, [
+      companyId,
+      moduleCode,
+      physical_count_id,
+      physicalCount,
+      isPrinting,
+      handleRequestError,
+   ]);
+
    const columns = GetPhysicalCountLinesColumnsToTable({
       drafts: lineDrafts,
       canEditLine,
@@ -416,7 +450,9 @@ export const PhysicalCountDetailPage = function () {
                      icon={<Printer size={15} />}
                      size="medium"
                      label="Imprimir"
-                     onClick={() => { }}
+                     onClick={() => void handlePrint()}
+                     isLoading={isPrinting}
+                     disabled={isPrinting}
                   />
                )}
 

@@ -25,10 +25,14 @@ const formatDate = (value: string | null): string => {
 export const GetPhysicalCountsColumnsToTable = function ({
    onEdit,
    onDelete,
+   onPrint,
+   isPrintingId = null,
    canDelete = false,
 }: {
    onEdit?: (item: PhysicalCountListItem) => void;
    onDelete?: (item: PhysicalCountListItem) => void;
+   onPrint?: (item: PhysicalCountListItem) => void;
+   isPrintingId?: string | null;
    canDelete?: boolean;
 } = {}): TableColumn<PhysicalCountListItem>[] {
    return [
@@ -108,7 +112,9 @@ export const GetPhysicalCountsColumnsToTable = function ({
                         ariaLabel="Imprimir"
                         tooltip="Imprimir"
                         className="h-8! w-8! rounded-full! p-0!"
-                        onClick={() => { }}
+                        isLoading={isPrintingId === item.physical_count_id}
+                        disabled={isPrintingId === item.physical_count_id}
+                        onClick={() => onPrint?.(item)}
                      />
                   ) : (
                      <>

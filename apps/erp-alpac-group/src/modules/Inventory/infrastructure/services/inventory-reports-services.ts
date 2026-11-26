@@ -9,6 +9,7 @@ import type {
    PhysicalCountListType,
    PhysicalCountCreateType,
    PhysicalCountLinesType,
+   PhysicalCountPdfType,
    PhysicalCountDeleteType,
    UpdatePhysicalCountLinesType,
 } from "@app/modules/Inventory/application/interfaces/services/IInventoryReportsServices";
@@ -80,6 +81,15 @@ export class InventoryReportsServices implements IInventoryReportsServices {
             params: cleanParams(rest),
             paramsSerializer: { indexes: null },
          },
+      );
+   }
+
+   async GetPhysicalCountPdf(payload: PhysicalCountPdfType): Promise<Blob> {
+      const { company_id, module_code, physical_count_id } = payload;
+
+      return this.httpClient.get<Blob>(
+         `/companies/${company_id}/modules/${module_code}/reports/physical-counts/${physical_count_id}/pdf`,
+         { responseType: "blob" },
       );
    }
 
