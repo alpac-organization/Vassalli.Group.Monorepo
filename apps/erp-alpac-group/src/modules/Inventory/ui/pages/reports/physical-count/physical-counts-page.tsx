@@ -4,6 +4,7 @@ import { PlusSquare } from "lucide-react";
 import { Breadcrumb, Button, DataTable, SectionHeader, useTheme } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
+import { RoleEnum } from "@app/core/enums/role.enum";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
@@ -12,6 +13,7 @@ import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/
 
 import { GetPhysicalCountsColumnsToTable } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count.variants";
 import { PhysicalCountCreateModal } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-create-modal";
+import { PhysicalCountDeleteModal } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-delete-modal";
 
 import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
@@ -20,16 +22,18 @@ const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandl
 export const PhysicalCountsPage = function () {
    const navigate = useNavigate();
    const { baseUrl } = useBaseUrl();
-   const { companyId, moduleCode, moduleBasePath } = useUserStore();
+   const { companyId, moduleCode, moduleBasePath, role } = useUserStore();
    const { urlImage, neutralUrlImage } = useCompanyStore();
    const { theme } = useTheme();
    const { AlertComponent, handleRequestError } = useAlertState();
 
    const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
+   const canDelete = role === RoleEnum.ADMINISTRATOR;
 
    const [physicalCounts, setPhysicalCounts] = useState<PhysicalCountListItem[]>([]);
    const [isLoading, setIsLoading] = useState(false);
    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+   const [physicalCountToDelete, setPhysicalCountToDelete] = useState<PhysicalCountListItem | null>(null);
 
    const loadPhysicalCounts = useCallback(async () => {
       if (!companyId || !moduleCode) return;
@@ -53,7 +57,19 @@ export const PhysicalCountsPage = function () {
       void loadPhysicalCounts();
    }, [loadPhysicalCounts]);
 
-   const columns = GetPhysicalCountsColumnsToTable();
+   const goToDetail = useCallback(
+      (physicalCountId: string) =>
+         navigate(
+            `${baseUrl}/${moduleBasePath}/reports-management/physical-count/${physicalCountId}`,
+         ),
+      [baseUrl, moduleBasePath, navigate],
+   );
+
+   const columns = GetPhysicalCountsColumnsToTable({
+      onEdit: (item) => goToDetail(item.physical_count_id),
+      onDelete: setPhysicalCountToDelete,
+      canDelete,
+   });
 
    return (
       <div className="flex flex-col gap-4">
@@ -115,7 +131,14 @@ export const PhysicalCountsPage = function () {
          <PhysicalCountCreateModal
             isOpen={isCreateModalOpen}
             onClose={() => setIsCreateModalOpen(false)}
-            onCreated={() => void loadPhysicalCounts()}
+            onCreated={goToDetail}
+         />
+
+         <PhysicalCountDeleteModal
+            isOpen={physicalCountToDelete !== null}
+            onClose={() => setPhysicalCountToDelete(null)}
+            physicalCount={physicalCountToDelete}
+            onDeleted={() => void loadPhysicalCounts()}
          />
 
          {AlertComponent}

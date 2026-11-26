@@ -8,13 +8,20 @@ import type {
    PeriodInventoryReportType,
    PhysicalCountListType,
    PhysicalCountCreateType,
+   PhysicalCountLinesType,
+   PhysicalCountDeleteType,
+   UpdatePhysicalCountLinesType,
 } from "@app/modules/Inventory/application/interfaces/services/IInventoryReportsServices";
 import type { StockDailyReport } from "@app/modules/Inventory/domain/api-contract/responses/stock-daily-report.response";
 import type { OutputLineEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-line-equipment-report.response";
 import type { OutputDetailByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-detail-by-equipment-report.response";
 import type { OutputConsolidatedByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-consolidated-by-equipment-report.response";
 import type { PeriodInventoryReport } from "@app/modules/Inventory/domain/api-contract/responses/period-inventory-report.response";
-import type { CreatePhysicalCountResponse, PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
+import type {
+   CreatePhysicalCountResponse,
+   PhysicalCountListItem,
+   PhysicalCountLinesPage,
+} from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
 export class InventoryReportsServices implements IInventoryReportsServices {
    private readonly httpClient: IHttpHandler;
@@ -61,6 +68,35 @@ export class InventoryReportsServices implements IInventoryReportsServices {
       return this.httpClient.post<CreatePhysicalCountResponse>(
          `/companies/${company_id}/modules/${module_code}/reports/physical-counts`,
          { notes: notes?.trim() || undefined },
+      );
+   }
+
+   async GetPhysicalCountLines(payload: PhysicalCountLinesType): Promise<PhysicalCountLinesPage> {
+      const { company_id, module_code, physical_count_id, ...rest } = payload;
+
+      return this.httpClient.get<PhysicalCountLinesPage>(
+         `/companies/${company_id}/modules/${module_code}/reports/physical-counts/${physical_count_id}/lines`,
+         {
+            params: cleanParams(rest),
+            paramsSerializer: { indexes: null },
+         },
+      );
+   }
+
+   async CancelPhysicalCount(payload: PhysicalCountDeleteType): Promise<boolean> {
+      const { company_id, module_code, physical_count_id } = payload;
+
+      return this.httpClient.delete<boolean>(
+         `/companies/${company_id}/modules/${module_code}/reports/physical-counts/${physical_count_id}`,
+      );
+   }
+
+   async UpdatePhysicalCountLines(payload: UpdatePhysicalCountLinesType): Promise<void> {
+      const { company_id, module_code, physical_count_id, items } = payload;
+
+      await this.httpClient.patch<void>(
+         `/companies/${company_id}/modules/${module_code}/reports/physical-counts/${physical_count_id}/lines`,
+         items,
       );
    }
 

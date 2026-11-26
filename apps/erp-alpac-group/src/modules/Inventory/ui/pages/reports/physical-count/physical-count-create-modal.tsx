@@ -24,7 +24,7 @@ export const PhysicalCountCreateModal = function ({
 }: {
    isOpen: boolean;
    onClose: () => void;
-   onCreated: () => void;
+   onCreated: (physicalCountId: string) => void;
 }) {
    const { companyId, moduleCode } = useUserStore();
    const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
@@ -50,12 +50,12 @@ export const PhysicalCountCreateModal = function ({
             notes: notes.trim() || undefined,
          };
 
-         await inventoryReportsServices.CreatePhysicalCount(payload);
+         const response = await inventoryReportsServices.CreatePhysicalCount(payload);
 
          handleRequestSuccess("Levantamiento físico generado correctamente.");
          setNotes("");
-         onCreated();
          onClose();
+         onCreated(response.physical_count_id);
       } catch (error) {
          handleRequestError(error, "Error al generar el levantamiento físico.");
       } finally {

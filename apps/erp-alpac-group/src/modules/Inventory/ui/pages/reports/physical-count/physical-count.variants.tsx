@@ -1,28 +1,11 @@
-import { Badges } from "@alpac/design-system";
+import { Pencil, Printer, Trash2 } from "lucide-react";
+import { Badges, Button } from "@alpac/design-system";
 
-import { PhysicalCountStatus } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
+import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
+import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
 
 import type { TableColumn } from "@alpac/design-system";
-import type { PhysicalCountListItem, PhysicalCountStatusEnum } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
-
-const StatusConfig: Record<PhysicalCountStatusEnum, { label: string; className: string }> = {
-   [PhysicalCountStatus.Draft]: {
-      label: "Borrador",
-      className: "bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-800",
-   },
-   [PhysicalCountStatus.InProgress]: {
-      label: "En proceso",
-      className: "bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800",
-   },
-   [PhysicalCountStatus.Completed]: {
-      label: "Completado",
-      className: "bg-green-100 text-green-800 border border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-800",
-   },
-   [PhysicalCountStatus.Cancelled]: {
-      label: "Cancelado",
-      className: "bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800",
-   },
-};
+import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
 const formatDate = (value: string | null): string => {
    if (!value) return "—";
@@ -39,7 +22,15 @@ const formatDate = (value: string | null): string => {
    });
 };
 
-export const GetPhysicalCountsColumnsToTable = function (): TableColumn<PhysicalCountListItem>[] {
+export const GetPhysicalCountsColumnsToTable = function ({
+   onEdit,
+   onDelete,
+   canDelete = false,
+}: {
+   onEdit?: (item: PhysicalCountListItem) => void;
+   onDelete?: (item: PhysicalCountListItem) => void;
+   canDelete?: boolean;
+} = {}): TableColumn<PhysicalCountListItem>[] {
    return [
       {
          key: "physical_count_id",
@@ -52,12 +43,13 @@ export const GetPhysicalCountsColumnsToTable = function (): TableColumn<Physical
          key: "status",
          label: "Estado",
          render(item) {
-            const status = StatusConfig[item.status] ?? StatusConfig[PhysicalCountStatus.Draft];
+            const status =
+               resolveEnumEntry(PhysicalCountStatus, item.status) ?? PhysicalCountStatus.Draft;
 
             return (
                <Badges
                   color="info"
-                  className={status.className}
+                  className={status.colorBadge}
                   label={status.label}
                />
             );
@@ -96,6 +88,54 @@ export const GetPhysicalCountsColumnsToTable = function (): TableColumn<Physical
          label: "Total de líneas",
          render(item) {
             return <span>{item.total_lines}</span>;
+         },
+      },
+      {
+         key: "actions",
+         label: "Acciones",
+         render(item) {
+            const isCompleted =
+               resolveEnumEntry(PhysicalCountStatus, item.status)?.value ===
+               PhysicalCountStatus.Completed.value;
+
+            return (
+               <div className="flex items-center justify-end gap-1">
+                  {isCompleted ? (
+                     <Button
+                        type="button"
+                        size="small"
+                        icon={<Printer size={15} />}
+                        ariaLabel="Imprimir"
+                        tooltip="Imprimir"
+                        className="h-8! w-8! rounded-full! p-0!"
+                        onClick={() => { }}
+                     />
+                  ) : (
+                     <>
+                        <Button
+                           type="button"
+                           size="small"
+                           icon={<Pencil size={15} />}
+                           ariaLabel="Editar"
+                           tooltip="Editar"
+                           className="h-8! w-8! rounded-full! p-0!"
+                           onClick={() => onEdit?.(item)}
+                        />
+                        {canDelete && (
+                           <Button
+                              type="button"
+                              size="small"
+                              icon={<Trash2 size={15} className="text-red-600 dark:text-red-400" />}
+                              ariaLabel="Eliminar"
+                              tooltip="Eliminar"
+                              className="h-8! w-8! rounded-full! p-0!"
+                              onClick={() => onDelete?.(item)}
+                           />
+                        )}
+                     </>
+                  )}
+               </div>
+            );
          },
       },
    ];

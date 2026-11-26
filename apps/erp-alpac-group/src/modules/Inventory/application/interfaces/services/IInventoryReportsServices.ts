@@ -3,7 +3,11 @@ import type { OutputLineEquipmentReport } from "@app/modules/Inventory/domain/ap
 import type { OutputDetailByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-detail-by-equipment-report.response";
 import type { OutputConsolidatedByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-consolidated-by-equipment-report.response";
 import type { PeriodInventoryReport } from "@app/modules/Inventory/domain/api-contract/responses/period-inventory-report.response";
-import type { CreatePhysicalCountResponse, PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
+import type {
+   CreatePhysicalCountResponse,
+   PhysicalCountListItem,
+   PhysicalCountLinesPage,
+} from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
 export type StockDailyReportType = {
    company_id: string;
@@ -48,6 +52,33 @@ export type PhysicalCountCreateType = {
    notes?: string;
 };
 
+export type PhysicalCountLinesType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+   page_number?: number;
+   page_size?: number;
+};
+
+export type PhysicalCountDeleteType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+};
+
+export type UpdatePhysicalCountLineItemType = {
+   physical_count_line_id: string;
+   physical_stock: number | null;
+   observations: string | null;
+};
+
+export type UpdatePhysicalCountLinesType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+   items: UpdatePhysicalCountLineItemType[];
+};
+
 export interface IInventoryReportsServices {
    GetStockDailyReport(payload: StockDailyReportType): Promise<StockDailyReport>;
 
@@ -62,4 +93,10 @@ export interface IInventoryReportsServices {
    GetPhysicalCounts(payload: PhysicalCountListType): Promise<PhysicalCountListItem[]>;
 
    CreatePhysicalCount(payload: PhysicalCountCreateType): Promise<CreatePhysicalCountResponse>;
+
+   GetPhysicalCountLines(payload: PhysicalCountLinesType): Promise<PhysicalCountLinesPage>;
+
+   CancelPhysicalCount(payload: PhysicalCountDeleteType): Promise<boolean>;
+
+   UpdatePhysicalCountLines(payload: UpdatePhysicalCountLinesType): Promise<void>;
 }
