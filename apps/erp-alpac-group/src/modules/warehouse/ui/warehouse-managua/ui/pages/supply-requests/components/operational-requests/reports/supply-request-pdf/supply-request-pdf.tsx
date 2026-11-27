@@ -157,7 +157,11 @@ export function SupplyRequestPDF({ data }: { data: any }) {
                 <Text style={[styles.tableCell, styles.colProduct]}>
                   {item.product_stock_name ?? "Producto"}
                 </Text>
-                <Text style={[styles.tableCell, styles.colQty]}>{item.amount ?? "—"}</Text>
+                <Text style={[styles.tableCell, styles.colQty]}>
+                  {item.unit_measure_symbol
+                    ? `${item.amount ?? "—"} ${item.unit_measure_symbol}`
+                    : item.amount ?? "—"}
+                </Text>
               </View>
             ))
           )}

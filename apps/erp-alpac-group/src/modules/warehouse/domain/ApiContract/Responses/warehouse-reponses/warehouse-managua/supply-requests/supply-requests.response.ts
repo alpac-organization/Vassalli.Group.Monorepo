@@ -16,6 +16,7 @@ export interface SupplyRequestItemDetail {
   product_stock_id: string;
   product_stock_name: string;
   amount: number;
+  unit_measure_symbol?: string | null;
 }
 
 export interface SupplyRequestDto {

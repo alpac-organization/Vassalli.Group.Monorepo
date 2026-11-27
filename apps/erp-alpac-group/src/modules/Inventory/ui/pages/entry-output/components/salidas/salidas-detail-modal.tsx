@@ -9,10 +9,6 @@ import { formatCurrency } from "@app/shared/utils/currency.utils";
 
 import { InventoryOutputsStatus } from "@app/core/enums/inventory-output-status.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
-import {
-  ReferenceType,
-  resolveReferenceTypeMeta,
-} from "@app/core/enums/reference-type.enum";
 
 const STATUS_BADGE_CLASS_NAME: Record<InventoryOutputsStatus, string> = {
   OutputPending:
@@ -384,6 +380,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
         key: item.supply_request_item_id,
         insumo: item.product_stock_name ?? "Producto",
         solicitada: item.amount,
+        unidad: item.unit_measure_symbol ?? "",
         disponible:
           stocks.find((stock) => stock.inventory_stock_id === item.product_stock_id)
             ?.available_quantity ?? null,
@@ -394,6 +391,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
             key: detailData.fuel_request_detail.fuel_request_id ?? "fuel",
             insumo: detailData.fuel_request_detail.product_stock_name ?? "Producto",
             solicitada: detailData.fuel_request_detail.requested_quantity ?? null,
+            unidad: detailData.fuel_request_detail.unit_measure_symbol ?? "",
             disponible:
               stocks.find(
                 (stock) =>
@@ -423,7 +421,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
       title="Detalle de salida de inventario"
       description="Consulta la información general, solicitud asociada, stock y despacho de la salida."
       variant="default"
-      size="7xl"
+      size="8xl"
     >
       {isLoading ? (
         <div className="py-8">
@@ -515,7 +513,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                 </div>
 
                 {selectedOutput?.status === "Dispatched" && detailData?.kardex_movements?.length ? (
-                  <table className="w-full border-collapse text-sm">
+                  <table className="w-[100%]  border-collapse text-sm">
                     <thead>
                       <tr className="border-b border-slate-600 dark:border-neutral-600">
                         <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
@@ -526,9 +524,6 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                         </th>
                         <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
                           Nombre de producto
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
-                          Documento
                         </th>
                         <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
                           N° Documento
@@ -546,13 +541,6 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                     </thead>
                     <tbody>
                       {detailData.kardex_movements.map((movement, index) => {
-                        const docMeta =
-                          resolveReferenceTypeMeta(movement.reference_type) ??
-                          (movement.output_request_type === "Fuel"
-                            ? ReferenceType.BL
-                            : movement.output_request_type === "Supply"
-                              ? ReferenceType.RQ
-                              : null);
                         const docCode =
                           movement.document_number ??
                           movement.output_request_code ??
@@ -571,17 +559,6 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                           </td>
                           <td className="px-3 py-2">
                             {movement.product_information?.product_name ?? "—"}
-                          </td>
-                          <td className="px-3 py-2">
-                            {docMeta ? (
-                              <Badges
-                                color="info"
-                                className={docMeta.badgeColor}
-                                label={docMeta.label}
-                              />
-                            ) : (
-                              "—"
-                            )}
                           </td>
                           <td className="px-3 py-2 font-medium">
                             {docCode ?? "—"}
@@ -626,7 +603,9 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                         >
                           <td className="px-3 py-2">{row.insumo}</td>
                           <td className="px-3 py-2 text-right font-medium">
-                            {row.solicitada ?? "—"}
+                            {row.unidad
+                              ? `${row.solicitada ?? "—"} ${row.unidad}`
+                              : row.solicitada ?? "—"}
                           </td>
                         </tr>
                       ))}

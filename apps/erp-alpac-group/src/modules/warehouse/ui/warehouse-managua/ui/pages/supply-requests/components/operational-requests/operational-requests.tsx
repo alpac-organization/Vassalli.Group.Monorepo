@@ -502,7 +502,9 @@ export const OperationalRequests = function () {
                           {item.product_stock_name ?? "Producto"}
                         </td>
                         <td className="px-3 py-2 text-right font-medium">
-                          {item.amount}
+                          {item.unit_measure_symbol
+                            ? `${item.amount} ${item.unit_measure_symbol}`
+                            : item.amount}
                         </td>
                       </tr>
                     ))}

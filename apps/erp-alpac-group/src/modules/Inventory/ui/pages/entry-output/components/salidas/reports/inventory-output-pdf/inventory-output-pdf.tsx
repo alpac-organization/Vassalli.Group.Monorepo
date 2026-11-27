@@ -65,6 +65,7 @@ export function InventoryOutputPDF({ data }: { data: any }) {
         key: item.supply_request_item_id,
         name: item.product_stock_name ?? "Producto",
         requested: item.amount,
+        unit: item.unit_measure_symbol ?? "",
         available:
           (detail?.inventory_stock_informations ?? []).find(
             (stock: any) => stock.inventory_stock_id === item.product_stock_id,
@@ -76,6 +77,7 @@ export function InventoryOutputPDF({ data }: { data: any }) {
             key: fuelDetail.fuel_request_id ?? "fuel",
             name: fuelDetail.product_stock_name ?? "Producto",
             requested: fuelDetail.requested_quantity ?? "—",
+            unit: fuelDetail.unit_measure_symbol ?? "",
             available:
               (detail?.inventory_stock_informations ?? []).find(
                 (stock: any) => stock.inventory_stock_id === fuelDetail?.product_stock_id,
@@ -409,7 +411,9 @@ export function InventoryOutputPDF({ data }: { data: any }) {
             {items.map((item: any) => (
               <View key={item.key} style={styles.tableRow}>
                 <Text style={[styles.tableCell, isPendingOutput ? styles.colProduct : styles.colProductWide]}>{item.name}</Text>
-                <Text style={[styles.tableCell, styles.colQty]}>{item.requested}</Text>
+                <Text style={[styles.tableCell, styles.colQty]}>
+                  {item.unit ? `${item.requested} ${item.unit}` : item.requested}
+                </Text>
                 {isPendingOutput ? (
                   <Text style={[styles.tableCell, styles.colStock]}>{item.available}</Text>
                 ) : null}

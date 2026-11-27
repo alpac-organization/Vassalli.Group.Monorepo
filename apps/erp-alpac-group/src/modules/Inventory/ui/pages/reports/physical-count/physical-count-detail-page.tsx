@@ -134,7 +134,19 @@ const GetPhysicalCountLinesColumnsToTable = function ({
          key: "difference",
          label: "Diferencia",
          render(item) {
-            return <span>{formatNumber(item.difference)}</span>;
+            if (!canEditLine(item)) return <span>{formatNumber(item.difference)}</span>;
+
+            const draft = getDraft(item);
+            const value = draft.physical_stock.trim();
+
+            if (value === "") return <span>—</span>;
+
+            const physicalStock = Number(value);
+            if (!Number.isFinite(physicalStock) || physicalStock < 0) {
+               return <span>—</span>;
+            }
+
+            return <span>{formatNumber(physicalStock - item.system_stock)}</span>;
          },
       },
       {
