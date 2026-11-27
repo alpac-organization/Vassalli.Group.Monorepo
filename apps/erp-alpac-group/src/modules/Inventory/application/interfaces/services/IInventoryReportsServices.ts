@@ -85,6 +85,16 @@ export type UpdatePhysicalCountLinesType = {
    items: UpdatePhysicalCountLineItemType[];
 };
 
+export type InventoryMovementReportType = {
+   company_id: string;
+   module_code: string;
+   from?: string;
+   to?: string;
+   branch_id?: string;
+   cost_center_id?: string;
+   product_code?: string;
+};
+
 export interface IInventoryReportsServices {
    GetStockDailyReport(payload: StockDailyReportType): Promise<StockDailyReport>;
 
@@ -107,4 +117,8 @@ export interface IInventoryReportsServices {
    CancelPhysicalCount(payload: PhysicalCountDeleteType): Promise<boolean>;
 
    UpdatePhysicalCountLines(payload: UpdatePhysicalCountLinesType): Promise<void>;
+
+   GetInventoryMovementReportPdf(payload: InventoryMovementReportType): Promise<Blob>;
+
+   GetInventoryTurnoverReportPdf(payload: InventoryMovementReportType): Promise<Blob>;
 }
