@@ -5,7 +5,7 @@ import type { TerminationTypeEnumMap } from "@app/modules/payroll/domain/enums/t
 import { useTermination } from "@app/modules/payroll/ui/hooks/termination/useTermination";
 import { CollaboratorSearchForm } from "@app/modules/payroll/ui/pages/permissions/components/collaborator-search-form/collaborator-search-form";
 import { CollaboratorSummary } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/collaborator-summary";
-import type { RegisterTerminationModalProps } from "@app/modules/payroll/ui/pages/proceso-baja/components/register-termination-modal/register-termination-modal.types";
+import type { RegisterTerminationModalProps } from "@app/modules/payroll/ui/pages/termination-process/components/register-termination-modal/register-termination-modal.types";
 import {
   TERMINATION_TYPE_OPTIONS,
   procesoBajaDropdownClassName,
@@ -16,7 +16,7 @@ import {
   procesoBajaPrimaryButtonClassName,
   procesoBajaSecondaryButtonClassName,
   procesoBajaSectionTitleClassName,
-} from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.constants";
+} from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
 import {
   MAX_RESIGNATION_NOTICE_DAYS,
   formatEffectiveDeparture,
@@ -26,8 +26,8 @@ import {
   isEffectiveDepartureInTheFuture,
   noticeApplies,
   readNoticeDays,
-} from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.date-rules";
-import { isTerminationType } from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.labels";
+} from "@app/modules/payroll/ui/pages/termination-process/utils/proceso-baja.date-rules";
+import { isTerminationType } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.labels";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { toDateOnly, toDayjsValue } from "@app/shared/utils/date.utils";

@@ -1,12 +1,12 @@
 import { Breadcrumb, Tabs, type TabItem } from "@alpac/design-system";
 import { RoleEnum } from "@app/core/enums/role.enum";
-import { LiquidationsTab } from "@app/modules/payroll/ui/pages/proceso-baja/components/liquidations-tab/liquidations-tab";
-import { TerminationsTab } from "@app/modules/payroll/ui/pages/proceso-baja/components/terminations-tab/terminations-tab";
+import { LiquidationsTab } from "@app/modules/payroll/ui/pages/termination-process/components/liquidations-tab/liquidations-tab";
+import { TerminationsTab } from "@app/modules/payroll/ui/pages/termination-process/components/terminations-tab/terminations-tab";
 import {
   DEFAULT_PROCESO_BAJA_TAB,
   PROCESO_BAJA_TABS,
   type ProcesoBajaTabId,
-} from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.constants";
+} from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
 import { useModulePageHeader } from "@app/shared/hooks/useModulePageHeader";
 import { useParams } from "@app/shared/hooks/useParams";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -16,7 +16,7 @@ import { useEffect, useMemo } from "react";
 const isProcesoBajaTab = (value: string | null): value is ProcesoBajaTabId =>
   Boolean(value && PROCESO_BAJA_TABS.some((tab) => tab === value));
 
-export const ProcesoBajaPage = () => {
+export const TerminationProcessPage = () => {
   const { role } = useUserStore();
   const { searchParams, setParam } = useParams();
   const { breadcrumbItems } = useModulePageHeader((baseUrl) => [

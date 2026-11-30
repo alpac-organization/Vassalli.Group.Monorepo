@@ -4,12 +4,12 @@ import {
   type TableColumn,
 } from "@alpac/design-system";
 import type { TerminationDto } from "@app/modules/payroll/domain/ApiContract/Responses/termination-responses/get-terminations.response";
-import type { TerminationsTableMode } from "@app/modules/payroll/ui/pages/proceso-baja/components/terminations-table/terminations-table.types";
-import { procesoBajaContextMenuButtonClassName } from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.constants";
+import type { TerminationsTableMode } from "@app/modules/payroll/ui/pages/termination-process/components/terminations-table/terminations-table.types";
+import { procesoBajaContextMenuButtonClassName } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
 import {
   getTerminationStatusLabel,
   getTerminationTypeLabel,
-} from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.labels";
+} from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.labels";
 import { formatDate } from "@app/shared/utils/string.utils";
 
 export type BuildTerminationColumnsParams = {

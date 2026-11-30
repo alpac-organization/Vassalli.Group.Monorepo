@@ -1,6 +1,6 @@
 import { DataTable } from "@alpac/design-system";
-import { buildTerminationColumns } from "@app/modules/payroll/ui/pages/proceso-baja/components/terminations-table/terminations-table.columns";
-import type { TerminationsTableProps } from "@app/modules/payroll/ui/pages/proceso-baja/components/terminations-table/terminations-table.types";
+import { buildTerminationColumns } from "@app/modules/payroll/ui/pages/termination-process/components/terminations-table/terminations-table.columns";
+import type { TerminationsTableProps } from "@app/modules/payroll/ui/pages/termination-process/components/terminations-table/terminations-table.types";
 import { useMemo } from "react";
 
 export const TerminationsTable = ({

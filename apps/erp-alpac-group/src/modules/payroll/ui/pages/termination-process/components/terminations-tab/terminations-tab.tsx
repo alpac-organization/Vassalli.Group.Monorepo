@@ -9,16 +9,16 @@ import {
 } from "@app/modules/payroll/ui/hooks/liquidation/useLiquidation";
 import { useTermination } from "@app/modules/payroll/ui/hooks/termination/useTermination";
 import { CollaboratorSearchForm } from "@app/modules/payroll/ui/pages/permissions/components/collaborator-search-form/collaborator-search-form";
-import { RegisterTerminationModal } from "@app/modules/payroll/ui/pages/proceso-baja/components/register-termination-modal/register-termination-modal";
-import { TerminationDetailModal } from "@app/modules/payroll/ui/pages/proceso-baja/components/termination-detail-modal/termination-detail-modal";
-import { TerminationsTable } from "@app/modules/payroll/ui/pages/proceso-baja/components/terminations-table/terminations-table";
-import type { TerminationsTabProps } from "@app/modules/payroll/ui/pages/proceso-baja/components/terminations-tab/terminations-tab.types";
+import { RegisterTerminationModal } from "@app/modules/payroll/ui/pages/termination-process/components/register-termination-modal/register-termination-modal";
+import { TerminationDetailModal } from "@app/modules/payroll/ui/pages/termination-process/components/termination-detail-modal/termination-detail-modal";
+import { TerminationsTable } from "@app/modules/payroll/ui/pages/termination-process/components/terminations-table/terminations-table";
+import type { TerminationsTabProps } from "@app/modules/payroll/ui/pages/termination-process/components/terminations-tab/terminations-tab.types";
 import {
   formatEffectiveDeparture,
   getCloseDateHint,
   getCloseDepartureError,
-  toEffectiveDepartureValue,
-} from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.date-rules";
+  getEffectiveDepartureDate,
+} from "@app/modules/payroll/ui/pages/termination-process/utils/proceso-baja.date-rules";
 import {
   PROCESO_BAJA_PAGE_SIZE,
   procesoBajaCancelButtonClassName,
@@ -27,8 +27,8 @@ import {
   procesoBajaLabelClassName,
   procesoBajaPrimaryButtonClassName,
   procesoBajaSecondaryButtonClassName,
-} from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.constants";
-import { getTerminationTypeLabel } from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.labels";
+} from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
+import { getTerminationTypeLabel } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.labels";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import type { ConfirmActionType } from "@app/shared/components/confirm-modal/confirm-modal.types";
 import { Loader } from "@app/shared/components/loaders/loader";
@@ -121,7 +121,7 @@ export const TerminationsTab = ({ mode }: TerminationsTabProps) => {
       try {
         if (confirmState.type === "APPROVE") {
           setCloseAttempted(true);
-          const scheduledDeparture = toEffectiveDepartureValue(
+          const scheduledDeparture = getEffectiveDepartureDate(
             row.notice_date,
             row.notice_days,
           );
@@ -208,7 +208,7 @@ export const TerminationsTab = ({ mode }: TerminationsTabProps) => {
   const isCloseConfirm = confirmState.type === "APPROVE";
   const closeRow = isCloseConfirm ? confirmState.row : null;
   const scheduledDeparture = closeRow
-    ? toEffectiveDepartureValue(closeRow.notice_date, closeRow.notice_days)
+    ? getEffectiveDepartureDate(closeRow.notice_date, closeRow.notice_days)
     : null;
   const scheduledDepartureLabel = scheduledDeparture
     ? formatEffectiveDeparture(closeRow?.notice_date, closeRow?.notice_days)

@@ -4,9 +4,9 @@ import {
   type TableColumn,
 } from "@alpac/design-system";
 import type { LiquidationDto } from "@app/modules/payroll/domain/ApiContract/Responses/liquidation-responses/get-liquidations.response";
-import type { LiquidationsTableMode } from "@app/modules/payroll/ui/pages/proceso-baja/components/liquidations-table/liquidations-table.types";
-import { procesoBajaContextMenuButtonClassName } from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.constants";
-import { getLiquidationStatusLabel } from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.labels";
+import type { LiquidationsTableMode } from "@app/modules/payroll/ui/pages/termination-process/components/liquidations-table/liquidations-table.types";
+import { procesoBajaContextMenuButtonClassName } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
+import { getLiquidationStatusLabel } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.labels";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 
 export type BuildLiquidationColumnsParams = {

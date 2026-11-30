@@ -3,16 +3,16 @@ import type { GetCollaboratorProfileDetailsResponse } from "@app/modules/payroll
 import type { LiquidationDto } from "@app/modules/payroll/domain/ApiContract/Responses/liquidation-responses/get-liquidations.response";
 import { useLiquidation } from "@app/modules/payroll/ui/hooks/liquidation/useLiquidation";
 import { CollaboratorSearchForm } from "@app/modules/payroll/ui/pages/permissions/components/collaborator-search-form/collaborator-search-form";
-import { LiquidationDetailModal } from "@app/modules/payroll/ui/pages/proceso-baja/components/liquidation-detail-modal/liquidation-detail-modal";
-import { LiquidationsTable } from "@app/modules/payroll/ui/pages/proceso-baja/components/liquidations-table/liquidations-table";
-import type { LiquidationsTabProps } from "@app/modules/payroll/ui/pages/proceso-baja/components/liquidations-tab/liquidations-tab.types";
+import { LiquidationDetailModal } from "@app/modules/payroll/ui/pages/termination-process/components/liquidation-detail-modal/liquidation-detail-modal";
+import { LiquidationsTable } from "@app/modules/payroll/ui/pages/termination-process/components/liquidations-table/liquidations-table";
+import type { LiquidationsTabProps } from "@app/modules/payroll/ui/pages/termination-process/components/liquidations-tab/liquidations-tab.types";
 import {
   PROCESO_BAJA_PAGE_SIZE,
   procesoBajaCancelButtonClassName,
   procesoBajaDangerButtonClassName,
   procesoBajaPrimaryButtonClassName,
   procesoBajaSecondaryButtonClassName,
-} from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.constants";
+} from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import type { ConfirmActionType } from "@app/shared/components/confirm-modal/confirm-modal.types";

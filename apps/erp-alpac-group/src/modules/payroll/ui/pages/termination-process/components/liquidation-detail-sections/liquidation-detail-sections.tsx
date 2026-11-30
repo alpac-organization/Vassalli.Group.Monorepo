@@ -1,12 +1,34 @@
-import type { LiquidationDetailDto } from "@app/modules/payroll/domain/ApiContract/Responses/liquidation-responses/get-liquidations.response";
-import { procesoBajaSectionTitleClassName } from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.constants";
-import { getLiquidationStatusLabel } from "@app/modules/payroll/ui/pages/proceso-baja/utils/proceso-baja.labels";
+import { DataTable, type TableColumn } from "@alpac/design-system";
+import type {
+  LiquidationDetailDto,
+  LiquidationDetailLineDto,
+} from "@app/modules/payroll/domain/ApiContract/Responses/liquidation-responses/get-liquidations.response";
+import { procesoBajaSectionTitleClassName } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
+import { getLiquidationStatusLabel } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.labels";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { formatDate } from "@app/shared/utils/string.utils";
 import { CalendarIcon } from "lucide-react";
 
 const showDate = (value?: string | null) => (value ? formatDate(value) : "—");
+
+const LIQUIDATION_LINE_COLUMNS: TableColumn<LiquidationDetailLineDto>[] = [
+  {
+    key: "concept",
+    label: "Concepto",
+    render: (line) => line.description || line.concept || "—",
+  },
+  {
+    key: "quantity",
+    label: "Cantidad",
+    render: (line) => String(line.quantity),
+  },
+  {
+    key: "amount",
+    label: "Monto",
+    render: (line) => formatCurrency(line.amount),
+  },
+];
 
 type LiquidationDetailSectionsProps = {
   detail: LiquidationDetailDto;
@@ -52,35 +74,12 @@ export const LiquidationDetailSections = ({ detail }: LiquidationDetailSectionsP
 
       <section className="flex flex-col gap-3">
         <h4 className={procesoBajaSectionTitleClassName}>Desglose</h4>
-        {lines.length === 0 ? (
-          <p className="m-0 p-1 text-sm text-slate-500 dark:text-slate-400">
-            Sin líneas de liquidación.
-          </p>
-        ) : (
-          <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-neutral-700">
-            <table className="min-w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-[#1f232b]">
-                <tr>
-                  <th className="px-3 py-2 text-left">Concepto</th>
-                  <th className="px-3 py-2 text-right">Cantidad</th>
-                  <th className="px-3 py-2 text-right">Monto</th>
-                </tr>
-              </thead>
-              <tbody>
-                {lines.map((line) => (
-                  <tr
-                    key={line.detail_id}
-                    className="border-t border-slate-200 dark:border-neutral-700"
-                  >
-                    <td className="px-3 py-2">{line.description || line.concept}</td>
-                    <td className="px-3 py-2 text-right">{line.quantity}</td>
-                    <td className="px-3 py-2 text-right">{formatCurrency(line.amount)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable<LiquidationDetailLineDto>
+          data={lines}
+          columns={LIQUIDATION_LINE_COLUMNS}
+          getRowKey={(line) => line.detail_id}
+          maxHeight="none"
+        />
       </section>
     </div>
   );

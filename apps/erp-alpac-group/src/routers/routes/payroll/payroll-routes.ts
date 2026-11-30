@@ -48,9 +48,9 @@ export const getPayrollRoutes = () => {
    };
 
    const liquidacionSection: SidebarLink = {
-      id: "proceso-baja",
+      id: "termination-process",
       label: "Proceso de baja",
-      path: "proceso-baja",
+      path: "termination-process",
       icon: HandCoins,
    };
 
