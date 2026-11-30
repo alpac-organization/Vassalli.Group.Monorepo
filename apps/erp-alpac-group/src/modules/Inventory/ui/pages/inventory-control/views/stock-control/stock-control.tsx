@@ -4,8 +4,6 @@ import { DataTable, Pagination, SectionHeader } from "@alpac/design-system";
 
 import { EditStockModal } from "./components/edit-stock-modal/edit-stock-modal";
 import { StockControlSectionCards } from "./views/stock-control-cards/stock-control-section-cards";
-import { ProductSuppliersModal } from "@app/modules/product/ui/views/product-suppliers-modal/product-suppliers-modal";
-import { RoleEnum } from "@app/core/enums/role.enum";
 
 import { useInventoryStocks } from "../../../../hooks/useInventoryStocks";
 import { StockControlSectionFilters } from "./views/stock-control-section-filters/stock-control-section-filters";
@@ -21,18 +19,11 @@ import type { InventoryStockData } from "@app/modules/Inventory/domain/api-contr
 const SEARCH_DEBOUNCE_MS = 5000;
 
 export const StockControl = function(){
-   const { moduleCode, companyId, role } = useUserStore();
+   const { moduleCode, companyId } = useUserStore();
    const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
-
-   const canAssociateSuppliers =
-      role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER;
 
    const [searchText, setSearchText] = useState("");
    const [stockSelected, setStockSelected] = useState<InventoryStockData | null>(null);
-   const [suppliersTarget, setSuppliersTarget] = useState<{
-      product_id: string;
-      product_name: string;
-   } | null>(null);
 
    const [modalActions, setModalActions] = useState<StockModalActions>({
       openEditStockModal:   false,
@@ -51,13 +42,6 @@ export const StockControl = function(){
       setModalActions(prev => ({ ...prev, openDeleteStockModal: true }));
    }, []);
 
-   const handleOpenSuppliersModal = useCallback((stock: InventoryStockData) => {
-      setSuppliersTarget({
-         product_id: stock.product_information.product_id,
-         product_name: stock.product_information.product_name,
-      });
-   }, []);
-
    //#region Cerrado de modales...
    const handleCloseEditStockModal = () => {
       setModalActions(prev => ({ ...prev, openEditStockModal: false }));
@@ -67,10 +51,6 @@ export const StockControl = function(){
    const handleCloseDeleteStockModal = () => {
       setModalActions(prev => ({ ...prev, openDeleteStockModal: false }));
       setStockSelected(null);
-   };
-
-   const handleCloseSuppliersModal = () => {
-      setSuppliersTarget(null);
    };
    //#endregion
 
@@ -120,9 +100,7 @@ export const StockControl = function(){
    const columnsStocks = GetInventoryStocksColumnsToTable({
       ActionsMenuContext: {
          onEditStock:            handleOpenEditStockModal,
-         onDeleteInventoryStock: handleOpenDeleteStockModal,
-         onManageSuppliers:      handleOpenSuppliersModal,
-         canManageSuppliers:     canAssociateSuppliers
+         onDeleteInventoryStock: handleOpenDeleteStockModal
       }
    });
 
@@ -190,19 +168,6 @@ export const StockControl = function(){
                   handleRequestSuccess={handleRequestSuccess}
                   isOpen={modalActions.openDeleteStockModal}
                   onClose={handleCloseDeleteStockModal}
-               />
-            )
-         }
-
-         {
-            suppliersTarget && (
-               <ProductSuppliersModal
-                  isOpen={Boolean(suppliersTarget)}
-                  onClose={handleCloseSuppliersModal}
-                  selectedProduct={suppliersTarget}
-                  canAssociate={canAssociateSuppliers}
-                  onRequestSuccess={handleRequestSuccess}
-                  onRequestError={handleRequestError}
                />
             )
          }

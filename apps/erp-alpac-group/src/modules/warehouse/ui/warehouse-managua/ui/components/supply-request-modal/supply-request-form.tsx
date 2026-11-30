@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import {
+  Alert,
+  Badges,
   Button,
   Dropdown,
   InputText,
@@ -7,7 +9,7 @@ import {
 } from "@alpac/design-system";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { useForm, useFieldArray, useWatch, Controller } from "react-hook-form";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useInventoryStocks } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useInventoryStocks";
 import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
@@ -18,6 +20,12 @@ import type { EquipmentDto } from "@app/modules/warehouse/domain/ApiContract/Res
 import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 import type { ReasonUse } from "@app/core/enums/reason-use.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
+
+const fieldLabelClassName = "text-black! dark:text-white!";
+const inputFieldClassName =
+  "w-full! rounded-md! text-[15px]! text-slate-900! dark:text-white! dark:bg-[#272b34]! border-slate-300! dark:border-slate-600! hover:border-slate-400! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
+const dropdownFieldClassName =
+  "w-full! rounded-md! border-slate-600! hover:border-slate-500! bg-[#272b34]! text-white!";
 
 export interface SupplyRequestFormProps {
   isSubmitting?: boolean;
@@ -79,10 +87,16 @@ export function SupplyRequestForm({
 
   const productOptions = useMemo(
     () =>
-      stocks.map((stock) => ({
-        value: stock.product_stock_id,
-        label: stock.product_information?.product_name?.trim() || "Insumo",
-      })),
+      stocks.map((stock) => {
+        const name = stock.product_information?.product_name?.trim() || "Insumo";
+        const unit = stock.unit_measure_information?.name?.trim();
+        const available = stock.available_quantity ?? 0;
+
+        return {
+          value: stock.product_stock_id,
+          label: `${name} · Disp: ${available}${unit ? ` ${unit}` : ""}`,
+        };
+      }),
     [stocks],
   );
 
@@ -165,6 +179,56 @@ export function SupplyRequestForm({
     name: "items",
   });
 
+  const watchedItems = useWatch({ control, name: "items" });
+
+  const stockById = useMemo(() => {
+    const map = new Map<string, InventoryStockDto>();
+    stocks.forEach((stock) => map.set(stock.product_stock_id, stock));
+    return map;
+  }, [stocks]);
+
+  const selectedStockIds = useMemo(
+    () =>
+      new Set(
+        (watchedItems ?? [])
+          .map((item) => item.product_stock_id)
+          .filter(Boolean),
+      ),
+    [watchedItems],
+  );
+
+  const stockWarnings = useMemo(
+    () =>
+      (watchedItems ?? [])
+        .map((item, index) => {
+          const stock = item.product_stock_id
+            ? stockById.get(item.product_stock_id)
+            : undefined;
+          const amount = Number(item.amount);
+
+          if (!stock || !Number.isFinite(amount) || amount <= 0) return null;
+          if (amount <= stock.available_quantity) return null;
+
+          return {
+            name:
+              stock.product_information?.product_name?.trim() ||
+              `Insumo #${index + 1}`,
+            requested: amount,
+            available: stock.available_quantity,
+          };
+        })
+        .filter(
+          (
+            warning,
+          ): warning is {
+            name: string;
+            requested: number;
+            available: number;
+          } => Boolean(warning),
+        ),
+    [watchedItems, stockById],
+  );
+
   const isStockLoading = GetInventoryStocks.isLoading;
   const isWarehouseLoading = GetWarehouses.isLoading;
 
@@ -201,7 +265,7 @@ export function SupplyRequestForm({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex w-full min-w-0 flex-col gap-4">
       {isSubmitting && <Loader title="Registrando solicitud de insumos..." />}
 
       {showEquipment ? (
@@ -216,8 +280,8 @@ export function SupplyRequestForm({
               value={controllerField.value}
               onChange={controllerField.onChange}
               appearance="dark"
-              labelClassName="text-black! dark:text-white!"
-              className="bg-transparent!"
+              labelClassName={fieldLabelClassName}
+              className={dropdownFieldClassName}
               disabled={isSubmitting || GetEquipments.isLoading}
             />
           )}
@@ -240,8 +304,8 @@ export function SupplyRequestForm({
                   onChange={controllerField.onChange}
                   error={errors.warehouse_id?.message}
                   appearance="dark"
-                  labelClassName="text-black! dark:text-white!"
-                  className="bg-transparent!"
+                  labelClassName={fieldLabelClassName}
+                  className={dropdownFieldClassName}
                   disabled={isSubmitting || isWarehouseLoading}
                 />
               )}
@@ -262,8 +326,8 @@ export function SupplyRequestForm({
                   value={controllerField.value}
                   onChange={controllerField.onChange}
                   appearance="dark"
-                  labelClassName="text-black! dark:text-white!"
-                  className="bg-transparent!"
+                  labelClassName={fieldLabelClassName}
+                  className={dropdownFieldClassName}
                   disabled={isSubmitting}
                 />
               )}
@@ -286,8 +350,8 @@ export function SupplyRequestForm({
                   value={controllerField.value}
                   onChange={controllerField.onChange}
                   appearance="dark"
-                  labelClassName="text-black! dark:text-white!"
-                  className="bg-transparent!"
+                  labelClassName={fieldLabelClassName}
+                  className={dropdownFieldClassName}
                   disabled={isSubmitting || customersQuery.isPending}
                 />
               )}
@@ -296,8 +360,9 @@ export function SupplyRequestForm({
           {showDuca ? (
             <InputText
               label="DUCA / Orden de transporte"
-              className="bg-transparent! text-white!"
-              labelClassName="text-black! dark:text-white!"
+              placeholder="Ingrese la DUCA u orden de transporte"
+              className={inputFieldClassName}
+              labelClassName={fieldLabelClassName}
               {...register("duca_or_transport_order")}
               disabled={isSubmitting}
             />
@@ -308,14 +373,27 @@ export function SupplyRequestForm({
       <Textarea
         label="Justificación"
         isRequired
-        className="bg-transparent! text-white!"
-        labelClassName="text-black! dark:text-white!"
+        className={inputFieldClassName}
+        labelClassName={fieldLabelClassName}
         {...register("justification", {
           required: "La justificación es obligatoria",
         })}
         error={errors.justification?.message}
         placeholder="Describe el motivo de la solicitud de insumos"
       />
+
+      {stockWarnings.length > 0 && (
+        <Alert
+          type="warning"
+          title="Cantidad mayor a la existencia"
+          message={`${stockWarnings
+            .map(
+              (warning) =>
+                `${warning.name}: solicitas ${warning.requested}, disponible ${warning.available}`,
+            )
+            .join(" · ")}.`}
+        />
+      )}
 
       <div className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-2">
@@ -325,10 +403,12 @@ export function SupplyRequestForm({
           <Button
             type="button"
             label="Agregar otro insumo"
-            size="small"
+            size="medium"
             icon={<PlusIcon size={16} />}
+            isHiddenLabelOnMobile
             onClick={() => append({ product_stock_id: "", amount: "" })}
             disabled={isSubmitting || isStockLoading}
+            className="shrink-0 rounded-md! px-4! py-2! text-[14px]!"
           />
         </div>
 
@@ -336,68 +416,116 @@ export function SupplyRequestForm({
           <Loader title="Cargando insumos disponibles..." />
         ) : (
           <div className="flex flex-col gap-3">
-            {fields.map((field, index) => (
-              <div key={field.id} className="flex flex-col gap-2">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[3.5fr_1fr_auto]">
-                <Controller
-                  control={control}
-                  name={`items.${index}.product_stock_id`}
-                  rules={{ required: "Seleccione un insumo" }}
-                  render={({ field: controllerField }) => (
-                    <Dropdown
-                      label={`Item #${index + 1}`}
-                      placeholder="Seleccione un insumo"
-                      options={productOptions}
-                      value={controllerField.value}
-                      onChange={controllerField.onChange}
-                      error={
-                        errors.items?.[index]?.product_stock_id?.message
-                      }
-                      appearance="dark"
-                      labelClassName="text-black! dark:text-white!"
-                      className="bg-transparent!"
+            {fields.map((field, index) => {
+              const currentStockId =
+                watchedItems?.[index]?.product_stock_id ?? "";
+              const selectedStock = currentStockId
+                ? stockById.get(currentStockId)
+                : undefined;
+              const requestedAmount = Number(watchedItems?.[index]?.amount);
+              const exceedsAvailable = Boolean(
+                selectedStock &&
+                  Number.isFinite(requestedAmount) &&
+                  requestedAmount > selectedStock.available_quantity,
+              );
+              const rowOptions = productOptions.filter(
+                (option) =>
+                  option.value === currentStockId ||
+                  !selectedStockIds.has(option.value),
+              );
+
+              return (
+                <div
+                  key={field.id}
+                  className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 dark:border-neutral-600"
+                >
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,3.5fr)_minmax(0,1fr)_auto]">
+                    <Controller
+                      control={control}
+                      name={`items.${index}.product_stock_id`}
+                      rules={{ required: "Seleccione un insumo" }}
+                      render={({ field: controllerField }) => (
+                        <Dropdown
+                          label={`Item #${index + 1}`}
+                          placeholder="Seleccione un insumo"
+                          options={rowOptions}
+                          value={controllerField.value}
+                          onChange={controllerField.onChange}
+                          error={
+                            errors.items?.[index]?.product_stock_id?.message
+                          }
+                          appearance="dark"
+                          labelClassName={fieldLabelClassName}
+                          className={dropdownFieldClassName}
+                          disabled={isSubmitting}
+                        />
+                      )}
+                    />
+                    <InputText
+                      label="Cantidad"
+                      type="number"
+                      placeholder="0"
+                      className={inputFieldClassName}
+                      labelClassName={fieldLabelClassName}
+                      {...register(`items.${index}.amount`, {
+                        required: "La cantidad es obligatoria",
+                        min: {
+                          value: 0.0001,
+                          message: "La cantidad debe ser mayor a cero",
+                        },
+                        valueAsNumber: true,
+                      })}
+                      error={errors.items?.[index]?.amount?.message}
                       disabled={isSubmitting}
                     />
+                    <div className="flex items-end">
+                      <Button
+                        type="button"
+                        size="small"
+                        icon={<Trash2Icon size={16} />}
+                        onClick={() => remove(index)}
+                        disabled={isSubmitting || fields.length === 1}
+                        className="h-12! w-12! shrink-0 rounded-md! bg-red-500! text-white! hover:bg-red-700! dark:bg-red-900!"
+                      />
+                    </div>
+                  </div>
+
+                  {selectedStock && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badges
+                        color="info"
+                        className={
+                          exceedsAvailable
+                            ? "bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800"
+                            : "bg-slate-100 text-slate-700 border border-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:border-neutral-600"
+                        }
+                        label={`Disponible: ${selectedStock.available_quantity}${
+                          selectedStock.unit_measure_information?.name
+                            ? ` ${selectedStock.unit_measure_information.name}`
+                            : ""
+                        }`}
+                      />
+                      {exceedsAvailable && (
+                        <span className="text-xs font-medium text-red-500 dark:text-red-400">
+                          La cantidad supera la existencia disponible.
+                        </span>
+                      )}
+                    </div>
                   )}
-                />
-                <InputText
-                  label="Cantidad"
-                  type="number"
-                  className="bg-transparent! text-white!"
-                  labelClassName="text-black! dark:text-white!"
-                  {...register(`items.${index}.amount`, {
-                    required: "La cantidad es obligatoria",
-                    min: {
-                      value: 0.0001,
-                      message: "La cantidad debe ser mayor a cero",
-                    },
-                    valueAsNumber: true,
-                  })}
-                  error={errors.items?.[index]?.amount?.message}
-                  disabled={isSubmitting}
-                />
-                <div className="flex items-end">
-                  <Button
-                    type="button"
-                    size="small"
-                    icon={<Trash2Icon size={16} />}
-                    onClick={() => remove(index)}
-                    disabled={isSubmitting || fields.length === 1}
-                  />
                 </div>
-              </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
-        <div className="flex justify-end pt-2">
+        <div className="flex w-full min-w-0 justify-end pt-2">
           <Button
             type="submit"
+            size="giant"
             label={isSubmitting ? "Registrando..." : "Registrar insumos"}
             onClick={() => void handleSubmit(onFormSubmit)()}
             disabled={isSubmitting || isStockLoading}
-            className="rounded-md! h-10 px-4! bg-blue-600 text-white hover:bg-blue-700"
+            className="w-full! min-w-0! max-w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
           />
         </div>
       </div>

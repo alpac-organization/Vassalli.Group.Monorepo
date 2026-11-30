@@ -15,6 +15,8 @@ export interface FuelRequestDto {
   outflow_status: OutflowStatus;
   requested_by_user_id: string;
   requested_by_user_name: string;
+  requested_by_user_email?: string | null;
+  requested_by_user_picture_url?: string | null;
   equipment_code: string;
   equipment_brand: string;
   equipment_model: string | null;
@@ -37,8 +39,6 @@ export interface FuelRequestDetailDto extends FuelRequestDto {
   requested_quantity_litters: number;
   mileage: number | null;
   engine_hours: number | null;
-  previous_mileage?: number | null;
-  previous_engine_hours?: number | null;
   previous_mileage: number | null;
   previous_engine_hours: number | null;
   approved_by_user_chief_name: string | null;

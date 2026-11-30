@@ -7,19 +7,27 @@ export const DetailField = ({
    containerClass,
    icon,
    avatar,
-   description
+   description,
+   compact = false,
 }: DetailFieldProps) => {
    const isTextValue = typeof value === "string" || value == null;
 
+   const labelClassName = compact ? "text-[11px]!" : "text-[12px]!";
+   const valueClassName = compact ? "text-[13px]" : "text-[15px]";
+   const descriptionClassName = compact ? "text-[11px]" : "text-xs";
+   const iconWrapperClassName = compact
+      ? "mx-0.5 my-0.5 mr-2! flex h-7 w-7 shrink-0 items-center justify-center ring-1 ring-slate-200 dark:ring-neutral-600 rounded-full"
+      : "mx-1 my-1 mr-3! flex h-9 w-9 shrink-0 items-center justify-center ring-1 ring-slate-200 dark:ring-neutral-600 rounded-full";
+
    return (
-      <div className={`flex w-full max-w-full min-w-0 flex-col gap-1 ${containerClass ?? ""}`}>
-         <span className="text-[12px]! font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+      <div className={`flex w-full max-w-full min-w-0 flex-col ${compact ? "gap-0.5" : "gap-1"} ${containerClass ?? ""}`}>
+         <span className={`${labelClassName} font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400`}>
             {label}
          </span>
          <div className="flex w-full min-w-0 max-w-full items-center overflow-hidden">
 
             {avatar ? (
-               <span className="my-1 mx-1 mr-3! flex shrink-0">
+               <span className={`${compact ? "mx-0.5 my-0.5 mr-2!" : "mx-1 my-1 mr-3!"} flex shrink-0`}>
                   <Avatar
                      hasLabel={false}
                      label={avatar.label}
@@ -28,7 +36,7 @@ export const DetailField = ({
                </span>
             ) : (
                !!icon && (
-                  <span className="my-1 mx-1 mr-3! m flex h-9 w-9 shrink-0 items-center justify-center ring-1 ring-slate-200 dark:ring-neutral-600 rounded-full">
+                  <span className={iconWrapperClassName}>
                      {icon}
                   </span>
                )
@@ -37,15 +45,15 @@ export const DetailField = ({
             {isTextValue ? (
                description ? (
                   <div className="flex min-w-0 flex-1 flex-col leading-tight">
-                     <span className="overflow-hidden break-all whitespace-normal text-[15px] font-semibold text-slate-800 dark:text-slate-100">
+                     <span className={`overflow-hidden break-all whitespace-normal ${valueClassName} font-semibold text-slate-800 dark:text-slate-100`}>
                         {(typeof value === "string" ? value.trim() : "") || "—"}
                      </span>
-                     <span className="overflow-hidden break-all text-xs text-slate-500 dark:text-slate-400">
+                     <span className={`overflow-hidden break-all ${descriptionClassName} text-slate-500 dark:text-slate-400`}>
                         {description}
                      </span>
                   </div>
                ) : (
-                  <span className="min-w-0 flex-1 overflow-hidden break-all whitespace-normal text-[15px] font-semibold text-slate-800 dark:text-slate-100">
+                  <span className={`min-w-0 flex-1 overflow-hidden break-all whitespace-normal ${valueClassName} font-semibold text-slate-800 dark:text-slate-100`}>
                      {(typeof value === "string" ? value.trim() : "") || "—"}
                   </span>
                )

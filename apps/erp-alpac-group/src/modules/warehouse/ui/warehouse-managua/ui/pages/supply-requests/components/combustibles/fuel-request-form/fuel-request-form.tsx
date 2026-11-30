@@ -391,11 +391,13 @@ export function FuelRequestForm({
           disabled={isSubmitting}
         />
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:justify-end">
           <Button
             type="submit"
+            size="giant"
             label={isSubmitting ? "Registrando..." : "Registrar solicitud"}
             disabled={isSubmitting || isStockLoading || isEquipmentLoading || isWarehouseLoading}
+            className="w-full! min-w-0! max-w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
           />
         </div>
       </form>

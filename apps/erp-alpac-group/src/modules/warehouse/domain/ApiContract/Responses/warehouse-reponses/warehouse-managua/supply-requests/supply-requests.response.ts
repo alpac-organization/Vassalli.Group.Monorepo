@@ -1,5 +1,6 @@
 import type { ReasonUse } from "@app/core/enums/reason-use.enum";
 import type { OutflowStatus } from "@app/core/enums/outflow-status.enum";
+import type { InventoryStockStatusEnum } from "@app/core/enums/inventory-stock-status.enum";
 import type { PaginateBaseResponse } from "@app/shared/interfaces/paginate-base/paginate-base-response";
 import type {
   WorkAreaInformation,
@@ -15,7 +16,12 @@ export interface SupplyRequestItemDetail {
   supply_request_item_id: string;
   product_stock_id: string;
   product_stock_name: string;
+  product_code?: string | null;
   amount: number;
+  unit_measure_symbol?: string | null;
+  unit_measure_name?: string | null;
+  cost_center_name?: string | null;
+  status?: InventoryStockStatusEnum | null;
 }
 
 export interface SupplyRequestDto {
@@ -27,6 +33,8 @@ export interface SupplyRequestDto {
   outflow_status: OutflowStatus;
   requested_by_user_id: string;
   requested_by_user_name: string;
+  requested_by_user_email?: string | null;
+  requested_by_user_picture_url?: string | null;
   work_area_name: string | null;
   warehouse_code: string;
   created_at: string;
