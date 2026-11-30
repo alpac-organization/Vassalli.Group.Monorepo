@@ -19,6 +19,7 @@ export interface PurchaseOrderItemQuotation {
 	price_unit: number;
 	price_total: number;
 	payment_method_type: PaymentMethodType;
+	proforma_number?: string | null;
 	supplier_id: string;
 	supplier_information: PurchaseOrderItemQuotationSupplier;
 }
@@ -41,6 +42,7 @@ export interface GetPurchaseOrderDetailsResponse {
 	purchase_order_id: string;
 	purchase_order_code: string | null;
 	status: PurchaseOrderStatusType;
+	requires_inventory_entry?: boolean;
 	supplier_id: string | null;
 	supplier_name: string | null;
 	sent_by_user_information: UserInformation | null;

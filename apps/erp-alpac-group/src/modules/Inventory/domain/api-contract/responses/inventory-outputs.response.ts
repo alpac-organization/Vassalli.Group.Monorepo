@@ -120,6 +120,8 @@ export interface InventoryOutputKardexMovement {
   kardex_id?: string | null;
   kardex_type?: string | null;
   movement_type?: string | null;
+  reference_type?: string | null;
+  output_request_type?: string | null;
   document_number?: string | null;
   output_request_code?: string | null;
   inventory_output_code?: string | null;

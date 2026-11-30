@@ -10,6 +10,7 @@ import { getFinanceRoutes } from "@app/routers/routes/finance/finance-routes";
 import { getWarehouseAdminRoutes } from "@app/routers/routes/warehouse-admin/warehouse-admin-routes";
 import { getManagementRoutes } from "@app/routers/routes/management/management-routes";
 import { getInventoryRoutes } from "./inventory/inventory.routes";
+import { getAgencyCorintoRoutes } from "@app/routers/routes/agency/agency-corinto-routes";
 
 const {
   collboratorSection,
@@ -36,12 +37,8 @@ const { collaboratorProfileSection, permissionManagementSection } =
   getWorkManagementRoutes();
 
 const {
-  administrativeSection,
-  warehouseCorintoSection,
-  accessControlSection,
-  scaleSection,
-  inboundSection,
   warehouseReportSection,
+  supplyRequestsSection: corintoSupplyRequestsSection,
 } = getCorintoWarehouseRoutes();
 
 const {
@@ -78,6 +75,13 @@ const inventoryAllowedSections = [
   inventoryEntriesAndOutputs,
   reportsSection
 ];
+
+const warehouseCorintoSections = [corintoSupplyRequestsSection];
+
+const { supplyRequestsSection: agencySupplyRequestsSection } =
+  getAgencyCorintoRoutes();
+
+const agencyCorintoSections = [agencySupplyRequestsSection];
 
 export const routeConfig = {
   [ModuleEnum.PAYROLL]: {
@@ -121,14 +125,16 @@ export const routeConfig = {
     ],
   },
   [ModuleEnum.WAREHOUSE_CORINTO]: {
-    [RoleEnum.OPERATOR]: [
-      administrativeSection,
-      warehouseCorintoSection,
-      accessControlSection,
-      scaleSection,
-      inboundSection,
-      warehouseReportSection,
-    ],
+    [RoleEnum.ADMINISTRATOR]: warehouseCorintoSections,
+    [RoleEnum.MANAGER]: warehouseCorintoSections,
+    [RoleEnum.SUPERVISOR]: warehouseCorintoSections,
+    [RoleEnum.OPERATOR]: warehouseCorintoSections,
+  },
+  [ModuleEnum.AGENCY_CORINTO]: {
+    [RoleEnum.ADMINISTRATOR]: agencyCorintoSections,
+    [RoleEnum.MANAGER]: agencyCorintoSections,
+    [RoleEnum.SUPERVISOR]: agencyCorintoSections,
+    [RoleEnum.OPERATOR]: agencyCorintoSections,
   },
   [ModuleEnum.WAREHOUSE_MANAGUA]: {
     [RoleEnum.OPERATOR]: [

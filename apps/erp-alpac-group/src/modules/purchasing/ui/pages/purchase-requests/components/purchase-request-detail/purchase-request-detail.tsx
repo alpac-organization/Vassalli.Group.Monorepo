@@ -2,16 +2,16 @@ import { useMemo, useState } from "react";
 import {
   AccordionGroup,
   AccordionItem,
+  Alert,
   Button,
-  Dropdown,
   InputText,
   Textarea,
 } from "@alpac/design-system";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
-import { useUnitOfMeasurement } from "@app/modules/unit-of-measurement/hooks/useUnitOfMeasurement";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { SelectProductModal } from "@app/modules/product/ui/views/select-product-modal/select-product-modal";
+import { useInventoryStocks } from "@app/modules/Inventory/ui/hooks/useInventoryStocks";
 import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
 import {
   formatAmount,
@@ -25,7 +25,6 @@ import { getProductUsageTypeByDestination } from "@app/modules/purchasing/domain
 
 const inputClassName =
   "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const dropdownClassName = `${inputClassName} focus:border-blue-600! focus:ring-2! focus:ring-green-50/50!`;
 const labelClassName = "text-black! dark:text-white!";
 const addProductButtonClassName =
   "text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!";
@@ -57,6 +56,85 @@ const hasUnitsPerPackage = (label?: string, symbol?: string) => {
   );
 };
 
+const formatProductUnitDisplay = (
+  name?: string | null,
+  symbol?: string | null,
+): string => {
+  const cleanName = name?.trim() ?? "";
+  const cleanSymbol = symbol?.trim() ?? "";
+  if (cleanName && cleanSymbol) return `${cleanName} (${cleanSymbol})`;
+  return cleanName || cleanSymbol || "Asociada al producto";
+};
+
+const formatStockQuantity = (value: number): string =>
+  value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+type StockAlert = {
+  type: "success" | "error" | "warning" | "info";
+  title: string;
+  message: string;
+};
+
+type ProductStockInfo = {
+  available: number;
+  minimum: number;
+  maximum: number;
+  unitSymbol?: string;
+};
+
+const buildStockAlert = (
+  stockInfo: ProductStockInfo | undefined,
+  requestedQuantity: number,
+  isLoading: boolean,
+): StockAlert => {
+  if (!stockInfo) {
+    return {
+      type: "info",
+      title: "Existencia del producto",
+      message: isLoading
+        ? "Cargando existencia del producto..."
+        : "Este producto no tiene registro de inventario.",
+    };
+  }
+
+  const { available, minimum, maximum, unitSymbol } = stockInfo;
+  const unit = unitSymbol ? ` ${unitSymbol}` : "";
+  const hasMax = maximum > 0;
+  const isOut = available <= 0;
+  const isLow = !isOut && minimum > 0 && available < minimum;
+  const isOver = hasMax && available > maximum;
+  const purchaseExceedsMax =
+    hasMax && requestedQuantity > 0 && available + requestedQuantity > maximum;
+
+  const type: StockAlert["type"] = isOut
+    ? "error"
+    : isLow || isOver || purchaseExceedsMax
+      ? "warning"
+      : "info";
+
+  const statusLabel = isOut
+    ? "Sin existencias"
+    : isLow
+      ? "Bajo stock"
+      : isOver
+        ? "Sobre stock"
+        : "Stock normal";
+
+  const baseMessage = [
+    `${statusLabel}. Existencia: ${formatStockQuantity(available)}${unit}`,
+    `Mínimo: ${minimum > 0 ? formatStockQuantity(minimum) : "—"}`,
+    `Máximo: ${hasMax ? formatStockQuantity(maximum) : "—"}`,
+  ].join(" · ");
+
+  const message = purchaseExceedsMax
+    ? `${baseMessage}. La compra supera el stock máximo (quedarían ${formatStockQuantity(
+        available + requestedQuantity,
+      )}${unit}).`
+    : baseMessage;
+
+  return { type, title: "Información de existencias", message };
+};
+
 export const PurchaseRequestDetail = ({
   isRequisition,
   disableActions,
@@ -76,7 +154,6 @@ export const PurchaseRequestDetail = ({
   const {
     control,
     watch,
-    setValue,
     clearErrors,
     trigger,
     formState: { errors },
@@ -98,6 +175,50 @@ export const PurchaseRequestDetail = ({
       ? (formBranchId?.trim() || userBranchId?.trim() || undefined)
       : undefined;
 
+  const showStock = isRequisition && productUsageType === "Operational";
+
+  const { GetInventoryStocksQuery } = useInventoryStocks({
+    payloadGetInventoryStocksRequest: showStock
+      ? {
+          company_id: companyId,
+          module_code: moduleCode,
+          ...(effectiveBranchId ? { branch_id: effectiveBranchId } : {}),
+          ...(effectiveCostCenterId
+            ? { cost_center_id: effectiveCostCenterId }
+            : {}),
+          page_number: 1,
+          page_size: 1000,
+        }
+      : undefined,
+  });
+
+  const stockByProductId = useMemo(() => {
+    const map = new Map<
+      string,
+      { available: number; minimum: number; maximum: number; unitSymbol?: string }
+    >();
+    const rows = GetInventoryStocksQuery.data?.data ?? [];
+
+    rows.forEach((item) => {
+      const productId = item.product_information?.product_id;
+      if (!productId) return;
+
+      const current = map.get(productId);
+      const quantity = Number(item.available_quantity ?? 0);
+
+      map.set(productId, {
+        available:
+          (current?.available ?? 0) + (Number.isFinite(quantity) ? quantity : 0),
+        minimum: current?.minimum ?? Number(item.minimum_stock ?? 0),
+        maximum: current?.maximum ?? Number(item.maximum_stock ?? 0),
+        unitSymbol:
+          item.unit_measure_information?.symbol ?? current?.unitSymbol,
+      });
+    });
+
+    return map;
+  }, [GetInventoryStocksQuery.data]);
+
   const { fields, append, remove } = useFieldArray({
     control,
     name: "purchase_request_items",
@@ -109,32 +230,6 @@ export const PurchaseRequestDetail = ({
         .map((field) => field.id)
         .filter((id) => !closedProductIds.includes(id)),
     [fields, closedProductIds],
-  );
-
-  const { GetUnitMeasurements } = useUnitOfMeasurement({
-    payloadUnitOfMeasurement: {
-      companie_id: companyId,
-      module_code: moduleCode,
-    },
-  });
-
-  const { data: unitsOfMeasurement, isLoading: isLoadingUnits } =
-    GetUnitMeasurements;
-
-  const unitsOfMeasurementOptions = useMemo(() => {
-    if (isLoadingUnits) return [];
-    if (!unitsOfMeasurement || !Array.isArray(unitsOfMeasurement)) return [];
-    return unitsOfMeasurement.map((item) => ({
-      value: item.unit_measure_id,
-      label: item.name,
-      symbol: item.symbol,
-    }));
-  }, [unitsOfMeasurement, isLoadingUnits]);
-
-  const validUnitMeasureIds = useMemo(
-    () =>
-      new Set(unitsOfMeasurementOptions.map((option) => String(option.value))),
-    [unitsOfMeasurementOptions],
   );
 
   const handleSelectProduct = (products: GetProductResponse[]) => {
@@ -149,7 +244,12 @@ export const PurchaseRequestDetail = ({
         description: "",
         quantity: 0,
         quantity_unit: 0,
-        unit_measure_id: "",
+        unit_measure_id:
+          product.unit_measure_id ||
+          product.unit_measure_information?.unit_measure_id ||
+          "",
+        unit_measure_name: product.unit_measure_information?.name ?? "",
+        unit_measure_symbol: product.unit_measure_information?.symbol ?? "",
         justification: "",
         images: {
           images_product_to_changed: [],
@@ -177,8 +277,8 @@ export const PurchaseRequestDetail = ({
           </span>
           <small className="text-gray-500 dark:text-gray-300">
             {isEditMode
-              ? "Puede agregar productos nuevos y editar cantidad, unidad y datos de los existentes"
-              : "Seleccione los productos y complete cantidad y unidad de medida"}
+              ? "Puede agregar productos nuevos y editar la cantidad y datos de los existentes"
+              : "Seleccione los productos y complete la cantidad solicitada"}
           </small>
         </div>
 
@@ -231,21 +331,46 @@ export const PurchaseRequestDetail = ({
           className="gap-3"
         >
           {fields.map((item, index) => {
-            const selectedUnitId = watch(
-              `purchase_request_items.${index}.unit_measure_id`,
+            const unitName = watch(
+              `purchase_request_items.${index}.unit_measure_name`,
             );
-            const selectedUnit = unitsOfMeasurementOptions.find(
-              (option) => String(option.value) === String(selectedUnitId),
+            const unitSymbol = watch(
+              `purchase_request_items.${index}.unit_measure_symbol`,
             );
             const isBoxOrPackage = hasUnitsPerPackage(
-              selectedUnit?.label,
-              selectedUnit?.symbol,
+              unitName ?? item.unit_measure_name ?? undefined,
+              unitSymbol ?? item.unit_measure_symbol ?? undefined,
+            );
+            const unitDisplayValue = formatProductUnitDisplay(
+              unitName ?? item.unit_measure_name,
+              unitSymbol ?? item.unit_measure_symbol,
             );
             const isPersistedItem = Boolean(
               item.purchase_request_item_id?.trim(),
             );
             const canRemoveItem = !lockItems && !isPersistedItem;
             const requiresDescription = !isPersistedItem;
+
+            const stockInfo =
+              showStock && item.product_id
+                ? stockByProductId.get(item.product_id)
+                : undefined;
+            const requestedQuantity =
+              Number(watch(`purchase_request_items.${index}.quantity`)) || 0;
+            const isStockLoading =
+              showStock &&
+              (GetInventoryStocksQuery.isPending ||
+                GetInventoryStocksQuery.isFetching);
+            const stockDisplay = !showStock
+              ? ""
+              : isStockLoading && !stockInfo
+                ? "Cargando..."
+                : `${formatStockQuantity(stockInfo?.available ?? 0)}${
+                    stockInfo?.unitSymbol ? ` ${stockInfo.unitSymbol}` : ""
+                  }`;
+            const stockAlert = showStock
+              ? buildStockAlert(stockInfo, requestedQuantity, isStockLoading)
+              : null;
 
             return (
               <AccordionItem
@@ -329,74 +454,27 @@ export const PurchaseRequestDetail = ({
                     />
                   </div>
 
+                  {showStock && (
+                    <div>
+                      <InputText
+                        label="Existencia"
+                        placeholder="Existencia actual"
+                        className={inputClassName}
+                        labelClassName={labelClassName}
+                        value={stockDisplay}
+                        disabled
+                      />
+                    </div>
+                  )}
+
                   <div>
-                    <Controller
-                      name={`purchase_request_items.${index}.unit_measure_id`}
-                      control={control}
-                      rules={{
-                        validate: (value) => {
-                          const unitMeasureId = String(value ?? "").trim();
-                          if (!unitMeasureId) {
-                            return "La unidad de medida es requerida";
-                          }
-                          if (!validUnitMeasureIds.has(unitMeasureId)) {
-                            return "Seleccione una unidad de medida válida";
-                          }
-                          return true;
-                        },
-                      }}
-                      render={({ field }) => (
-                        <Dropdown
-                          label="Unidad de Medida"
-                          isRequired
-                          options={unitsOfMeasurementOptions}
-                          placeholder={
-                            isLoadingUnits
-                              ? "Cargando unidades..."
-                              : "Seleccione..."
-                          }
-                          onChange={(value) => {
-                            const nextUnitId = String(value ?? "");
-                            field.onChange(nextUnitId);
-
-                            const nextUnit = unitsOfMeasurementOptions.find(
-                              (option) => String(option.value) === nextUnitId,
-                            );
-
-                            const nextIsBoxOrPackage = hasUnitsPerPackage(
-                              nextUnit?.label,
-                              nextUnit?.symbol,
-                            );
-
-                            if (!nextIsBoxOrPackage) {
-                              setValue(
-                                `purchase_request_items.${index}.quantity_unit`,
-                                0,
-                                { shouldValidate: false },
-                              );
-                              clearErrors(
-                                `purchase_request_items.${index}.quantity_unit`,
-                              );
-                            }
-
-                            if (hasAttemptedSubmit) {
-                              void trigger(
-                                `purchase_request_items.${index}.unit_measure_id`,
-                              );
-                            }
-                          }}
-                          error={
-                            errors.purchase_request_items?.[index]
-                              ?.unit_measure_id?.message
-                          }
-                          errorVariant="text"
-                          value={field.value}
-                          appearance="dark"
-                          labelClassName={labelClassName}
-                          valueClassName={labelClassName}
-                          className={dropdownClassName}
-                        />
-                      )}
+                    <InputText
+                      label="Unidad de Medida"
+                      placeholder="Unidad del producto"
+                      className={inputClassName}
+                      labelClassName={labelClassName}
+                      value={unitDisplayValue}
+                      disabled
                     />
                   </div>
 
@@ -406,15 +484,11 @@ export const PurchaseRequestDetail = ({
                       control={control}
                       rules={{
                         validate: (value, formValues) => {
-                          const unitId =
-                            formValues.purchase_request_items?.[index]
-                              ?.unit_measure_id;
-                          const unit = unitsOfMeasurementOptions.find(
-                            (option) => String(option.value) === String(unitId),
-                          );
+                          const rowItem =
+                            formValues.purchase_request_items?.[index];
                           const requiresUnitsPerPackage = hasUnitsPerPackage(
-                            unit?.label,
-                            unit?.symbol,
+                            rowItem?.unit_measure_name ?? undefined,
+                            rowItem?.unit_measure_symbol ?? undefined,
                           );
 
                           if (!requiresUnitsPerPackage) return true;
@@ -462,6 +536,14 @@ export const PurchaseRequestDetail = ({
                     />
                   </div>
                 </div>
+
+                {stockAlert && (
+                  <Alert
+                    type={stockAlert.type}
+                    title={stockAlert.title}
+                    message={stockAlert.message}
+                  />
+                )}
 
                 <div className="grid grid-cols-1 gap-4">
                   <div>
@@ -580,6 +662,7 @@ export const PurchaseRequestDetail = ({
         selectionType="multiple"
         excludeProductIds={assignedProductIds}
         productUsageType={productUsageType}
+        categoryType={productUsageType}
         costCenterId={effectiveCostCenterId}
         branchId={effectiveBranchId}
       />

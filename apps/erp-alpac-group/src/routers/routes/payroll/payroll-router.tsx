@@ -5,12 +5,13 @@ import { PermissionPoliciesPage } from "@app/modules/payroll/ui/pages/permission
 import { PayrollPeriodsHistoryPage } from "@app/modules/payroll/ui/pages/periods-payroll/Payroll-periods-history";
 import { ApplicationsPage } from "@app/modules/applications/ui/pages/applications-index/applications.page";
 import { PayrollClosedHistoryPage } from "@app/modules/payroll/ui/pages/payroll-closed-history/payroll-closed-history";
-import type { RouteObject } from "react-router-dom";
 import { ActiveDeductionsPage } from "@app/modules/payroll/ui/pages/active-deduction-index/active-deduction.page";
 import { AttendanceControlPage } from "@app/modules/payroll/ui/pages/attendance-control/attendance-control.page";
 import { SubsidyHistoryPage } from "@app/modules/payroll/ui/pages/subsidy-history/subsidy-history.page";
 import { DisciplinaryManagementPage } from "@app/modules/payroll/ui/pages/disciplinary-management/disciplinary-management.page";
 import { PersonnelActionsPage } from "@app/modules/payroll/ui/pages/personnel-actions/personnel-actions.page";
+import { TerminationProcessPage } from "@app/modules/payroll/ui/pages/termination-process/termination-process.page";
+import type { RouteObject } from "react-router-dom";
 
 export const PayrollRouter: RouteObject[] = [
   {
@@ -67,5 +68,9 @@ export const PayrollRouter: RouteObject[] = [
   {
     path: "personnel-actions",
     element: <PersonnelActionsPage />,
+  },
+  {
+    path: "termination-process",
+    element: <TerminationProcessPage />,
   },
 ];

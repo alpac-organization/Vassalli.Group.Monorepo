@@ -5,6 +5,7 @@ import { DataTable, Pagination, SectionHeader } from "@alpac/design-system";
 
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { CreateProductModal } from "@app/modules/product/ui/views/create-product-modal/create-product-modal";
+import { ProductSuppliersModal } from "@app/modules/product/ui/views/product-suppliers-modal/product-suppliers-modal";
 import { DEFAULT_PRODUCT_FILTERS, GetProductColumnsToTable } from "./products-and-services-control.variant";
 import { ProductsAndServicesSectionFilters } from "./views/products-and-services-section-filters/products-and-services-section-filters";
 import { DeleteProductModal } from "../stock-control/components/delete-stock-modal/delete-product-modal";
@@ -31,8 +32,13 @@ export const ProductsAndServicesControl = function () {
 	const [productToDelete, setProductToDelete] = useState<GetProductResponse | null>(null);
 	const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
 
+	const [productSuppliersTarget, setProductSuppliersTarget] =
+		useState<GetProductResponse | null>(null);
+
 	const { companyId, moduleCode, role } = useUserStore();
 	const isSupervisor = role === RoleEnum.SUPERVISOR;
+	const canAssociateSuppliers =
+		role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER;
 
 	const { GetProducts } = useProduct({
 		getProductPayload: {
@@ -62,6 +68,11 @@ export const ProductsAndServicesControl = function () {
 			setIsDeleteModalOpen(true);
 		},
 		!isSupervisor,
+		canAssociateSuppliers
+			? (row) => {
+					setProductSuppliersTarget(row);
+				}
+			: undefined,
 	);
 
 	//#region Manejadores de filtros y paginación
@@ -89,6 +100,10 @@ export const ProductsAndServicesControl = function () {
 	const handleCloseDeleteModal = () => {
 		setIsDeleteModalOpen(false);
 		setProductToDelete(null);
+	};
+
+	const handleCloseSuppliersModal = () => {
+		setProductSuppliersTarget(null);
 	};
 	//#endregion
 
@@ -152,6 +167,19 @@ export const ProductsAndServicesControl = function () {
 						onClose={handleCloseDeleteModal}
 						handleRequestError={handleRequestError}
 						handleRequestSuccess={handleDeleteSuccess}
+					/>
+				)
+			}
+
+			{
+				productSuppliersTarget && (
+					<ProductSuppliersModal
+						isOpen={Boolean(productSuppliersTarget)}
+						onClose={handleCloseSuppliersModal}
+						selectedProduct={productSuppliersTarget}
+						canAssociate={canAssociateSuppliers}
+						onRequestSuccess={handleRequestSuccess}
+						onRequestError={handleRequestError}
 					/>
 				)
 			}

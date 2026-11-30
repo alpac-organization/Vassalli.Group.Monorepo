@@ -1,8 +1,9 @@
 import { Loader } from "@app/shared/components/loaders/loader";
 import { ModalInfoField } from "@app/shared/components/modal-info-field/modal-info-field";
-import { Badges, Button, Modal } from "@alpac/design-system";
+import { DetailField } from "@app/shared/components/detail-field/detail-field";
+import { Avatar, Badges, Button, DataTable, Modal, type TableColumn } from "@alpac/design-system";
 import { pdf } from "@react-pdf/renderer";
-import { FileText } from "lucide-react";
+import { Building2, CalendarDays, ClipboardList, FileText, Gauge, Package, Truck, UserCheck, Users, Wallet, Warehouse } from "lucide-react";
 import { InventoryOutputPDF } from "./reports/inventory-output-pdf/inventory-output-pdf";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
@@ -28,6 +29,7 @@ const REQUEST_TYPE_LABEL: Record<string, string> = {
 
 import type {
   InventoryOutputDto,
+  InventoryOutputKardexMovement,
   InventoryOutputSupplyRequestDetail,
   InventoryOutputFuelRequestDetail,
 } from "@app/modules/Inventory/domain/api-contract/responses/inventory-outputs.response";
@@ -83,30 +85,52 @@ const SupplyRequestBlock = function ({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ModalInfoField
-          label="ÁREA"
-          value={selectedOutput?.work_area_name ?? detail.work_area_name ?? "—"}
-        />
-        <ModalInfoField
-          label="FECHA DE SOLICITUD"
-          value={
-            detail.created_at
-              ? new Date(detail.created_at).toLocaleString()
-              : "—"
-          }
-        />
-        <ModalInfoField
-          label="CENTRO DE COSTO"
-          value={selectedOutput?.cost_center_name ?? "—"}
-        />
-        <ModalInfoField
-          label="ALMACÉN"
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white/60 p-3 dark:border-neutral-700 dark:bg-neutral-900/30 sm:flex-row sm:items-center sm:justify-between">
+        <Avatar label={detail.requested_by_user_name || "—"} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DetailField
+            compact
+            icon={<Building2 size={16} />}
+            label="Área"
+            value={selectedOutput?.work_area_name ?? detail.work_area_name ?? "—"}
+          />
+          <DetailField
+            compact
+            icon={<CalendarDays size={16} />}
+            label="Fecha de solicitud"
+            value={
+              detail.created_at
+                ? new Date(detail.created_at).toLocaleString()
+                : "—"
+            }
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <DetailField
+          compact
+          icon={<Warehouse size={16} />}
+          label="Almacén"
           value={detail.warehouse_information?.code ?? detail.warehouse_code ?? "—"}
         />
+        <DetailField
+          compact
+          icon={<Wallet size={16} />}
+          label="Centro de costo"
+          value={selectedOutput?.cost_center_name ?? "—"}
+        />
+        <DetailField
+          compact
+          icon={<ClipboardList size={16} />}
+          label="Razón de salida"
+          value={selectedOutput?.reasons_inventory_removal_description ?? "—"}
+        />
         {detail.equipment_information?.code || detail.equipment_information?.brand || detail.equipment_information?.model ? (
-          <ModalInfoField
-            label="Activo Fijo"
+          <DetailField
+            compact
+            icon={<Truck size={16} />}
+            label="Activo fijo"
             value={
               [
                 detail.equipment_information?.code,
@@ -119,45 +143,43 @@ const SupplyRequestBlock = function ({
           />
         ) : null}
         {detail.customer_information?.legal_name ? (
-          <ModalInfoField
-            label="CLIENTE"
+          <DetailField
+            compact
+            icon={<Users size={16} />}
+            label="Cliente"
             value={detail.customer_information.legal_name}
           />
         ) : null}
         {detail.duca_or_transport_order ? (
-          <ModalInfoField
-            label="DUCA / ORDEN DE TRANSPORTE"
+          <DetailField
+            compact
+            icon={<FileText size={16} />}
+            label="DUCA / Orden de transporte"
             value={detail.duca_or_transport_order}
           />
         ) : null}
-        <ModalInfoField
-          label="SOLICITANTE"
-          value={detail.requested_by_user_name ?? "—"}
-        />
-        <ModalInfoField
-          label="RAZÓN DE SALIDA"
-          value={selectedOutput?.reasons_inventory_removal_description ?? "—"}
-        />
-        <ModalInfoField
-          label="APROBADO POR"
+        <DetailField
+          compact
+          icon={<UserCheck size={16} />}
+          label="Aprobado por"
           value={detail.approved_by_user_chief_name ?? "—"}
         />
       </div>
 
-      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md bg-[#303846] p-3 md:grid-cols-2">
-        <div className="flex flex-col gap-2 md:pr-4 md:border-r md:border-slate-600 dark:md:border-neutral-600">
-          <p className="text-[10px] font-semibold text-[#91A0B5]">
+      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md bg-slate-100 p-3 dark:bg-neutral-900/40 md:grid-cols-2">
+        <div className="flex flex-col gap-2 md:pr-4 md:border-r md:border-slate-200 dark:md:border-neutral-700">
+          <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
             JUSTIFICACIÓN DE SOLICITUD
           </p>
-          <p className="text-[13px] text-[#E2E8F0]">
+          <p className="text-[13px] text-slate-700 dark:text-slate-200">
             {detail.justification ?? "Sin justificación."}
           </p>
         </div>
         <div className="flex flex-col gap-2 md:pl-4">
-          <p className="text-[10px] font-semibold text-[#91A0B5]">
+          <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
             OBSERVACIONES DE APROBADO
           </p>
-          <p className="text-[13px] text-[#E2E8F0]">
+          <p className="text-[13px] text-slate-700 dark:text-slate-200">
             {selectedOutput?.observations ?? "Sin observaciones."}
           </p>
         </div>
@@ -197,39 +219,45 @@ const FuelRequestBlock = function ({
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ModalInfoField
-          label="ÁREA"
-          value={selectedOutput?.work_area_name ?? detail.work_area_information?.work_area_name ?? "—"}
-        />
-        <ModalInfoField
-          label="FECHA DE SOLICITUD"
-          value={
-            detail.created_at
-              ? new Date(detail.created_at).toLocaleString()
-              : "—"
-          }
-        />
-        <ModalInfoField
-          label="ALMACÉN"
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white/60 p-3 dark:border-neutral-700 dark:bg-neutral-900/30 sm:flex-row sm:items-center sm:justify-between">
+        <Avatar label={detail.requested_by_user_name || "—"} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DetailField
+            compact
+            icon={<Building2 size={16} />}
+            label="Área"
+            value={selectedOutput?.work_area_name ?? detail.work_area_information?.work_area_name ?? "—"}
+          />
+          <DetailField
+            compact
+            icon={<CalendarDays size={16} />}
+            label="Fecha de solicitud"
+            value={
+              detail.created_at
+                ? new Date(detail.created_at).toLocaleString()
+                : "—"
+            }
+          />
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <DetailField
+          compact
+          icon={<Warehouse size={16} />}
+          label="Almacén"
           value={detail.warehouse_information?.code ?? "—"}
         />
-        <ModalInfoField
-          label="CENTRO DE COSTO"
+        <DetailField
+          compact
+          icon={<Wallet size={16} />}
+          label="Centro de costo"
           value={selectedOutput?.cost_center_name ?? detail.cost_center_information?.cost_center_name ?? detail.cost_center_information?.cost_center_code ?? "—"}
         />
-        <ModalInfoField
-          label="SOLICITANTE"
-          value={detail.requested_by_user_name ?? "—"}
-        />
-        {isCorinto || detail.customer_information?.legal_name ? (
-          <ModalInfoField
-            label="CLIENTE"
-            value={detail.customer_information?.legal_name ?? "—"}
-          />
-        ) : null}
-        <ModalInfoField
-          label="ACTIVO FIJO"
+        <DetailField
+          compact
+          icon={<Truck size={16} />}
+          label="Activo fijo"
           value={
             [
                detail.equipment_information?.code ?? detail.machinery_code,
@@ -240,8 +268,10 @@ const FuelRequestBlock = function ({
               .join(" / ") || "—"
           }
         />
-        <ModalInfoField
-          label="CANTIDAD SOLICITADA"
+        <DetailField
+          compact
+          icon={<Package size={16} />}
+          label="Cantidad solicitada"
           value={
             <>
               {Number(detail.requested_quantity ?? 0).toLocaleString("es-NI", {
@@ -249,7 +279,7 @@ const FuelRequestBlock = function ({
                 maximumFractionDigits: 2,
               })}{" "}
               {detail.unit_measure_symbol ?? ""}
-              <div className="text-xs text-slate-400">
+              <div className="text-xs text-slate-500 dark:text-slate-400">
                 (
                 {Number(detail.requested_quantity_litters ?? 0).toLocaleString("es-NI", {
                   minimumFractionDigits: 2,
@@ -261,62 +291,78 @@ const FuelRequestBlock = function ({
           }
         />
         {detail.engine_hours != null || detail.previous_engine_hours != null ? (
-          <ModalInfoField
-            label="HORAS MOTOR"
+          <DetailField
+            compact
+            icon={<Gauge size={16} />}
+            label="Horas motor"
             value={
               <div className="flex flex-col gap-1">
                 <div>
-                  <span className="text-xs text-slate-400">Anterior: </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Anterior: </span>
                   {detail.previous_engine_hours != null ? detail.previous_engine_hours + " hrs" : "—"}
                 </div>
                 <div>
-                  <span className="text-xs text-slate-400">Actual: </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Actual: </span>
                   {detail.engine_hours != null ? detail.engine_hours + " hrs" : "—"}
                 </div>
               </div>
             }
           />
         ) : detail.mileage != null || detail.previous_mileage != null ? (
-          <ModalInfoField
-            label="KILOMETRAJE"
+          <DetailField
+            compact
+            icon={<Gauge size={16} />}
+            label="Kilometraje"
             value={
               <div className="flex flex-col gap-1">
                 <div>
-                  <span className="text-xs text-slate-400">Anterior: </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Anterior: </span>
                   {detail.previous_mileage != null ? detail.previous_mileage + " km" : "—"}
                 </div>
                 <div>
-                  <span className="text-xs text-slate-400">Actual: </span>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">Actual: </span>
                   {detail.mileage != null ? detail.mileage + " km" : "—"}
                 </div>
               </div>
             }
           />
         ) : null}
-        <ModalInfoField
-          label="RAZÓN DE SALIDA"
+        {isCorinto || detail.customer_information?.legal_name ? (
+          <DetailField
+            compact
+            icon={<Users size={16} />}
+            label="Cliente"
+            value={detail.customer_information?.legal_name ?? "—"}
+          />
+        ) : null}
+        <DetailField
+          compact
+          icon={<ClipboardList size={16} />}
+          label="Razón de salida"
           value={selectedOutput?.reasons_inventory_removal_description ?? "—"}
         />
-        <ModalInfoField
-          label="APROBADO POR"
+        <DetailField
+          compact
+          icon={<UserCheck size={16} />}
+          label="Aprobado por"
           value={detail.approved_by_user_chief_name ?? "—"}
         />
       </div>
 
-      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md bg-[#303846] p-3 md:grid-cols-2">
-        <div className="flex flex-col gap-2 md:pr-4 md:border-r md:border-slate-600 dark:md:border-neutral-600">
-          <p className="text-[10px] font-semibold text-[#91A0B5]">
+      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md bg-slate-100 p-3 dark:bg-neutral-900/40 md:grid-cols-2">
+        <div className="flex flex-col gap-2 md:pr-4 md:border-r md:border-slate-200 dark:md:border-neutral-700">
+          <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
             JUSTIFICACIÓN DE SOLICITUD
           </p>
-          <p className="text-[13px] text-[#E2E8F0]">
+          <p className="text-[13px] text-slate-700 dark:text-slate-200">
             {detail.justification ?? "Sin justificación."}
           </p>
         </div>
         <div className="flex flex-col gap-2 md:pl-4">
-          <p className="text-[10px] font-semibold text-[#91A0B5]">
+          <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
             OBSERVACIONES DE APROBADO
           </p>
-          <p className="text-[13px] text-[#E2E8F0]">
+          <p className="text-[13px] text-slate-700 dark:text-slate-200">
             {selectedOutput?.observations ?? "Sin observaciones."}
           </p>
         </div>
@@ -402,6 +448,110 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
         ]
         : [];
 
+  const hasKardexMovements =
+    selectedOutput?.status === "Dispatched" &&
+    Boolean(detailData?.kardex_movements?.length);
+
+  type KardexRow = InventoryOutputKardexMovement & { row_index: number };
+
+  const kardexRows: KardexRow[] = (detailData?.kardex_movements ?? []).map(
+    (movement, index) => ({ ...movement, row_index: index + 1 }),
+  );
+
+  const resolveKardexDocMeta = (movement: InventoryOutputKardexMovement) =>
+    resolveReferenceTypeMeta(movement.reference_type) ??
+    (movement.output_request_type === "Fuel"
+      ? ReferenceType.BL
+      : movement.output_request_type === "Supply"
+        ? ReferenceType.RQ
+        : null);
+
+  const resolveKardexDocCode = (movement: InventoryOutputKardexMovement) =>
+    movement.document_number ??
+    movement.output_request_code ??
+    movement.inventory_output_code ??
+    selectedOutput?.request_code ??
+    selectedOutput?.output_code;
+
+  const kardexColumns: TableColumn<KardexRow>[] = [
+    {
+      key: "row_index",
+      label: "N° Item",
+      render: (row) => row.row_index,
+    },
+    {
+      key: "product_code",
+      label: "Código de inventario",
+      render: (row) => row.product_information?.product_code ?? "—",
+    },
+    {
+      key: "product_name",
+      label: "Nombre de producto",
+      render: (row) => row.product_information?.product_name ?? "—",
+    },
+    {
+      key: "document",
+      label: "Documento",
+      render: (row) => {
+        const docMeta = resolveKardexDocMeta(row);
+        return docMeta ? (
+          <Badges
+            color="info"
+            className={docMeta.badgeColor}
+            label={docMeta.label}
+          />
+        ) : (
+          "—"
+        );
+      },
+    },
+    {
+      key: "document_number",
+      label: "N° Documento",
+      render: (row) => resolveKardexDocCode(row) ?? "—",
+    },
+    {
+      key: "units",
+      label: "Cantidad solicitada",
+      render: (row) =>
+        row.units != null
+          ? `${row.units} ${row.unit_measure_information?.symbol ?? ""}`.trim()
+          : "—",
+    },
+    {
+      key: "unit_cost",
+      label: "Costo",
+      render: (row) =>
+        row.unit_cost != null ? formatCurrency(row.unit_cost) : "—",
+    },
+    {
+      key: "total_output",
+      label: "Costo total",
+      render: (row) =>
+        row.total_output != null ? formatCurrency(row.total_output) : "—",
+    },
+  ];
+
+  type CombinedRow = (typeof combinedRows)[number];
+
+  const combinedColumns: TableColumn<CombinedRow>[] = [
+    {
+      key: "insumo",
+      label: "Insumo",
+      render: (row) => row.insumo,
+    },
+    {
+      key: "solicitada",
+      label: "Cantidad solicitada",
+      render: (row) => row.solicitada ?? "—",
+    },
+    {
+      key: "disponible",
+      label: "Disponible",
+      render: (row) => row.disponible ?? "—",
+    },
+  ];
+
   const statusBadgeClass = selectedOutput
     ? STATUS_BADGE_CLASS_NAME[selectedOutput.status]
     : "bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-700";
@@ -421,7 +571,9 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
       title="Detalle de salida de inventario"
       description="Consulta la información general, solicitud asociada, stock y despacho de la salida."
       variant="default"
-      size="8xl"
+      size="7xl"
+      panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
+      contentClassName="flex min-h-0 flex-1 flex-col"
     >
       {isLoading ? (
         <div className="py-8">
@@ -432,7 +584,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
           No se encontró información de la salida.
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badges
@@ -471,14 +623,13 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 items-start">
-            <div className="flex flex-col gap-4 lg:pr-4 lg:border-r lg:border-slate-600 dark:lg:border-neutral-600">
-              <div className="flex flex-col gap-4 border-t border-slate-600 pt-4 dark:border-neutral-600">
-                <h3 className="text-sm font-semibold text-slate-200">
-                  Información de Solicitud
-                </h3>
+          <div className="flex min-w-0 flex-col gap-4">
+            <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-neutral-700 dark:bg-neutral-900/30">
+              <h3 className="text-[13px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
+                Información de Solicitud
+              </h3>
 
-                {resolvedRequestType === "Supply" ? (
+              {resolvedRequestType === "Supply" ? (
                   <SupplyRequestBlock
                     detail={detailData?.supply_request_detail}
                     selectedOutput={selectedOutput}
@@ -493,130 +644,43 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                     Tipo de solicitud no disponible.
                   </span>
                 )}
-              </div>
+            </section>
 
-            </div>
-
-            <div className="flex flex-col gap-4 lg:pl-4">
-              <div className="flex flex-col gap-2 border-t border-slate-600 pt-4 dark:border-neutral-600">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-semibold text-slate-200">
-                    {selectedOutput?.status === "Dispatched" && detailData?.kardex_movements?.length
-                      ? "Movimiento de Kardex"
-                      : "Información de artículos"}
-                  </h3>
-                  <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200">
-                    {selectedOutput?.status === "Dispatched" && detailData?.kardex_movements?.length
-                      ? `${detailData.kardex_movements.length} movimientos`
-                      : `${combinedRows.length} ítems`}
-                  </span>
+            <section className="flex min-w-0 flex-col">
+              {hasKardexMovements ? (
+                <DataTable
+                  title="Movimiento de Kardex"
+                  toolbarEnd={
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-neutral-800 dark:text-slate-300">
+                      {kardexRows.length} movimientos
+                    </span>
+                  }
+                  data={kardexRows}
+                  columns={kardexColumns}
+                />
+              ) : combinedRows.length === 0 ? (
+                <div className="rounded-lg border border-slate-200 p-6 text-center text-sm text-slate-500 dark:border-neutral-600 dark:text-slate-400">
+                  Sin ítems ni stock relacionado.
                 </div>
+              ) : (
+                <DataTable
+                  title="Información de artículos"
+                  toolbarEnd={
+                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-neutral-800 dark:text-slate-300">
+                      {combinedRows.length} ítems
+                    </span>
+                  }
+                  data={combinedRows}
+                  columns={combinedColumns}
+                />
+              )}
+            </section>
 
-                {selectedOutput?.status === "Dispatched" && detailData?.kardex_movements?.length ? (
-                  <table className="w-[100%]  border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-600 dark:border-neutral-600">
-                        <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
-                          N°Item
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
-                          Código de inventario
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
-                          Nombre de producto
-                        </th>
-                        <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
-                          N° Documento
-                        </th>
-                        <th className="px-3 py-2 text-right font-semibold text-gray-500 dark:text-gray-300">
-                          Cantidad Solicitada
-                        </th>
-                        <th className="px-3 py-2 text-right font-semibold text-gray-500 dark:text-gray-300">
-                          Costo
-                        </th>
-                        <th className="px-3 py-2 text-right font-semibold text-gray-500 dark:text-gray-300">
-                          Costo Total
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {detailData.kardex_movements.map((movement, index) => {
-                        const docCode =
-                          movement.document_number ??
-                          movement.output_request_code ??
-                          movement.inventory_output_code ??
-                          selectedOutput?.request_code ??
-                          selectedOutput?.output_code;
-
-                        return (
-                        <tr
-                          key={movement.kardex_id ?? index}
-                          className="border-b border-slate-600 dark:border-neutral-600"
-                        >
-                          <td className="px-3 py-2">{index + 1}</td>
-                          <td className="px-3 py-2">
-                            {movement.product_information?.product_code ?? "—"}
-                          </td>
-                          <td className="px-3 py-2">
-                            {movement.product_information?.product_name ?? "—"}
-                          </td>
-                          <td className="px-3 py-2 font-medium">
-                            {docCode ?? "—"}
-                          </td>
-                          <td className="px-3 py-2 text-right font-medium">
-                            {movement.units != null
-                              ? `${movement.units} ${movement.unit_measure_information?.symbol ?? ""}`.trim()
-                              : "—"}
-                          </td>
-                          <td className="px-3 py-2 text-right font-medium">
-                            {movement.unit_cost != null ? formatCurrency(movement.unit_cost) : "—"}
-                          </td>
-                          <td className="px-3 py-2 text-right font-medium">
-                            {movement.total_output != null ? formatCurrency(movement.total_output) : "—"}
-                          </td>
-                        </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                ) : combinedRows.length === 0 ? (
-                  <span className="text-sm text-slate-500 dark:text-slate-400">
-                    Sin ítems ni stock relacionado.
-                  </span>
-                ) : (
-                  <table className="w-full border-collapse text-sm">
-                    <thead>
-                      <tr className="border-b border-slate-600 dark:border-neutral-600">
-                        <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
-                          Insumo
-                        </th>
-                        <th className="px-3 py-2 text-right font-semibold text-gray-500 dark:text-gray-300">
-                          Cantidad solicitada
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {combinedRows.map((row) => (
-                        <tr
-                          key={row.key}
-                          className="border-b border-slate-600 dark:border-neutral-600"
-                        >
-                          <td className="px-3 py-2">{row.insumo}</td>
-                          <td className="px-3 py-2 text-right font-medium">
-                            {row.unidad
-                              ? `${row.solicitada ?? "—"} ${row.unidad}`
-                              : row.solicitada ?? "—"}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                )}
-              </div>
-
-              {hasDispatchData ? (
-                <div className="flex flex-col gap-2 border-t border-slate-600 pt-4 dark:border-neutral-600">
-                  <h3 className="text-sm font-semibold text-slate-200">Despacho</h3>
+            {hasDispatchData ? (
+              <section className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 p-4 dark:border-neutral-700">
+                <h3 className="text-[13px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
+                  Despacho
+                </h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <ModalInfoField
                       label="DESPACHADO POR"
@@ -631,9 +695,8 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                       }
                     />
                   </div>
-                </div>
-              ) : null}
-            </div>
+              </section>
+            ) : null}
           </div>
         <div className="flex justify-end gap-2 pt-4">
           {selectedOutput?.status === "OutputPending" ? (
