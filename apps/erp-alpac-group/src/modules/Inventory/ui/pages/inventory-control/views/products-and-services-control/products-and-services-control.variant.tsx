@@ -9,9 +9,10 @@ import type { ProductsAndServicesFilters } from "./views/products-and-services-s
 import { canDeleteProduct } from "./products-and-services-control.rules"
 
 export const GetProductColumnsToTable = function (
-   onEditProduct?:   (row: GetProductResponse) => void,
-   onDeleteProduct?: (row: GetProductResponse) => void,
-   canManageProducts = true
+   onEditProduct?:      (row: GetProductResponse) => void,
+   onDeleteProduct?:    (row: GetProductResponse) => void,
+   canManageProducts = true,
+   onManageSuppliers?:  (row: GetProductResponse) => void
 ): TableColumn<GetProductResponse>[] {
    return [
       {
@@ -83,13 +84,20 @@ export const GetProductColumnsToTable = function (
                return (
                   <ContextMenu
                      triggerClassName={contextMenuButton}
-                     items={[
-                        { label: "Editar Producto", onClick: () => onEditProduct?.(item) },
-                        ...(canDeleteProduct(item.product_status)
-                           ? [{ label: "Eliminar Producto", onClick: () => onDeleteProduct?.(item) }]
-                           : []
-                        ),
-                     ]}
+                      items={[
+                         { label: "Editar Producto", onClick: () => onEditProduct?.(item) },
+                         ...(onManageSuppliers
+                            ? [{
+                               label: "Asociar proveedores",
+                               onClick: () => onManageSuppliers(item),
+                            }]
+                            : []
+                         ),
+                         ...(canDeleteProduct(item.product_status)
+                            ? [{ label: "Eliminar Producto", onClick: () => onDeleteProduct?.(item) }]
+                            : []
+                         ),
+                      ]}
                      openUpOnMobile
                   />
                )

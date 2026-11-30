@@ -16,7 +16,9 @@ export const GetInventoryStocksColumnsToTable = function(props: InventoryStocksC
 
    const {
       onEditStock = () => {},
-      onDeleteInventoryStock = () => {}
+      onDeleteInventoryStock = () => {},
+      onManageSuppliers = () => {},
+      canManageSuppliers = false
    } = ActionsMenuContext;
 
    return [
@@ -131,7 +133,9 @@ export const GetInventoryStocksColumnsToTable = function(props: InventoryStocksC
             const contextMenuItems = GetContextMenuItems({
                item,
                onEditStock,
-               onDeleteInventoryStock
+               onDeleteInventoryStock,
+               onManageSuppliers,
+               canManageSuppliers
             });
 
             return (
@@ -150,7 +154,9 @@ const GetContextMenuItems = function(props: ContextMenuItemsProps): ContextMenuI
    const {
       item,
       onEditStock = () => {},
-      onDeleteInventoryStock = () => {}
+      onDeleteInventoryStock = () => {},
+      onManageSuppliers = () => {},
+      canManageSuppliers = false
    } = props;
 
    const isOperational = item.product_information.product_usage_type === "Operational";
@@ -168,6 +174,15 @@ const GetContextMenuItems = function(props: ContextMenuItemsProps): ContextMenuI
             onEditStock(item);
          }
       },
+      ...(canManageSuppliers
+         ? [{
+            label: "Proveedores del producto",
+            onClick(){
+               onManageSuppliers(item);
+            }
+         }]
+         : []
+      ),
       {
          label: "Sacar del Inventario",
          onClick(){
