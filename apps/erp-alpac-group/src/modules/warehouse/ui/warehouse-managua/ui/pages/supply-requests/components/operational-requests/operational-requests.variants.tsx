@@ -1,4 +1,4 @@
-import { Badges, Button } from "@alpac/design-system";
+import { Avatar, Badges, ContextMenu } from "@alpac/design-system";
 
 import { ReasonUse } from "@app/core/enums/reason-use.enum";
 import { OutflowStatus } from "@app/core/enums/outflow-status.enum";
@@ -7,6 +7,9 @@ import type { TableColumn } from "@alpac/design-system";
 import type { SupplyRequestDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/supply-requests/supply-requests.response";
 
 import { getReasonBadgeClassName, getStatusBadgeClassName } from "../../utils/request-status";
+
+const contextMenuButton =
+  "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
 
 export const GetOperationalSupplyRequestColumnsToTable = function (
   onViewDetail?: (item: SupplyRequestDto) => void,
@@ -63,7 +66,13 @@ export const GetOperationalSupplyRequestColumnsToTable = function (
       key: "requested_by_user_name",
       label: "Solicitante",
       render(item) {
-        return <span>{item.requested_by_user_name}</span>;
+        return (
+          <Avatar
+            label={item.requested_by_user_name || "—"}
+            description={item.requested_by_user_email || undefined}
+            pictureUrl={item.requested_by_user_picture_url || undefined}
+          />
+        );
       },
     },
     {
@@ -86,10 +95,15 @@ export const GetOperationalSupplyRequestColumnsToTable = function (
       render(item) {
         if (!onViewDetail) return null;
         return (
-          <Button
-            label="Ver detalle"
-            size="small"
-            onClick={() => onViewDetail(item)}
+          <ContextMenu
+            triggerClassName={contextMenuButton}
+            items={[
+              {
+                label: "Ver detalle",
+                onClick: () => onViewDetail(item),
+              },
+            ]}
+            openUpOnMobile
           />
         );
       },

@@ -8,6 +8,42 @@ import type { InventoryStockData } from "@app/modules/Inventory/domain/api-contr
 import type { StockControlFilters } from "@app/modules/Inventory/ui/pages/inventory-control/views/stock-control/stock-control.types";
 import { DEFAULT_STOCK_FILTERS } from "@app/modules/Inventory/ui/pages/inventory-control/views/stock-control/stock-control.variants";
 
+const resolveStockBadge = (item: InventoryStockData) => {
+  if (item.available_quantity <= 0) {
+    return {
+      label: "Sin existencias",
+      className:
+        "bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800",
+    };
+  }
+
+  if (item.minimum_stock > 0 && item.available_quantity < item.minimum_stock) {
+    return {
+      label: "Bajo stock",
+      className:
+        "bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800",
+    };
+  }
+
+  if (
+    item.maximum_stock != null &&
+    item.maximum_stock > 0 &&
+    item.available_quantity > item.maximum_stock
+  ) {
+    return {
+      label: "Sobre stock",
+      className:
+        "bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800",
+    };
+  }
+
+  return {
+    label: "Normal",
+    className:
+      "bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800",
+  };
+};
+
 const columns: TableColumn<InventoryStockData>[] = [
   {
     key: "product_name",
@@ -31,9 +67,35 @@ const columns: TableColumn<InventoryStockData>[] = [
   },
   {
     key: "available_quantity",
-    label: "Cantidad disponible",
+    label: "Existencia",
     render(item) {
-      return <span>{item.available_quantity}</span>;
+      return (
+        <span className="font-medium text-slate-800 dark:text-slate-100">
+          {item.available_quantity}
+        </span>
+      );
+    },
+  },
+  {
+    key: "minimum_stock",
+    label: "Stock mín.",
+    render(item) {
+      return <span>{item.minimum_stock}</span>;
+    },
+  },
+  {
+    key: "maximum_stock",
+    label: "Stock máx.",
+    render(item) {
+      return <span>{item.maximum_stock ?? "—"}</span>;
+    },
+  },
+  {
+    key: "status",
+    label: "Estado",
+    render(item) {
+      const badge = resolveStockBadge(item);
+      return <Badges color="info" className={badge.className} label={badge.label} />;
     },
   },
 ];
@@ -47,16 +109,22 @@ export function InventoryStocksTable({ isFuel = true, isMaterial }: { isFuel?: b
   });
 
   const { GetInventoryStocksQuery } = useInventoryStocks({
-    payloadGetInventoryStocksRequest: (companyId && moduleCode
-      ? {
-          company_id: companyId,
-          module_code: moduleCode,
-          ...filters,
-          is_fuel: isFuel ? true : undefined,
-          is_material: isMaterial,
-          cost_center_id: costCenterId || undefined,
-        }
-      : undefined) as any,
+    payloadGetInventoryStocksRequest:
+      companyId && moduleCode
+        ? {
+            company_id: companyId,
+            module_code: moduleCode,
+            category_id: filters.category_id || undefined,
+            product_code: filters.product_code || undefined,
+            product_name: filters.product_name || undefined,
+            branch_id: filters.branch_id || undefined,
+            cost_center_id: costCenterId || filters.cost_center_id || undefined,
+            page_number: filters.page_number ?? 1,
+            page_size: filters.page_size ?? 10,
+            is_fuel: isFuel ? true : undefined,
+            is_material: isMaterial,
+          }
+        : undefined,
   });
 
   const handlePageChange = useCallback((page: number) => {

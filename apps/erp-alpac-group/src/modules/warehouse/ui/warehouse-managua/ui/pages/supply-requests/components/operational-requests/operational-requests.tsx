@@ -4,8 +4,10 @@ import type { OutflowStatus } from "@app/core/enums/outflow-status.enum";
 import { OutflowStatus as OutflowStatusValues } from "@app/core/enums/outflow-status.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
 import type { ReasonUse } from "@app/core/enums/reason-use.enum";
-import { Badges, Button, DataTable, Modal, Pagination, SectionHeader } from "@alpac/design-system";
-import { FileText } from "lucide-react";
+import { Avatar, Badges, Button, DataTable, Modal, Pagination, SectionHeader, type TableColumn } from "@alpac/design-system";
+import { InventoryStockStatus } from "@app/core/enums/inventory-stock-status.enum";
+import { InventoryStockStatusColorBadges } from "@app/modules/Inventory/ui/pages/inventory-control/views/stock-control/stock-control.variants";
+import { Building2, CalendarDays, ClipboardList, FileText, Truck, UserCheck, Users, UserX, Warehouse } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 
 import { Loader } from "@app/shared/components/loaders/loader";
@@ -26,14 +28,57 @@ import { DEFAULT_OPERATIONAL_FILTERS } from "./operational-requests.types";
 import { GetOperationalSupplyRequestColumnsToTable } from "./operational-requests.variants";
 
 import type { OperationalRequestsFilters } from "./operational-requests.types";
-import type { SupplyRequestDetailDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/supply-requests/supply-requests.response";
+import type { SupplyRequestDetailDto, SupplyRequestItemDetail } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/supply-requests/supply-requests.response";
 
-import { ModalInfoField } from "@app/shared/components/modal-info-field/modal-info-field";
+import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { ApproveRequestModal } from "../approve-request-modal/approve-request-modal";
 import { DeclineRequestModal } from "../decline-request-modal/decline-request-modal";
 import { SupplyRequestPDF } from "./reports/supply-request-pdf/supply-request-pdf";
 import { REQUEST_STATUS_TABS, getStatusBadgeClassName, getReasonBadgeClassName } from "../../utils/request-status";
 import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
+
+const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
+  {
+    key: "product_stock_name",
+    label: "Insumo",
+    render: (item) => item.product_stock_name ?? "—",
+  },
+  {
+    key: "product_code",
+    label: "Código",
+    render: (item) => item.product_code ?? "—",
+  },
+  {
+    key: "unit_measure_name",
+    label: "Unidad de medida",
+    render: (item) =>
+      item.unit_measure_name ?? item.unit_measure_symbol ?? "—",
+  },
+  {
+    key: "cost_center_name",
+    label: "Centro de costo",
+    render: (item) => item.cost_center_name ?? "—",
+  },
+  {
+    key: "status",
+    label: "Estado",
+    render: (item) =>
+      item.status ? (
+        <Badges
+          color="info"
+          className={InventoryStockStatusColorBadges[item.status]}
+          label={InventoryStockStatus[item.status]?.label ?? String(item.status)}
+        />
+      ) : (
+        "—"
+      ),
+  },
+  {
+    key: "amount",
+    label: "Cantidad",
+    render: (item) => <span className="font-medium">{item.amount}</span>,
+  },
+];
 
 export const OperationalRequests = function () {
   const { companyId, moduleCode } = useUserStore();
@@ -90,11 +135,21 @@ export const OperationalRequests = function () {
   const [approveError, setApproveError] = useState("");
   const [declineError, setDeclineError] = useState("");
 
-  const getErrorMessage = (error: any) =>
-    error?.response?.data?.error?.description ||
-    error?.response?.data?.message ||
-    error?.message ||
-    "Error desconocido";
+  const getErrorMessage = (error: unknown) => {
+    if (typeof error !== "object" || error === null) return "Error desconocido";
+
+    const candidate = error as {
+      response?: { data?: { error?: { description?: string }; message?: string } };
+      message?: string;
+    };
+
+    return (
+      candidate.response?.data?.error?.description ||
+      candidate.response?.data?.message ||
+      candidate.message ||
+      "Error desconocido"
+    );
+  };
 
   const reasonsQueryPayload =
     isApproveModalOpen && companyId && moduleCode
@@ -280,17 +335,20 @@ export const OperationalRequests = function () {
 
   return (
     <div className="flex flex-col gap-5 bg-transparent">
-      <div className="flex justify-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <SectionHeader
+            title="Filtros de búsqueda"
+            subtitle="Utiliza los filtros de búsqueda para una búsqueda más rápida."
+          />
+        </div>
         <Button
           label="+ Solicitar"
+          size="giant"
           onClick={() => setIsReabastecimientoOpen(true)}
+          className="shrink-0"
         />
       </div>
-
-      <SectionHeader
-        title="Filtros de búsqueda"
-        subtitle="Utiliza los filtros de busqueda para una busqueda mas rapida."
-      />
 
       <OperationalRequestsSectionFilters
         filters={filters}
@@ -328,7 +386,9 @@ export const OperationalRequests = function () {
         title="Detalle de solicitud de inventario"
         description="Consulta la información general, ítems y auditoría de la solicitud."
         variant="default"
-        size="2xl"
+        size="5xl"
+        panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
+        contentClassName="flex min-h-0 flex-1 flex-col"
       >
         {isDetailLoading ? (
           <div className="py-8">
@@ -339,7 +399,7 @@ export const OperationalRequests = function () {
             No se encontró información de la solicitud.
           </div>
         ) : (
-          <div className="flex flex-col gap-4">
+          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <Badges
@@ -378,18 +438,77 @@ export const OperationalRequests = function () {
               />
             </div>
 
-            <div className="flex flex-col gap-4 border-t border-slate-600 pt-4 dark:border-neutral-600">
-              <h3 className="text-sm font-semibold text-slate-200">
-                Información general
+            <div className="flex flex-col gap-3 border-t border-slate-200 pt-3 dark:border-neutral-600">
+              <h3 className="text-[13px] font-semibold text-slate-600 dark:text-slate-200">
+                Solicitante
               </h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <ModalInfoField
-                  label="ALMACÉN"
-                  value={detailData.warehouse_information?.code ?? "—"}
+
+              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-neutral-700 dark:bg-neutral-900/40 sm:flex-row sm:items-center sm:justify-between">
+                <Avatar
+                  label={detailData.requested_by_user_name || "—"}
+                  description={detailData.requested_by_user_email || undefined}
+                  pictureUrl={detailData.requested_by_user_picture_url || undefined}
+                />
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <DetailField
+                    compact
+                    icon={<Building2 size={16} />}
+                    label="Área"
+                    value={
+                      detailData.work_area_information?.work_area_name ??
+                      detailData.work_area_name ??
+                      "—"
+                    }
+                  />
+                  <DetailField
+                    compact
+                    icon={<CalendarDays size={16} />}
+                    label="Fecha de solicitud"
+                    value={
+                      detailData.created_at
+                        ? new Date(detailData.created_at).toLocaleDateString()
+                        : "—"
+                    }
+                  />
+                </div>
+              </div>
+
+              <h3 className="text-[13px] font-semibold text-slate-600 dark:text-slate-200">
+                Información de la solicitud
+              </h3>
+
+              <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3 dark:border-neutral-700 sm:grid-cols-2 lg:grid-cols-3">
+                <DetailField
+                  compact
+                  icon={<Warehouse size={16} />}
+                  label="Almacén"
+                  value={
+                    detailData.warehouse_information?.code ??
+                    detailData.warehouse_code ??
+                    "—"
+                  }
+                />
+                <DetailField
+                  compact
+                  icon={<ClipboardList size={16} />}
+                  label="Motivo de uso"
+                  value={
+                    <Badges
+                      color="info"
+                      className={getReasonBadgeClassName(detailData.reason_use)}
+                      label={
+                        ReasonUseValues[detailData.reason_use]?.label ??
+                        String(detailData.reason_use)
+                      }
+                    />
+                  }
                 />
                 {detailData.equipment_information ? (
-                  <ModalInfoField
-                    label="Activo Fijo"
+                  <DetailField
+                    compact
+                    icon={<Truck size={16} />}
+                    label="Activo fijo"
                     value={
                       [
                         detailData.equipment_information.code,
@@ -402,117 +521,74 @@ export const OperationalRequests = function () {
                   />
                 ) : null}
                 {detailData.customer_information ? (
-                  <ModalInfoField
-                    label="CLIENTE"
+                  <DetailField
+                    compact
+                    icon={<Users size={16} />}
+                    label="Cliente"
                     value={detailData.customer_information.legal_name ?? "—"}
                   />
                 ) : null}
                 {detailData.duca_or_transport_order ? (
-                  <ModalInfoField
-                    label="DUCA / ORDEN DE TRANSPORTE"
+                  <DetailField
+                    compact
+                    icon={<FileText size={16} />}
+                    label="DUCA / Orden de transporte"
                     value={detailData.duca_or_transport_order}
                   />
                 ) : null}
-                <ModalInfoField
-                  label="SOLICITANTE"
-                  value={detailData.requested_by_user_name ?? "—"}
-                />
-                <ModalInfoField
-                  label="FECHA DE SOLICITUD"
-                  value={
-                    detailData.created_at
-                      ? new Date(detailData.created_at).toLocaleDateString()
-                      : "—"
-                  }
-                />
-                <ModalInfoField
-                  label="MOTIVO DE USO"
-                  value={
-                    <Badges
-                      color="info"
-                      className={getReasonBadgeClassName(detailData.reason_use)}
-                      label={
-                        ReasonUseValues[detailData.reason_use]?.label ??
-                        String(detailData.reason_use)
-                      }
-                    />
-                  }
-                />
               </div>
 
-              <div className="mt-4 rounded-md bg-[#303846] p-3">
-                <p className="mb-1 text-[10px] font-semibold text-[#91A0B5]">
-                  JUSTIFICACIÓN
-                </p>
-                <p className="text-[13px] text-[#E2E8F0]">
-                  {detailData.justification ?? "—"}
-                </p>
-              </div>
-
-              {detailData.approved_by_user_chief_name ? (
-                <div className="mt-3">
-                  <ModalInfoField
-                    label="APROBADO POR"
-                    value={detailData.approved_by_user_chief_name}
-                  />
+              <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2 dark:border-neutral-700 dark:bg-neutral-900/40">
+                <FileText className="mt-0.5 shrink-0 text-slate-400" size={14} />
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
+                    Justificación
+                  </span>
+                  <p className="m-0 max-h-16 overflow-y-auto text-[12px] leading-snug text-slate-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:text-slate-200">
+                    {detailData.justification ?? "—"}
+                  </p>
                 </div>
-              ) : null}
+              </div>
 
-              {detailData.annulled_by_user_chief_name ? (
-                <div className="mt-3">
-                  <ModalInfoField
-                    label="ANULADO POR"
-                    value={detailData.annulled_by_user_chief_name}
-                  />
+              {detailData.approved_by_user_chief_name ||
+              detailData.annulled_by_user_chief_name ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {detailData.approved_by_user_chief_name ? (
+                    <DetailField
+                      compact
+                      icon={<UserCheck size={16} />}
+                      label="Aprobado por"
+                      value={detailData.approved_by_user_chief_name}
+                    />
+                  ) : null}
+                  {detailData.annulled_by_user_chief_name ? (
+                    <DetailField
+                      compact
+                      icon={<UserX size={16} />}
+                      label="Anulado por"
+                      value={detailData.annulled_by_user_chief_name}
+                    />
+                  ) : null}
                 </div>
               ) : null}
             </div>
 
-            <div className="flex flex-col gap-2 border-t border-slate-600 pt-4 dark:border-neutral-600">
+            <div className="flex flex-col gap-2 border-t border-slate-600 pt-3 dark:border-neutral-600">
               <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-slate-200">Ítems</h3>
+                <h3 className="text-[13px] font-semibold text-slate-600 dark:text-slate-200">Ítems</h3>
                 <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200">
                   {detailData.items.length} artículos
                 </span>
               </div>
 
-              {detailData.items.length === 0 ? (
-                <span className="text-sm text-slate-500 dark:text-slate-400">
-                  Sin ítems registrados.
-                </span>
-              ) : (
-                <table className="w-full border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-slate-600 dark:border-neutral-600">
-                      <th className="px-3 py-2 text-left font-semibold text-gray-500 dark:text-gray-300">
-                        Insumo
-                      </th>
-                      <th className="px-3 py-2 text-right font-semibold text-gray-500 dark:text-gray-300">
-                        Cantidad
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detailData.items.map((item) => (
-                      <tr
-                        key={item.supply_request_item_id}
-                        className="border-b border-slate-600 dark:border-neutral-600"
-                      >
-                        <td className="px-3 py-2">
-                          {item.product_stock_name ?? "Producto"}
-                        </td>
-                        <td className="px-3 py-2 text-right font-medium">
-                          {item.amount}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              )}
+              <DataTable
+                data={detailData.items}
+                columns={supplyRequestItemColumns}
+              />
             </div>
 
             {detailData.outflow_status === "PendingReview" ? (
-              <div className="flex items-center justify-end gap-3 border-t border-slate-600 pt-4 dark:border-neutral-600">
+              <div className="flex items-center justify-end gap-3 border-t border-slate-600 pt-3 dark:border-neutral-600">
                 <Button
                   label="Anular"
                   size="small"
@@ -577,17 +653,18 @@ export const OperationalRequests = function () {
         isOpen={isReabastecimientoOpen}
         onClose={() => setIsReabastecimientoOpen(false)}
         title="Solicitud de insumos"
-        description="Gestión de solicitudes de insumos."
-        variant="default"
-        size="full"
-        panelClassName="w-full max-w-none"
+        description="Selecciona los insumos y cantidades. Revisa las existencias disponibles antes de registrar la solicitud."
+        variant="form"
+        size="8xl"
+        panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
+        contentClassName="flex min-h-0 flex-1 flex-col"
       >
-        <div className="flex flex-col lg:flex-row gap-4 min-w-0">
-          <div className="w-full lg:w-1/3 min-w-0 box-border flex flex-col gap-3 rounded-lg border border-slate-200 dark:border-slate-500 p-4 sm:p-6">
-            <h3 className="p-0! m-0!">Solicitud de insumos</h3>
-            <small className="text-gray-500 dark:text-gray-300 text-[12px] sm:text-sm leading-snug">
-              Registra una solicitud de insumos de forma manual.
-            </small>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto pb-1 pr-1 lg:flex-row lg:items-start">
+          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-2/5">
+            <SectionHeader
+              title="Datos de la solicitud"
+              subtitle="Completa la información y agrega los insumos solicitados."
+            />
             <SupplyRequestForm
               isSubmitting={RegisterSupplyRequestManual.isPending}
               showWarehouse
@@ -597,11 +674,17 @@ export const OperationalRequests = function () {
               showDuca
               onSubmit={handleSubmitSupplyRequest}
             />
-          </div>
+          </section>
 
-          <div className="w-full lg:w-2/3 min-w-0 box-border rounded-lg border border-slate-200 dark:border-slate-500 p-4 sm:p-6">
-            <InventoryStocksTable isFuel={false} isMaterial />
-          </div>
+          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-3/5">
+            <SectionHeader
+              title="Insumos disponibles"
+              subtitle="Consulta la existencia, stock mínimo y máximo antes de solicitar."
+            />
+            <div className="min-w-0">
+              <InventoryStocksTable isFuel={false} isMaterial />
+            </div>
+          </section>
         </div>
       </Modal>
 

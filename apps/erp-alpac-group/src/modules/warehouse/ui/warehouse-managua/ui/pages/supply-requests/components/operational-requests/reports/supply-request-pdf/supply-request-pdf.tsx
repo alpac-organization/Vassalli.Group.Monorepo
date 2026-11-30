@@ -3,15 +3,19 @@ import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
 import { getEquipmentTypeLabel } from "@app/modules/warehouse/domain/enums/equipment.enum";
 import { supplyRequestPdfStyles as styles } from "./supply-request-pdf.styles";
+import type {
+  SupplyRequestDetailDto,
+  SupplyRequestItemDetail,
+} from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/supply-requests/supply-requests.response";
 
-export function SupplyRequestPDF({ data }: { data: any }) {
+export function SupplyRequestPDF({ data }: { data: SupplyRequestDetailDto }) {
   const { urlImage } = useCompanyStore();
 
   const createdAt = data?.created_at ? new Date(data.created_at).toLocaleString() : "—";
 
-  const equipmentCode = data?.equipment_information?.code ?? data?.equipment_code ?? "—";
-  const equipmentBrand = data?.equipment_information?.brand ?? data?.equipment_brand ?? "—";
-  const equipmentModel = data?.equipment_information?.model ?? data?.equipment_model ?? "—";
+  const equipmentCode = data?.equipment_information?.code ?? "—";
+  const equipmentBrand = data?.equipment_information?.brand ?? "—";
+  const equipmentModel = data?.equipment_information?.model ?? "—";
   const equipmentSerial = data?.equipment_information?.serial_number ?? "—";
   const equipmentTypeRaw = data?.equipment_information?.type ?? "—";
   const equipmentType = getEquipmentTypeLabel(equipmentTypeRaw);
@@ -144,18 +148,26 @@ export function SupplyRequestPDF({ data }: { data: any }) {
         <Text style={styles.sectionTitle}>Ítems solicitados</Text>
         <View style={styles.table}>
           <View style={styles.tableHeader}>
+            <Text style={[styles.tableCell, styles.colCode]}>Código</Text>
             <Text style={[styles.tableCell, styles.colProduct]}>Insumo</Text>
+            <Text style={[styles.tableCell, styles.colUnit]}>Unidad</Text>
             <Text style={[styles.tableCell, styles.colQty]}>Cantidad</Text>
           </View>
           {items.length === 0 ? (
             <View style={styles.tableRow}>
-              <Text style={[styles.tableCell, styles.colProduct]}>Sin ítems registrados</Text>
+              <Text style={[styles.tableCell, { width: "100%" }]}>Sin ítems registrados</Text>
             </View>
           ) : (
-            items.map((item: any) => (
+            items.map((item: SupplyRequestItemDetail) => (
               <View key={item.supply_request_item_id ?? item.product_stock_id} style={styles.tableRow}>
+                <Text style={[styles.tableCell, styles.colCode]}>
+                  {item.product_code ?? "—"}
+                </Text>
                 <Text style={[styles.tableCell, styles.colProduct]}>
                   {item.product_stock_name ?? "Producto"}
+                </Text>
+                <Text style={[styles.tableCell, styles.colUnit]}>
+                  {item.unit_measure_name ?? item.unit_measure_symbol ?? "—"}
                 </Text>
                 <Text style={[styles.tableCell, styles.colQty]}>{item.amount ?? "—"}</Text>
               </View>

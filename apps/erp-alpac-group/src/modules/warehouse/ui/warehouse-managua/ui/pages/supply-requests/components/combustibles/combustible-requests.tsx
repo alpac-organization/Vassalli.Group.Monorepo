@@ -2,7 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import type { OutflowStatus } from "@app/core/enums/outflow-status.enum";
 import { OutflowStatus as OutflowStatusValues } from "@app/core/enums/outflow-status.enum";
-import { Badges, Button, DataTable, Modal, Pagination, SectionHeader } from "@alpac/design-system";
+import { Avatar, Badges, Button, ContextMenu, DataTable, Modal, Pagination, SectionHeader } from "@alpac/design-system";
 import { FileText } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { FuelRequestPDF } from "./reports/fuel-request-pdf/fuel-request-pdf";
@@ -31,6 +31,9 @@ import { ApproveRequestModal } from "../approve-request-modal/approve-request-mo
 import { DeclineRequestModal } from "../decline-request-modal/decline-request-modal";
 import { REQUEST_STATUS_TABS, getStatusBadgeClassName } from "../../utils/request-status";
 import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
+
+const contextMenuButton =
+  "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
 
 const DEFAULT_FUEL_FILTERS: FuelRequestsFilters = {
   page_number: 1,
@@ -111,11 +114,21 @@ export const CombustibleRequests = function () {
   const [approveError, setApproveError] = useState("");
   const [declineError, setDeclineError] = useState("");
 
-  const getErrorMessage = (error: any) =>
-    error?.response?.data?.error?.description ||
-    error?.response?.data?.message ||
-    error?.message ||
-    "Error desconocido";
+  const getErrorMessage = (error: unknown) => {
+    if (typeof error !== "object" || error === null) return "Error desconocido";
+
+    const candidate = error as {
+      response?: { data?: { error?: { description?: string }; message?: string } };
+      message?: string;
+    };
+
+    return (
+      candidate.response?.data?.error?.description ||
+      candidate.response?.data?.message ||
+      candidate.message ||
+      "Error desconocido"
+    );
+  };
 
   const reasonsQueryPayload =
     isApproveModalOpen && companyId && moduleCode
@@ -256,7 +269,13 @@ export const CombustibleRequests = function () {
       {
         key: "requested_by_user_name",
         label: "Solicitante",
-        render: (item: FuelRequestDto) => <span>{item.requested_by_user_name}</span>,
+        render: (item: FuelRequestDto) => (
+          <Avatar
+            label={item.requested_by_user_name || "—"}
+            description={item.requested_by_user_email || undefined}
+            pictureUrl={item.requested_by_user_picture_url || undefined}
+          />
+        ),
       },
       {
         key: "outflow_status",
@@ -282,10 +301,15 @@ export const CombustibleRequests = function () {
         key: "actions",
         label: "Acciones",
         render: (item: FuelRequestDto) => (
-          <Button
-            label="Ver detalle"
-            size="small"
-            onClick={() => setSelectedFuelRequestId(item.fuel_request_id)}
+          <ContextMenu
+            triggerClassName={contextMenuButton}
+            items={[
+              {
+                label: "Ver detalle",
+                onClick: () => setSelectedFuelRequestId(item.fuel_request_id),
+              },
+            ]}
+            openUpOnMobile
           />
         ),
       },
@@ -336,17 +360,20 @@ export const CombustibleRequests = function () {
 
   return (
     <div className="flex flex-col gap-5 bg-transparent">
-      <div className="flex justify-end">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0 flex-1">
+          <SectionHeader
+            title="Filtros de búsqueda"
+            subtitle="Utiliza los filtros de búsqueda para una búsqueda más rápida."
+          />
+        </div>
         <Button
           label="+ Solicitar"
+          size="giant"
           onClick={() => setIsReabastecimientoOpen(true)}
+          className="shrink-0"
         />
       </div>
-
-      <SectionHeader
-        title="Filtros de búsqueda"
-        subtitle="Utiliza los filtros de busqueda para una busqueda mas rapida."
-      />
 
       <FuelRequestsSectionFilters
         filters={filters}
@@ -646,27 +673,34 @@ export const CombustibleRequests = function () {
       <Modal
         isOpen={isReabastecimientoOpen}
         onClose={() => setIsReabastecimientoOpen(false)}
-        title="Reabastecimiento"
-        description="Gestión de solicitudes de combustible."
-        variant="default"
-        size="full"
-        panelClassName="w-full max-w-none"
+        title="Solicitud de combustible"
+        description="Selecciona el equipo y la cantidad. Revisa las existencias disponibles antes de registrar la solicitud."
+        variant="form"
+        size="8xl"
+        panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
+        contentClassName="flex min-h-0 flex-1 flex-col"
       >
-        <div className="flex flex-col lg:flex-row gap-4 min-w-0">
-          <div className="w-full lg:w-1/3 min-w-0 box-border flex flex-col gap-3 rounded-lg border border-slate-200 dark:border-slate-500 p-4 sm:p-6">
-            <h3 className="p-0! m-0!">Solicitud de combustible</h3>
-            <small className="text-gray-500 dark:text-gray-300 text-[12px] sm:text-sm leading-snug">
-              Registra una solicitud de combustible para una maquinaria.
-            </small>
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto pb-1 pr-1 lg:flex-row lg:items-start">
+          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-2/5">
+            <SectionHeader
+              title="Datos de la solicitud"
+              subtitle="Completa la información y registra el combustible solicitado."
+            />
             <FuelRequestForm
               isSubmitting={RegisterFuelRequest.isPending}
               onSubmit={handleSubmitFuelRequest}
             />
-          </div>
+          </section>
 
-          <div className="w-full lg:w-2/3 min-w-0 box-border rounded-lg border border-slate-200 dark:border-slate-500 p-4 sm:p-6">
-            <InventoryStocksTable />
-          </div>
+          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-3/5">
+            <SectionHeader
+              title="Combustible disponible"
+              subtitle="Consulta la existencia, stock mínimo y máximo antes de solicitar."
+            />
+            <div className="min-w-0">
+              <InventoryStocksTable />
+            </div>
+          </section>
         </div>
       </Modal>
 
