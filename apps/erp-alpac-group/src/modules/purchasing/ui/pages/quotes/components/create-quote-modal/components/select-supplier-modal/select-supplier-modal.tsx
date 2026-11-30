@@ -45,6 +45,9 @@ export function SelectSupplierModal({
 	onSelect,
 	selectionType = "single",
 	excludeSupplierIds = [],
+	title,
+	description,
+	confirmLabel,
 }: SelectSupplierModalProps) {
 	const { companyId, moduleCode } = useUserStore();
 
@@ -299,11 +302,12 @@ export function SelectSupplierModal({
 			onClose={handleClose}
 			variant="form"
 			size="5xl"
-			title="Seleccionar proveedor"
+			title={title ?? "Seleccionar proveedor"}
 			description={
-				selectionType === "multiple"
+				description ??
+				(selectionType === "multiple"
 					? "Elija uno o más proveedores registrados para agregarlos a la cotización."
-					: "Elija un proveedor registrado para agregarlo a la cotización."
+					: "Elija un proveedor registrado para agregarlo a la cotización.")
 			}
 		>
 			{isLoadingSuppliers && <Loader title="Cargando proveedores..." />}
@@ -422,7 +426,7 @@ export function SelectSupplierModal({
 					<Button
 						type="button"
 						size="giant"
-						label="Agregar a la lista"
+						label={confirmLabel ?? "Agregar a la lista"}
 						disabled={isConfirmDisabled}
 						className={quoteFormPrimaryButtonClassName}
 						onClick={handleConfirm}

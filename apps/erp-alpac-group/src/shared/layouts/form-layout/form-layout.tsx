@@ -11,14 +11,14 @@ export const FormLayout = ({
 }: FormLayoutProps) => {
   return (
     <div className="flex min-h-dvh w-full items-stretch justify-center md:min-h-0 md:items-center md:p-6">
-      <div className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden bg-white px-6 py-8 transition-all duration-300 sm:px-10 md:min-h-0 md:w-[29rem] md:rounded-[24px] md:bg-white/97 md:px-10 md:py-10 md:shadow-[0_30px_80px_-15px_rgba(0,0,0,0.65)] md:ring-1 md:ring-white/50 md:backdrop-blur-md">
+      <div className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden bg-white px-6 py-8 transition-all duration-300 sm:px-10 md:min-h-0 md:w-full md:max-w-[29rem] md:rounded-[24px] md:bg-white/97 md:px-10 md:py-10 md:shadow-[0_30px_80px_-15px_rgba(0,0,0,0.65)] md:ring-1 md:ring-white/50 md:backdrop-blur-md">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.45),transparent)]"
         />
 
         <header className="relative z-10 flex flex-col items-center pt-2 text-center md:pt-0">
-          <div className="mb-4 flex h-20 w-44 items-center justify-center">
+          <div className="mb-4 flex h-16 w-36 items-center justify-center sm:h-20 sm:w-44">
             <div
               key={imageUrl}
               className="h-full w-full bg-contain bg-center bg-no-repeat transition-all duration-500 ease-out"

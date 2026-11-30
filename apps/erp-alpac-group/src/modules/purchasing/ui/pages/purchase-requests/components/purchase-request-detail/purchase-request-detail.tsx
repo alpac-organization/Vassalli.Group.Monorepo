@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import {
   AccordionGroup,
   AccordionItem,
+  Alert,
   Button,
   InputText,
   Textarea,
@@ -10,6 +11,7 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { SelectProductModal } from "@app/modules/product/ui/views/select-product-modal/select-product-modal";
+import { useInventoryStocks } from "@app/modules/Inventory/ui/hooks/useInventoryStocks";
 import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
 import {
   formatAmount,
@@ -64,6 +66,75 @@ const formatProductUnitDisplay = (
   return cleanName || cleanSymbol || "Asociada al producto";
 };
 
+const formatStockQuantity = (value: number): string =>
+  value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+
+type StockAlert = {
+  type: "success" | "error" | "warning" | "info";
+  title: string;
+  message: string;
+};
+
+type ProductStockInfo = {
+  available: number;
+  minimum: number;
+  maximum: number;
+  unitSymbol?: string;
+};
+
+const buildStockAlert = (
+  stockInfo: ProductStockInfo | undefined,
+  requestedQuantity: number,
+  isLoading: boolean,
+): StockAlert => {
+  if (!stockInfo) {
+    return {
+      type: "info",
+      title: "Existencia del producto",
+      message: isLoading
+        ? "Cargando existencia del producto..."
+        : "Este producto no tiene registro de inventario.",
+    };
+  }
+
+  const { available, minimum, maximum, unitSymbol } = stockInfo;
+  const unit = unitSymbol ? ` ${unitSymbol}` : "";
+  const hasMax = maximum > 0;
+  const isOut = available <= 0;
+  const isLow = !isOut && minimum > 0 && available < minimum;
+  const isOver = hasMax && available > maximum;
+  const purchaseExceedsMax =
+    hasMax && requestedQuantity > 0 && available + requestedQuantity > maximum;
+
+  const type: StockAlert["type"] = isOut
+    ? "error"
+    : isLow || isOver || purchaseExceedsMax
+      ? "warning"
+      : "info";
+
+  const statusLabel = isOut
+    ? "Sin existencias"
+    : isLow
+      ? "Bajo stock"
+      : isOver
+        ? "Sobre stock"
+        : "Stock normal";
+
+  const baseMessage = [
+    `${statusLabel}. Existencia: ${formatStockQuantity(available)}${unit}`,
+    `Mínimo: ${minimum > 0 ? formatStockQuantity(minimum) : "—"}`,
+    `Máximo: ${hasMax ? formatStockQuantity(maximum) : "—"}`,
+  ].join(" · ");
+
+  const message = purchaseExceedsMax
+    ? `${baseMessage}. La compra supera el stock máximo (quedarían ${formatStockQuantity(
+        available + requestedQuantity,
+      )}${unit}).`
+    : baseMessage;
+
+  return { type, title: "Información de existencias", message };
+};
+
 export const PurchaseRequestDetail = ({
   isRequisition,
   disableActions,
@@ -72,6 +143,8 @@ export const PurchaseRequestDetail = ({
   hasAttemptedSubmit = false,
 }: PurchaseRequestDetailProps) => {
   const {
+    companyId,
+    moduleCode,
     costCenterId: userCostCenterId,
     branchId: userBranchId,
   } = useUserStore();
@@ -101,6 +174,50 @@ export const PurchaseRequestDetail = ({
     isRequisition && productUsageType === "Operational"
       ? (formBranchId?.trim() || userBranchId?.trim() || undefined)
       : undefined;
+
+  const showStock = isRequisition && productUsageType === "Operational";
+
+  const { GetInventoryStocksQuery } = useInventoryStocks({
+    payloadGetInventoryStocksRequest: showStock
+      ? {
+          company_id: companyId,
+          module_code: moduleCode,
+          ...(effectiveBranchId ? { branch_id: effectiveBranchId } : {}),
+          ...(effectiveCostCenterId
+            ? { cost_center_id: effectiveCostCenterId }
+            : {}),
+          page_number: 1,
+          page_size: 1000,
+        }
+      : undefined,
+  });
+
+  const stockByProductId = useMemo(() => {
+    const map = new Map<
+      string,
+      { available: number; minimum: number; maximum: number; unitSymbol?: string }
+    >();
+    const rows = GetInventoryStocksQuery.data?.data ?? [];
+
+    rows.forEach((item) => {
+      const productId = item.product_information?.product_id;
+      if (!productId) return;
+
+      const current = map.get(productId);
+      const quantity = Number(item.available_quantity ?? 0);
+
+      map.set(productId, {
+        available:
+          (current?.available ?? 0) + (Number.isFinite(quantity) ? quantity : 0),
+        minimum: current?.minimum ?? Number(item.minimum_stock ?? 0),
+        maximum: current?.maximum ?? Number(item.maximum_stock ?? 0),
+        unitSymbol:
+          item.unit_measure_information?.symbol ?? current?.unitSymbol,
+      });
+    });
+
+    return map;
+  }, [GetInventoryStocksQuery.data]);
 
   const { fields, append, remove } = useFieldArray({
     control,
@@ -234,6 +351,27 @@ export const PurchaseRequestDetail = ({
             const canRemoveItem = !lockItems && !isPersistedItem;
             const requiresDescription = !isPersistedItem;
 
+            const stockInfo =
+              showStock && item.product_id
+                ? stockByProductId.get(item.product_id)
+                : undefined;
+            const requestedQuantity =
+              Number(watch(`purchase_request_items.${index}.quantity`)) || 0;
+            const isStockLoading =
+              showStock &&
+              (GetInventoryStocksQuery.isPending ||
+                GetInventoryStocksQuery.isFetching);
+            const stockDisplay = !showStock
+              ? ""
+              : isStockLoading && !stockInfo
+                ? "Cargando..."
+                : `${formatStockQuantity(stockInfo?.available ?? 0)}${
+                    stockInfo?.unitSymbol ? ` ${stockInfo.unitSymbol}` : ""
+                  }`;
+            const stockAlert = showStock
+              ? buildStockAlert(stockInfo, requestedQuantity, isStockLoading)
+              : null;
+
             return (
               <AccordionItem
                 key={item.id}
@@ -316,6 +454,19 @@ export const PurchaseRequestDetail = ({
                     />
                   </div>
 
+                  {showStock && (
+                    <div>
+                      <InputText
+                        label="Existencia"
+                        placeholder="Existencia actual"
+                        className={inputClassName}
+                        labelClassName={labelClassName}
+                        value={stockDisplay}
+                        disabled
+                      />
+                    </div>
+                  )}
+
                   <div>
                     <InputText
                       label="Unidad de Medida"
@@ -385,6 +536,14 @@ export const PurchaseRequestDetail = ({
                     />
                   </div>
                 </div>
+
+                {stockAlert && (
+                  <Alert
+                    type={stockAlert.type}
+                    title={stockAlert.title}
+                    message={stockAlert.message}
+                  />
+                )}
 
                 <div className="grid grid-cols-1 gap-4">
                   <div>

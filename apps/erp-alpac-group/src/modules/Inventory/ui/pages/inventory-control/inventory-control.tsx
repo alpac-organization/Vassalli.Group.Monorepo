@@ -15,6 +15,8 @@ export const InventoryControl = function () {
    const [productModal, setProductModal] = useState(false);
    const { role } = useUserStore();
    const isSupervisor = role === RoleEnum.SUPERVISOR;
+   const canManageSuppliers =
+      role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER;
    
    const { 
       AlertComponent,
@@ -24,7 +26,7 @@ export const InventoryControl = function () {
 
    const { setParam, searchParams } = useParams();
 
-   const tabsItems = GetSectionViewsToInventoryControl();
+   const tabsItems = GetSectionViewsToInventoryControl(canManageSuppliers);
    const tabFromUrl = searchParams.get("tab");
 
    const isValidTab = tabsItems.some(

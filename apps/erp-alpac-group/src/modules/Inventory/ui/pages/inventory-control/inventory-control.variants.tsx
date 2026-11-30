@@ -2,10 +2,11 @@ import type { TabItem } from "@alpac/design-system";
 import { StockControl } from "./views/stock-control/stock-control";
 import { KardexMovement } from "./views/kardex-movement/kardex-movement";
 import { ProductsAndServicesControl } from "./views/products-and-services-control/products-and-services-control";
+import { Supplier } from "@app/modules/purchasing/ui/pages/supplier/supplier";
 
-export const GetSectionViewsToInventoryControl = function(): TabItem<string>[] {
+export const GetSectionViewsToInventoryControl = function(canViewSuppliers = false): TabItem<string>[] {
 
-   return [
+   const tabs: TabItem<string>[] = [
       {
          id: "stock-control",
          label: "Existencias",
@@ -21,5 +22,15 @@ export const GetSectionViewsToInventoryControl = function(): TabItem<string>[] {
          label: "Productos y servicios",
          render: () => <ProductsAndServicesControl />
       }      
-   ]
+   ];
+
+   if (canViewSuppliers) {
+      tabs.push({
+         id: "suppliers",
+         label: "Proveedores",
+         render: () => <Supplier />
+      });
+   }
+
+   return tabs;
 }

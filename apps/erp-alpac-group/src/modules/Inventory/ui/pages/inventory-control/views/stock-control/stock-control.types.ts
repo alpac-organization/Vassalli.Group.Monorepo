@@ -22,6 +22,8 @@ export interface ContextMenuItemsProps extends ActionsMenuContext {
 export interface ActionsMenuContext {
     onEditStock?: (stock: InventoryStockData) => void;
     onDeleteInventoryStock?: (stock: InventoryStockData) => void;
+    onManageSuppliers?: (stock: InventoryStockData) => void;
+    canManageSuppliers?: boolean;
 }
 
 export interface InventoryStocksColumnsToTableProps {
