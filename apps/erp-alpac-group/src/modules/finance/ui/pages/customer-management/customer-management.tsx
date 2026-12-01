@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState } from "react";
 import { m } from "framer-motion";
 import { AnimatedAlertWrapper, Breadcrumb, Button } from "@alpac/design-system";
 import { UserRoundPlusIcon } from "lucide-react";
-import { useNavigate } from "react-router-dom";
-import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
+import { useModulePageHeader } from "@app/shared/hooks/useModulePageHeader";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
+import { ModulePageHeader } from "@app/shared/components/module-page-header/module-page-header";
 import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
 import type { CustomerDto, CustomerFiltersValues, CustomerFormValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
 import { CustomerTable } from "@app/modules/finance/ui/pages/customer-management/components/customer-table/customer-table";
@@ -19,10 +19,12 @@ const PAGE_SIZE = 10;
 const initialFilters: CustomerFiltersValues = { legal_name: "", identification_number: "", customer_type: "" };
 
 export const CustomerManagement = () => {
-  const navigate = useNavigate();
-  const { baseUrl } = useBaseUrl();
   const { companyId, moduleCode } = useUserStore();
   const { alertState, handleRequestSuccess, handleRequestError, AlertComponent } = useAlertState();
+  const { activeLogo, breadcrumbItems } = useModulePageHeader((baseUrl) => [
+    { label: "Dashboard", url: `${baseUrl}/` },
+    { label: "Gestión de clientes", url: `${baseUrl}/finance/customers` },
+  ]);
   const { GetCustomers, GetCustomerDetail, RegisterCustomer, PatchCustomer, DeleteCustomer, GetConsignees } = useCustomer();
 
   const [pageNumber, setPageNumber] = useState(1);
@@ -117,19 +119,16 @@ export const CustomerManagement = () => {
       className="flex flex-col gap-4 sm:gap-6 min-w-0 w-full">
       {isBusy && <Loader title="Cargando clientes..." />}
 
-      <Breadcrumb items={[
-        { label: "Dashboard", url: `${baseUrl}/`, onClick: navigate },
-        { label: "Gestión de clientes", url: `${baseUrl}/finance/customers`, onClick: navigate },
-      ]} />
+      <Breadcrumb items={breadcrumbItems} />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h1 className="m-0! text-xl! font-semibold! text-slate-800 dark:text-white">Gestión de clientes</h1>
-          <p className="m-0! text-sm! text-slate-500 dark:text-slate-400">Administra los clientes registrados en el sistema.</p>
-        </div>
+      <ModulePageHeader
+        title="Gestión de clientes"
+        subtitle="Administra los clientes registrados en el sistema."
+        activeLogo={activeLogo}
+      >
         <Button type="button" size="giant" label="Registrar cliente" icon={<UserRoundPlusIcon size={20} />} onClick={openCreate}
           className="w-full! sm:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!" />
-      </div>
+      </ModulePageHeader>
 
       <CustomerFilters onApply={handleApplyFilters} onClear={handleClearFilters} />
 
