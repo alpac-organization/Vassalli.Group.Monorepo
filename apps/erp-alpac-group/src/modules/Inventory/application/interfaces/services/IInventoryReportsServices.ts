@@ -103,6 +103,7 @@ export type KardexReportType = {
    branch_id?: string;
    cost_center_id?: string;
    product_stock_ids?: string[];
+   format?: "excel" | "pdf";
 };
 
 export interface IInventoryReportsServices {
@@ -132,5 +133,5 @@ export interface IInventoryReportsServices {
 
    GetInventoryTurnoverReportPdf(payload: InventoryMovementReportType): Promise<Blob>;
 
-   GetKardexReportExcel(payload: KardexReportType): Promise<Blob>;
+   GetKardexReport(payload: KardexReportType): Promise<Blob>;
 }

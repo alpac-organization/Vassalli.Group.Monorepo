@@ -156,7 +156,11 @@ export function VirtualPayrollList({
             period={item}
             onViewDetails={() => {
               const currentPath = window.location.pathname.replace(/\/$/, "");
-              navigate(`${currentPath}/${item.payroll_id}`, {
+              const query = new URLSearchParams({
+                branch_id: String(selectedBranch ?? ""),
+                type: String(selectedPayrollType ?? ""),
+              }).toString();
+              navigate(`${currentPath}/${item.payroll_id}?${query}`, {
                 state: {
                   branch_id: selectedBranch,
                   type: selectedPayrollType,
@@ -198,7 +202,11 @@ export function VirtualPayrollList({
               period={item}
               onViewDetails={() => {
                 const currentPath = window.location.pathname.replace(/\/$/, "");
-                navigate(`${currentPath}/${item.payroll_id}`, {
+                const query = new URLSearchParams({
+                  branch_id: String(selectedBranch ?? ""),
+                  type: String(selectedPayrollType ?? ""),
+                }).toString();
+                navigate(`${currentPath}/${item.payroll_id}?${query}`, {
                   state: {
                     branch_id: selectedBranch,
                     type: selectedPayrollType,

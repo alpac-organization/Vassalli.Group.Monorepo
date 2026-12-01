@@ -65,7 +65,7 @@ export interface GetCollaboratorsResponse {
     * @example "Contador"
     * @required
     */
-   work_position: string;
+   job_position: string;
 
    /**
     * Nombre de la sucursal

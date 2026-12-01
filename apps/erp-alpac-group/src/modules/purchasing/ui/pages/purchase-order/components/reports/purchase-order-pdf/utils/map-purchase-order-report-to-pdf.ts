@@ -74,6 +74,7 @@ export function mapPurchaseOrderReportToPdfViewModel({
 		priorityLabel: resolvePriorityLabel(documentInfo),
 		materialsRequest: "",
 		requestingDepartment: payment?.department ?? "",
+		proformaNumber: report.proforma_number?.trim() ?? "",
 		notes: report.concept ?? "",
 		paymentRequestCode: report.payment_request_code ?? "",
 		elaboratedBy: report.sent_by_user_information?.fullname ?? "",

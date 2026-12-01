@@ -3,6 +3,7 @@ import { Avatar, Badges, Button, Modal } from "@alpac/design-system";
 import {
 	BuildingIcon,
 	CalendarIcon,
+	FileText,
 	MailIcon,
 	NotebookTextIcon,
 	UserIcon,
@@ -59,6 +60,11 @@ export const PurchaseOrderDetailsModal = ({
 		purchaseRequestProductsQuery.data,
 	);
 
+	const proformaNumber =
+		items
+			.map((item) => item.quotation?.proforma_number?.trim())
+			.find((value) => Boolean(value)) ?? "";
+
 	const orderStatusVariant = resolvePurchaseOrderStatusBadge(details?.status);
 	const requestStatus = purchaseOrder?.purchase_request?.request_status;
 	const requestStatusVariant =
@@ -106,6 +112,11 @@ export const PurchaseOrderDetailsModal = ({
 									label="Código"
 									value={details?.purchase_order_code ?? ""}
 									icon={<NotebookTextIcon size={18} />}
+								/>
+								<DetailField
+									label="N° Proforma"
+									value={proformaNumber}
+									icon={<FileText size={18} />}
 								/>
 								<DetailField
 									label="Estado de la orden"

@@ -64,6 +64,12 @@ export const usePurchaseOrders = (props?: UsePurchaseOrdersProps) => {
 			queryClient.invalidateQueries({
 				queryKey: ["inventory-entries"],
 			});
+			queryClient.invalidateQueries({
+				queryKey: [purchaseQueryKeys.orders],
+			});
+			queryClient.invalidateQueries({
+				queryKey: [purchaseQueryKeys.orderDetails],
+			});
 		},
 		retry: 1,
 	});

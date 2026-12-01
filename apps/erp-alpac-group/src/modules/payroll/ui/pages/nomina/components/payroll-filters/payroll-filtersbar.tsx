@@ -2,9 +2,7 @@ import { InputText, Dropdown, Button } from "@alpac/design-system";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 import { useCallback, useMemo } from "react";
 import type { CollaboratorRequest } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/collaborator.request";
-import { useCatalog } from "@app/modules/catalog/ui/hooks/useCatalog";
-import { CatalogEnum } from "@app/core/enums/catalog.enum";
-import { mapCatalogToOptions } from "@app/shared/utils/catalog.utils";
+import { useJobPositions } from "@app/modules/admin/ui/hooks/job-positions/useJobPositions";
 import { formatIdentificationNumber } from "@app/shared/utils/string.utils";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
@@ -12,7 +10,7 @@ import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
 type PayrollCollaboratorFilterFields = Pick<
   CollaboratorRequest,
   "identification_number"
-> & { work_area: string; job_position: number };
+> & { work_area: string; job_position: string };
 
 type PayrollFiltersBarProps = {
   onApply: (filters: PayrollCollaboratorFilterFields) => void;
@@ -22,14 +20,14 @@ type PayrollFiltersBarProps = {
 const defaultFormValues: PayrollCollaboratorFilterFields = {
   identification_number: "",
   work_area: "",
-  job_position: 0,
+  job_position: "",
 };
 
 export default function PayrollFiltersBar({
   onApply,
   onClear,
 }: PayrollFiltersBarProps) {
-  const { companyId } = useUserStore();
+  const { companyId, moduleCode } = useUserStore();
 
   const {
     register,
@@ -43,10 +41,11 @@ export default function PayrollFiltersBar({
 
   const { GetAreasByCompany: areasQuery } = useAreas({
     company_id: companyId ?? "",
+    module_code: moduleCode,
   });
-  const { GetCatalogListQuery: jobPositionsQuery } = useCatalog({
+  const { GetJobPositionsByCompany: jobPositionsQuery } = useJobPositions({
     company_id: companyId,
-    catalog_type_id: CatalogEnum.JOB_POSITIONS,
+    module_code: moduleCode,
   });
 
   const { data: jobPositions = [] } = jobPositionsQuery;
@@ -58,7 +57,14 @@ export default function PayrollFiltersBar({
       })),
     [areasQuery.data],
   );
-  const optionsJobPositions = mapCatalogToOptions(jobPositions);
+  const optionsJobPositions = useMemo(
+    () =>
+      jobPositions.map((p) => ({
+        value: p.job_position_id,
+        label: p.job_position_name,
+      })),
+    [jobPositions],
+  );
   const onSubmit: SubmitHandler<PayrollCollaboratorFilterFields> = (data) => {
     onApply(data);
   };
