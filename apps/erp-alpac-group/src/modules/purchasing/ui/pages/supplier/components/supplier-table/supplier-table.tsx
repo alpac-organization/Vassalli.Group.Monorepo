@@ -26,6 +26,7 @@ const SupplierRowActions = memo(function SupplierRowActions({
   onEdit,
   onViewDetails,
   onViewProducts,
+  onLinkProducts,
   onManageExclusivity,
 }: SupplierRowActionsProps) {
   const canManageExclusivity =
@@ -38,6 +39,13 @@ const SupplierRowActions = memo(function SupplierRowActions({
     { label: "Ver detalle", onClick: () => onViewDetails(row) },
     { label: "Ver productos", onClick: () => onViewProducts(row) },
   ];
+
+  if (onLinkProducts) {
+    items.push({
+      label: "Vincular productos",
+      onClick: () => onLinkProducts(row),
+    });
+  }
 
   if (canManageExclusivity) {
     items.push({
@@ -60,6 +68,7 @@ export const SupplierTable = memo(function SupplierTable({
   onEdit,
   onViewDetails,
   onViewProducts,
+  onLinkProducts,
   onManageExclusivity,
 }: SupplierTableProps) {
   const columns: TableColumn<GetSuppliersResponse>[] = useMemo(
@@ -154,6 +163,7 @@ export const SupplierTable = memo(function SupplierTable({
             onEdit={onEdit}
             onViewDetails={onViewDetails}
             onViewProducts={onViewProducts}
+            onLinkProducts={onLinkProducts}
             onManageExclusivity={onManageExclusivity}
           />
         ),
@@ -162,6 +172,7 @@ export const SupplierTable = memo(function SupplierTable({
     [
       isAdministrator,
       onEdit,
+      onLinkProducts,
       onManageExclusivity,
       onViewDetails,
       onViewProducts,

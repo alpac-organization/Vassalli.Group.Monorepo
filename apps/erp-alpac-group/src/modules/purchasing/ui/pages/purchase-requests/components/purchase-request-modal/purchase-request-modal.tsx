@@ -77,9 +77,6 @@ const mapNewCreateItem = (item: PurchaseRequestItem): UpdateNewPurchaseRequestIt
 		unit_measure_id: selectedUnitMeasureId(item.unit_measure_id),
 		additional_data: additionalData ? JSON.stringify(additionalData) : null,
 		...(productJustification ? { justification: productJustification } : {}),
-		...(item.quantity_unit != null && Number(item.quantity_unit) > 0
-			? { quantity_unit: Number(item.quantity_unit) }
-			: {}),
 	};
 };
 
@@ -106,9 +103,6 @@ const mapExistingUpdateItem = (
 		unit_measure_id: selectedUnitMeasureId(item.unit_measure_id),
 		images_product_to_changed: productImages,
 		...(productJustification ? { justification: productJustification } : {}),
-		...(item.quantity_unit != null && Number(item.quantity_unit) > 0
-			? { quantity_unit: Number(item.quantity_unit) }
-			: {}),
 	};
 };
 
@@ -133,11 +127,12 @@ export const PurchaseRequestModal = ({
 
 	const [entries, setEntries] = useState<PurchaseRequestEntry[]>([]);
 	const [editDefaultsReady, setEditDefaultsReady] = useState(false);
+	const [prevSessionKey, setPrevSessionKey] = useState("");
 	const blockRefs = useRef<Map<string, PurchaseRequestFormBlockHandle>>(new Map());
 	const lastBlockRef = useRef<HTMLDivElement>(null);
 	const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-	const defaultData: PurchaseRequestEntry = {
+	const buildDefaultEntry = (): PurchaseRequestEntry => ({
 		id: crypto.randomUUID(),
 		defaults: {
 			branch_id: "",
@@ -148,7 +143,7 @@ export const PurchaseRequestModal = ({
 			priority_level: PriorityLevelEnum.None.textValue,
 			purchase_request_items: [],
 		},
-	};
+	});
 
 	const editRequestId = isEditMode && isOpen ? purchaseRequestId : "";
 
@@ -188,30 +183,35 @@ export const PurchaseRequestModal = ({
 	const isSubmitting =
 		CreatePurchaseRequest.isPending || UpdatePurchaseRequest.isPending;
 
-	useEffect(() => {
+	const sessionKey = `${isOpen}:${isEditMode}:${purchaseRequestId}`;
+	if (sessionKey !== prevSessionKey) {
+		setPrevSessionKey(sessionKey);
 		if (!isOpen) {
 			setEntries([]);
-			blockRefs.current.clear();
 			setEditDefaultsReady(false);
-			return;
-		}
-
-		if (!isEditMode) {
-			setEntries([defaultData]);
-			blockRefs.current.clear();
+		} else if (!isEditMode) {
+			setEntries([buildDefaultEntry()]);
 			setEditDefaultsReady(true);
-			return;
+		} else {
+			setEntries([]);
+			setEditDefaultsReady(false);
 		}
-
-		setEditDefaultsReady(false);
-		setEntries([]);
-		blockRefs.current.clear();
-	}, [isOpen, isEditMode, purchaseRequestId]);
+	}
 
 	useEffect(() => {
-		if (!isOpen || !isEditMode || isLoadingEditData || editDefaultsReady) return;
-		if (!details || !productsResponse) return;
+		if (!isOpen) {
+			blockRefs.current.clear();
+		}
+	}, [isOpen, purchaseRequestId]);
 
+	if (
+		isOpen &&
+		isEditMode &&
+		!isLoadingEditData &&
+		!editDefaultsReady &&
+		details &&
+		productsResponse
+	) {
 		const products = productsResponse.data ?? [];
 
 		const editDefaults: CreatePurchaseRequestPayload = {
@@ -237,7 +237,6 @@ export const PurchaseRequestModal = ({
 					product_id: product.product_details?.product_id ?? "",
 					product_name: product.product_details?.product_name,
 					quantity: product.quantity,
-					quantity_unit: product.quantity_unit ?? 0,
 					unit_measure_id:
 						product.unit_measure_information?.unit_measure_id ?? "",
 					unit_measure_name: product.unit_measure_information?.name ?? "",
@@ -253,17 +252,7 @@ export const PurchaseRequestModal = ({
 
 		setEntries([createEntry(editDefaults)]);
 		setEditDefaultsReady(true);
-	}, [
-		isOpen,
-		isEditMode,
-		isLoadingEditData,
-		editDefaultsReady,
-		details,
-		productsResponse,
-		currentBranchId,
-		costCenterId,
-		requestType.textValue,
-	]);
+	}
 
 	const handleClose = () => {
 		if (isSubmitting) return;

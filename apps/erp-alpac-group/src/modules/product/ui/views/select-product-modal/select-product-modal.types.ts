@@ -8,7 +8,9 @@ export type SelectProductModalProps = {
 	isOpen: boolean;
 	selectionType?: "single" | "multiple";
 	excludeProductIds?: string[];
+	title?: string;
 	description?: string;
+	confirmLabel?: string;
 	productUsageType?: ProductUsageType;
 	categoryType?: CategoryType;
 	costCenterId?: string;

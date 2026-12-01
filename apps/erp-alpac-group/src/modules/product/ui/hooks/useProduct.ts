@@ -1,4 +1,4 @@
-﻿import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ProductServices } from "@app/modules/product/infrastructure/services/ProductServices";
 import { httpHandler } from "@app/core/adapters";
 
@@ -153,6 +153,7 @@ export const useProduct = (props?: useProductProps) => {
 			queryClient.invalidateQueries({ queryKey: ["get-product-details"] });
 			queryClient.invalidateQueries({ queryKey: ["get-products"] });
 			queryClient.invalidateQueries({ queryKey: ["supplier-details"] });
+			queryClient.invalidateQueries({ queryKey: ["suppliers"] });
 		},
 		retry: 1,
 	});

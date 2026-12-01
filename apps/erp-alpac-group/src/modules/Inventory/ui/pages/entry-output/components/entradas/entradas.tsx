@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { DataTable, Pagination, SectionHeader } from "@alpac/design-system";
 import {
    BadgeDollarSignIcon,
@@ -7,20 +8,27 @@ import {
    PackageXIcon,
 } from "lucide-react";
 
-import { useUserStore } from "@app/shared/stores/useUserStore";
+import { warehouseHttpHandler } from "@app/core/adapters";
 import { RoleEnum } from "@app/core/enums/role.enum";
+import { InventoryEntriesServices } from "@app/modules/Inventory/infrastructure/services/inventory-entries-services";
+import { useInventoryEntries } from "@app/modules/Inventory/ui/hooks/useInventoryEntries";
 import { AnnulModal } from "@app/shared/components/annul-modal/annul-modal";
 import type { AnnulPresetReasonItem } from "@app/shared/components/annul-modal/annul-modal.types";
+import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
-import { useInventoryEntries } from "@app/modules/Inventory/ui/hooks/useInventoryEntries";
-import { EntradasSectionFilters } from "./components/entradas-section-filters/entradas-section-filters";
+import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
+import { useUserStore } from "@app/shared/stores/useUserStore";
 import { EntradasDetailModal } from "./components/entradas-detail-modal/entradas-detail-modal";
 import { EntradasRegisterModal } from "./components/entradas-register-modal/entradas-register-modal";
+import { EntradasSectionFilters } from "./components/entradas-section-filters/entradas-section-filters";
 import { DEFAULT_ENTRADAS_FILTERS } from "./entradas.types";
 import { GetInventoryEntriesColumnsToTable } from "./entradas.variants";
+import { openInventoryEntryPdf } from "./reports/inventory-entry-pdf/inventory-entry-pdf.generate";
 
-import type { EntradasFilters } from "./entradas.types";
 import type { InventoryEntry } from "@app/modules/Inventory/domain/api-contract/responses/inventory-entries.response";
+import type { EntradasFilters } from "./entradas.types";
+
+const inventoryEntriesServices = new InventoryEntriesServices(warehouseHttpHandler);
 
 const ENTRY_ANNUL_PRESET_REASONS: readonly AnnulPresetReasonItem[] = [
    {
@@ -55,6 +63,8 @@ const ENTRY_ANNUL_PRESET_REASONS: readonly AnnulPresetReasonItem[] = [
 
 export const Entradas = function () {
    const { companyId, moduleCode, role } = useUserStore();
+   const { urlImage } = useCompanyStore();
+   const queryClient = useQueryClient();
    const isAdministrator = role === RoleEnum.ADMINISTRATOR;
    const isManager = role === RoleEnum.MANAGER;
    const canFilterByArea = isAdministrator || isManager;
@@ -65,6 +75,7 @@ export const Entradas = function () {
    const [selectedEntry, setSelectedEntry] = useState<InventoryEntry | null>(null);
    const [entryToRegister, setEntryToRegister] = useState<InventoryEntry | null>(null);
    const [entryToAnnul, setEntryToAnnul] = useState<InventoryEntry | null>(null);
+   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
    const { GetInventoryEntriesQuery, AnnulInventoryEntry } = useInventoryEntries({
       payloadGetInventoryEntriesRequest: {
@@ -80,12 +91,39 @@ export const Entradas = function () {
 
    const { data, isPending, isFetching } = GetInventoryEntriesQuery;
 
+   const handleGenerateEntryPdf = useCallback(
+      async (entry: InventoryEntry) => {
+         if (entry.entry_status !== "ApprovedEntry") return;
+
+         try {
+            setIsGeneratingPdf(true);
+            const detailPayload = {
+               company_id: companyId,
+               module_code: moduleCode,
+               inventory_entry_id: entry.inventory_entry_id,
+            };
+            const detail = await queryClient.fetchQuery({
+               queryKey: ["inventory-entry-detail", detailPayload],
+               queryFn: () => inventoryEntriesServices.GetInventoryEntryDetail(detailPayload),
+            });
+
+            await openInventoryEntryPdf(detail, urlImage);
+         } catch (error) {
+            handleRequestError(error, "No se pudo generar el documento PDF de la entrada.");
+         } finally {
+            setIsGeneratingPdf(false);
+         }
+      },
+      [companyId, handleRequestError, moduleCode, queryClient, urlImage],
+   );
+
    const columns = GetInventoryEntriesColumnsToTable({
       ActionsMenuContext: {
          canAnnulEntry,
          onViewEntry: setSelectedEntry,
          onRegisterEntry: setEntryToRegister,
          onAnnulEntry: setEntryToAnnul,
+         onGeneratePdf: (entry) => void handleGenerateEntryPdf(entry),
       },
    });
 
@@ -106,6 +144,10 @@ export const Entradas = function () {
 
    return (
       <div className="flex flex-col gap-5 bg-transparent">
+         {isGeneratingPdf ? (
+            <Loader title="Generando documento PDF..." />
+         ) : null}
+
          <SectionHeader
             title="Filtros de búsqueda"
             subtitle="Utiliza los filtros de búsqueda para una búsqueda más rápida."

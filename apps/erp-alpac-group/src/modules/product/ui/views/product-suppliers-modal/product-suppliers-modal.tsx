@@ -376,8 +376,8 @@ export const ProductSuppliersModal = ({
 						/>
 
 						<InputText
-							label="Nombre comercial"
-							placeholder="Ej. Proveedor ABC"
+							label="Nombre o razón social"
+							placeholder="Ej. DIMAC o Proveedor ABC"
 							className={inputClassName}
 							labelClassName={labelClassName}
 							value={draftFilters.commercial_name}

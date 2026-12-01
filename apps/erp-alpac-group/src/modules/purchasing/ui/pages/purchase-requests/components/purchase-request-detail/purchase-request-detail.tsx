@@ -42,20 +42,6 @@ const formatIntegerDisplay = (value: number | "" | undefined): string => {
   return formatAmount(String(value), 10, 0);
 };
 
-const hasUnitsPerPackage = (label?: string, symbol?: string) => {
-  const unitLabel = label?.toLowerCase() ?? "";
-  const unitSymbol = symbol?.toLowerCase() ?? "";
-
-  return (
-    unitLabel.includes("caja") ||
-    unitLabel.includes("paquete") ||
-    unitSymbol.includes("caja") ||
-    unitSymbol.includes("paquete") ||
-    unitSymbol === "cj" ||
-    unitSymbol === "paq"
-  );
-};
-
 const formatProductUnitDisplay = (
   name?: string | null,
   symbol?: string | null,
@@ -243,7 +229,6 @@ export const PurchaseRequestDetail = ({
         product_name: product.product_name,
         description: "",
         quantity: 0,
-        quantity_unit: 0,
         unit_measure_id:
           product.unit_measure_id ||
           product.unit_measure_information?.unit_measure_id ||
@@ -337,10 +322,6 @@ export const PurchaseRequestDetail = ({
             const unitSymbol = watch(
               `purchase_request_items.${index}.unit_measure_symbol`,
             );
-            const isBoxOrPackage = hasUnitsPerPackage(
-              unitName ?? item.unit_measure_name ?? undefined,
-              unitSymbol ?? item.unit_measure_symbol ?? undefined,
-            );
             const unitDisplayValue = formatProductUnitDisplay(
               unitName ?? item.unit_measure_name,
               unitSymbol ?? item.unit_measure_symbol,
@@ -402,7 +383,11 @@ export const PurchaseRequestDetail = ({
                   ) : null
                 }
               >
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <div
+                  className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${
+                    showStock ? "lg:grid-cols-4" : "lg:grid-cols-3"
+                  }`}
+                >
                   <div>
                     <InputText
                       label={`Producto #${index + 1}`}
@@ -475,64 +460,6 @@ export const PurchaseRequestDetail = ({
                       labelClassName={labelClassName}
                       value={unitDisplayValue}
                       disabled
-                    />
-                  </div>
-
-                  <div>
-                    <Controller
-                      name={`purchase_request_items.${index}.quantity_unit`}
-                      control={control}
-                      rules={{
-                        validate: (value, formValues) => {
-                          const rowItem =
-                            formValues.purchase_request_items?.[index];
-                          const requiresUnitsPerPackage = hasUnitsPerPackage(
-                            rowItem?.unit_measure_name ?? undefined,
-                            rowItem?.unit_measure_symbol ?? undefined,
-                          );
-
-                          if (!requiresUnitsPerPackage) return true;
-
-                          if (
-                            value === 0 ||
-                            value === undefined ||
-                            value === null
-                          ) {
-                            return "Agregue las unidades por presentación";
-                          }
-
-                          const integerResult = validateIntegerNumber(value);
-                          if (integerResult !== true) return integerResult;
-
-                          return validatePositiveNumber(value);
-                        },
-                      }}
-                      render={({ field }) => (
-                        <InputText
-                          label="Unidades por presentación"
-                          type="text"
-                          inputMode="numeric"
-                          placeholder="0"
-                          isRequired={isBoxOrPackage}
-                          disabled={!isBoxOrPackage}
-                          className={inputClassName}
-                          labelClassName={labelClassName}
-                          value={formatIntegerDisplay(field.value ?? 0)}
-                          onChange={(e) => {
-                            field.onChange(parseIntegerInput(e.target.value));
-                            if (hasAttemptedSubmit) {
-                              void trigger(
-                                `purchase_request_items.${index}.quantity_unit`,
-                              );
-                            }
-                          }}
-                          error={
-                            errors.purchase_request_items?.[index]
-                              ?.quantity_unit?.message
-                          }
-                          errorVariant="text"
-                        />
-                      )}
                     />
                   </div>
                 </div>
