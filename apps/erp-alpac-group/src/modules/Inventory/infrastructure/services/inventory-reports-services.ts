@@ -70,7 +70,7 @@ export class InventoryReportsServices implements IInventoryReportsServices {
       );
    }
 
-   async GetKardexReportExcel(payload: KardexReportType): Promise<Blob> {
+   async GetKardexReport(payload: KardexReportType): Promise<Blob> {
       const { company_id, module_code, ...rest } = payload;
 
       return this.httpClient.get<Blob>(

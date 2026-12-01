@@ -3,7 +3,7 @@ import dayjs from "dayjs";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Button, DatePicker, Dropdown } from "@alpac/design-system";
 import type { DatePickerValue } from "@alpac/design-system";
-import { CheckSquare, FileSpreadsheet, FilterX } from "lucide-react";
+import { CheckSquare, FileSpreadsheet, FileText, FilterX } from "lucide-react";
 
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
@@ -29,6 +29,7 @@ export interface KardexReportFiltersValues {
    cost_center_id?: string;
    category_id?: string;
    product_stock_ids: string[];
+   format: "excel" | "pdf";
 }
 
 export const KardexReportFilters = function (props: {
@@ -51,6 +52,7 @@ export const KardexReportFilters = function (props: {
                ? (props.filters.branch_id ?? branchId)
                : undefined,
             product_stock_ids: props.filters.product_stock_ids ?? [],
+            format: props.filters.format ?? "excel",
          },
       });
 
@@ -59,6 +61,7 @@ export const KardexReportFilters = function (props: {
    const selectedCategoryId = useWatch({ control, name: "category_id" });
    const selectedProductStockIds =
       useWatch({ control, name: "product_stock_ids" }) ?? [];
+   const selectedFormat = useWatch({ control, name: "format" }) ?? "excel";
 
    const { GetBranchesQuery } = useCompanies({
       company_id: isAdministrator ? companyId : "",
@@ -199,6 +202,7 @@ export const KardexReportFilters = function (props: {
             : undefined,
          category_id: values.category_id || undefined,
          product_stock_ids: values.product_stock_ids,
+         format: values.format ?? "excel",
       };
 
       setFormError(null);
@@ -215,6 +219,7 @@ export const KardexReportFilters = function (props: {
          cost_center_id: undefined,
          category_id: undefined,
          product_stock_ids: [],
+         format: "excel",
       });
       props.onClear();
    };
@@ -358,6 +363,30 @@ export const KardexReportFilters = function (props: {
                />
             </div>
 
+            <div className="w-full sm:col-span-2">
+               <Controller
+                  name="format"
+                  control={control}
+                  render={({ field }) => (
+                     <Dropdown
+                        label="Formato de salida"
+                        value={field.value ?? "excel"}
+                        options={[
+                           { label: "Excel (.xlsx)", value: "excel" },
+                           { label: "PDF (.pdf)", value: "pdf" },
+                        ]}
+                        onChange={(value) =>
+                           field.onChange(value === "pdf" ? "pdf" : "excel")
+                        }
+                        placeholder="Seleccionar formato"
+                        appearance="dark"
+                        labelClassName={labelClassName}
+                        className={dropdownClassName}
+                     />
+                  )}
+               />
+            </div>
+
             <div className="flex w-full flex-col gap-1.5 sm:col-span-2">
                <Controller
                   name="product_stock_ids"
@@ -436,11 +465,19 @@ export const KardexReportFilters = function (props: {
 
          <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-end sm:gap-4">
             <Button
-               icon={<FileSpreadsheet size={16} />}
+               icon={
+                  selectedFormat === "pdf" ? (
+                     <FileText size={16} />
+                  ) : (
+                     <FileSpreadsheet size={16} />
+                  )
+               }
                type="submit"
                size="giant"
                className="w-full! rounded-md! bg-emerald-600! text-[15px]! text-white! hover:bg-emerald-700! dark:bg-emerald-700! dark:hover:bg-emerald-600! sm:w-auto!"
-               label="Exportar Excel"
+               label={
+                  selectedFormat === "pdf" ? "Exportar PDF" : "Exportar Excel"
+               }
             />
             <Button
                icon={<FilterX size={15} />}

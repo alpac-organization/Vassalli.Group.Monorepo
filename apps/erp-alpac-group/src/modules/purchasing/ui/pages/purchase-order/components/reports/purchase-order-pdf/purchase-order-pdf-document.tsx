@@ -1,5 +1,5 @@
 import { Document, Font, Image, Page, Text, View } from "@react-pdf/renderer";
-import { PURCHASE_ORDER_PDF_COMPANY } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/purchase-order-pdf/constants/purchase-order-pdf.constants";
+import { EMPTY_CELL, PURCHASE_ORDER_PDF_COMPANY } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/purchase-order-pdf/constants/purchase-order-pdf.constants";
 import { purchaseOrderPdfStyles as styles } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/purchase-order-pdf/styles/purchase-order-pdf.styles";
 import type { PurchaseOrderPdfDocumentProps } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/purchase-order-pdf/types/purchase-order-pdf.types";
 
@@ -20,6 +20,7 @@ export function PurchaseOrderPdfDocument({
 		priorityLabel,
 		materialsRequest,
 		requestingDepartment,
+		proformaNumber,
 		notes,
 		elaboratedBy,
 		sealSrc,
@@ -88,7 +89,7 @@ export function PurchaseOrderPdfDocument({
 						style={[styles.deptCell, styles.deptProforma, styles.deptCellLast]}
 					>
 						<Text style={styles.proformaText}>
-							{PURCHASE_ORDER_PDF_COMPANY.proformaLabel}
+							{PURCHASE_ORDER_PDF_COMPANY.proformaLabel}: {proformaNumber || EMPTY_CELL}
 						</Text>
 					</View>
 				</View>

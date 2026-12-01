@@ -39,10 +39,11 @@ const getInitialFilters = (
    cost_center_id: undefined,
    category_id: undefined,
    product_stock_ids: [],
+   format: "excel",
 });
 
 const extractBlobErrorMessage = async (error: unknown): Promise<string> => {
-   const fallback = "Error al generar el reporte Kardex en Excel.";
+   const fallback = "Error al generar el reporte Kardex.";
    if (!error || typeof error !== "object") return fallback;
 
    const maybeResponse = (
@@ -88,6 +89,7 @@ export const KardexReportModal = function ({
    const handleGenerate = async (values: KardexReportFiltersValues) => {
       setFilters(values);
       setIsGenerating(true);
+      const isPdf = values.format === "pdf";
 
       try {
          const fromFormatted = formatFilterDate(values.from);
@@ -105,23 +107,32 @@ export const KardexReportModal = function ({
                ? values.cost_center_id || undefined
                : undefined,
             product_stock_ids: values.product_stock_ids,
+            format: isPdf ? "pdf" : "excel",
          };
 
-         const blob =
-            await inventoryReportsServices.GetKardexReportExcel(payload);
-         const excelBlob = new Blob([blob], { type: EXCEL_MIME_TYPE });
-         const url = URL.createObjectURL(excelBlob);
+         const blob = await inventoryReportsServices.GetKardexReport(payload);
+         const fileBlob = new Blob([blob], {
+            type: isPdf ? "application/pdf" : EXCEL_MIME_TYPE,
+         });
+         const url = URL.createObjectURL(fileBlob);
 
-         const link = document.createElement("a");
-         link.href = url;
-         link.download = `Kardex-${(fromFormatted ?? "").replace(/-/g, "")}-${(toFormatted ?? "").replace(/-/g, "")}.xlsx`;
-         document.body.appendChild(link);
-         link.click();
-         document.body.removeChild(link);
-         setTimeout(() => URL.revokeObjectURL(url), 60_000);
+         if (isPdf) {
+            window.open(url, "_blank");
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+         } else {
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `Kardex-${(fromFormatted ?? "").replace(/-/g, "")}-${(toFormatted ?? "").replace(/-/g, "")}.xlsx`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+         }
 
          handleRequestSuccess(
-            "Reporte Kardex en Excel descargado correctamente.",
+            isPdf
+               ? "Reporte Kardex en PDF generado correctamente."
+               : "Reporte Kardex en Excel descargado correctamente.",
          );
          onClose();
       } catch (error) {
@@ -136,14 +147,12 @@ export const KardexReportModal = function ({
       <Modal
          isOpen={isOpen}
          onClose={onClose}
-         title="Reporte Kardex (Excel)"
-         description="Selecciona el periodo y los productos de inventario para descargar el Kardex valorizado en formato Excel (.xlsx)."
+         title="Reporte Kardex"
+         description="Selecciona el periodo, los productos de inventario y el formato (Excel o PDF) para generar el Kardex valorizado."
          size="3xl"
          variant="form"
       >
-         {isGenerating && (
-            <Loader title="Generando archivo Excel de Kardex..." />
-         )}
+         {isGenerating && <Loader title="Generando Kardex..." />}
 
          <KardexReportFilters
             filters={filters}

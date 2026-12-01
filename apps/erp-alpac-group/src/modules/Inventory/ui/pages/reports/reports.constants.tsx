@@ -112,16 +112,16 @@ export const REPORT_CATALOG: ReportCatalogItem[] = [
   {
     slug: "kardex",
     categoryId: "movements",
-    title: "Kardex valorizado (Excel)",
+    title: "Kardex valorizado (Excel / PDF)",
     description:
-      "Libro Kardex oficial en formato Excel (.xlsx) con saldo inicial, entradas, salidas, costo promedio ponderado y saldo final.",
+      "Libro Kardex oficial en formato Excel (.xlsx) o PDF con saldo inicial, entradas, salidas, costo promedio ponderado y saldo final.",
     actionLabel: "Configurar reporte",
     isAvailable: true,
     icon: History,
     highlights: [
       "Saldo inicial, inventario inicial y costo promedio ponderado al corte",
-      "Detalle cronológico de compras (FT#) y salidas (RQ# / BL#) con fórmulas Excel",
-      "Totalizado y cierre conciliado de unidades y saldo Kardex en C$",
+      "Detalle cronológico de compras (FT# con número de factura) y salidas (RQ# / BL#)",
+      "Descarga en Excel (.xlsx) o PDF según el formato seleccionado",
     ],
     availableFilters: [
       "Sucursal",
