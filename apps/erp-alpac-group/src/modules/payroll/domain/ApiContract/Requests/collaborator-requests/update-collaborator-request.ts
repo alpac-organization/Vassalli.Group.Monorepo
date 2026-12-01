@@ -14,6 +14,7 @@ export interface UpdateCollaboratorProfileDetailsRequest extends BaseRequest {
   first_surname?: string;
   second_surname?: string;
   is_time_clock_exempt?: boolean;
+  does_work_saturdays?: boolean;
   personal_information?: UpdatePersonalInformationRequest;
   working_information?: UpdateWorkingInformationRequest;
   code_collaborator?: string;

@@ -34,7 +34,34 @@ import {
 import { BankOptions } from "@app/core/enums/bank.enum";
 import { BranchSelectModal } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/components/branch-select-modal";
 import { BankSelectModal } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/components/bank-select-modal";
+import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { Pencil } from "lucide-react";
+
+type RestrictedCheckboxField = "isTimeClockExempt" | "doesWorkSaturdays";
+
+interface PendingCheckboxConfirm {
+  field: RestrictedCheckboxField;
+  nextValue: boolean;
+  label: string;
+}
+
+const RESTRICTED_WORK_CHECKBOXES: ReadonlyArray<{
+  name: RestrictedCheckboxField;
+  label: string;
+  value: string;
+}> = [
+    {
+      name: "isTimeClockExempt",
+      label: "¿Exento de marcación?",
+      value: "is_time_clock_exempt",
+    },
+    {
+      name: "doesWorkSaturdays",
+      label: "¿Trabaja los sábados?",
+      value: "does_work_saturdays",
+    },
+  ];
+
 const defaultInformationWork: WorkFormData = {
   entry_date: "",
   jobPosition: "",
@@ -48,7 +75,8 @@ const defaultInformationWork: WorkFormData = {
   salaryAmount: "",
   currency: "",
   salaryType: "",
-  isTimeClockExempt: false
+  isTimeClockExempt: false,
+  doesWorkSaturdays: false,
 };
 
 export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
@@ -103,7 +131,8 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
       salaryAmount: s?.salary != null ? String(s.salary) : "",
       currency: currencyRawToLabel(s?.currency as string | null) ?? "",
       salaryType: salaryTypeRawToLabel(s?.salary_type as string | null) ?? "",
-      isTimeClockExempt: profile.is_time_clock_exempt === true
+      isTimeClockExempt: profile.is_time_clock_exempt === true,
+      doesWorkSaturdays: profile.does_work_saturdays === true,
     };
   }, [profile]);
 
@@ -136,6 +165,8 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
 
   const [branchModalOpen, setBranchModalOpen] = useState(false);
   const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [pendingCheckboxConfirm, setPendingCheckboxConfirm] =
+    useState<PendingCheckboxConfirm | null>(null);
   const [selectedCostCenterId, setSelectedCostCenterId] = useState("");
   const [selectedAreaId, setSelectedAreaId] = useState("");
   const [selectedJobPositionId, setSelectedJobPositionId] = useState("");
@@ -246,6 +277,14 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     return matchingBank?.value ?? null;
   }, [bankName, bankOptions]);
 
+  const handleConfirmCheckboxChange = async () => {
+    if (!pendingCheckboxConfirm) return;
+    const { field, nextValue } = pendingCheckboxConfirm;
+    await handleFieldUpdate(field, nextValue);
+    setValue(field, nextValue);
+    setPendingCheckboxConfirm(null);
+  };
+
   return (
     <div className="flex flex-col w-full max-w-full relative min-h-0">
       <AnimatedAlertWrapper open={!!alertInfo}>
@@ -282,6 +321,28 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
           setValue("bankName", bankLabel, { shouldDirty: true });
         }}
       />
+      <ConfirmModal
+        isOpen={Boolean(pendingCheckboxConfirm)}
+        type="APPROVE"
+        title="Confirmar actualización"
+        buttonActionLabel="Confirmar"
+        buttonActionClass="rounded-md! text-white font-normal text-[14px] md:text-[16px] shadow-sm transition-all active:scale-95 whitespace-nowrap bg-alpac-primary-500 dark:bg-alpac-primary-700"
+        buttonCancelClass="rounded-md! text-white font-normal text-[14px] md:text-[16px] shadow-sm transition-all active:scale-95 whitespace-nowrap bg-alpac-primary-500 dark:bg-alpac-primary-700"
+        isLoading={isUpdating}
+        onClose={() => setPendingCheckboxConfirm(null)}
+        handleFinalAction={handleConfirmCheckboxChange}
+      >
+        {pendingCheckboxConfirm && (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            ¿Estás seguro de{" "}
+            <strong>
+              {pendingCheckboxConfirm.nextValue ? "activar" : "desactivar"}
+            </strong>{" "}
+            la opción <strong>{pendingCheckboxConfirm.label}</strong> para este
+            colaborador?
+          </p>
+        )}
+      </ConfirmModal>
 
       <div className="w-full max-w-full mb-8">
         <section className="w-full dark:bg-[#272b34] bg-white border-slate-200 dark:border-neutral-700 shadow-sm overflow-hidden">
@@ -305,7 +366,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                       setSelectedAreaId(nextId);
                       await handleFieldUpdate("areaId", nextId);
                     }}
-                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3!`}
+                    className={`${baseInputClasses} h-11.5! sm:h-11.5! px-3!`}
                     valueClassName="text-white! dark:text-white!"
                   />
                 </div>
@@ -327,7 +388,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                       setSelectedJobPositionId(nextId);
                       await handleFieldUpdate("workPositionId", nextId);
                     }}
-                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3!`}
+                    className={`${baseInputClasses} h-11.5! sm:h-11.5! px-3!`}
                     valueClassName="text-white! dark:text-white!"
                   />
                 </div>
@@ -426,17 +487,17 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                       />
                     </div>
                     {canEditRestrictedWorkInfo && (
-                        <div className="flex shrink-0 gap-2 mt-[24px] sm:mt-[26px]">
-                          <button
-                            type="button"
-                            title="Cambiar sucursal"
-                            onClick={() => setBranchModalOpen(true)}
-                            className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
-                          >
-                            <Pencil size={16} />
-                          </button>
-                        </div>
-                      )}
+                      <div className="flex shrink-0 gap-2 mt-6 sm:mt-6.5">
+                        <button
+                          type="button"
+                          title="Cambiar sucursal"
+                          onClick={() => setBranchModalOpen(true)}
+                          className="h-10.5 w-10.5 sm:h-11.5 sm:w-11.5 flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -453,12 +514,12 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                     </div>
                     {(currentRole === "Operator" ||
                       currentRole === "Manager") && (
-                        <div className="flex shrink-0 gap-2 mt-[24px] sm:mt-[26px]">
+                        <div className="flex shrink-0 gap-2 mt-6 sm:mt-6.5">
                           <button
                             type="button"
                             title="Cambiar banco"
                             onClick={() => setBankModalOpen(true)}
-                            className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
+                            className="h-10.5 w-10.5 sm:h-11.5 sm:w-11.5 flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
                           >
                             <Pencil size={16} />
                           </button>
@@ -480,7 +541,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                 />
 
                 <div
-                  className={`min-w-0 ${costCentersMissing ? "[&_span]:!text-red-600 dark:[&_span]:!text-red-400" : ""}`}
+                  className={`min-w-0 ${costCentersMissing ? "[&_span]:text-red-600! dark:[&_span]:text-red-400!" : ""}`}
                 >
                   <Dropdown
                     appearance="dark"
@@ -501,32 +562,39 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                       setSelectedCostCenterId(nextId);
                       await handleFieldUpdate("costCenterId", nextId);
                     }}
-                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3!`}
+                    className={`${baseInputClasses} h-11.5! sm:h-11.5! px-3!`}
                     valueClassName="text-white! dark:text-white!"
                   />
                 </div>
 
-                <Controller
-                  name="isTimeClockExempt"
-                  control={formMethods.control}
-                  render={({ field }) => (
-                    <Checkbox
-                      label="¿Exento de marcación?"
-                      value="is_time_clock_exempt"
-                      labelClassName="dark:text-white!"
-                      checked={Boolean(field.value)}
-                      disabled={isUpdating || !canEditRestrictedWorkInfo}
-                      onChange={async (e) => {
-                        const checked = e.target.checked;
-                        field.onChange(checked);
-                        await handleFieldUpdate("isTimeClockExempt", checked);
-                      }}
-                      onBlur={field.onBlur}
-                      name={field.name}
-                      ref={field.ref}
+                <div className="flex flex-wrap items-center gap-6 sm:col-span-2 lg:col-span-3">
+                  {RESTRICTED_WORK_CHECKBOXES.map((checkboxConfig) => (
+                    <Controller
+                      key={checkboxConfig.name}
+                      name={checkboxConfig.name}
+                      control={formMethods.control}
+                      render={({ field }) => (
+                        <Checkbox
+                          label={checkboxConfig.label}
+                          value={checkboxConfig.value}
+                          labelClassName="dark:text-white!"
+                          checked={Boolean(field.value)}
+                          disabled={isUpdating || !canEditRestrictedWorkInfo}
+                          onChange={(e) => {
+                            setPendingCheckboxConfirm({
+                              field: checkboxConfig.name,
+                              nextValue: e.target.checked,
+                              label: checkboxConfig.label,
+                            });
+                          }}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          ref={field.ref}
+                        />
+                      )}
                     />
-                  )}
-                />
+                  ))}
+                </div>
 
               </div>
             </div>

@@ -77,6 +77,11 @@ export interface GetCollaboratorProfileDetailsResponse {
    */
   is_time_clock_exempt?: boolean;
 
+  /**
+   * Si el colaborador trabaja los días sábado
+   */
+  does_work_saturdays?: boolean;
+
   cost_centers: CostCenterDto[];
 
   /**
