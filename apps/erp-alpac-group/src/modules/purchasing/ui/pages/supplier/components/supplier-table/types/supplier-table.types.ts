@@ -8,6 +8,7 @@ export type SupplierRowActionsProps = {
   onEdit: SupplierRowAction;
   onViewDetails: SupplierRowAction;
   onViewProducts: SupplierRowAction;
+  onLinkProducts?: SupplierRowAction;
   onManageExclusivity: SupplierRowAction;
 };
 
@@ -22,5 +23,6 @@ export type SupplierTableProps = {
   onEdit: SupplierRowAction;
   onViewDetails: SupplierRowAction;
   onViewProducts: SupplierRowAction;
+  onLinkProducts?: SupplierRowAction;
   onManageExclusivity: SupplierRowAction;
 };
