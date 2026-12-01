@@ -21,7 +21,8 @@ export const getInventoryRoutes = () => {
         id:   "inventory-reports",
         label: "Gestión de Reportes",
         path:  "reports-management",
-        icon:  FileChartColumn
+        icon:  FileChartColumn,
+        allowsRubRoutes: true
     };
 
     return {

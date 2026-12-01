@@ -10,10 +10,6 @@ import { formatCurrency } from "@app/shared/utils/currency.utils";
 
 import { InventoryOutputsStatus } from "@app/core/enums/inventory-output-status.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
-import {
-  ReferenceType,
-  resolveReferenceTypeMeta,
-} from "@app/core/enums/reference-type.enum";
 
 const STATUS_BADGE_CLASS_NAME: Record<InventoryOutputsStatus, string> = {
   OutputPending:
@@ -430,6 +426,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
         key: item.supply_request_item_id,
         insumo: item.product_stock_name ?? "Producto",
         solicitada: item.amount,
+        unidad: item.unit_measure_symbol ?? "",
         disponible:
           stocks.find((stock) => stock.inventory_stock_id === item.product_stock_id)
             ?.available_quantity ?? null,
@@ -440,6 +437,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
             key: detailData.fuel_request_detail.fuel_request_id ?? "fuel",
             insumo: detailData.fuel_request_detail.product_stock_name ?? "Producto",
             solicitada: detailData.fuel_request_detail.requested_quantity ?? null,
+            unidad: detailData.fuel_request_detail.unit_measure_symbol ?? "",
             disponible:
               stocks.find(
                 (stock) =>

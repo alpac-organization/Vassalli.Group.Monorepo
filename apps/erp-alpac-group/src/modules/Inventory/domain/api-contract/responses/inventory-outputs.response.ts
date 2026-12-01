@@ -47,6 +47,7 @@ export interface InventoryOutputSupplyRequestDetail {
     product_stock_id?: string | null;
     product_stock_name?: string | null;
     amount: number;
+    unit_measure_symbol?: string | null;
   }> | null;
   warehouse_code?: string | null;
   work_area_name?: string | null;

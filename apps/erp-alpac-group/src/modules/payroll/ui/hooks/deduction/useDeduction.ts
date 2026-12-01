@@ -97,7 +97,9 @@ export const useDeduction = () => {
         payload.page_size,
       ],
       queryFn: () => deductionsServicesByPayroll.GetDeductionsByAsync(payload),
-      enabled: options?.enabled,
+      enabled:
+        Boolean(payload.company_id?.trim() && payload.module_code?.trim()) &&
+        (options?.enabled ?? true),
     });
   };
 
@@ -115,7 +117,12 @@ export const useDeduction = () => {
       ],
       queryFn: () =>
         deductionsServicesByPayroll.GetDeductionDetailsAsync(payload),
-      enabled: options?.enabled,
+      enabled:
+        Boolean(
+          payload.company_id?.trim() &&
+            payload.module_code?.trim() &&
+            payload.deduction_id?.trim(),
+        ) && (options?.enabled ?? true),
     });
   };
 
@@ -134,7 +141,12 @@ export const useDeduction = () => {
       ],
       queryFn: () =>
         deductionsServicesByPayroll.GetDeductionPaymentsAsync(payload),
-      enabled: options?.enabled,
+      enabled:
+        Boolean(
+          payload.company_id?.trim() &&
+            payload.module_code?.trim() &&
+            payload.deduction_id?.trim(),
+        ) && (options?.enabled ?? true),
     });
   };
 
