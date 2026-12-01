@@ -17,6 +17,7 @@ export const GetInventoryEntriesColumnsToTable = function (props: InventoryEntri
       onViewEntry = () => {},
       onRegisterEntry = () => {},
       onAnnulEntry = () => {},
+      onGeneratePdf,
    } = ActionsMenuContext ?? {};
 
    return [
@@ -92,6 +93,7 @@ export const GetInventoryEntriesColumnsToTable = function (props: InventoryEntri
                onViewEntry,
                onRegisterEntry,
                onAnnulEntry,
+               onGeneratePdf,
             });
 
             return (
@@ -113,6 +115,7 @@ const GetContextMenuItems = function (props: ContextMenuItemsProps): ContextMenu
       onViewEntry = () => {},
       onRegisterEntry = () => {},
       onAnnulEntry = () => {},
+      onGeneratePdf,
    } = props;
 
    const items: ContextMenuItem[] = [
@@ -123,6 +126,18 @@ const GetContextMenuItems = function (props: ContextMenuItemsProps): ContextMenu
          },
       },
    ];
+
+   if (
+      EntryStatus[item.entry_status]?.value === EntryStatus.ApprovedEntry.value &&
+      onGeneratePdf
+   ) {
+      items.push({
+         label: "Generar PDF",
+         onClick() {
+            onGeneratePdf(item);
+         },
+      });
+   }
 
    if (EntryStatus[item.entry_status]?.value === EntryStatus.PendingReview.value) {
       items.push({
