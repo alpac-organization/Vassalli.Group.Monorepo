@@ -118,11 +118,13 @@ export const inventoryEntryPdfStyles = StyleSheet.create({
   tableRow: {
     flexDirection: "row",
     borderBottom: "1px solid #e2e8f0",
+    marginBottom: 4,
   },
   tableRowAlt: {
     flexDirection: "row",
     backgroundColor: "#f8fafc",
     borderBottom: "1px solid #e2e8f0",
+    marginBottom: 4,
   },
   totalsRow: {
     flexDirection: "row",
