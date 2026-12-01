@@ -107,7 +107,7 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
 
   return (
     <Document title={`Entrada ${entryCode !== EMPTY_VALUE ? entryCode : "inventario"}.pdf`}>
-      <Page size="LETTER" style={styles.page} wrap>
+      <Page size="LEGAL" style={styles.page} wrap>
         <View style={styles.header} wrap={false}>
           <View style={styles.headerSide}>
             {logoUrl ? <Image src={logoUrl} style={styles.logo} /> : null}
