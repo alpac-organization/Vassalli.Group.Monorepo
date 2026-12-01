@@ -7,6 +7,7 @@ import {
   type TableColumn,
 } from "@alpac/design-system";
 import type { GetPermissionPoliciesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/get-permission-policies";
+import { getPermissionTypeLabel } from "@app/modules/payroll/domain/enums/permission-enums/permissionType.enum";
 import type { PermissionPoliciesTableProps } from "./permission-policies-table.types";
 import {
   booleanBadgeColor,
@@ -25,14 +26,10 @@ export function PermissionPoliciesTable({
   const columns = useMemo<TableColumn<GetPermissionPoliciesResponse>[]>(
     () => [
       {
-        key: "permit_application_type_label",
+        key: "permit_application_type",
         label: "Tipo ",
-        render: (row) => row.permit_application_type_label || "—",
-      },
-      {
-        key: "permit_beneficiary_label",
-        label: "Alcance",
-        render: (row) => row.permit_beneficiary_label || "—",
+        render: (row) =>
+          getPermissionTypeLabel(row.permit_application_type) || "—",
       },
       {
         key: "is_active",
@@ -43,11 +40,6 @@ export function PermissionPoliciesTable({
             color={booleanBadgeColor(row.is_active)}
           />
         ),
-      },
-      {
-        key: "family_relationship_label",
-        label: "Parentesco",
-        render: (row) => row.family_relationship_label || "—",
       },
       {
         key: "max_amount_days",

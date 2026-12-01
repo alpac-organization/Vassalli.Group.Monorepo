@@ -108,9 +108,10 @@ export function NewPermissionRequestModal({
       },
       onError: (err) => {
         const apiError = err as unknown as ApiErrorResponse;
-        onRequestError?.(
-          apiError.error?.description ?? "Ocurrió un error inesperado.",
-        );
+        const rawDescription =
+          apiError.error?.description ?? "Ocurrió un error inesperado.";
+        const description = rawDescription.replace(/\b(\d+)\.\d+\b/g, "$1");
+        onRequestError?.(description);
         onClose?.();
       },
     });
@@ -317,10 +318,6 @@ export function NewPermissionRequestModal({
                 identificationNumber={targetIdentification}
                 channel={channel}
                 policies={policiesQuery.data?.data ?? []}
-                beneficiaryScopes={formsQuery.data?.beneficiary_scopes ?? []}
-                familyRelationships={
-                  formsQuery.data?.family_relationships ?? []
-                }
               />
             </m.div>
           )}

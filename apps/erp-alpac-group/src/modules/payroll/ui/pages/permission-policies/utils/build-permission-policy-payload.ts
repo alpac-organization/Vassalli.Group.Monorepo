@@ -1,6 +1,4 @@
 import { PermitApplicationTypeEnum } from "@app/modules/applications/domain/enums/permit-application-type.enum";
-import { PermitBeneficiaryScopeEnum } from "@app/modules/applications/domain/enums/permit-beneficiary-scope.enum";
-import { PermitFamilyRelationshipEnum } from "@app/modules/applications/domain/enums/permit-family-relationship.enum";
 import type { CreatePermissionPoliciesRequest } from "@app/modules/payroll/domain/ApiContract/Requests/permission-requests/create-permission-policies";
 import type { UpdatePermitTypePolicyRequest } from "@app/modules/payroll/domain/ApiContract/Requests/permission-requests/update-permit-type-policy";
 import type { GetPermissionPoliciesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/get-permission-policies";
@@ -21,17 +19,12 @@ type BuildPermissionPolicyUpdateArgs = BuildPermissionPolicyPayloadArgs & {
 
 export type PermissionPolicyCatalogs = {
   permitTypes: CatalogItem[];
-  beneficiaryScopes: CatalogItem[];
-  familyRelationships: CatalogItem[];
 };
 
 type ResolvedPolicyValues = {
   permit_application_type: number;
-  permit_beneficiary_scope: number;
-  family_relationship: number;
   required_approval_steps: number;
   requires_evidence: boolean;
-  consumes_vacation_balance: boolean;
   min_evidence_count: number;
   max_evidence_count: number | null;
   max_amount_days: number | null;
@@ -45,10 +38,7 @@ const UPDATE_ROUTE_FIELDS = new Set([
 
 const SIMPLE_UPDATE_FIELDS = [
   "permit_application_type",
-  "permit_beneficiary_scope",
-  "family_relationship",
   "required_approval_steps",
-  "consumes_vacation_balance",
 ] as const;
 
 function assignIfChanged<K extends keyof ResolvedPolicyValues>(
@@ -119,7 +109,6 @@ function resolvePolicyValues(
   values: PermissionPolicyFormValues,
   catalogs: PermissionPolicyCatalogs,
 ): ResolvedPolicyValues {
-  const isFamilyNucleus = values.permit_beneficiary_scope === "FamilyNucleus";
   const requiresEvidence = values.requires_evidence;
   const maxAmountDaysRaw = values.max_amount_days.trim();
   const maxAmountDays =
@@ -131,19 +120,8 @@ function resolvePolicyValues(
       PermitApplicationTypeEnum,
       values.permit_application_type,
     ),
-    permit_beneficiary_scope: resolveEnumValue(
-      catalogs.beneficiaryScopes,
-      PermitBeneficiaryScopeEnum,
-      values.permit_beneficiary_scope,
-    ),
-    family_relationship: resolveEnumValue(
-      catalogs.familyRelationships,
-      PermitFamilyRelationshipEnum,
-      isFamilyNucleus ? values.family_relationship : "None",
-    ),
     required_approval_steps: Number(values.required_approval_steps),
     requires_evidence: requiresEvidence,
-    consumes_vacation_balance: values.consumes_vacation_balance,
     min_evidence_count: requiresEvidence
       ? Number(values.min_evidence_count)
       : 0,
@@ -168,16 +146,10 @@ export function policyToFormValues(
 
   return {
     permit_application_type: policy.permit_application_type,
-    permit_beneficiary_scope: policy.permit_beneficiary_scope,
-    family_relationship:
-      policy.permit_beneficiary_scope === "FamilyNucleus"
-        ? policy.family_relationship
-        : "None",
     max_amount_days:
       policy.max_amount_days == null ? "" : String(policy.max_amount_days),
     required_approval_steps: String(policy.required_approval_steps),
     requires_evidence: requiresEvidence,
-    consumes_vacation_balance: policy.consumes_vacation_balance,
     min_evidence_count: String(requiresEvidence ? policy.min_evidence_count : 0),
     max_evidence_count:
       requiresEvidence &&
@@ -200,11 +172,8 @@ export function buildPermissionPolicyPayload({
     company_id: companyId,
     module_code: moduleCode,
     permit_application_type: resolved.permit_application_type,
-    permit_beneficiary_scope: resolved.permit_beneficiary_scope,
-    family_relationship: resolved.family_relationship,
     is_active: true,
     requires_evidence: resolved.requires_evidence,
-    consumes_vacation_balance: resolved.consumes_vacation_balance,
     min_evidence_count: resolved.min_evidence_count,
     max_evidence_count: resolved.max_evidence_count,
     required_approval_steps: resolved.required_approval_steps,

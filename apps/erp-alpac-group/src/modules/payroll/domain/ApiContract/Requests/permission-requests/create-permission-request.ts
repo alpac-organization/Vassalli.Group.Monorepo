@@ -50,8 +50,6 @@ interface CreatePermissionLeaveReq {
   end_date: string;
   start_time?: string | null;
   end_time?: string | null;
-  beneficiary_scope: number;
   family_relationship: number;
-  related_person: string | null;
   images: ImageBaseType[];
 }

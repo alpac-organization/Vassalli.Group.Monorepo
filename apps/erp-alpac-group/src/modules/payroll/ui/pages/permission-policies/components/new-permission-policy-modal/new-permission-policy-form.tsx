@@ -9,8 +9,6 @@ import { PolicyFormActions } from "@app/modules/payroll/ui/pages/permission-poli
 export function NewPermissionPolicyForm({
   isPending,
   permitTypes,
-  beneficiaryScopes,
-  familyRelationships,
   initialValues,
   submitLabel,
   requireDirty = false,
@@ -29,11 +27,7 @@ export function NewPermissionPolicyForm({
         className="flex flex-col gap-4"
       >
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <PolicyIdentityFields
-            permitTypes={permitTypes}
-            beneficiaryScopes={beneficiaryScopes}
-            familyRelationships={familyRelationships}
-          />
+          <PolicyIdentityFields permitTypes={permitTypes} />
           <PolicyLimitsFields />
         </div>
 
