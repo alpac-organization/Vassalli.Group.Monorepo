@@ -1,4 +1,3 @@
-import { PermitBeneficiaryScopeEnum } from "@app/modules/applications/domain/enums/permit-beneficiary-scope.enum";
 import { PermitFamilyRelationshipEnum } from "@app/modules/applications/domain/enums/permit-family-relationship.enum";
 import {
   extractLeaveImages,
@@ -17,13 +16,9 @@ export const LeavePanel = ({ application }: LeavePanelProps) => {
   const additional = parsePermissionAdditionalData(application.additional_data);
   const leaveImages = extractLeaveImages(additional);
 
-  const beneficiaryScope = application.beneficiary_scope ?? null;
   const familyRelationship = application.family_relationship ?? null;
   const relatedPerson = application.related_person_name?.trim() || null;
 
-  const beneficiaryScopeLabel = beneficiaryScope
-    ? (PermitBeneficiaryScopeEnum[beneficiaryScope]?.label ?? beneficiaryScope)
-    : null;
   const familyRelationshipLabel = familyRelationship
     ? (PermitFamilyRelationshipEnum[familyRelationship]?.label ??
       familyRelationship)
@@ -91,19 +86,6 @@ export const LeavePanel = ({ application }: LeavePanelProps) => {
           <div className="flex flex-col">
             <span className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
               {amount_days}
-            </span>
-          </div>
-        </div>
-      )}
-
-      {!!beneficiaryScopeLabel && (
-        <div className="flex flex-col gap-1">
-          <span className="text-[10px]! font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
-            Alcance
-          </span>
-          <div className="flex flex-col">
-            <span className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
-              {beneficiaryScopeLabel}
             </span>
           </div>
         </div>
