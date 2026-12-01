@@ -56,6 +56,7 @@ export class PayrollServices implements IPayrollServices {
         page_number,
         page_size,
         identification_number,
+        full_name,
         job_position_id,
         area_id,
       } = payload;
@@ -65,6 +66,7 @@ export class PayrollServices implements IPayrollServices {
         page_number,
         page_size,
         ...(identification_number ? { identification_number } : {}),
+        ...(full_name ? { full_name } : {}),
         ...(job_position_id ? { job_position_id } : {}),
         ...(area_id ? { area_id } : {}),
       };
@@ -178,6 +180,7 @@ export class PayrollServices implements IPayrollServices {
         page_size,
         page_number,
         identification_number,
+        full_name,
         area_id,
         job_position_id,
       } = payload;
@@ -188,6 +191,7 @@ export class PayrollServices implements IPayrollServices {
             page_size,
             page_number,
             identification_number,
+            full_name,
             area_id,
             job_position_id,
           }),

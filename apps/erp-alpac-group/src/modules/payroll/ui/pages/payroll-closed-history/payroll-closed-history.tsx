@@ -181,6 +181,7 @@ export function PayrollClosedHistoryPage() {
   const [generateExcelChecked, setGenerateExcelChecked] = useState(false);
 
   const [identificationFilter, setIdentificationFilter] = useState("");
+  const [fullNameFilter, setFullNameFilter] = useState("");
   const [workAreaFilter, setWorkAreaFilter] = useState<string | null>(null);
   const [jobPositionFilter, setJobPositionFilter] = useState<string | null>(
     null,
@@ -197,6 +198,7 @@ export function PayrollClosedHistoryPage() {
         payroll_id: payroll_id!,
         branch_id: branch_id ?? "",
         identification_number: identificationFilter || undefined,
+        full_name: fullNameFilter || undefined,
         area_id: workAreaFilter || undefined,
         job_position_id: jobPositionFilter || undefined,
         page_number: pageNumber,
@@ -340,6 +342,7 @@ export function PayrollClosedHistoryPage() {
       payroll_id: payroll_id!,
       branch_id: branch_id!,
       identification_number: identificationFilter || undefined,
+      full_name: fullNameFilter || undefined,
       area_id: workAreaFilter || undefined,
       job_position_id: jobPositionFilter || undefined,
       page_number: 1,
@@ -352,6 +355,7 @@ export function PayrollClosedHistoryPage() {
     payroll_id,
     branch_id,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     totalRecords,
@@ -377,7 +381,7 @@ export function PayrollClosedHistoryPage() {
 
   const handleApplyFilters = useCallback(
     (
-      data: Pick<CollaboratorRequest, "identification_number"> & {
+      data: Pick<CollaboratorRequest, "identification_number" | "full_name"> & {
         job_position: number;
         work_area: string;
       },
@@ -386,6 +390,7 @@ export function PayrollClosedHistoryPage() {
         .trim()
         .replace(/-/g, "");
       setIdentificationFilter(normalizedIdentification);
+      setFullNameFilter(data.full_name?.trim() ?? "");
       setWorkAreaFilter(data.work_area?.trim() ? data.work_area : null);
       setJobPositionFilter(
         data.job_position && data.job_position > 0 ? data.job_position : null,
@@ -397,6 +402,7 @@ export function PayrollClosedHistoryPage() {
 
   const handleClearFilters = useCallback(() => {
     setIdentificationFilter("");
+    setFullNameFilter("");
     setWorkAreaFilter(null);
     setJobPositionFilter(null);
     setPageNumber(1);

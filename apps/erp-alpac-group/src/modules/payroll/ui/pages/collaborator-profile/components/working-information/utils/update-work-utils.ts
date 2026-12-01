@@ -87,6 +87,14 @@ export const useUpdateWorkInformation = ({
         return { work_phone_number: value.trim() };
       case "branchId":
         return { branch_id: value.trim() };
+      case "areaId":
+        return { area_id: value.trim() };
+      case "workPositionId":
+        return { work_position_id: value.trim() };
+      case "costCenterId":
+        return { cost_center_id: value.trim() };
+      case "daem":
+        return { daem: value.trim() };
       case "bankId":
         return { bank_id: value.trim() };
       case "inssNumber":

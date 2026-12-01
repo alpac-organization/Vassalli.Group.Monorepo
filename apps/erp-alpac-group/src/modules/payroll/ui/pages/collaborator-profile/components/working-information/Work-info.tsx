@@ -16,6 +16,9 @@ import { formatIsoString } from "@app/modules/payroll/ui/pages/collaborator-prof
 import { useUpdateWorkInformation } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/utils/update-work-utils";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
+import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
+import { useJobPositions } from "@app/modules/admin/ui/hooks/job-positions/useJobPositions";
+import { useCostCenters } from "@app/modules/admin/ui/hooks/cost-centers/useCostCenters";
 import type { WorkFormData } from "@app/modules/payroll/ui/pages/collaborator-profile/types/profile-details.types";
 import type { WorkInformationProps } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/types/work-information.type";
 import {
@@ -61,10 +64,26 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     ""
   ).trim();
   const currentRole = useUserStore().role;
+  const canEditRestrictedWorkInfo =
+    currentRole === "Administrator" || currentRole === "Manager";
   const { GetBranchesQuery: branchesQuery } = useCompanies(
     companyId ? { company_id: companyId } : undefined,
   );
   const { data: branches = [] } = branchesQuery;
+  const { GetAreasByCompany: areasQuery } = useAreas({
+    company_id: companyId ?? "",
+    module_code: moduleCode,
+  });
+  const { GetJobPositionsByCompany: jobPositionsQuery } = useJobPositions({
+    company_id: companyId ?? "",
+    module_code: moduleCode,
+  });
+  const { GetCostCentersByBranch: costCentersQuery } = useCostCenters({
+    getCostCentersByBranchPayload:
+      companyId && moduleCode
+        ? { company_id: companyId, module_code: moduleCode }
+        : undefined,
+  });
 
   const formValuesWorkInformation = useMemo(() => {
     if (!profile) return defaultInformationWork;
@@ -118,24 +137,70 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
   const [branchModalOpen, setBranchModalOpen] = useState(false);
   const [bankModalOpen, setBankModalOpen] = useState(false);
   const [selectedCostCenterId, setSelectedCostCenterId] = useState("");
+  const [selectedAreaId, setSelectedAreaId] = useState("");
+  const [selectedJobPositionId, setSelectedJobPositionId] = useState("");
 
-  const costCenterOptions = useMemo(
+  const areaOptions = useMemo(
     () =>
-      (profile?.cost_centers ?? []).map((center) => ({
-        value: center.cost_center_id,
-        label: center.cost_center_name,
+      (areasQuery.data ?? []).map((area) => ({
+        value: String(area.work_area_id),
+        label: area.work_area_name,
       })),
-    [profile?.cost_centers],
+    [areasQuery.data],
   );
 
-  const costCentersMissing = costCenterOptions.length === 0;
+  const jobPositionOptions = useMemo(
+    () =>
+      (jobPositionsQuery.data ?? []).map((position) => ({
+        value: String(position.job_position_id),
+        label: position.job_position_name,
+      })),
+    [jobPositionsQuery.data],
+  );
+
+  const costCenterOptions = useMemo(() => {
+    const catalogCenters = costCentersQuery.data ?? [];
+    if (catalogCenters.length > 0) {
+      return catalogCenters.map((center) => ({
+        value: String(center.cost_center_id),
+        label: center.cost_center_name,
+      }));
+    }
+    return (profile?.cost_centers ?? []).map((center) => ({
+      value: String(center.cost_center_id),
+      label: center.cost_center_name,
+    }));
+  }, [costCentersQuery.data, profile?.cost_centers]);
+
+  const costCentersMissing =
+    (profile?.cost_centers?.length ?? 0) === 0 && !selectedCostCenterId;
 
   useEffect(() => {
-    const firstCostCenterId = costCenterOptions[0]?.value;
+    const firstCostCenterId = profile?.cost_centers?.[0]?.cost_center_id;
     setSelectedCostCenterId(
       firstCostCenterId != null ? String(firstCostCenterId) : "",
     );
-  }, [costCenterOptions]);
+  }, [profile?.cost_centers]);
+
+  useEffect(() => {
+    const currentAreaName = String(
+      profile?.working_information?.work_area ?? "",
+    ).trim();
+    const matched = areaOptions.find(
+      (opt) => opt.label.trim() === currentAreaName,
+    );
+    setSelectedAreaId(matched?.value ?? "");
+  }, [profile?.working_information?.work_area, areaOptions]);
+
+  useEffect(() => {
+    const currentPositionName = String(
+      profile?.working_information?.work_position ?? "",
+    ).trim();
+    const matched = jobPositionOptions.find(
+      (opt) => opt.label.trim() === currentPositionName,
+    );
+    setSelectedJobPositionId(matched?.value ?? "");
+  }, [profile?.working_information?.work_position, jobPositionOptions]);
   const handleEditStart = (name: string) =>
     setEditingFields((prev) => ({ ...prev, [name]: true }));
   const handleEditEnd = (name: string) =>
@@ -223,31 +288,49 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
           <div className="p-4 sm:p-6 flex flex-col gap-8 sm:gap-10">
             <div className="min-w-0">
               <div className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <EditableField
-                  name="workArea"
-                  label="Área de Trabajo"
-                  formMethods={formMethods}
-                  isEditing={Boolean(editingFields.workArea)}
-                  onEditStart={handleEditStart}
-                  onEditEnd={handleEditEnd}
-                  onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={false}
-                  missingMessage="Área de trabajo no registrada"
-                  className={editableFieldInputClasses}
-                />
+                <div className="min-w-0">
+                  <Dropdown
+                    appearance="dark"
+                    label="Área de Trabajo"
+                    labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                    placeholder={
+                      profile?.working_information?.work_area ||
+                      "Área de trabajo no registrada"
+                    }
+                    options={areaOptions}
+                    value={selectedAreaId || undefined}
+                    disabled={!canEditRestrictedWorkInfo || isUpdating}
+                    onChange={async (value) => {
+                      const nextId = String(value);
+                      setSelectedAreaId(nextId);
+                      await handleFieldUpdate("areaId", nextId);
+                    }}
+                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3!`}
+                    valueClassName="text-white! dark:text-white!"
+                  />
+                </div>
 
-                <EditableField
-                  name="jobPosition"
-                  label="Posición / Cargo"
-                  formMethods={formMethods}
-                  isEditing={Boolean(editingFields.jobPosition)}
-                  onEditStart={handleEditStart}
-                  onEditEnd={handleEditEnd}
-                  onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={false}
-                  missingMessage="Cargo no registrado"
-                  className={editableFieldInputClasses}
-                />
+                <div className="min-w-0">
+                  <Dropdown
+                    appearance="dark"
+                    label="Posición / Cargo"
+                    labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                    placeholder={
+                      profile?.working_information?.work_position ||
+                      "Cargo no registrado"
+                    }
+                    options={jobPositionOptions}
+                    value={selectedJobPositionId || undefined}
+                    disabled={!canEditRestrictedWorkInfo || isUpdating}
+                    onChange={async (value) => {
+                      const nextId = String(value);
+                      setSelectedJobPositionId(nextId);
+                      await handleFieldUpdate("workPositionId", nextId);
+                    }}
+                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3!`}
+                    valueClassName="text-white! dark:text-white!"
+                  />
+                </div>
 
                 <EditableField
                   name="workPhoneNumber"
@@ -324,7 +407,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                   onEditStart={handleEditStart}
                   onEditEnd={handleEditEnd}
                   onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={currentRole === "Administrator"}
+                  allowEdit={canEditRestrictedWorkInfo}
                   missingMessage="INSS no registrado"
                   className={editableFieldInputClasses}
                 />
@@ -342,8 +425,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                         className={`${baseInputClasses} ${branchMissing ? missingDataInInputClassName : "text-white! dark:text-white!"}`}
                       />
                     </div>
-                    {(currentRole === "Operator" ||
-                      currentRole === "Manager") && (
+                    {canEditRestrictedWorkInfo && (
                         <div className="flex shrink-0 gap-2 mt-[24px] sm:mt-[26px]">
                           <button
                             type="button"
@@ -392,7 +474,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                   onEditStart={handleEditStart}
                   onEditEnd={handleEditEnd}
                   onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={currentRole === "Administrator"}
+                  allowEdit={canEditRestrictedWorkInfo}
                   missingMessage="Cuenta bancaria no registrada"
                   className={editableFieldInputClasses}
                 />
@@ -413,10 +495,13 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                     value={
                       costCentersMissing ? undefined : selectedCostCenterId
                     }
-                    onChange={(value) =>
-                      setSelectedCostCenterId(String(value))
-                    }
-                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3! cursor-default!`}
+                    disabled={!canEditRestrictedWorkInfo || isUpdating}
+                    onChange={async (value) => {
+                      const nextId = String(value);
+                      setSelectedCostCenterId(nextId);
+                      await handleFieldUpdate("costCenterId", nextId);
+                    }}
+                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3!`}
                     valueClassName="text-white! dark:text-white!"
                   />
                 </div>
@@ -430,13 +515,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                       value="is_time_clock_exempt"
                       labelClassName="dark:text-white!"
                       checked={Boolean(field.value)}
-                      disabled={
-                        isUpdating ||
-                        !(
-                          currentRole === "Administrator" ||
-                          currentRole === "Operator"
-                        )
-                      }
+                      disabled={isUpdating || !canEditRestrictedWorkInfo}
                       onChange={async (e) => {
                         const checked = e.target.checked;
                         field.onChange(checked);
