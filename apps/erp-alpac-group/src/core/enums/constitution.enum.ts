@@ -5,8 +5,8 @@ import type { EnumType } from "@app/shared/types/enum.type";
  * @description IDs de los enums de los tipos de constitución disponibles en el sistema.
  */
 export const ConstitutionEnum = {  
-  Natural: { value: 1, label: "Persona Natural", stringValue: "Natural" },
-  Legal: { value: 2, label: "Persona Jurídica", stringValue: "Legal" },
+  Natural: { value: 1, label: "Natural", stringValue: "Natural" },
+  Legal: { value: 2, label: "Jurídico", stringValue: "Juridico" },
 } as const;
 
 export type ConstitutionEnum =

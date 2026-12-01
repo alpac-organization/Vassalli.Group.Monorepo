@@ -5,17 +5,20 @@ import type { CustomerTabProps } from "@app/modules/warehouse/ui/warehouse-corin
 import { CustomerModal } from "@app/modules/warehouse/ui/warehouse-corinto/views/administrative-section-views/customer-tab/components/customer-modal/customer-modal";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
+import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 import { CustomerTable } from "@app/modules/warehouse/ui/warehouse-corinto/views/administrative-section-views/customer-tab/components/customer-table/customer-table";
 
 export const CustomerTab = ({ }: CustomerTabProps) => {
 
 	const { companyId, moduleCode } = useUserStore();
 
-	const { GetCustomer } = useCustomer();
+	const { GetCustomers } = useCustomer();
+	const [pageNumber, setPageNumber] = useState(1);
+	const [_selected, setSelected] = useState<CustomerDto | null>(null);
 
 	const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
 
-	const { data } = GetCustomer({ company_id: companyId, module_code: moduleCode });
+	const { data } = GetCustomers({ company_id: companyId, module_code: moduleCode, page_number: pageNumber, page_size: 10 });
 
 	const handleCreateCustomer = useCallback(() => {
 		setIsCustomerModalOpen(true);
@@ -32,12 +35,12 @@ export const CustomerTab = ({ }: CustomerTabProps) => {
 				onClick={handleCreateCustomer}
 			/>
 
-			<CustomerTable data={data} />
+			<CustomerTable data={data} onPageChange={setPageNumber} onSelect={setSelected} />
 
 			<CustomerModal
 				isOpen={isCustomerModalOpen}
-				onSubmit={(data) => { console.log(data) }}
-				onClose={() => { setIsCustomerModalOpen(false) }}
+				onClose={() => { setIsCustomerModalOpen(false); setSelected(null); }}
+				customer={_selected}
 			/>
 		</div>
 	);
