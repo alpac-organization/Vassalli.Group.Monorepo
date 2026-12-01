@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Button, Dropdown, InputText, Modal } from "@alpac/design-system";
+import { Building2, CalendarClock, Phone, UserRound, UserRoundPlus } from "lucide-react";
 import { IdentificationEnum } from "@app/core/enums/identification.enum";
 import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
 import type { ConsigneeDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-consignees.response";
@@ -15,8 +16,8 @@ type Props = {
   consignees: ConsigneeDto[];
 };
 
-const inputCls = "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600!";
-const labelCls = "text-black! dark:text-white!";
+const inputCls = "w-full! rounded-xl! text-[15px]! bg-white! dark:bg-[#2a2f38]! border-slate-200! dark:border-neutral-600!";
+const labelCls = "text-slate-600! dark:text-slate-300! text-[13px]!";
 
 const defaultValues: CustomerFormValues = {
   legal_name: "", identification_number: "", identification_type: "", customer_type: "",
@@ -48,35 +49,76 @@ export const CustomerFormModal = ({ isOpen, onClose, onSubmit, isSubmitting, cus
   const consigneeOptions = consignees.map(c => ({ label: c.name, value: c.consignee_id }));
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} size="5xl" variant="form"
-      title={customer ? "Editar cliente" : "Registrar cliente"}
-      description="Complete la información del cliente">
-      <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <InputText label="Razón social / Nombre" isRequired className={inputCls} labelClassName={labelCls} {...register("legal_name", { required: true })} />
-          <InputText label="Identificación" className={inputCls} labelClassName={labelCls} {...register("identification_number")} />
-          <Controller name="identification_type" control={control} render={({ field }) => (
-            <Dropdown label="Tipo de identificación" options={idOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
-          )} />
-          <Controller name="customer_type" control={control} rules={{ required: true }} render={({ field }) => (
-            <Dropdown label="Tipo de cliente" isRequired options={typeOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
-          )} />
-          <Controller name="consignee_id" control={control} render={({ field }) => (
-            <Dropdown label="Consignatario" options={consigneeOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
-          )} />
-          <InputText label="Teléfono" className={inputCls} labelClassName={labelCls} {...register("phone")} />
-          <InputText label="Días de crédito" type="number" className={inputCls} labelClassName={labelCls} {...register("credit_days", { valueAsNumber: true })} />
-          <InputText label="Días de gracia" type="number" className={inputCls} labelClassName={labelCls} {...register("grace_days", { valueAsNumber: true })} />
-          <div className="md:col-span-2">
-            <InputText label="Dirección" className={inputCls} labelClassName={labelCls} {...register("address")} />
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="5xl"
+      variant="default"
+      title=""
+      panelClassName="max-w-[980px]! rounded-2xl! overflow-hidden"
+      contentClassName="px-0!"
+    >
+      <form className="flex flex-col" onSubmit={handleSubmit(onSubmit)}>
+        <div className="flex items-center gap-4 border-b border-slate-200 px-8 py-6 dark:border-neutral-700">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-alpac-primary-100 text-alpac-primary-700 dark:bg-alpac-primary-900/40 dark:text-alpac-primary-300">
+            <UserRoundPlus size={32} strokeWidth={1.8} />
+          </div>
+          <div className="min-w-0">
+            <h2 className="m-0! text-[28px]! font-semibold! tracking-tight text-slate-900 dark:text-white">Nuevo cliente</h2>
+            <p className="m-0! mt-1! text-sm! text-slate-500 dark:text-slate-400">Registra la información del cliente de forma rápida y clara.</p>
           </div>
         </div>
-        <div className="-mx-6 border-t border-t-slate-300 dark:border-t-neutral-600" />
-        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+
+        <div className="grid grid-cols-1 gap-4 px-8 py-6 md:grid-cols-2">
+          <div className="rounded-2xl bg-slate-100/80 p-4 dark:bg-neutral-800/60 md:col-span-2">
+            <div className="flex items-start gap-3">
+              <div className="mt-3 text-slate-400"><UserRound size={20} /></div>
+              <div className="flex-1">
+                <InputText label="Razón social / Nombre" isRequired className={inputCls} labelClassName={labelCls} {...register("legal_name", { required: true })} />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-slate-100/80 p-4 dark:bg-neutral-800/60 flex flex-col gap-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+              <Building2 size={18} className="text-slate-400" /> Información de identificación
+            </div>
+            <Controller name="customer_type" control={control} rules={{ required: true }} render={({ field }) => (
+              <Dropdown label="Tipo de cliente" isRequired options={typeOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
+            )} />
+            <Controller name="identification_type" control={control} render={({ field }) => (
+              <Dropdown label="Tipo identificación" options={idOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
+            )} />
+            <InputText label="Número identificación" className={inputCls} labelClassName={labelCls} {...register("identification_number")} />
+          </div>
+
+          <div className="rounded-2xl bg-slate-100/80 p-4 dark:bg-neutral-800/60 flex flex-col gap-4">
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+              <Phone size={18} className="text-slate-400" /> Contacto
+            </div>
+            <InputText label="Teléfono" className={inputCls} labelClassName={labelCls} {...register("phone")} />
+            <InputText label="Dirección" className={inputCls} labelClassName={labelCls} {...register("address")} />
+          </div>
+
+          <div className="rounded-2xl bg-slate-100/80 p-4 dark:bg-neutral-800/60 flex flex-col gap-4 md:col-span-2">
+            <div className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+              <CalendarClock size={18} className="text-slate-400" /> Condiciones comerciales
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <InputText label="Días crédito" type="number" className={inputCls} labelClassName={labelCls} {...register("credit_days", { valueAsNumber: true })} />
+              <InputText label="Días gracia" type="number" className={inputCls} labelClassName={labelCls} {...register("grace_days", { valueAsNumber: true })} />
+              <Controller name="consignee_id" control={control} render={({ field }) => (
+                <Dropdown label="Consignatario" options={consigneeOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
+              )} />
+            </div>
+          </div>
+        </div>
+
+        <div className="flex justify-end gap-3 border-t border-slate-200 px-8 py-4 dark:border-neutral-700">
           <Button type="button" size="giant" label="Cancelar" onClick={onClose}
-            className="w-full sm:w-auto! text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600!" />
-          <Button type="submit" size="giant" label={customer ? "Guardar cambios" : "Guardar"} isLoading={isSubmitting}
-            className="w-full sm:w-auto! text-[15px]! rounded-md! bg-alpac-primary-500! dark:bg-alpac-primary-700! text-white!" />
+            className="w-full sm:w-auto! text-[15px]! rounded-xl! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-200! border! border-slate-300! dark:border-neutral-600!" />
+          <Button type="submit" size="giant" label="Guardar cliente" isLoading={isSubmitting}
+            className="w-full sm:w-auto! text-[15px]! rounded-xl! bg-alpac-primary-500! hover:bg-alpac-primary-600! dark:bg-alpac-primary-700! text-white!" />
         </div>
       </form>
     </Modal>
