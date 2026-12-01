@@ -85,8 +85,6 @@ export function NewPermissionRequestForm({
    payrollId,
    onValidationError,
    policies = [],
-   beneficiaryScopes = [],
-   familyRelationships = [],
 }: NewPermissionRequestFormProps) {
 
    const defaultValues = {
@@ -96,9 +94,6 @@ export function NewPermissionRequestForm({
       start_time: "",
       end_time: "",
       medical_images: [],
-      beneficiary_scope: "",
-      family_relationship: "None",
-      related_person: "",
       description: "",
    };
 
@@ -161,15 +156,6 @@ export function NewPermissionRequestForm({
    } = useForm<PermissionRequestFormValues>({
       defaultValues,
       mode: "onChange",
-   });
-
-   const watchedBeneficiaryScope = useWatch({
-      control,
-      name: "beneficiary_scope",
-   });
-   const watchedFamilyRelationship = useWatch({
-      control,
-      name: "family_relationship",
    });
 
    const initialSelectedType: Record<ApplicationType | PermissionType, boolean> = {
@@ -303,9 +289,6 @@ export function NewPermissionRequestForm({
          setValue("start_date", null);
          setValue("end_date", null);
          setValue("medical_images", []);
-         setValue("beneficiary_scope", "");
-         setValue("family_relationship", "None");
-         setValue("related_person", "");
          clearTimeFields();
       }
    };
@@ -338,16 +321,11 @@ export function NewPermissionRequestForm({
          const matchedPolicy = findMatchingLeavePolicy({
             policies,
             permitApplicationType: values.type,
-            beneficiaryScope: values.beneficiary_scope ?? "",
-            familyRelationship:
-               values.beneficiary_scope === "FamilyNucleus"
-                  ? values.family_relationship ?? "None"
-                  : "None",
          });
 
          if (!matchedPolicy) {
             onValidationError?.(
-               "No hay una política activa para esta combinación de tipo, alcance y parentesco.",
+               "No hay una política activa para este tipo de permiso.",
             );
             return;
          }
@@ -481,13 +459,7 @@ export function NewPermissionRequestForm({
                               requiresTimeRange={requiresTimeRange}
                               isEndDateDisabled={isEndDateDisabled}
                               isEndTimeDisabled={isEndTimeDisabled}
-                              beneficiaryScope={watchedBeneficiaryScope ?? ""}
-                              familyRelationship={
-                                 watchedFamilyRelationship ?? "None"
-                              }
                               policies={policies}
-                              beneficiaryScopes={beneficiaryScopes}
-                              familyRelationships={familyRelationships}
                               onTimeFormatChange={(value) => {
                                  setTimeFormatType(value);
                                  if (value === "fullDay") {
@@ -519,16 +491,6 @@ export function NewPermissionRequestForm({
                               }}
                               onStartTimeChange={() => {
                                  setIsEndTimeDisabled(false);
-                              }}
-                              onBeneficiaryScopeChange={(value) => {
-                                 setValue("medical_images", []);
-                                 if (value !== "FamilyNucleus") {
-                                    setValue("family_relationship", "None");
-                                    setValue("related_person", "");
-                                 }
-                              }}
-                              onFamilyRelationshipChange={() => {
-                                 setValue("medical_images", []);
                               }}
                            />
                         </m.div>

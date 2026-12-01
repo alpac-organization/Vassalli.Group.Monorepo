@@ -1,71 +1,83 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { warehouseHttpHandler } from "@app/core/adapters";
-import { CustomerServices } from "@app/modules/customer/infrastructure/services/customer-services/CustomerServices";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
-import type { GetCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-customer.request";
-import type { GetCustomerTypeRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-customer-types.request";
-import type { CreateCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/create-customer.request";
-import type { CreateCustomerTypeRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/create-customer-type.request";
-import type { GetCustomerResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
-import type { GetCustomerTypesResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer-types.response";
+import { CustomerServices } from "@app/modules/customer/infrastructure/services/customer-services/CustomerServices";
+import type { GetCustomersRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-customer.request";
+import type { GetCustomerDetailRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-customer-detail.request";
+import type { RegisterCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/create-customer.request";
+import type { PatchCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/patch-customer.request";
+import type { DeleteCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/delete-customer.request";
+import type { GetConsigneesRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-consignees.request";
+import type { RegisterConsigneeRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/register-consignee.request";
+import type { CustomerDetailDto, CustomerIdResult, GetCustomersResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
+import type { ConsigneeDto, GetConsigneesResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-consignees.response";
 
 const customerService = new CustomerServices(warehouseHttpHandler);
 
+export const customerKeys = {
+  all: ["customers"] as const,
+  list: (payload: GetCustomersRequest) => [...customerKeys.all, "list", payload] as const,
+  detail: (payload: GetCustomerDetailRequest) => [...customerKeys.all, "detail", payload] as const,
+  consignees: (payload: GetConsigneesRequest) => ["consignees", payload] as const,
+};
+
 export const useCustomer = () => {
-	const queryClient = useQueryClient();
+  const queryClient = useQueryClient();
 
-	const CreateCustomer = useMutation<string, ApiErrorResponse, CreateCustomerRequest>({
-		mutationFn: (payload) => customerService.CreateCustomer(payload),
-		onSuccess: (_, variables) => {
-			queryClient.invalidateQueries({
-				queryKey: ["get-customer-records", variables.company_id],
-			});
-		},
-	});
+  const GetCustomers = (payload: GetCustomersRequest, options?: { enabled?: boolean }) =>
+    useQuery<GetCustomersResponse, ApiErrorResponse>({
+      queryKey: customerKeys.list(payload),
+      queryFn: () => customerService.GetCustomers(payload),
+      enabled: options?.enabled ?? (!!payload.company_id && !!payload.module_code),
+      refetchOnWindowFocus: false,
+      retry: 1,
+    });
 
-	const CreateCustomerType = useMutation<
-		string,
-		ApiErrorResponse,
-		CreateCustomerTypeRequest
-	>({
-		mutationFn: (payload) => customerService.CreateCustomerType(payload),
-		onSuccess: (_, variables) => {
-			queryClient.invalidateQueries({
-				queryKey: ["get-customer-types", variables.company_id],
-			});
-		},
-	});
+  const GetCustomerDetail = (payload: GetCustomerDetailRequest, options?: { enabled?: boolean }) =>
+    useQuery<CustomerDetailDto, ApiErrorResponse>({
+      queryKey: customerKeys.detail(payload),
+      queryFn: () => customerService.GetCustomerDetail(payload),
+      enabled: options?.enabled ?? (!!payload.company_id && !!payload.module_code && !!payload.customer_id),
+      refetchOnWindowFocus: false,
+      retry: 1,
+    });
 
-	const GetCustomer = (
-		payload: GetCustomerRequest,
-		options?: { enabled?: boolean },
-	) => {
-		return useQuery<GetCustomerResponse, ApiErrorResponse>({
-			queryKey: ["get-customer-records", payload.company_id],
-			queryFn: () => customerService.GetCustomerRecords(payload),
-			enabled: options?.enabled,
-			refetchOnWindowFocus: false,
-			retry: 1,
-		});
-	};
+  const RegisterCustomer = useMutation<CustomerIdResult, ApiErrorResponse, RegisterCustomerRequest>({
+    mutationFn: (payload) => customerService.RegisterCustomer(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.all }),
+  });
 
-	const GetCustomerTypes = (
-		payload: GetCustomerTypeRequest,
-		options?: { enabled?: boolean },
-	) => {
-		return useQuery<GetCustomerTypesResponse[], ApiErrorResponse>({
-			queryKey: ["get-customer-types", payload.company_id],
-			queryFn: () => customerService.GetCustomerTypes(payload),
-			enabled: options?.enabled,
-			refetchOnWindowFocus: false,
-			retry: 1,
-		});
-	};
+  const PatchCustomer = useMutation<CustomerIdResult, ApiErrorResponse, PatchCustomerRequest>({
+    mutationFn: (payload) => customerService.PatchCustomer(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.all }),
+  });
 
-	return {
-		CreateCustomer,
-		CreateCustomerType,
-		GetCustomer,
-		GetCustomerTypes,
-	};
+  const DeleteCustomer = useMutation<void, ApiErrorResponse, DeleteCustomerRequest>({
+    mutationFn: (payload) => customerService.DeleteCustomer(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.all }),
+  });
+
+  const GetConsignees = (payload: GetConsigneesRequest, options?: { enabled?: boolean }) =>
+    useQuery<GetConsigneesResponse, ApiErrorResponse>({
+      queryKey: customerKeys.consignees(payload),
+      queryFn: () => customerService.GetConsignees(payload),
+      enabled: options?.enabled ?? (!!payload.company_id && !!payload.module_code),
+      refetchOnWindowFocus: false,
+      retry: 1,
+    });
+
+  const RegisterConsignee = useMutation<ConsigneeDto, ApiErrorResponse, RegisterConsigneeRequest>({
+    mutationFn: (payload) => customerService.RegisterConsignee(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["consignees"] }),
+  });
+
+  return {
+    GetCustomers,
+    GetCustomerDetail,
+    RegisterCustomer,
+    PatchCustomer,
+    DeleteCustomer,
+    GetConsignees,
+    RegisterConsignee,
+  };
 };

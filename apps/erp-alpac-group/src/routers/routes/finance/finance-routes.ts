@@ -1,5 +1,5 @@
 import type { SidebarLink } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
-import { ChartLineIcon } from "lucide-react";
+import { ChartLineIcon, UsersIcon } from "lucide-react";
 
 export const getFinanceRoutes = () => {
 
@@ -11,7 +11,16 @@ export const getFinanceRoutes = () => {
       allowsRubRoutes: true
    }
 
+   const customerManagementSection: SidebarLink = {
+      id: "customers",
+      label: "Gestión de clientes",
+      path: "customers",
+      icon: UsersIcon,
+      allowsRubRoutes: true
+   }
+
    return {
-      quoteAnalisysSection
+      quoteAnalisysSection,
+      customerManagementSection,
    }
 }
