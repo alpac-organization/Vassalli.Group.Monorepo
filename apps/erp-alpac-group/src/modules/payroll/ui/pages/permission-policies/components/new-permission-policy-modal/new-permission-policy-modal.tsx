@@ -59,8 +59,6 @@ export function NewPermissionPolicyModal({
     if (!formsQuery.data) return null;
     return {
       permitTypes: formsQuery.data.permit_types,
-      beneficiaryScopes: formsQuery.data.beneficiary_scopes,
-      familyRelationships: formsQuery.data.family_relationships,
     };
   }, [formsQuery.data]);
 
@@ -181,8 +179,6 @@ export function NewPermissionPolicyModal({
           key={policy?.permit_type_policy_id ?? "create"}
           isPending={isPending}
           permitTypes={catalogs.permitTypes}
-          beneficiaryScopes={catalogs.beneficiaryScopes}
-          familyRelationships={catalogs.familyRelationships}
           initialValues={initialValues}
           submitLabel={isEditing ? "Guardar cambios" : "Registrar política"}
           requireDirty={isEditing}
