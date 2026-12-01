@@ -70,6 +70,12 @@ const {
   reportsSection
 } = getInventoryRoutes();
 
+const inventoryAllowedSections = [
+  inventoryControl,
+  inventoryEntriesAndOutputs,
+  reportsSection
+];
+
 const warehouseCorintoSections = [corintoSupplyRequestsSection];
 
 const { supplyRequestsSection: agencySupplyRequestsSection } =
@@ -192,20 +198,9 @@ export const routeConfig = {
     [RoleEnum.ADMINISTRATOR]: [analyzedQuoteSection],
   },
   [ModuleEnum.INVENTORY]: {
-    [RoleEnum.ADMINISTRATOR]: [
-      inventoryControl,
-      inventoryEntriesAndOutputs,
-      reportsSection
-    ],
-    [RoleEnum.MANAGER]: [
-      inventoryControl,
-      inventoryEntriesAndOutputs,
-      reportsSection
-    ],
-    [RoleEnum.OPERATOR]: [
-      inventoryControl,
-      inventoryEntriesAndOutputs,
-      reportsSection
-    ]
+    [RoleEnum.ADMINISTRATOR]: inventoryAllowedSections,
+    [RoleEnum.SUPERVISOR]: inventoryAllowedSections,
+    [RoleEnum.MANAGER]: inventoryAllowedSections,
+    [RoleEnum.OPERATOR]: inventoryAllowedSections
   }
 };
