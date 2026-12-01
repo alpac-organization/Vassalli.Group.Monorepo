@@ -6,6 +6,7 @@ export interface ActionsMenuContext {
   onViewEntry?: (entry: InventoryEntry) => void;
   onRegisterEntry?: (entry: InventoryEntry) => void;
   onAnnulEntry?: (entry: InventoryEntry) => void;
+  onGeneratePdf?: (entry: InventoryEntry) => void;
 }
 
 export interface ContextMenuItemsProps extends ActionsMenuContext {

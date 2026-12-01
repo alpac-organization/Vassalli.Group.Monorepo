@@ -5,6 +5,7 @@ import {
 	Checkbox,
 	DataTable,
 	Dropdown,
+	InputText,
 	Modal,
 	Pagination,
 	RadioButton,
@@ -44,7 +45,9 @@ export function SelectProductModal({
 	onSelect,
 	selectionType = "single",
 	excludeProductIds = [],
+	title,
 	description,
+	confirmLabel,
 	productUsageType,
 	categoryType,
 	costCenterId,
@@ -73,6 +76,8 @@ export function SelectProductModal({
 	const [error, setError] = useState("");
 	const [pageNumber, setPageNumber] = useState(1);
 	const [categoryId, setCategoryId] = useState("");
+	const [productName, setProductName] = useState("");
+	const [productCode, setProductCode] = useState("");
 	const [tempSelected, setTempSelected] = useState<SelectableCatalogProduct | null>(null);
 	const [tempSelectedMultiple, setTempSelectedMultiple] = useState<SelectableCatalogProduct[]>([]);
 
@@ -140,6 +145,8 @@ export function SelectProductModal({
 			);
 			activeFilters = nextFilters;
 			setCategoryId("");
+			setProductName("");
+			setProductCode("");
 			setPageNumber(1);
 			setTempSelected(null);
 			setTempSelectedMultiple([]);
@@ -214,6 +221,8 @@ export function SelectProductModal({
 			buildProductListFilters(companyId, moduleCode, productUsageType, {
 				...scopeOverrides,
 				category_product_id: categoryId || "",
+				product_name: productName.trim() || undefined,
+				product_code: productCode.trim() || undefined,
 				page_number: 1,
 			}),
 		);
@@ -231,6 +240,9 @@ export function SelectProductModal({
 	const handleClose = () => {
 		setError("");
 		setPageNumber(1);
+		setCategoryId("");
+		setProductName("");
+		setProductCode("");
 		setTempSelected(null);
 		setTempSelectedMultiple([]);
 		onClose();
@@ -277,6 +289,8 @@ export function SelectProductModal({
 
 	const onClearFilters = () => {
 		setCategoryId("");
+		setProductName("");
+		setProductCode("");
 		setPageNumber(1);
 		setFilters(
 			buildProductListFilters(
@@ -367,7 +381,7 @@ export function SelectProductModal({
 			onClose={handleClose}
 			variant="form"
 			size="5xl"
-			title="Seleccionar producto"
+			title={title ?? "Seleccionar producto"}
 			description={
 				description ??
 				(selectionType === "multiple"
@@ -385,8 +399,26 @@ export function SelectProductModal({
 				<div className="w-full min-w-0">
 					<form
 						onSubmit={onApplyFilters}
-						className="flex w-full min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:gap-4"
+						className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 sm:items-end sm:gap-4"
 					>
+						<InputText
+							label="Nombre del producto"
+							placeholder="Ej. Filtro, Aceite..."
+							labelClassName="text-black! dark:text-white!"
+							className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!"
+							value={productName}
+							onChange={(event) => setProductName(event.target.value)}
+						/>
+
+						<InputText
+							label="Código"
+							placeholder="Ej. ALP-01-001"
+							labelClassName="text-black! dark:text-white!"
+							className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!"
+							value={productCode}
+							onChange={(event) => setProductCode(event.target.value)}
+						/>
+
 						<Dropdown
 							value={categoryId}
 							onChange={(value) => setCategoryId(String(value ?? ""))}
@@ -395,26 +427,24 @@ export function SelectProductModal({
 							appearance="dark"
 							labelClassName="text-black! dark:text-white!"
 							valueClassName="text-black! dark:text-white!"
-							className="w-full! sm:w-75! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!"
+							className="w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!"
 							options={productCategories ?? []}
 						/>
 
-						<div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-4">
-							<Button
-								type="submit"
-								size="giant"
-								disabled={false}
-								className="w-full! sm:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-								label="Aplicar filtros"
-							/>
-							<Button
-								type="button"
-								size="giant"
-								className="w-full! sm:w-auto! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-								label="Limpiar filtros"
-								onClick={onClearFilters}
-							/>
-						</div>
+						<Button
+							type="submit"
+							size="giant"
+							disabled={false}
+							className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+							label="Aplicar filtros"
+						/>
+						<Button
+							type="button"
+							size="giant"
+							className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
+							label="Limpiar filtros"
+							onClick={onClearFilters}
+						/>
 					</form>
 				</div>
 
@@ -447,7 +477,7 @@ export function SelectProductModal({
 					<Button
 						type="button"
 						size="giant"
-						label="Agregar a la lista"
+						label={confirmLabel ?? "Agregar a la lista"}
 						disabled={isConfirmDisabled}
 						className={`${primaryButtonClassName} w-full! sm:w-auto!`}
 						onClick={handleConfirm}

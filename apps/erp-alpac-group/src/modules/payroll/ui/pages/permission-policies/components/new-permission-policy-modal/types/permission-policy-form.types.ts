@@ -3,12 +3,9 @@ import type { GetPermissionPoliciesResponse } from "@app/modules/payroll/domain/
 
 export type PermissionPolicyFormValues = {
   permit_application_type: string;
-  permit_beneficiary_scope: string;
-  family_relationship: string;
   max_amount_days: string;
   required_approval_steps: string;
   requires_evidence: boolean;
-  consumes_vacation_balance: boolean;
   min_evidence_count: string;
   max_evidence_count: string;
 };
@@ -16,8 +13,6 @@ export type PermissionPolicyFormValues = {
 export type PermissionPolicyFormProps = {
   isPending: boolean;
   permitTypes: CatalogItem[];
-  beneficiaryScopes: CatalogItem[];
-  familyRelationships: CatalogItem[];
   initialValues?: PermissionPolicyFormValues;
   submitLabel: string;
   requireDirty?: boolean;

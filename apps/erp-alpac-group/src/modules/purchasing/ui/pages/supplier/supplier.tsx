@@ -2,18 +2,26 @@ import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import { Alert, AnimatedAlertWrapper, Button } from "@alpac/design-system";
 import { PackagePlusIcon } from "lucide-react";
 import { RoleEnum } from "@app/core/enums/role.enum";
+import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
+import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
 import type { GetSuppliersResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/supplier/get-suppliers-response";
-import { useSuppliersList } from "@app/modules/purchasing/ui/hooks/supplier/useSupplier";
+import {
+  useSupplier,
+  useSuppliersList,
+} from "@app/modules/purchasing/ui/hooks/supplier/useSupplier";
 import { SupplierFilters } from "@app/modules/purchasing/ui/pages/supplier/components/supplier-filters/supplier-filters";
 import { SupplierTable } from "@app/modules/purchasing/ui/pages/supplier/components/supplier-table/supplier-table";
 import { useDeferredUnmount } from "@app/modules/purchasing/ui/pages/supplier/hooks/use-deferred-unmount";
 import type {
   SupplierFilterValues,
   SupplierListFilters,
+  SupplierProps,
 } from "@app/modules/purchasing/ui/pages/supplier/supplier.types";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
+import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { readPagedRows } from "@app/shared/utils/paged-response.utils";
 
 const PAGE_SIZE = 5;
 
@@ -53,6 +61,14 @@ const SupplierProductsModal = lazy(() =>
   ),
 );
 
+const SelectProductModal = lazy(() =>
+  import(
+    "@app/modules/product/ui/views/select-product-modal/select-product-modal"
+  ).then((module) => ({
+    default: module.SelectProductModal,
+  })),
+);
+
 let supplierModalPreloaded = false;
 
 const preloadSupplierModal = () => {
@@ -61,12 +77,18 @@ const preloadSupplierModal = () => {
   void import("./components/supplier-modal/supplier-modal");
 };
 
-export const Supplier = () => {
+export const Supplier = ({
+  productUsageType = "Administrative",
+}: SupplierProps = {}) => {
   const companyId = useUserStore((state) => state.companyId);
   const moduleCode = useUserStore((state) => state.moduleCode);
-  const isAdministrator = useUserStore(
-    (state) => state.role === RoleEnum.ADMINISTRATOR,
-  );
+  const role = useUserStore((state) => state.role);
+  const isAdministrator = role === RoleEnum.ADMINISTRATOR;
+  const canLinkOperationalProducts =
+    productUsageType === "Operational" &&
+    (role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER);
+
+  const { getMappedError } = useMappedError();
 
   const [isSupplierModalOpen, setIsSupplierModalOpen] = useState(false);
   const [isSupplierDetailModalOpen, setIsSupplierDetailModalOpen] =
@@ -75,6 +97,7 @@ export const Supplier = () => {
     useState(false);
   const [isSupplierProductsModalOpen, setIsSupplierProductsModalOpen] =
     useState(false);
+  const [isLinkProductsModalOpen, setIsLinkProductsModalOpen] = useState(false);
   const [selectedSupplier, setSelectedSupplier] =
     useState<GetSuppliersResponse | null>(null);
   const [filters, setFilters] = useState<SupplierListFilters>(initialFilters);
@@ -101,6 +124,29 @@ export const Supplier = () => {
   const totalRecords = suppliersQuery.data?.total ?? 0;
   const currentPage = filters.page_number;
 
+  const { GetSupplierDetails: GetLinkedSupplierDetails, UpdateSupplier } =
+    useSupplier({
+      supplierDetailFilters:
+        isLinkProductsModalOpen && selectedSupplier?.supplier_id
+          ? {
+              company_id: companyId,
+              module_code: moduleCode,
+              supplier_id: selectedSupplier.supplier_id,
+              page_number: 1,
+              page_size: 1000,
+              product_usage_type: productUsageType,
+            }
+          : undefined,
+    });
+
+  const linkedProductIds = useMemo(
+    () =>
+      readPagedRows(GetLinkedSupplierDetails.data?.products)
+        .rows.map((product) => product.product_id)
+        .filter(Boolean),
+    [GetLinkedSupplierDetails.data?.products],
+  );
+
   const shouldRenderSupplierModal = useDeferredUnmount(isSupplierModalOpen);
   const shouldRenderSupplierDetailModal = useDeferredUnmount(
     isSupplierDetailModalOpen,
@@ -110,6 +156,9 @@ export const Supplier = () => {
   );
   const shouldRenderSupplierProductsModal = useDeferredUnmount(
     isSupplierProductsModalOpen,
+  );
+  const shouldRenderLinkProductsModal = useDeferredUnmount(
+    isLinkProductsModalOpen,
   );
 
   const handleApplyFilters = useCallback((next: SupplierFilterValues) => {
@@ -155,6 +204,11 @@ export const Supplier = () => {
     setIsSupplierProductsModalOpen(true);
   }, []);
 
+  const onLinkProducts = useCallback((row: GetSuppliersResponse) => {
+    setSelectedSupplier(row);
+    setIsLinkProductsModalOpen(true);
+  }, []);
+
   const closeSupplierModal = useCallback(() => {
     setIsSupplierModalOpen(false);
     setSelectedSupplier(null);
@@ -175,6 +229,67 @@ export const Supplier = () => {
     setSelectedSupplier(null);
   }, []);
 
+  const closeLinkProductsModal = useCallback(() => {
+    setIsLinkProductsModalOpen(false);
+    setSelectedSupplier(null);
+  }, []);
+
+  const handleLinkProducts = useCallback(
+    (selected: GetProductResponse[]) => {
+      if (!selectedSupplier?.supplier_id) return;
+
+      const alreadyLinked = new Set(linkedProductIds);
+      const newProducts = selected.filter(
+        (product) => !alreadyLinked.has(product.product_id),
+      );
+
+      if (newProducts.length === 0) {
+        closeLinkProductsModal();
+        return;
+      }
+
+      UpdateSupplier.mutate(
+        {
+          company_id: companyId,
+          module_code: moduleCode,
+          supplier_id: selectedSupplier.supplier_id,
+          products: newProducts.map((product) => ({
+            product_id: product.product_id,
+            unit_price: 0,
+            tier_prices: [],
+          })),
+        },
+        {
+          onSuccess: () => {
+            closeLinkProductsModal();
+            handleRequestSuccess(
+              newProducts.length === 1
+                ? "Producto vinculado correctamente."
+                : "Productos vinculados correctamente.",
+            );
+          },
+          onError: (error) => {
+            const mapped = getMappedError(error as ApiErrorResponse);
+            handleRequestError(
+              mapped.description || "No se pudo vincular el producto.",
+            );
+          },
+        },
+      );
+    },
+    [
+      closeLinkProductsModal,
+      companyId,
+      getMappedError,
+      handleRequestError,
+      handleRequestSuccess,
+      linkedProductIds,
+      moduleCode,
+      selectedSupplier,
+      UpdateSupplier,
+    ],
+  );
+
   const handleExclusiveStatusSuccess = useCallback(
     (message: string) => {
       setIsExclusiveStatusModalOpen(false);
@@ -184,10 +299,21 @@ export const Supplier = () => {
     [handleRequestSuccess],
   );
 
+  const selectedSupplierLabel =
+    selectedSupplier?.commercial_name?.trim() ||
+    selectedSupplier?.supplier_legal_name ||
+    "el proveedor";
+
   return (
     <div className="flex flex-col gap-4">
-      {suppliersQuery.isPending ? (
-        <Loader title="Cargando proveedores..." />
+      {suppliersQuery.isPending || UpdateSupplier.isPending ? (
+        <Loader
+          title={
+            UpdateSupplier.isPending
+              ? "Vinculando productos..."
+              : "Cargando proveedores..."
+          }
+        />
       ) : null}
 
       <div className="w-full flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-start">
@@ -223,6 +349,7 @@ export const Supplier = () => {
         onEdit={onEditSupplier}
         onViewDetails={onViewDetails}
         onViewProducts={onViewProducts}
+        onLinkProducts={canLinkOperationalProducts ? onLinkProducts : undefined}
         onManageExclusivity={onManageExclusivity}
       />
 
@@ -235,6 +362,7 @@ export const Supplier = () => {
             onRequestSuccess={handleRequestSuccess}
             onRequestError={handleRequestError}
             selectedSupplier={selectedSupplier}
+            productUsageType={productUsageType}
           />
         ) : null}
 
@@ -261,8 +389,25 @@ export const Supplier = () => {
             isOpen={isSupplierProductsModalOpen}
             onClose={closeSupplierProductsModal}
             selectedSupplier={selectedSupplier}
+            productUsageType={productUsageType}
+            canAssociate={canLinkOperationalProducts}
             onRequestSuccess={handleRequestSuccess}
             onRequestError={handleRequestError}
+          />
+        ) : null}
+
+        {shouldRenderLinkProductsModal ? (
+          <SelectProductModal
+            isOpen={isLinkProductsModalOpen}
+            onClose={closeLinkProductsModal}
+            onSelect={handleLinkProducts}
+            selectionType="multiple"
+            excludeProductIds={linkedProductIds}
+            productUsageType={productUsageType}
+            categoryType={productUsageType}
+            title="Vincular productos operacionales"
+            description={`Seleccione los productos operacionales que desea vincular a ${selectedSupplierLabel}.`}
+            confirmLabel="Vincular productos"
           />
         ) : null}
       </Suspense>

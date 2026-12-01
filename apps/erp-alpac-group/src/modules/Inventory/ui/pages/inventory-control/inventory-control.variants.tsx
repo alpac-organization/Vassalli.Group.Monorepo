@@ -28,7 +28,7 @@ export const GetSectionViewsToInventoryControl = function(canViewSuppliers = fal
       tabs.push({
          id: "suppliers",
          label: "Proveedores",
-         render: () => <Supplier />
+         render: () => <Supplier productUsageType="Operational" />
       });
    }
 

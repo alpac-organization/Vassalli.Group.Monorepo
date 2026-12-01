@@ -5,7 +5,6 @@ import type { ChannelEnum } from "@app/core/enums/channel.enum";
 import { VacationTypeEnum } from "@app/modules/payroll/domain/enums/vacation-enums/vacation-type.enum";
 import type { PermissionType } from "./permission.types";
 import type { ApplicationType } from "./application.types";
-import type { CatalogItem } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/get-permission-forms";
 import type { GetPermissionPoliciesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/get-permission-policies";
 
 export type NewPermissionRequestFormProps = {
@@ -19,8 +18,6 @@ export type NewPermissionRequestFormProps = {
   payrollId?: string;
   onValidationError?: (message: string) => void;
   policies?: GetPermissionPoliciesResponse[];
-  beneficiaryScopes?: CatalogItem[];
-  familyRelationships?: CatalogItem[];
 };
 
 export const PERMISSION_TYPE_TO_ENUM_VALUE: Record<

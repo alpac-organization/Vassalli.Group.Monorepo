@@ -5,7 +5,6 @@ const MESSAGES = {
   positive: "El valor debe ser mayor a 0.",
   nonNegative: "El valor debe ser mayor o igual a 0.",
   maxGteMin: "La evidencia máxima debe ser mayor o igual a la mínima",
-  familyRelationship: "Seleccione el parentesco familiar",
 } as const;
 
 function isEmpty(value: FieldValue): boolean {
@@ -66,14 +65,5 @@ export function validateMaxEvidenceCount(
     if (min !== null && max < min) return MESSAGES.maxGteMin;
   }
 
-  return true;
-}
-
-export function validateFamilyRelationship(
-  value: string | null | undefined,
-  isFamilyNucleus: boolean,
-): true | string {
-  if (!isFamilyNucleus) return true;
-  if (isEmpty(value) || value === "None") return MESSAGES.familyRelationship;
   return true;
 }

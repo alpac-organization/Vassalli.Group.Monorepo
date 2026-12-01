@@ -23,6 +23,7 @@ import {
   SectionHeader,
 } from "@alpac/design-system";
 
+import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { formatBranchDisplay } from "@app/shared/utils/branch-display.utils";
@@ -34,6 +35,7 @@ import {
   purchaseRequestTypeBadgeVariants,
 } from "@app/modules/purchasing/ui/pages/purchase-requests/purchase-request.variants";
 
+import { openInventoryEntryPdf } from "../../reports/inventory-entry-pdf/inventory-entry-pdf.generate";
 import { BADGE_COLORS, COMPACT_BADGE_CLASS } from "./entradas-detail-modal.constants";
 import {
   ORDER_ITEMS_COLUMNS,
@@ -66,7 +68,9 @@ const pluralize = (count: number, singular: string, plural: string) =>
 export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
    const { isOpen, onClose, entry } = props;
    const { companyId, moduleCode } = useUserStore();
+   const { urlImage } = useCompanyStore();
    const [previewImage, setPreviewImage] = useState<string | null>(null);
+   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
    const { GetInventoryEntryDetailQuery } = useInventoryEntries({
       payloadGetInventoryEntryDetailRequest:
@@ -154,6 +158,21 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
       return Array.from(seen.values());
    })();
 
+   const isCompletedEntry = current?.entry_status === "ApprovedEntry";
+
+   const handleGeneratePdf = async () => {
+      if (!detail || !isCompletedEntry) return;
+
+      try {
+         setIsGeneratingPdf(true);
+         await openInventoryEntryPdf(detail, urlImage);
+      } catch (error) {
+         console.error("Error generating inventory entry PDF", error);
+      } finally {
+         setIsGeneratingPdf(false);
+      }
+   };
+
    const itemsCountBadge = (
       <Badges
          label={pluralize(itemsCount, "ítem", "ítems")}
@@ -214,6 +233,18 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                         className="whitespace-nowrap"
                      />
                   )}
+                  {isCompletedEntry && detail && !isLoading ? (
+                     <Button
+                        type="button"
+                        size="small"
+                        label="Generar PDF"
+                        icon={<FileTextIcon size={15} />}
+                        isLoading={isGeneratingPdf}
+                        disabled={isGeneratingPdf}
+                        onClick={() => void handleGeneratePdf()}
+                        className="rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
+                     />
+                  ) : null}
                </SectionHeader>
 
                {hasError ? (

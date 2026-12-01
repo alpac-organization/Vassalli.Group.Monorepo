@@ -2,7 +2,6 @@ import type { CreatePermissionRequestBase } from "@app/modules/payroll/domain/Ap
 import type { PermissionRequestFormValues } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/permission-form.types";
 import { PERMISSION_TYPE_TO_ENUM_VALUE } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/new-permissionFormProps";
 import { isLeavePermissionType } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/permission.types";
-import { PermitBeneficiaryScopeEnum } from "@app/modules/applications/domain/enums/permit-beneficiary-scope.enum";
 import { PermitFamilyRelationshipEnum } from "@app/modules/applications/domain/enums/permit-family-relationship.enum";
 import type { ImageOutput } from "@app/shared/components/image-uploader/image-uploader.types";
 import { formatTimeHoursOnly } from "@app/shared/utils/string.utils";
@@ -10,15 +9,6 @@ import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 
 dayjs.extend(utc);
-
-function resolveEnumNumber(
-  enumMap: Record<string, { value: number | string; label: string }>,
-  key: string | undefined,
-  fallback = 0,
-): number {
-  if (!key) return fallback;
-  return Number(enumMap[key]?.value ?? fallback);
-}
 
 function mapImagesForPayload(images: ImageOutput[] | undefined) {
   return (images ?? []).map((image) => ({
@@ -145,7 +135,6 @@ export const generatePermissionPayload = (
    } else if (isLeavePermissionType(values.type)) {
       const isRangeOfHours =
          isSameDay && timeFormatType === "rangeOfHours";
-      const isOwnScope = values.beneficiary_scope === "Own";
 
       payload.permit_application_leave = {
          start_date: convertToIsoUtcZ(values.start_date),
@@ -156,21 +145,9 @@ export const generatePermissionPayload = (
          end_time: isRangeOfHours
             ? formatTimeHoursOnly(values.end_time)
             : null,
-         beneficiary_scope: resolveEnumNumber(
-            PermitBeneficiaryScopeEnum,
-            values.beneficiary_scope,
-            1,
+         family_relationship: Number(
+            PermitFamilyRelationshipEnum.None.value,
          ),
-         family_relationship: isOwnScope
-            ? 0
-            : resolveEnumNumber(
-                 PermitFamilyRelationshipEnum,
-                 values.family_relationship,
-                 0,
-              ),
-         related_person: isOwnScope
-            ? null
-            : values.related_person?.trim() || null,
          images: mapImagesForPayload(values.medical_images),
       };
    }
