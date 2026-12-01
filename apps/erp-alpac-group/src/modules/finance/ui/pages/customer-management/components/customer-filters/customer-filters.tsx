@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Dropdown, InputText } from "@alpac/design-system";
 import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
 import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
-import type { CustomerFiltersValues } from "../../customer-management.types";
-import type { CustomerFiltersProps } from "./customer-filters.types";
+import type { CustomerFiltersValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
+import type { CustomerFiltersProps } from "@app/modules/finance/ui/pages/customer-management/components/customer-filters/customer-filters.types";
 
 const inputClassName =
   "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";

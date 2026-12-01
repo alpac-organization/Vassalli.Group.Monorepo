@@ -1,5 +1,5 @@
 import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
-import type { CustomerType, IdentificationType } from "../../Responses/customer-responses/get-customer.response";
+import type { CustomerType, IdentificationType } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 
 export interface RegisterCustomerRequest extends BaseRequest {
   legal_name: string;

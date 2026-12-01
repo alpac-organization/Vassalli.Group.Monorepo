@@ -9,11 +9,11 @@ import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
-import type { CustomerDto, CustomerFiltersValues, CustomerFormValues } from "./customer-management.types";
-import { CustomerTable } from "./components/customer-table/customer-table";
-import { CustomerFormModal } from "./components/customer-form-modal/customer-form-modal";
-import { CustomerDetailModal } from "./components/customer-detail-modal/customer-detail-modal";
-import { CustomerFilters } from "./components/customer-filters/customer-filters";
+import type { CustomerDto, CustomerFiltersValues, CustomerFormValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
+import { CustomerTable } from "@app/modules/finance/ui/pages/customer-management/components/customer-table/customer-table";
+import { CustomerFormModal } from "@app/modules/finance/ui/pages/customer-management/components/customer-form-modal/customer-form-modal";
+import { CustomerDetailModal } from "@app/modules/finance/ui/pages/customer-management/components/customer-detail-modal/customer-detail-modal";
+import { CustomerFilters } from "@app/modules/finance/ui/pages/customer-management/components/customer-filters/customer-filters";
 
 const PAGE_SIZE = 10;
 const initialFilters: CustomerFiltersValues = { legal_name: "", identification_number: "", customer_type: "" };
@@ -29,6 +29,7 @@ export const CustomerManagement = () => {
   const [appliedFilters, setAppliedFilters] = useState<CustomerFiltersValues>(initialFilters);
   const [formOpen, setFormOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
+  const [detailEditing, setDetailEditing] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selected, setSelected] = useState<CustomerDto | null>(null);
 
@@ -47,19 +48,19 @@ export const CustomerManagement = () => {
     { company_id: companyId, module_code: moduleCode, customer_id: selected?.customer_id ?? "" },
     { enabled: detailOpen && !!selected?.customer_id }
   );
-  const consigneesQuery = GetConsignees({ company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }, { enabled: formOpen });
+  const consigneesQuery = GetConsignees({ company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }, { enabled: formOpen || detailOpen });
 
   const customers = customersQuery.data?.data ?? [];
   const total = customersQuery.data?.total ?? 0;
   const consignees = consigneesQuery.data?.data ?? [];
 
   const openCreate = useCallback(() => { setSelected(null); setFormOpen(true); }, []);
-  const openEdit = useCallback((row: CustomerDto) => { setSelected(row); setFormOpen(true); }, []);
-  const openDetail = useCallback((row: CustomerDto) => { setSelected(row); setDetailOpen(true); }, []);
+  const openEdit = useCallback((row: CustomerDto) => { setSelected(row); setDetailEditing(true); setDetailOpen(true); }, []);
+  const openDetail = useCallback((row: CustomerDto) => { setSelected(row); setDetailEditing(false); setDetailOpen(true); }, []);
   const openDelete = useCallback((row: CustomerDto) => { setSelected(row); setDeleteOpen(true); }, []);
 
   const closeForm = useCallback(() => { setFormOpen(false); setSelected(null); }, []);
-  const closeDetail = useCallback(() => { setDetailOpen(false); setSelected(null); }, []);
+  const closeDetail = useCallback(() => { setDetailOpen(false); setDetailEditing(false); setSelected(null); }, []);
   const closeDelete = useCallback(() => { setDeleteOpen(false); setSelected(null); }, []);
 
   const handleSubmit = useCallback((values: CustomerFormValues) => {
@@ -77,9 +78,11 @@ export const CustomerManagement = () => {
     };
 
     if (selected?.customer_id) {
-      PatchCustomer.mutate({ ...base, customer_id: selected.customer_id, clear_consignee: !values.consignee_id }, {
-        onSuccess: () => { handleRequestSuccess("Cliente actualizado correctamente."); closeForm(); },
-        onError: (e) => handleRequestError(e?.error?.description ?? "No se pudo actualizar el cliente."),
+      return new Promise<void>((resolve, reject) => {
+        PatchCustomer.mutate({ ...base, customer_id: selected.customer_id, clear_consignee: !values.consignee_id }, {
+          onSuccess: () => { handleRequestSuccess("Cliente actualizado correctamente."); resolve(); },
+          onError: (e) => { handleRequestError(e?.error?.description ?? "No se pudo actualizar el cliente."); reject(e); },
+        });
       });
     } else {
       RegisterCustomer.mutate(base as any, {
@@ -87,7 +90,7 @@ export const CustomerManagement = () => {
         onError: (e) => handleRequestError(e?.error?.description ?? "No se pudo registrar el cliente."),
       });
     }
-  }, [PatchCustomer, RegisterCustomer, closeForm, companyId, handleRequestError, handleRequestSuccess, moduleCode, selected]);
+  }, [PatchCustomer, RegisterCustomer, closeDetail, closeForm, companyId, handleRequestError, handleRequestSuccess, moduleCode, selected]);
 
   const handleDelete = useCallback(() => {
     if (!selected?.customer_id) return;
@@ -141,7 +144,16 @@ export const CustomerManagement = () => {
         customer={formOpen && selected ? detailQuery.data ?? null : null}
         consignees={consignees} />
 
-      <CustomerDetailModal isOpen={detailOpen} onClose={closeDetail} customer={detailQuery.data} isLoading={detailQuery.isPending} />
+      <CustomerDetailModal
+        isOpen={detailOpen}
+        onClose={closeDetail}
+        onSubmit={handleSubmit}
+        isSubmitting={PatchCustomer.isPending}
+        customer={detailQuery.data}
+        isLoading={detailQuery.isPending}
+        consignees={consignees}
+        initialEditing={detailEditing}
+      />
 
       <ConfirmModal isOpen={deleteOpen} type="DELETE" title={`¿Deseas eliminar al cliente "${selected?.legal_name ?? ""}"?`}
         buttonActionLabel="Eliminar" buttonActionClass="bg-red-600! text-white!" buttonCancelClass="bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600!"

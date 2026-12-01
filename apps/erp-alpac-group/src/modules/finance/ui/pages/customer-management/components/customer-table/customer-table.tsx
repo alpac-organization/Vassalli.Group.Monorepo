@@ -1,7 +1,7 @@
 import { memo, useMemo } from "react";
 import { Avatar, Badges, ContextMenu, DataTable, Pagination, type TableColumn } from "@alpac/design-system";
-import type { CustomerDto } from "../../customer-management.types";
-import { getCustomerTypeBadge } from "../../utils/customer-type-badge";
+import type { CustomerDto } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
+import { getCustomerTypeBadge } from "@app/modules/finance/ui/pages/customer-management/utils/customer-type-badge";
 
 type Props = {
   data: CustomerDto[];

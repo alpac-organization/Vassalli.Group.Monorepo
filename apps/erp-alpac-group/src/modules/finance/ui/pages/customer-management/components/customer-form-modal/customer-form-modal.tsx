@@ -4,7 +4,7 @@ import { Button, Dropdown, InputText, Modal } from "@alpac/design-system";
 import { IdentificationEnum } from "@app/core/enums/identification.enum";
 import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
 import type { ConsigneeDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-consignees.response";
-import type { CustomerDetailDto, CustomerFormValues } from "../../customer-management.types";
+import type { CustomerDetailDto, CustomerFormValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
 
 type Props = {
   isOpen: boolean;

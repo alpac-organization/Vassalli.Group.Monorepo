@@ -9,7 +9,7 @@ import { getPurchasingRoutes } from "@app/routers/routes/purchasing/purchasing-r
 import { getFinanceRoutes } from "@app/routers/routes/finance/finance-routes";
 import { getWarehouseAdminRoutes } from "@app/routers/routes/warehouse-admin/warehouse-admin-routes";
 import { getManagementRoutes } from "@app/routers/routes/management/management-routes";
-import { getInventoryRoutes } from "./inventory/inventory.routes";
+import { getInventoryRoutes } from "@app/routers/routes/inventory/inventory.routes";
 import { getAgencyCorintoRoutes } from "@app/routers/routes/agency/agency-corinto-routes";
 
 const {
