@@ -44,8 +44,22 @@ type RegisterSanctionFormValues = {
 	suspension_end_date: string;
 };
 
-const getSuspensionDayCount = (start: string, end: string): number =>
-	dayjs(end).diff(dayjs(start), "day") + 1;
+const getSuspensionDayCount = (start: string, end: string): number => {
+	let cursor = dayjs(start).startOf("day");
+	const last = dayjs(end).startOf("day");
+	if (!cursor.isValid() || !last.isValid() || last.isBefore(cursor)) {
+		return 0;
+	}
+
+	let laborDays = 0;
+	while (!cursor.isAfter(last)) {
+		if (cursor.day() !== 0) {
+			laborDays += 1;
+		}
+		cursor = cursor.add(1, "day");
+	}
+	return laborDays;
+};
 
 const getSuggestedAlert = (suggested: SuggestedSanctionDto) => {
 
