@@ -87,6 +87,14 @@ export const useUpdateWorkInformation = ({
         return { work_phone_number: value.trim() };
       case "branchId":
         return { branch_id: value.trim() };
+      case "areaId":
+        return { area_id: value.trim() };
+      case "workPositionId":
+        return { work_position_id: value.trim() };
+      case "costCenterId":
+        return { cost_center_id: value.trim() };
+      case "daem":
+        return { daem: value.trim() };
       case "bankId":
         return { bank_id: value.trim() };
       case "inssNumber":
@@ -98,6 +106,17 @@ export const useUpdateWorkInformation = ({
     }
   };
 
+  const rootBooleanFieldMap: Record<
+    string,
+    keyof Pick<
+      UpdateCollaboratorProfileDetailsRequest,
+      "is_time_clock_exempt" | "does_work_saturdays"
+    >
+  > = {
+    isTimeClockExempt: "is_time_clock_exempt",
+    doesWorkSaturdays: "does_work_saturdays",
+  };
+
   const handleFieldUpdate = async (
     name: string,
     value: string | boolean,
@@ -105,10 +124,11 @@ export const useUpdateWorkInformation = ({
     const base = buildBasePayload();
     if (!base) return;
 
-    if (name === "isTimeClockExempt") {
+    const rootBooleanKey = rootBooleanFieldMap[name];
+    if (rootBooleanKey) {
       await persist({
         ...base,
-        is_time_clock_exempt: value === true,
+        [rootBooleanKey]: value === true,
       });
       return;
     }

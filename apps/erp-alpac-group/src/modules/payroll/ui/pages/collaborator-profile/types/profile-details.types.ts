@@ -30,6 +30,7 @@ export interface WorkFormData {
    currency?: string;
    salaryType?: string;
    isTimeClockExempt?: boolean;
+   doesWorkSaturdays?: boolean;
 }
 
 /*export interface ProfileSummary {

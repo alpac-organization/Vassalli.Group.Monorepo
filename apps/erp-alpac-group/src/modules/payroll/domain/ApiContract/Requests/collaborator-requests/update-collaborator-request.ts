@@ -14,6 +14,7 @@ export interface UpdateCollaboratorProfileDetailsRequest extends BaseRequest {
   first_surname?: string;
   second_surname?: string;
   is_time_clock_exempt?: boolean;
+  does_work_saturdays?: boolean;
   personal_information?: UpdatePersonalInformationRequest;
   working_information?: UpdateWorkingInformationRequest;
   code_collaborator?: string;
@@ -30,6 +31,10 @@ export interface UpdateWorkingInformationRequest {
   work_email?: string;
   work_phone_number?: string;
   branch_id?: string;
+  area_id?: string;
+  work_position_id?: string;
+  cost_center_id?: string;
+  daem?: string;
   bank_id?: string;
   inss_number?: string;
   bank_account_number?: string; 

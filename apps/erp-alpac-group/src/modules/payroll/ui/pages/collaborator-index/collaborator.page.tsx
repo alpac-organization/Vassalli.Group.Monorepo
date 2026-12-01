@@ -60,6 +60,7 @@ export const CollaboratorPage = function () {
     () =>
       ({
         identification_number: "",
+        full_name: "",
         branch_id: "",
         area_id: "",
         status: "",
@@ -134,9 +135,9 @@ export const CollaboratorPage = function () {
   const {
     data: collaborators = {
       data: [],
-      page_number: 0,
+      page_number: filters.page_number ?? 1,
       total_records: 0,
-      page_size: 0,
+      page_size: filters.page_size ?? maxPageSize,
       total_active: 0,
       total_on_vacation: 0,
       total_on_subsidy: 0,
@@ -401,8 +402,23 @@ export const CollaboratorPage = function () {
 
           <form
             onSubmit={handleSubmit(onSubmit)}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-7 gap-4 items-end"
           >
+            <div className="flex flex-col">
+              <InputText
+                label="Nombre completo"
+                className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!"
+                labelClassName="text-black! dark:text-white!"
+                type="text"
+                placeholder="Ingrese el nombre"
+                {...register("full_name", {
+                  required: false,
+                  setValueAs: (value: string) =>
+                    value ? value.toString().trim() : "",
+                })}
+                error={errors.full_name?.message}
+              />
+            </div>
             <div className="flex flex-col">
               <InputText
                 label="Identificación"
@@ -531,8 +547,8 @@ export const CollaboratorPage = function () {
               columns={columnConfig}
               pagination={
                 <Pagination
-                  currentPage={collaborators.page_number}
-                  pageSize={collaborators.page_size}
+                  currentPage={collaborators.page_number || (filters.page_number ?? 1)}
+                  pageSize={collaborators.page_size || maxPageSize}
                   totalRecords={collaborators.total_records}
                   onPageChange={handlePageChange}
                   disabled={GetCollaboratorsQuery.isFetching}

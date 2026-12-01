@@ -1,16 +1,11 @@
 import { InputText, Dropdown, Button } from "@alpac/design-system";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 import { useCallback, useMemo } from "react";
-import type { CollaboratorRequest } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/collaborator.request";
 import { useJobPositions } from "@app/modules/admin/ui/hooks/job-positions/useJobPositions";
 import { formatIdentificationNumber } from "@app/shared/utils/string.utils";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
-
-type PayrollCollaboratorFilterFields = Pick<
-  CollaboratorRequest,
-  "identification_number"
-> & { work_area: string; job_position: string };
+import type { PayrollCollaboratorFilterFields } from "./payroll-filtersbar.types";
 
 type PayrollFiltersBarProps = {
   onApply: (filters: PayrollCollaboratorFilterFields) => void;
@@ -19,6 +14,7 @@ type PayrollFiltersBarProps = {
 
 const defaultFormValues: PayrollCollaboratorFilterFields = {
   identification_number: "",
+  full_name: "",
   work_area: "",
   job_position: "",
 };
@@ -80,15 +76,29 @@ export default function PayrollFiltersBar({
         <div className="flex flex-col justify-center">
           <h3 className="p-0! m-0!">Filtros</h3>
           <small className="text-gray-500 dark:text-gray-300 pb-4 ">
-            Aqui puedes filtrar los colaboradores por identificación, área de
-            trabajo y posición de trabajo.
+            Aqui puedes filtrar los colaboradores por identificación, nombre
+            completo, área de trabajo y posición de trabajo.
           </small>
         </div>
       </div>
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-end"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end"
       >
+        <div className="flex flex-col">
+          <InputText
+            label="Nombre completo"
+            className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-white"
+            labelClassName="text-black! dark:text-white!"
+            type="text"
+            placeholder="Ingrese el nombre"
+            {...register("full_name", {
+              setValueAs: (value: string) => (value ? value.trim() : ""),
+              required: false,
+            })}
+            error={errors.full_name?.message}
+          />
+        </div>
         <div className="flex flex-col">
           <InputText
             label="Identificación"
