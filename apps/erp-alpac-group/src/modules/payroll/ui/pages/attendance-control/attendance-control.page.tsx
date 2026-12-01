@@ -27,6 +27,9 @@ import { BookIcon } from "lucide-react";
 import { AttendanceControlDetail } from "./components/attendance-control-details/attendance-control-details";
 import type { AttendanceRecordDto } from "@app/modules/payroll/domain/ApiContract/Responses/attendance-responses/get-attendance-records.response";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
+import { httpHandler } from "@app/core/adapters/axiosAdapter";
+import { AttendanceServices } from "@app/modules/payroll/infrastructure/services/attendance-services/AttendanceServices";
+import { exportAttendanceExcel } from "./utils/export-attendance-excel";
 
 const loadFeatures = () =>
    import("framer-motion").then((res) => res.domAnimation);
@@ -87,6 +90,7 @@ export const AttendanceControlPage = () => {
    const [startDate, setStartDate] = useState<Date | null>(null);
    const [attendance, setAttendance] = useState<AttendanceRecordDto | null>(null);
    const [isAttendanceDetailModalOpen, setIsAttendanceDetailModalOpen] = useState(false)
+   const [isExporting, setIsExporting] = useState(false);
 
    const hasAppliedPeriod = Boolean(appliedIdentification.trim()) || Boolean(appliedStartDate && appliedEndDate);
 
@@ -157,9 +161,39 @@ export const AttendanceControlPage = () => {
       setAppliedIdentification("");
    }, [reset]);
 
-   const handleGenerateReport = useCallback(() => {
+   const handleGenerateReport = useCallback(async () => {
+      if (!hasAppliedPeriod || !companyId) return;
 
-   }, []);
+      try {
+         setIsExporting(true);
+         const service = new AttendanceServices(httpHandler);
+         const total = attendanceRecords?.total ?? 0;
+         const allRecords = await service.GetAttendanceRecordsAsync({
+            ...filters,
+            page_number: 1,
+            page_size: Math.max(total, 5000),
+         });
+
+         await exportAttendanceExcel({
+            records: allRecords.data ?? [],
+            startDate: appliedStartDate,
+            endDate: appliedEndDate,
+            identificationNumber: appliedIdentification || undefined,
+            logoUrl: urlImage,
+         });
+      } finally {
+         setIsExporting(false);
+      }
+   }, [
+      hasAppliedPeriod,
+      companyId,
+      attendanceRecords?.total,
+      filters,
+      appliedStartDate,
+      appliedEndDate,
+      appliedIdentification,
+      urlImage,
+   ]);
 
    return (
       <LazyMotion features={loadFeatures}>
@@ -223,6 +257,8 @@ export const AttendanceControlPage = () => {
                      size="giant"
                      label="Generar reporte"
                      icon={<BookIcon size={20} />}
+                     isLoading={isExporting}
+                     disabled={!hasAppliedPeriod || datasource.length === 0 || isExporting}
                      className="w-full! md:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
                      onClick={handleGenerateReport}
                   />

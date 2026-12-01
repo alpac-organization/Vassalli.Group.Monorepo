@@ -4,7 +4,7 @@ import { PERMISSION_TYPE_TO_ENUM_VALUE } from "@app/modules/payroll/ui/pages/per
 import { isLeavePermissionType } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/permission.types";
 import { PermitFamilyRelationshipEnum } from "@app/modules/applications/domain/enums/permit-family-relationship.enum";
 import type { ImageOutput } from "@app/shared/components/image-uploader/image-uploader.types";
-import { formatTimeHoursOnly } from "@app/shared/utils/string.utils";
+import { formatTimeToApi } from "@app/shared/utils/string.utils";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 
@@ -51,8 +51,16 @@ export const generatePermissionPayload = (
    const startDate = dayjs(values.start_date);
    const endDate = dayjs(values.end_date);
 
-   const hoursDiff =
-      startDate && endDate ? endDate.diff(startDate, "hour", true) : 0;
+   const hoursDiff = (() => {
+      if (timeFormatType === "rangeOfHours" && values.start_time && values.end_time) {
+         const startT = dayjs(`1970-01-01 ${values.start_time}`);
+         const endT = dayjs(`1970-01-01 ${values.end_time}`);
+         if (startT.isValid() && endT.isValid()) {
+            return endT.diff(startT, "hour", true);
+         }
+      }
+      return startDate && endDate ? endDate.diff(startDate, "hour", true) : 0;
+   })();
 
    const isFullDay = () => {
       if (timeFormatType === "fullDay" && isSameDay) return true;
@@ -88,11 +96,11 @@ export const generatePermissionPayload = (
          end_date: convertToIsoUtcZ(values.end_date),
          start_time:
             timeFormatType === "rangeOfHours"
-               ? formatTimeHoursOnly(values.start_time)
+               ? formatTimeToApi(values.start_time)
                : null,
          end_time:
             timeFormatType === "rangeOfHours"
-               ? formatTimeHoursOnly(values.end_time)
+               ? formatTimeToApi(values.end_time)
                : null,
          is_full_day: isFullDay(),
          is_it_midday:
@@ -114,8 +122,8 @@ export const generatePermissionPayload = (
          start_date: convertToIsoUtcZ(values.start_date),
          start_time: isMedicalFullDay
             ? null
-            : formatTimeHoursOnly(values.start_time),
-         end_time: isMedicalFullDay ? null : formatTimeHoursOnly(values.end_time),
+            : formatTimeToApi(values.start_time),
+         end_time: isMedicalFullDay ? null : formatTimeToApi(values.end_time),
          images: mapImagesForPayload(values.medical_images),
       };
 
@@ -140,10 +148,10 @@ export const generatePermissionPayload = (
          start_date: convertToIsoUtcZ(values.start_date),
          end_date: convertToIsoUtcZ(values.end_date),
          start_time: isRangeOfHours
-            ? formatTimeHoursOnly(values.start_time)
+            ? formatTimeToApi(values.start_time)
             : null,
          end_time: isRangeOfHours
-            ? formatTimeHoursOnly(values.end_time)
+            ? formatTimeToApi(values.end_time)
             : null,
          family_relationship: Number(
             PermitFamilyRelationshipEnum.None.value,
