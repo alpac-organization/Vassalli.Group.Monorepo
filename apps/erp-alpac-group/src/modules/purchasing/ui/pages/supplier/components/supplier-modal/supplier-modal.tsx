@@ -29,6 +29,7 @@ export const SupplierModal = ({
   onRequestError,
   onRequestSuccess,
   selectedSupplier,
+  productUsageType = "Administrative",
 }: SupplierModalProps) => {
   const {
     companyId,
@@ -253,8 +254,8 @@ export const SupplierModal = ({
             onSelect={handleSelectProducts}
             selectionType="multiple"
             excludeProductIds={assignedProductIds}
-            productUsageType="Administrative"
-            categoryType="Administrative"
+            productUsageType={productUsageType}
+            categoryType={productUsageType}
             description="Elija uno o más productos registrados para vincularlos al proveedor."
           />
         </Suspense>

@@ -6,6 +6,8 @@ export interface GetProductRequest {
    branch_id?: string;
    cost_center_id?: string;
    category_product_id?: string;
+   product_name?: string;
+   product_code?: string;
    product_usage_type?: ProductUsageType;
    only_active?: boolean;
    page_number?: number;   
