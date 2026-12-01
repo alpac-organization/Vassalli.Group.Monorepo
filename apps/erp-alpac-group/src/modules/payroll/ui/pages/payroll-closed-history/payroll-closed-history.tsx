@@ -1,5 +1,10 @@
 import { useState, useMemo, useEffect, useCallback } from "react";
-import { useParams, useLocation, useNavigate } from "react-router-dom";
+import {
+  useParams,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import {
   Breadcrumb,
   Button,
@@ -103,8 +108,15 @@ export function PayrollClosedHistoryPage() {
   const navigate = useNavigate();
   const { theme } = useTheme();
 
-  const branch_id = location.state?.branch_id as string | undefined;
-  const type_payroll = location.state?.type as PayrollType | undefined;
+  const [searchParams] = useSearchParams();
+  const branch_id =
+    (location.state?.branch_id as string | undefined) ??
+    searchParams.get("branch_id") ??
+    undefined;
+  const type_payroll =
+    (location.state?.type as PayrollType | undefined) ??
+    (searchParams.get("type") as PayrollType | null) ??
+    undefined;
 
   const { companyId, moduleCode, companyName } = useUserStore();
   const maxPageSize = 10;
@@ -170,12 +182,15 @@ export function PayrollClosedHistoryPage() {
 
   const [identificationFilter, setIdentificationFilter] = useState("");
   const [workAreaFilter, setWorkAreaFilter] = useState<string | null>(null);
-  const [jobPositionFilter, setJobPositionFilter] = useState<number | null>(
+  const [jobPositionFilter, setJobPositionFilter] = useState<string | null>(
     null,
   );
 
-  const { data: detailsData, isFetching: detailsFetchInFlight } =
-    usePayrollClosedDetails(
+  const {
+    data: detailsData,
+    isFetching: detailsFetchInFlight,
+    isError: isDetailsError,
+  } = usePayrollClosedDetails(
       {
         companie_id: companyId,
         module_code: moduleCode,
@@ -2171,6 +2186,8 @@ export function PayrollClosedHistoryPage() {
         isOpen={isPayrollDetailModalOpen}
         onClose={handleClosePayrollDetailModal}
         payrollItem={selectedPayrollRow}
+        payrollId={payroll_id}
+        payrollType={type_payroll}
       />
 
       <PayrollGenerateReportsModal
@@ -2263,6 +2280,12 @@ export function PayrollClosedHistoryPage() {
           onApply={handleApplyFilters}
           onClear={handleClearFilters}
         />
+
+        {isDetailsError && (
+          <div className="p-4 rounded-md border border-red-500/40 bg-red-500/10 text-red-600 dark:text-red-300 text-sm">
+            No se pudo cargar el detalle de los colaboradores de esta nómina cerrada. Intenta recargar o verifica la conexión con el servidor.
+          </div>
+        )}
 
         <PayrollTable
           rows={items}

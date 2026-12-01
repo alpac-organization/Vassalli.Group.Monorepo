@@ -56,13 +56,21 @@ const loadFeatures = () =>
 export const CollaboratorPage = function () {
   const maxPageSize = 10;
 
+  const defaultFilterValues = useMemo<CollaboratorRequest>(
+    () =>
+      ({
+        identification_number: "",
+        branch_id: "",
+        area_id: "",
+        status: "",
+      }) as unknown as CollaboratorRequest,
+    [],
+  );
+
   const [filters, setFilters] = useState<CollaboratorRequest>({
-    identification_number: "",
-    branch_id: 0,
-    area_id: "",
+    ...defaultFilterValues,
     page_number: 1,
     page_size: maxPageSize,
-    status: "",
   } as CollaboratorRequest);
 
   const [activeModal, setActiveModal] = useState<CollaboratorModalType>(null);
@@ -91,7 +99,10 @@ export const CollaboratorPage = function () {
     control,
     reset,
     formState: { errors, isValid, isDirty },
-  } = useForm<CollaboratorRequest>({ mode: "onChange" });
+  } = useForm<CollaboratorRequest>({
+    mode: "onChange",
+    defaultValues: defaultFilterValues,
+  });
 
   const { GetJobPositionsByCompany } = useJobPositions(
     { company_id: companyId, module_code: moduleCode }
@@ -182,7 +193,7 @@ export const CollaboratorPage = function () {
     },
     { key: "branch_name", label: "Sucursal" },
     { key: "work_area", label: "Área" },
-    { key: "work_position", label: "Posición" },
+    { key: "job_position", label: "Posición" },
     { key: "vacations", label: "Vacaciones" },
     {
       key: "status",
@@ -221,15 +232,13 @@ export const CollaboratorPage = function () {
   ];
 
   const handleClearFilters = useCallback(() => {
-    reset();
+    reset(defaultFilterValues);
     setFilters({
-      identification_number: "",
-      branch_id: 0,
-      area_id: "",
+      ...defaultFilterValues,
+      page_number: 1,
       page_size: maxPageSize,
-      status: "",
     } as CollaboratorRequest);
-  }, [reset]);
+  }, [defaultFilterValues, reset]);
 
   const handleAddCollaborator = useCallback(() => {
     setActiveModal("add-collaborator");

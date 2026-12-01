@@ -111,7 +111,7 @@ export function ModalDetailsPayroll({
     isError: isListError,
   } = useGetDeductions(
     {
-      companie_id: companyId,
+      company_id: companyId,
       module_code: moduleCode,
       identification_number: collaborator?.identification_number,
       status: "Progress",
@@ -131,7 +131,7 @@ export function ModalDetailsPayroll({
     isError: isDetailError,
   } = useGetDeductionDetails(
     {
-      companie_id: companyId,
+      company_id: companyId,
       module_code: moduleCode,
       deduction_id: selectedDeductionId ?? "",
       identification_number: collaborator?.identification_number,
@@ -224,7 +224,7 @@ export function ModalDetailsPayroll({
     isError: isPaymentsError,
   } = useGetDeductionPayments(
     {
-      companie_id: companyId,
+      company_id: companyId,
       module_code: moduleCode,
       deduction_id: selectedDeductionId ?? "",
       page_number: 1,
