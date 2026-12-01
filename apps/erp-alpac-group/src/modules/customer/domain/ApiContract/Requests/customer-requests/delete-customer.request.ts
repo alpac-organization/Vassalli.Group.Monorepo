@@ -1,3 +1,5 @@
 import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
 
-export type GetCustomerTypeRequest = BaseRequest;
+export interface DeleteCustomerRequest extends BaseRequest {
+  customer_id: string;
+}

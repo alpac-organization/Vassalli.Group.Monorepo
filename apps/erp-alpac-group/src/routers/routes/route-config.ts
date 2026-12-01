@@ -60,7 +60,7 @@ const {
   purchaseOrderSection,
 } = getPurchasingRoutes();
 
-const { quoteAnalisysSection } = getFinanceRoutes();
+const { quoteAnalisysSection, customerManagementSection } = getFinanceRoutes();
 
 const { analyzedQuoteSection } = getManagementRoutes();
 
@@ -192,7 +192,7 @@ export const routeConfig = {
     [RoleEnum.OPERATOR]: [purchaseRequestSection],
   },
   [ModuleEnum.FINANCE]: {
-    [RoleEnum.ADMINISTRATOR]: [quoteAnalisysSection],
+    [RoleEnum.ADMINISTRATOR]: [quoteAnalisysSection, customerManagementSection],
   },
   [ModuleEnum.MANAGEMENT]: {
     [RoleEnum.ADMINISTRATOR]: [analyzedQuoteSection],

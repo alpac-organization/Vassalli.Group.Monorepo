@@ -138,8 +138,8 @@ export function SupplyRequestForm({
     [GetEquipments.data],
   );
 
-  const { GetCustomer } = useCustomer();
-  const customersQuery = GetCustomer(
+  const { GetCustomers } = useCustomer();
+  const customersQuery = GetCustomers(
     { company_id: companyId ?? "", module_code: moduleCode ?? "" },
     { enabled: Boolean(showCustomer && companyId && moduleCode) },
   );
@@ -151,7 +151,7 @@ export function SupplyRequestForm({
       value: customer.customer_id,
       label:
         customer.legal_name?.trim() ||
-        customer.customer_code?.trim() ||
+        
         "Cliente",
     }));
   }, [customersQuery.data]);
