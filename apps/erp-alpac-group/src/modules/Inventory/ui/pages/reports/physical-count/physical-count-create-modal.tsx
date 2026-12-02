@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, Modal, Textarea } from "@alpac/design-system";
+import { Banner, Button, Modal, Textarea } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
@@ -67,8 +67,8 @@ export const PhysicalCountCreateModal = function ({
       <Modal
          isOpen={isOpen}
          onClose={handleClose}
-         title="Generar levantamiento"
-         description="Se creará un levantamiento con las existencias actuales de tu sucursal."
+         title="Generar levantamiento físico"
+         description="Se creará un registro de conteo con las existencias actuales de tu sucursal."
          size="lg"
          variant="form"
       >
@@ -79,9 +79,15 @@ export const PhysicalCountCreateModal = function ({
                void handleSubmit();
             }}
          >
+            <Banner
+               variant="info"
+               title="Corte inicial de existencias"
+               description="El sistema tomará una fotografía del stock actual de todos los productos activos en tu sucursal para iniciar el conteo físico."
+            />
+
             <Textarea
                label="Observaciones"
-               placeholder="Observaciones adicionales (opcional)"
+               placeholder="Ej. Levantamiento mensual de cierre de bodega (opcional)"
                value={notes}
                onChange={(event) => setNotes(event.target.value)}
                maxLength={MAX_NOTES_LENGTH}
@@ -91,18 +97,22 @@ export const PhysicalCountCreateModal = function ({
                labelClassName={labelClassName}
             />
 
-            <div className="flex justify-end gap-3">
+            <div className="border-t border-t-slate-200 dark:border-t-neutral-700 pt-4 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
                <Button
                   type="button"
+                  size="medium"
                   label="Cancelar"
                   onClick={handleClose}
                   disabled={isCreating}
+                  className="w-full! sm:w-auto! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600! hover:bg-slate-50! dark:hover:bg-slate-700/30!"
                />
                <Button
                   type="submit"
+                  size="medium"
                   label="Generar levantamiento"
                   isLoading={isCreating}
                   disabled={isCreating}
+                  className="w-full! sm:w-auto! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
                />
             </div>
          </form>
