@@ -15,5 +15,6 @@ export interface BranchSelectModalProps {
   currentBranchId: string | null;
   options: BranchOption[];
   isSaving: boolean;
+  warningMessage?: string;
   onConfirm: (branchId: string, branchName: string) => Promise<void>;
 }

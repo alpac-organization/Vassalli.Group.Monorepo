@@ -32,17 +32,17 @@ export const AddDepreciationModal = (
     defaultValues: { amount: "", currency: "NIO" },
   });
 
+  const initialAmount = initialValues?.depreciation_monthly_amount;
+  const initialCurrency = initialValues?.depreciation_currency;
+
   useEffect(() => {
     if (!isOpen) return;
 
     reset({
-      amount:
-        initialValues?.depreciation_monthly_amount !== undefined
-          ? String(initialValues.depreciation_monthly_amount)
-          : "",
-      currency: initialValues?.depreciation_currency ?? "NIO",
+      amount: initialAmount !== undefined ? String(initialAmount) : "",
+      currency: initialCurrency ?? "NIO",
     });
-  }, [isOpen, initialValues, reset]);
+  }, [isOpen, initialAmount, initialCurrency, reset]);
 
   const handleSave = (data: DepreciationFormFields) => {
     onSubmit({
