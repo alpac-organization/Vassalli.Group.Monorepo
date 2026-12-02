@@ -5,7 +5,9 @@ import type { ChristmasBonusAdvanceStatusEnumMap } from "@app/modules/payroll/do
 import { useChristmasBonusAdvance } from "@app/modules/payroll/ui/hooks/christmas-bonus/useChristmasBonusAdvance";
 import { AdvancesFilters } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-filters/advances-filters";
 import type { AdvancesFilterFormValues } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-filters/advances-filters.types";
+import type { AdvancesTabProps } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-tab/advances-tab.types";
 import { AdvancesTable } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-table/advances-table";
+import { RequestAdvanceModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/request-advance-modal/request-advance-modal";
 import {
   ADVANCES_DEFAULT_FILTERS,
   CHRISTMAS_BONUS_PAGE_SIZE,
@@ -16,10 +18,14 @@ import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
-export const AdvancesTab = () => {
+export const AdvancesTab = ({
+  isRequestOpen,
+  onRequestClose,
+}: AdvancesTabProps) => {
   const { companyId, moduleCode } = useUserStore();
   const { getMappedError } = useMappedError();
-  const { AlertComponent, handleRequestError } = useAlertState();
+  const { AlertComponent, handleRequestSuccess, handleRequestError } =
+    useAlertState();
 
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] =
@@ -88,6 +94,13 @@ export const AdvancesTab = () => {
             disabled={GetAdvances.isFetching}
           />
         }
+      />
+
+      <RequestAdvanceModal
+        isOpen={isRequestOpen}
+        onClose={onRequestClose}
+        onRequestSuccess={handleRequestSuccess}
+        onRequestError={handleRequestError}
       />
 
       {AlertComponent}
