@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Badges, Button, ContextMenu, DataTable, Modal, Pagination, type TableColumn } from "@alpac/design-system";
-import { FileText, Hash, Tags } from "lucide-react";
-import { DetailField } from "@app/shared/components/detail-field/detail-field";
+import { Badges, Button, ContextMenu, DataTable, InputText, Modal, Pagination, type TableColumn } from "@alpac/design-system";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import { Loader } from "@app/shared/components/loaders/loader";
 import type { ServicesCategoryDto, ChargeItemDto } from "@app/modules/finance/ui/pages/services-management/services-management.types";
 import { getServiceTypeBadge } from "@app/modules/finance/ui/pages/services-management/utils/service-type-badge";
@@ -16,6 +15,8 @@ type Props = {
   chargeItemsPage: number;
   chargeItemsPageSize: number;
   isChargeItemsLoading?: boolean;
+  chargeItemsSearch: string;
+  onChargeItemsSearchChange: (value: string) => void;
   onChargeItemsPageChange: (page: number) => void;
   onAddChargeItem: () => void;
   onDeleteChargeItem: (item: ChargeItemDto) => void;
@@ -24,16 +25,24 @@ type Props = {
 const contextMenuTriggerClassName =
   "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
 
+const inputClassName =
+  "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
+const labelClassName = "text-black! dark:text-white!";
+
 export const ServicesDetailModal = ({
   isOpen, onClose, service, isLoading, chargeItems, chargeItemsTotal, chargeItemsPage, chargeItemsPageSize,
-  isChargeItemsLoading, onChargeItemsPageChange, onAddChargeItem, onDeleteChargeItem,
+  isChargeItemsLoading, chargeItemsSearch, onChargeItemsSearchChange, onChargeItemsPageChange, onAddChargeItem, onDeleteChargeItem,
 }: Props) => {
   const [page, setPage] = useState(chargeItemsPage);
+  const [search, setSearch] = useState(chargeItemsSearch);
   const typeBadge = getServiceTypeBadge(service?.service_type);
 
   useEffect(() => {
-    if (isOpen) setPage(chargeItemsPage);
-  }, [chargeItemsPage, isOpen]);
+    if (isOpen) {
+      setPage(chargeItemsPage);
+      setSearch(chargeItemsSearch);
+    }
+  }, [chargeItemsPage, chargeItemsSearch, isOpen]);
 
   const columns = useMemo<TableColumn<ChargeItemDto>[]>(() => [
     { key: "charge_item_code", label: "Código", render: (r) => r.charge_item_code ?? "—" },
@@ -85,19 +94,28 @@ export const ServicesDetailModal = ({
           <div className="-mx-6 border-b border-slate-200 dark:border-neutral-700" />
           <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-x-hidden overflow-y-auto pt-6 pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             <div className="flex flex-col gap-4">
-              <h3 className="m-0! text-[13px]! font-semibold! uppercase tracking-wide text-slate-500 dark:text-slate-300">Información general</h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <DetailField compact icon={<Hash size={16} />} label="Código" value={service.code ?? "—"} />
-                <DetailField compact icon={<Tags size={16} />} label="Tipo de servicio" value={typeBadge.label} />
-                <DetailField compact icon={<FileText size={16} />} label="Descripción" value={service.description ?? "—"} />
-              </div>
-            </div>
+              <form
+                onSubmit={(e) => { e.preventDefault(); onChargeItemsSearchChange(search); }}
+                className="grid w-full min-w-0 items-end gap-3 grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto]"
+              >
+                <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end">
+                  <div className="min-w-0">
+                    <InputText
+                      label="Búsqueda"
+                      labelClassName={labelClassName}
+                      placeholder="Buscar por nombre o código..."
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      className={inputClassName}
+                    />
+                  </div>
+                  <FilterActions onClear={() => { setSearch(""); onChargeItemsSearchChange(""); }} />
+                </div>
+                <div className="flex items-end justify-end">
+                  <Button type="button" size="small" label="Registrar rubro" onClick={onAddChargeItem} />
+                </div>
+              </form>
 
-            <div className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-neutral-700">
-              <div className="flex items-center justify-between gap-3">
-                <h3 className="m-0! text-[13px]! font-semibold! uppercase tracking-wide text-slate-500 dark:text-slate-300">Rubros</h3>
-                <Button type="button" size="small" label="Registrar rubro" onClick={onAddChargeItem} />
-              </div>
               <div className="min-w-0 overflow-x-auto">
                 <DataTable
                   title="Rubros"

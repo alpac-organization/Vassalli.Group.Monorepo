@@ -51,6 +51,7 @@ export const ServicesManagement = () => {
   const [selected, setSelected] = useState<ServicesCategoryDto | null>(null);
   const [selectedChargeItem, setSelectedChargeItem] = useState<ChargeItemDto | null>(null);
   const [chargeItemsPage, setChargeItemsPage] = useState(1);
+  const [chargeItemsSearch, setChargeItemsSearch] = useState("");
 
   const queryPayload = useMemo(() => ({
     company_id: companyId,
@@ -64,6 +65,7 @@ export const ServicesManagement = () => {
     services_category_id: selected?.services_category_id ?? "",
     page_number: chargeItemsPage,
     page_size: CHARGE_ITEMS_PAGE_SIZE,
+    search: chargeItemsSearch.trim() || undefined,
   }, { enabled: detailOpen && !!selected?.services_category_id });
 
   const allServices = useMemo(() => {
@@ -91,12 +93,13 @@ export const ServicesManagement = () => {
   const openDetail = useCallback((row: ServicesCategoryDto) => {
     setSelected(row);
     setChargeItemsPage(1);
+    setChargeItemsSearch("");
     setDetailOpen(true);
   }, []);
   const openDelete = useCallback((row: ServicesCategoryDto) => { setSelected(row); setDeleteOpen(true); }, []);
 
   const closeForm = useCallback(() => setFormOpen(false), []);
-  const closeDetail = useCallback(() => { setDetailOpen(false); setSelected(null); setChargeItemsPage(1); }, []);
+  const closeDetail = useCallback(() => { setDetailOpen(false); setSelected(null); setChargeItemsPage(1); setChargeItemsSearch(""); }, []);
   const closeDelete = useCallback(() => { setDeleteOpen(false); setSelected(null); }, []);
   const openChargeCreate = useCallback(() => { setChargeFormOpen(true); }, []);
   const closeChargeCreate = useCallback(() => setChargeFormOpen(false), []);
@@ -165,6 +168,11 @@ export const ServicesManagement = () => {
     setAppliedFilters(initialFilters);
   }, []);
 
+  const handleChargeItemsSearch = useCallback((value: string) => {
+    setChargeItemsPage(1);
+    setChargeItemsSearch(value);
+  }, []);
+
   const isBusy = servicesQuery.isPending || RegisterServicesCategory.isPending || DeleteServicesCategory.isPending || RegisterChargeItem.isPending || DeleteChargeItem.isPending;
 
   return (
@@ -219,6 +227,8 @@ export const ServicesManagement = () => {
         chargeItemsPage={chargeItemsPage}
         chargeItemsPageSize={CHARGE_ITEMS_PAGE_SIZE}
         isChargeItemsLoading={chargeItemsQuery.isPending}
+        chargeItemsSearch={chargeItemsSearch}
+        onChargeItemsSearchChange={handleChargeItemsSearch}
         onChargeItemsPageChange={setChargeItemsPage}
         onAddChargeItem={openChargeCreate}
         onDeleteChargeItem={openChargeDelete}
