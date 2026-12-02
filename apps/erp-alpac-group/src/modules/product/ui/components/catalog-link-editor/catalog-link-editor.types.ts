@@ -43,6 +43,7 @@ export type CatalogLinkEditorProps = {
   isLoadingUnitMeasures?: boolean;
   disabled?: boolean;
   lockEntity?: boolean;
+  hideUnitMeasure?: boolean;
   canRemove?: boolean;  
   onAddClick?: () => void;
   onChange: (items: CatalogLinkItemForm[]) => void;

@@ -32,7 +32,7 @@ export function getQuoteAnalysisColumns(
 				
 				const email 	 = sender?.email?.trim() 		|| "—";
 				const fullname 	 = sender?.fullname?.trim() 	|| "—";
-				const pictureUrl = sender?.picture_url?.trim() 	|| "-";
+				const pictureUrl = sender?.picture_url?.trim() 	|| undefined;
 
 				return (
 					<Avatar
