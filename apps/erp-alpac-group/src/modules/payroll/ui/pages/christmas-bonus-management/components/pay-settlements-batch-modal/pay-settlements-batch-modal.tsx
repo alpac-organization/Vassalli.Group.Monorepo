@@ -200,7 +200,6 @@ export const PaySettlementsBatchModal = ({
                 totalAdvancesPaid={result.total_advances_paid}
                 totalChildSupportWithholding={result.total_child_support_withholding}
                 totalAmountToPay={result.total_amount_to_pay}
-                totalExcessAdvancesToRecover={result.total_excess_advances_to_recover}
               />
 
               <SkippedGroups groups={skippedGroups} />

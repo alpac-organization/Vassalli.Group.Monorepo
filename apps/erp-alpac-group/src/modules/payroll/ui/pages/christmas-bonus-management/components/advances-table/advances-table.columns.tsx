@@ -1,11 +1,52 @@
-import { Badges, type TableColumn } from "@alpac/design-system";
+import {
+  Badges,
+  ContextMenu,
+  type ContextMenuItem,
+  type TableColumn,
+} from "@alpac/design-system";
 import type { ChristmasBonusAdvanceDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-advance.response";
 import { ChristmasBonusAdvanceStatusEnum } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-advance-status.enum";
+import type { AdvancesTableActions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-table/advances-table.types";
 import { getChristmasBonusAdvanceStatusBadgeClass } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { formatDate } from "@app/shared/utils/string.utils";
 
-export const advancesTableColumns = (): TableColumn<ChristmasBonusAdvanceDto>[] => [
+const contextMenuButton =
+  "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
+
+const actionsColumn = ({
+  canApprove,
+  canPay,
+  canCancel,
+  onViewDetail,
+  onApprove,
+  onPay,
+  onCancel,
+}: AdvancesTableActions): TableColumn<ChristmasBonusAdvanceDto> => ({
+  key: "actions",
+  label: "Acciones",
+  render: (row) => {
+    const items: ContextMenuItem[] = [
+      { label: "Ver detalle", onClick: () => onViewDetail(row) },
+    ];
+
+    if (canApprove && row.status === "Pending") {
+      items.push({ label: "Aprobar adelanto", onClick: () => onApprove(row) });
+    }
+    if (canPay && row.status === "Approved") {
+      items.push({ label: "Pagar adelanto", onClick: () => onPay(row) });
+    }
+    if (canCancel && (row.status === "Pending" || row.status === "Approved")) {
+      items.push({ label: "Cancelar adelanto", onClick: () => onCancel(row) });
+    }
+
+    return <ContextMenu items={items} triggerClassName={contextMenuButton} />;
+  },
+});
+
+export const advancesTableColumns = (
+  actions: AdvancesTableActions,
+): TableColumn<ChristmasBonusAdvanceDto>[] => [
   {
     key: "collaborator_fullname",
     label: "Colaborador",
@@ -57,4 +98,5 @@ export const advancesTableColumns = (): TableColumn<ChristmasBonusAdvanceDto>[] 
     label: "Pagado",
     render: (row) => formatDate(row.paid_at ?? "") || "—",
   },
+  actionsColumn(actions),
 ];

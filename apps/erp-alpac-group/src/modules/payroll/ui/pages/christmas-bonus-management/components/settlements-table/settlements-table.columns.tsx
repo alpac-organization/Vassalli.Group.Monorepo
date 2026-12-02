@@ -122,11 +122,6 @@ export const settlementsTableColumns = (
     render: (row) => formatCurrency(row.amount_to_pay),
   },
   {
-    key: "excess_advances_to_recover",
-    label: "Exceso a recuperar",
-    render: (row) => formatCurrency(row.excess_advances_to_recover),
-  },
-  {
     key: "status",
     label: "Estado",
     render: (row) => (
@@ -144,7 +139,7 @@ export const settlementsTableColumns = (
   },
   {
     key: "paid_at",
-    label: "Pagado",
+    label: "Fecha de Pago",
     render: (row) => formatDate(row.paid_at ?? "") || "—",
   },
   actionsColumn(actions),
