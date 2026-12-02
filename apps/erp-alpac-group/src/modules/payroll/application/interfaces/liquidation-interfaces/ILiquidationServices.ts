@@ -3,6 +3,7 @@ import type { GetLiquidationsRequest } from "@app/modules/payroll/domain/ApiCont
 import type {
   CancelLiquidationRequest,
   LiquidationActionRequest,
+  PayLiquidationRequest,
 } from "@app/modules/payroll/domain/ApiContract/Requests/liquidation-requests/liquidation-action.request";
 import type {
   GetLiquidationsResponse,
@@ -14,7 +15,7 @@ export interface ILiquidationServices {
   getLiquidationDetails(payload: LiquidationActionRequest): Promise<LiquidationDetailDto>;
   calculateLiquidation(payload: CalculateLiquidationRequest): Promise<LiquidationDetailDto>;
   approveLiquidation(payload: LiquidationActionRequest): Promise<void>;
-  payLiquidation(payload: LiquidationActionRequest): Promise<void>;
+  payLiquidation(payload: PayLiquidationRequest): Promise<void>;
   cancelLiquidation(payload: CancelLiquidationRequest): Promise<void>;
   downloadLiquidationPdf(payload: LiquidationActionRequest): Promise<Blob>;
 }

@@ -43,6 +43,19 @@ type ConfirmState = {
   row: TerminationDto | null;
 };
 
+const canUseCalculationDate = (row: TerminationDto | null): boolean => {
+  if (!row) return false;
+  if (
+    row.termination_type === "UnjustifiedDismissal" ||
+    row.termination_type === "JustifiedDismissal" ||
+    row.termination_type === "ImmediateResignation"
+  ) {
+    return true;
+  }
+  const hasNotice = Boolean(row.notice_date) || Boolean(row.notice_days && row.notice_days > 0);
+  return row.termination_type === "VoluntaryResignation" && !hasNotice;
+};
+
 export const TerminationsTab = ({ mode }: TerminationsTabProps) => {
   const { companyId, moduleCode } = useUserStore();
   const { getMappedError } = useMappedError();
@@ -105,7 +118,10 @@ export const TerminationsTab = ({ mode }: TerminationsTabProps) => {
     setConfirmState({ isOpen: true, type: "CANCEL", row });
   }, []);
 
+  const [calculationDate, setCalculationDate] = useState("");
+
   const openCalculateLiquidation = useCallback((row: TerminationDto) => {
+    setCalculationDate("");
     setLiquidationRow(row);
   }, []);
 
@@ -184,6 +200,7 @@ export const TerminationsTab = ({ mode }: TerminationsTabProps) => {
           company_id: companyId,
           module_code: moduleCode,
           termination_id: liquidationRow.termination_id,
+          ...(calculationDate ? { calculation_date: calculationDate } : {}),
         });
         handleRequestSuccess("Liquidación calculada correctamente.");
         setLiquidationRow(null);
@@ -194,6 +211,7 @@ export const TerminationsTab = ({ mode }: TerminationsTabProps) => {
     },
     [
       CalculateLiquidation,
+      calculationDate,
       companyId,
       getMappedError,
       handleRequestError,
@@ -378,10 +396,30 @@ export const TerminationsTab = ({ mode }: TerminationsTabProps) => {
         handleFinalAction={handleLiquidationAction}
       >
         {liquidationRow && (
-          <p className="m-0 text-sm text-slate-500 dark:text-slate-300">
-            {liquidationRow.collaborator_name?.trim() || "Colaborador"}. El cálculo usa
-            la baja cerrada y la fecha de egreso.
-          </p>
+          <div className="flex flex-col gap-3">
+            <p className="m-0 text-sm text-slate-500 dark:text-slate-300">
+              {liquidationRow.collaborator_name?.trim() || "Colaborador"}. El cálculo usa
+              la baja cerrada y la fecha de egreso.
+            </p>
+            {canUseCalculationDate(liquidationRow) && (
+              <DatePicker
+                label="Fecha de cálculo / egreso (opcional)"
+                labelAbove
+                fieldWidth="large"
+                disableFuture
+                className={procesoBajaDropdownClassName}
+                labelClassName={procesoBajaLabelClassName}
+                value={toDayjsValue(calculationDate)}
+                onChange={(value) => setCalculationDate(toDateOnly(value))}
+                slotProps={{
+                  popper: {
+                    disablePortal: false,
+                    sx: { zIndex: 2000 },
+                  },
+                }}
+              />
+            )}
+          </div>
         )}
       </ConfirmModal>
     </div>

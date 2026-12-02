@@ -242,7 +242,7 @@ export const RegisterTerminationModal = ({
                     }}
                     render={({ field }) => (
                       <DatePicker
-                        label="Fecha de preaviso"
+                        label="Fecha de presentación del preaviso"
                         labelAbove
                         fieldWidth="large"
                         disableFuture
@@ -263,7 +263,8 @@ export const RegisterTerminationModal = ({
                 )}
                 {showNotice && (
                   <InputText
-                    label="Días de preaviso"
+                    label="Días de preaviso (0 a 15 días)"
+                    placeholder="Ej. 15 (vacío o 0 si es inmediata)"
                     type="number"
                     min={0}
                     max={resignationNotice ? MAX_RESIGNATION_NOTICE_DAYS : undefined}
@@ -294,6 +295,7 @@ export const RegisterTerminationModal = ({
                 <Textarea
                   label="Motivo"
                   labelClassName={procesoBajaLabelClassName}
+                  isRequired
                   className={procesoBajaInputClassName}
                   rows={3}
                   {...register("reason", {

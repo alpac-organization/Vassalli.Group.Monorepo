@@ -8,6 +8,9 @@ import type { LiquidationsTableMode } from "@app/modules/payroll/ui/pages/termin
 import { procesoBajaContextMenuButtonClassName } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
 import { getLiquidationStatusLabel } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.labels";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
+import { formatDate } from "@app/shared/utils/string.utils";
+
+const showDate = (value?: string | null) => (value ? formatDate(value) : "—");
 
 export type BuildLiquidationColumnsParams = {
   mode: LiquidationsTableMode;
@@ -53,6 +56,16 @@ export const buildLiquidationColumns = ({
     key: "net_total",
     label: "Neto",
     render: (row) => formatCurrency(row.net_total),
+  },
+  {
+    key: "departure_date",
+    label: "Fecha egreso",
+    render: (row) => showDate(row.departure_date),
+  },
+  {
+    key: "payment_due_date",
+    label: "Fecha límite pago",
+    render: (row) => showDate(row.payment_due_date),
   },
   {
     key: "actions",

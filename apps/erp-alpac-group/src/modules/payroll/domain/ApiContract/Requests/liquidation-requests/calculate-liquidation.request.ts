@@ -2,4 +2,5 @@ import type { BaseRequest } from "@app/shared/interfaces/base-request/base-reque
 
 export interface CalculateLiquidationRequest extends BaseRequest {
   termination_id: string;
+  calculation_date?: string | null;
 }
