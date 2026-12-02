@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@app/core/enums/currency.enum";
 import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
 
 export interface UpdateCollaboratorProfileDetailsRequest extends BaseRequest {
@@ -37,7 +38,11 @@ export interface UpdateWorkingInformationRequest {
   daem?: string;
   bank_id?: string;
   inss_number?: string;
-  bank_account_number?: string; 
+  bank_account_number?: string;
+  has_depreciation?: boolean;
+  depreciation_monthly_amount?: number;
+  depreciation_currency?: CurrencyCode;
+  depreciation_effective_date?: string;
 }
 // export interface UpdateSalaryInformationRequest {
 //   salary?: number;
