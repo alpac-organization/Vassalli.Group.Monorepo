@@ -16,6 +16,7 @@ const {
   collboratorSection,
   gestionPayrollSection,
   gestionDisciplinariaSection,
+  christmasBonusSection,
   payrollPeriodsHistorySection,
   applicationFromPayrollSection,
   activeDeductionSection,
@@ -62,7 +63,7 @@ const {
   purchaseOrderSection,
 } = getPurchasingRoutes();
 
-const { quoteAnalisysSection, customerManagementSection } = getFinanceRoutes();
+const { quoteAnalisysSection, customerManagementSection, servicesSection } = getFinanceRoutes();
 
 const { analyzedQuoteSection } = getManagementRoutes();
 
@@ -98,12 +99,14 @@ export const routeConfig = {
       attendanceControlSection,
       subsidyHistorialSection,
       gestionDisciplinariaSection,
+      christmasBonusSection,
       personnelActionsSection,
       garnishmentsReportSection,
       depreciationManagementSection,
     ],
     [RoleEnum.MANAGER]: [
       gestionDisciplinariaSection,
+      christmasBonusSection,
       personnelActionsSection,
     ],
     [RoleEnum.OPERATOR]: [
@@ -196,7 +199,7 @@ export const routeConfig = {
     [RoleEnum.OPERATOR]: [purchaseRequestSection],
   },
   [ModuleEnum.FINANCE]: {
-    [RoleEnum.ADMINISTRATOR]: [quoteAnalisysSection, customerManagementSection],
+    [RoleEnum.ADMINISTRATOR]: [quoteAnalisysSection, customerManagementSection, servicesSection],
   },
   [ModuleEnum.MANAGEMENT]: {
     [RoleEnum.ADMINISTRATOR]: [analyzedQuoteSection],

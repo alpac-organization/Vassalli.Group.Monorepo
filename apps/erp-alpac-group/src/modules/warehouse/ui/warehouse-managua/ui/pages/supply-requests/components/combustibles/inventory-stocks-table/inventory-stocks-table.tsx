@@ -121,7 +121,7 @@ export function InventoryStocksTable({ isFuel = true, isMaterial }: { isFuel?: b
             cost_center_id: costCenterId || filters.cost_center_id || undefined,
             page_number: filters.page_number ?? 1,
             page_size: filters.page_size ?? 10,
-            is_fuel: isFuel ? true : undefined,
+            is_fuel: isFuel,
             is_material: isMaterial,
           }
         : undefined,

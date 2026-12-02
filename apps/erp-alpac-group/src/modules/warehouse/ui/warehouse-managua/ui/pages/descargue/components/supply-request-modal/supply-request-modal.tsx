@@ -45,6 +45,7 @@ export function SupplyRequestModal({
         module_code: moduleCode,
         page_size: 100,
         page_number: 1,
+        is_fuel: false,
       }
       : null;
 

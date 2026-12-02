@@ -14,6 +14,7 @@ import { TerminationProcessPage } from "@app/modules/payroll/ui/pages/terminatio
 import { DepreciationManagementPage } from "@app/modules/payroll/ui/pages/depreciation-management/depreciation-management.page";
 import { GarnishmentsReportPage } from "@app/modules/payroll/ui/pages/garnishments-report/garnishments-report.page";
 import type { RouteObject } from "react-router-dom";
+import { ChristmasBonusManagementPage } from "@app/modules/payroll/ui/pages/christmas-bonus-management/christmas-bonus-management.page";
 
 export const PayrollRouter: RouteObject[] = [
   {
@@ -33,6 +34,10 @@ export const PayrollRouter: RouteObject[] = [
   {
     path: "disciplinary-management",
     element: <DisciplinaryManagementPage />,
+  },
+  {
+    path: "christmas-bonus-management",
+    element: <ChristmasBonusManagementPage />,
   },
   {
     path: "historial-periodos-nomina",
