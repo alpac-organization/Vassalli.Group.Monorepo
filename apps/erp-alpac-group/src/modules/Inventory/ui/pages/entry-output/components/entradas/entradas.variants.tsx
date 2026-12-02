@@ -127,10 +127,11 @@ const GetContextMenuItems = function (props: ContextMenuItemsProps): ContextMenu
       },
    ];
 
-   if (
-      EntryStatus[item.entry_status]?.value === EntryStatus.ApprovedEntry.value &&
-      onGeneratePdf
-   ) {
+   const canGenerateEntryPdf =
+      EntryStatus[item.entry_status]?.value === EntryStatus.ApprovedEntry.value ||
+      EntryStatus[item.entry_status]?.value === EntryStatus.CancelEntry.value;
+
+   if (canGenerateEntryPdf && onGeneratePdf) {
       items.push({
          label: "Generar PDF",
          onClick() {

@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ArrowUpRight, CheckCircle2, Filter, Search, X } from "lucide-react";
+import { ArrowUpRight, Search, X } from "lucide-react";
 import {
   Breadcrumb,
   Button,
@@ -141,7 +141,6 @@ export const Reports = function () {
   }, [activeCategory, searchQuery]);
 
   const currentCategory = REPORT_CATEGORIES[activeCategory];
-  const CurrentCategoryIcon = currentCategory.icon;
 
   return (
     <div className="flex flex-col gap-5">
@@ -231,29 +230,6 @@ export const Reports = function () {
         </div>
       ) : (
         <section className="flex flex-col gap-4">
-          <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-5 py-3.5 shadow-xs dark:border-slate-600 dark:bg-[#272b34]">
-            <div className="flex min-w-0 items-center gap-3">
-              <span
-                className={`flex size-10 shrink-0 items-center justify-center rounded-xl ring-1 ${currentCategory.accentBgClass} ${currentCategory.accentTextClass} ${currentCategory.accentRingClass}`}
-              >
-                <CurrentCategoryIcon size={19} />
-              </span>
-              <div className="min-w-0">
-                <h3 className="m-0 text-base font-semibold text-slate-900 dark:text-white">
-                  {currentCategory.title}
-                </h3>
-                <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-                  {currentCategory.subtitle}
-                </p>
-              </div>
-            </div>
-
-            <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-600 dark:border-slate-600 dark:bg-[#1e2229] dark:text-slate-300">
-              {filteredReports.length}{" "}
-              {filteredReports.length === 1 ? "reporte" : "reportes"}
-            </span>
-          </header>
-
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {filteredReports.map((item) => {
               const ItemIcon = item.icon;
@@ -280,53 +256,24 @@ export const Reports = function () {
                         </p>
                       </div>
                     </div>
-
-                    <ul className="m-0 flex list-none flex-col gap-1.5 border-t border-slate-100 pt-3 p-0 dark:border-slate-700/70">
-                      {item.highlights.map((highlight) => (
-                        <li
-                          key={highlight}
-                          className="flex items-start gap-2 text-xs text-slate-600 dark:text-slate-300"
-                        >
-                          <CheckCircle2
-                            size={13}
-                            className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-                          />
-                          <span className="leading-snug">{highlight}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-500 dark:text-slate-400">
-                        <Filter size={11} />
-                        Filtros:
-                      </span>
-                      {item.availableFilters.map((filterLabel) => (
-                        <span
-                          key={filterLabel}
-                          className="rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:border-slate-600 dark:bg-[#1e2229] dark:text-slate-300"
-                        >
-                          {filterLabel}
-                        </span>
-                      ))}
-                    </div>
                   </div>
 
                   <div className="mt-4 flex items-center justify-end border-t border-slate-200 pt-3.5 dark:border-slate-700">
                     <Button
-                      size="small"
+                      type="button"
+                      size="giant"
                       label={item.actionLabel}
                       disabled={!item.isAvailable}
                       icon={
                         item.isAvailable ? (
-                          <ArrowUpRight size={14} />
+                          <ArrowUpRight size={16} />
                         ) : undefined
                       }
                       onClick={() => handleTriggerReport(item)}
                       className={
                         item.isAvailable
-                          ? "rounded-lg! bg-alpac-primary-500! hover:bg-alpac-primary-700! text-white!"
-                          : "rounded-lg!"
+                          ? "rounded-md! text-[15px]! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+                          : "rounded-md! text-[15px]!"
                       }
                     />
                   </div>

@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
+import { pdf } from "@react-pdf/renderer";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, DataTable, Modal, Pagination, SectionHeader } from "@alpac/design-system";
 
+import { Loader } from "@app/shared/components/loaders/loader";
 import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useInventoryOutputs } from "@app/modules/Inventory/ui/hooks/useInventoryOutputs";
@@ -13,9 +15,11 @@ import { DEFAULT_SALIDAS_FILTERS } from "./salidas.types";
 import { SalidasSectionFilters } from "./salidas-section-filters";
 import { GetInventoryOutputsColumnsToTable } from "./salidas.variants";
 import { SalidasDetailModal } from "./salidas-detail-modal";
+import { InventoryOutputPDF } from "./reports/inventory-output-pdf/inventory-output-pdf";
 
 import type { SalidasFilters } from "./salidas.types";
 import type { InventoryOutputsStatus } from "@app/core/enums/inventory-output-status.enum";
+import type { InventoryOutputDto } from "@app/modules/Inventory/domain/api-contract/responses/inventory-outputs.response";
 
 const inventoryOutputsServices = new InventoryOutputsServices(warehouseHttpHandler);
 
@@ -33,6 +37,7 @@ export const Salidas = function () {
   const queryClient = useQueryClient();
   const [filters, setFilters] = useState<SalidasFilters>(DEFAULT_SALIDAS_FILTERS);
   const [selectedOutputId, setSelectedOutputId] = useState<string | null>(null);
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [dispatchActionToConfirm, setDispatchActionToConfirm] = useState<"start" | "confirm" | "reject" | null>(null);
 
   const payload = {
@@ -68,8 +73,42 @@ export const Salidas = function () {
   const isDetailLoading =
     GetInventoryOutputDetailQuery.isPending || GetInventoryOutputDetailQuery.isFetching;
 
-  const columns = GetInventoryOutputsColumnsToTable((item) =>
-    setSelectedOutputId(item.inventory_output_id),
+  const handleGenerateOutputPdf = useCallback(
+    async (output: InventoryOutputDto) => {
+      if (output.status !== "Dispatched" && output.status !== "Rejected") {
+        return;
+      }
+
+      try {
+        setIsGeneratingPdf(true);
+        const outputDetailPayload = {
+          company_id: companyId,
+          module_code: moduleCode,
+          inventory_output_id: output.inventory_output_id,
+        };
+        const detailData = await queryClient.fetchQuery({
+          queryKey: ["inventory-output-detail", outputDetailPayload],
+          queryFn: () =>
+            inventoryOutputsServices.GetInventoryOutputDetail(outputDetailPayload),
+        });
+
+        const blob = await pdf(
+          <InventoryOutputPDF data={{ detailData, selectedOutput: output }} />,
+        ).toBlob();
+        const url = URL.createObjectURL(blob);
+        window.open(url, "_blank");
+      } catch (error) {
+        handleRequestError(error, "No se pudo generar el documento PDF de la salida.");
+      } finally {
+        setIsGeneratingPdf(false);
+      }
+    },
+    [companyId, handleRequestError, moduleCode, queryClient],
+  );
+
+  const columns = GetInventoryOutputsColumnsToTable(
+    (item) => setSelectedOutputId(item.inventory_output_id),
+    (item) => void handleGenerateOutputPdf(item),
   );
 
   const selectedStatusTab = filters.status ?? "";
@@ -194,6 +233,10 @@ export const Salidas = function () {
 
   return (
     <div className="flex flex-col gap-5 bg-transparent">
+      {isGeneratingPdf ? (
+        <Loader title="Generando documento PDF..." />
+      ) : null}
+
       <SectionHeader
         title="Filtros de búsqueda"
         subtitle="Utiliza los filtros de búsqueda para una búsqueda más rápida."

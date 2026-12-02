@@ -5,7 +5,6 @@ import {
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
-  Coins,
   History,
   Layers,
   RefreshCw,
@@ -25,7 +24,7 @@ export const REPORT_CATEGORIES: Record<ReportCategoryId, ReportCategoryMeta> = {
     title: "Existencias y Saldos",
     tabLabel: "Existencias",
     subtitle:
-      "Control de disponibilidades físicas, cortes periódicos y valorización contable de almacén.",
+      "Control de disponibilidades físicas, cortes periódicos y levantamientos de almacén.",
     icon: Boxes,
     accentBgClass: "bg-emerald-50 dark:bg-emerald-500/15",
     accentTextClass: "text-emerald-700 dark:text-emerald-300",
@@ -109,22 +108,6 @@ export const REPORT_CATALOG: ReportCatalogItem[] = [
       "Descarga del acta de levantamiento físico en PDF",
     ],
     availableFilters: ["Sucursal", "Estado", "Fecha"],
-  },
-  {
-    slug: "stock-valuation",
-    categoryId: "existences",
-    title: "Valorización de inventario",
-    description:
-      "Consolidado financiero del valor total del inventario clasificado por categoría y centro de costo.",
-    actionLabel: "Próximamente",
-    isAvailable: false,
-    icon: Coins,
-    highlights: [
-      "Participación porcentual del capital inmovilizado por categoría",
-      "Resumen contable por centro de costo y sucursal",
-      "Comparativo de costo promedio ponderado acumulado",
-    ],
-    availableFilters: ["Sucursal", "Centro de costo", "Categoría"],
   },
   {
     slug: "kardex",

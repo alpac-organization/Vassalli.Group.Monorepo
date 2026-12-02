@@ -145,7 +145,7 @@ export function InventoryOutputPDF({ data }: { data: any }) {
           {urlImage ? <Image src={urlImage} style={styles.logo} /> : <View />}
           <View style={styles.headerCenter}>
             <Text style={styles.companyName}>ALPAC</Text>
-            <Text style={styles.title}>BOLETA DE SALIDA DE INVENTARIO</Text>
+            <Text style={styles.title}>SALIDA DE INVENTARIO</Text>
           </View>
           <View style={{ width: 70 }} />
         </View>
@@ -433,7 +433,11 @@ export function InventoryOutputPDF({ data }: { data: any }) {
             <Text style={styles.value}>{justification ?? "—"}</Text>
           </View>
           <View style={styles.justificationColumn}>
-            <Text style={styles.justificationLabel}>OBSERVACIONES DE APROBADO</Text>
+            <Text style={styles.justificationLabel}>
+              {rawStatus === "Rejected"
+                ? "OBSERVACIONES / MOTIVO DE RECHAZO"
+                : "OBSERVACIONES DE APROBADO"}
+            </Text>
             <Text style={styles.value}>{observations}</Text>
           </View>
         </View>

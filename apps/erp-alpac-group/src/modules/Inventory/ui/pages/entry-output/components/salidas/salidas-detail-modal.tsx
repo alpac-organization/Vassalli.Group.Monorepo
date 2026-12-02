@@ -608,7 +608,8 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                   "—"
                 }
               />
-              {selectedOutput?.status === "Dispatched" ? (
+              {selectedOutput?.status === "Dispatched" ||
+              selectedOutput?.status === "Rejected" ? (
                 <button
                   type="button"
                   onClick={() => void handleGeneratePdf()}

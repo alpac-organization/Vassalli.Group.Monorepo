@@ -140,15 +140,11 @@ export const inventoryEntryPdfStyles = StyleSheet.create({
     fontWeight: "bold",
     color: "#0f172a",
   },
-  colIndex: {
-    width: "6%",
-    textAlign: "center",
-  },
   colCode: {
-    width: "14%",
+    width: "16%",
   },
   colProduct: {
-    width: "28%",
+    width: "32%",
   },
   colCostCenter: {
     width: "16%",
@@ -198,12 +194,12 @@ export const inventoryEntryPdfStyles = StyleSheet.create({
   },
   signaturesRow: {
     flexDirection: "row",
-    justifyContent: "space-between",
+    justifyContent: "space-around",
     marginTop: 52,
-    gap: 20,
+    gap: 24,
   },
   signatureBlock: {
-    width: "30%",
+    width: "42%",
     alignItems: "center",
   },
   signatureLine: {
