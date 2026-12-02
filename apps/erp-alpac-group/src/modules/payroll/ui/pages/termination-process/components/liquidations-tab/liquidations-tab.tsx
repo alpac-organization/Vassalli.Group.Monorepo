@@ -1,4 +1,4 @@
-import { Button, Pagination } from "@alpac/design-system";
+import { Button, DatePicker, Pagination } from "@alpac/design-system";
 import type { GetCollaboratorProfileDetailsResponse } from "@app/modules/payroll/domain/ApiContract/Responses/collaborator-responses/get-collaborator-profile.response";
 import type { LiquidationDto } from "@app/modules/payroll/domain/ApiContract/Responses/liquidation-responses/get-liquidations.response";
 import { useLiquidation } from "@app/modules/payroll/ui/hooks/liquidation/useLiquidation";
@@ -10,6 +10,8 @@ import {
   PROCESO_BAJA_PAGE_SIZE,
   procesoBajaCancelButtonClassName,
   procesoBajaDangerButtonClassName,
+  procesoBajaDropdownClassName,
+  procesoBajaLabelClassName,
   procesoBajaPrimaryButtonClassName,
   procesoBajaSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.constants";
@@ -20,7 +22,23 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { toDateOnly, toDayjsValue } from "@app/shared/utils/date.utils";
+import { formatDate } from "@app/shared/utils/string.utils";
 import { useCallback, useMemo, useState } from "react";
+
+const getPaymentDateWindowError = (
+  row: LiquidationDto,
+  paymentDate: string,
+): string | null => {
+  if (!paymentDate) return null;
+  if (row.departure_date && paymentDate < row.departure_date) {
+    return `La fecha de pago no puede ser anterior al egreso (${formatDate(row.departure_date)}).`;
+  }
+  if (row.payment_due_date && paymentDate > row.payment_due_date) {
+    return `La fecha de pago no puede exceder los 10 días posteriores al egreso (${formatDate(row.payment_due_date)}).`;
+  }
+  return null;
+};
 
 type ConfirmKind = "APPROVE" | "PAY" | "CANCEL";
 
@@ -100,7 +118,10 @@ export const LiquidationsTab = ({ mode }: LiquidationsTabProps) => {
       ? (GetLiquidations.data?.total ?? 0) + (GetPaidLiquidations.data?.total ?? 0)
       : (GetLiquidations.data?.total ?? 0);
 
+  const [paymentDate, setPaymentDate] = useState("");
+
   const openConfirm = useCallback((kind: ConfirmKind, row: LiquidationDto) => {
+    setPaymentDate("");
     setConfirmState({ isOpen: true, kind, row });
   }, []);
 
@@ -115,10 +136,19 @@ export const LiquidationsTab = ({ mode }: LiquidationsTabProps) => {
           });
           handleRequestSuccess("Liquidación aprobada.");
         } else if (confirmState.kind === "PAY" && confirmState.row) {
+          const paymentError = getPaymentDateWindowError(
+            confirmState.row,
+            paymentDate,
+          );
+          if (paymentError) {
+            handleRequestError(paymentError);
+            return;
+          }
           await PayLiquidation.mutateAsync({
             company_id: companyId,
             module_code: moduleCode,
             liquidation_id: confirmState.row.liquidation_id,
+            ...(paymentDate ? { payment_date: paymentDate } : {}),
           });
           handleRequestSuccess("Liquidación pagada.");
         } else if (confirmState.kind === "CANCEL" && confirmState.row) {
@@ -153,6 +183,7 @@ export const LiquidationsTab = ({ mode }: LiquidationsTabProps) => {
       handleRequestError,
       handleRequestSuccess,
       moduleCode,
+      paymentDate,
     ],
   );
 
@@ -264,7 +295,39 @@ export const LiquidationsTab = ({ mode }: LiquidationsTabProps) => {
         disabled={isBusy}
         onClose={() => setConfirmState({ isOpen: false, kind: "APPROVE", row: null })}
         handleFinalAction={handleConfirm}
-      />
+      >
+        {confirmState.kind === "PAY" && confirmState.row && (
+          <div className="flex flex-col gap-2">
+            <DatePicker
+              label="Fecha de pago (opcional)"
+              labelAbove
+              fieldWidth="large"
+              className={procesoBajaDropdownClassName}
+              labelClassName={procesoBajaLabelClassName}
+              minDate={toDayjsValue(confirmState.row.departure_date)}
+              maxDate={toDayjsValue(confirmState.row.payment_due_date)}
+              value={toDayjsValue(paymentDate)}
+              onChange={(value) => setPaymentDate(toDateOnly(value))}
+              slotProps={{
+                popper: {
+                  disablePortal: false,
+                  sx: { zIndex: 2000 },
+                },
+              }}
+            />
+            <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+              Si se omite, se usa la fecha actual. Ventana válida:{" "}
+              {confirmState.row.departure_date
+                ? formatDate(confirmState.row.departure_date)
+                : "egreso"}{" "}
+              al{" "}
+              {confirmState.row.payment_due_date
+                ? formatDate(confirmState.row.payment_due_date)
+                : "límite de 10 días"}.
+            </p>
+          </div>
+        )}
+      </ConfirmModal>
     </div>
   );
 };

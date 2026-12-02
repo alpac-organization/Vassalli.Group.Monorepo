@@ -9,6 +9,7 @@ export const TerminationTypeEnum = {
   WorkCompletion: { value: 6, label: "Conclusión de obra o servicio" },
   EmployeeDeath: { value: 7, label: "Fallecimiento" },
   Retirement: { value: 8, label: "Jubilación" },
+  ImmediateResignation: { value: 9, label: "Renuncia inmediata" },
 } as const satisfies Record<string, EnumType>;
 
 export type TerminationTypeEnum =

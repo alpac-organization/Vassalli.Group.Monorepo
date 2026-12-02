@@ -11,6 +11,7 @@ export interface TerminationDto {
   termination_type: TerminationTypeEnumMap;
   termination_status: TerminationStatusEnumMap;
   reason: string;
+  entry_date?: string | null;
   departure_date?: string | null;
   notice_date?: string | null;
   notice_days?: number | null;
