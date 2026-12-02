@@ -30,6 +30,10 @@ export interface WorkFormData {
    currency?: string;
    salaryType?: string;
    isTimeClockExempt?: boolean;
+   doesWorkSaturdays?: boolean;
+   hasDepreciation?: boolean;
+   depreciationAmount?: string;
+   depreciationCurrency?: string;
 }
 
 /*export interface ProfileSummary {

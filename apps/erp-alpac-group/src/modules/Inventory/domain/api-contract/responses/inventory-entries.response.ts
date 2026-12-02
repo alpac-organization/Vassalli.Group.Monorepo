@@ -44,6 +44,9 @@ export interface InventoryEntryItemDetail {
   product_code: string | null;
   quantity: number;
   unit_price: number;
+  currency?: "NIO" | "USD" | null;
+  original_unit_price?: number | null;
+  exchange_rate_applied?: number | null;
   unit_measure_id: string;
   unit_measure_name: string | null;
   unit_measure_symbol: string | null;
@@ -71,8 +74,15 @@ export interface InventoryEntryDetail extends InventoryEntry {
   cost_center_information?: CostCenterInformation | null;
   purchase_request_items: InventoryEntryPurchaseRequestItem[];
   purchase_order_id: string | null;
+  purchase_order_code?: string | null;
   supplier_id:       string | null;
   supplier_name:     string | null;
+  supplier_identification?: string | null;
+  registered_by_user_name?: string | null;
+  registered_at?: string | null;
+  approved_by_user_name?: string | null;
+  exchange_rate_applied?: number | null;
+  exchange_rate_date?: string | null;
   items:             InventoryEntryItemDetail[];
 }
 

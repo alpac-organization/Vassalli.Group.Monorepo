@@ -13,6 +13,12 @@ export interface CollaboratorRequest extends BaseRequest {
     */
    identification_number?: string;
 
+   /**
+    * Nombre completo del colaborador (búsqueda parcial)
+    * @optional
+    */
+   full_name?: string;
+
   /**
    * Id de la sucursal
    * @required

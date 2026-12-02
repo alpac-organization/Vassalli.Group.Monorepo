@@ -58,7 +58,7 @@ export function FuelRequestForm({
     (branchCode ?? "").toUpperCase().includes(code),
   );
 
-  const { GetCustomer } = useCustomer();
+  const { GetCustomers } = useCustomer();
 
   const stockPayload =
     companyId && moduleCode
@@ -93,20 +93,20 @@ export function FuelRequestForm({
     },
   });
 
-  const customersQuery = GetCustomer(
+  const customersQuery = GetCustomers(
     { company_id: companyId ?? "", module_code: moduleCode ?? "" },
     { enabled: Boolean(isCorinto && companyId && moduleCode) },
   );
 
   const customerOptions = useMemo(
     () => {
-      const records = (customersQuery.data?.data ?? []).flat() as CustomerDto[];
+      const records = (customersQuery.data?.data ?? []) as CustomerDto[];
       if (!Array.isArray(records)) return [];
       return records.map((customer) => ({
         value: customer.customer_id,
         label:
           customer.legal_name?.trim() ||
-          customer.customer_code?.trim() ||
+          
           "Cliente",
       }));
     },
@@ -391,11 +391,13 @@ export function FuelRequestForm({
           disabled={isSubmitting}
         />
 
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+        <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:justify-end">
           <Button
             type="submit"
+            size="giant"
             label={isSubmitting ? "Registrando..." : "Registrar solicitud"}
             disabled={isSubmitting || isStockLoading || isEquipmentLoading || isWarehouseLoading}
+            className="w-full! min-w-0! max-w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
           />
         </div>
       </form>

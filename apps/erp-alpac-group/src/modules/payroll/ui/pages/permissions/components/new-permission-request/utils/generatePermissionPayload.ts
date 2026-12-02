@@ -2,23 +2,13 @@ import type { CreatePermissionRequestBase } from "@app/modules/payroll/domain/Ap
 import type { PermissionRequestFormValues } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/permission-form.types";
 import { PERMISSION_TYPE_TO_ENUM_VALUE } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/new-permissionFormProps";
 import { isLeavePermissionType } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/permission.types";
-import { PermitBeneficiaryScopeEnum } from "@app/modules/applications/domain/enums/permit-beneficiary-scope.enum";
 import { PermitFamilyRelationshipEnum } from "@app/modules/applications/domain/enums/permit-family-relationship.enum";
 import type { ImageOutput } from "@app/shared/components/image-uploader/image-uploader.types";
-import { formatTimeHoursOnly } from "@app/shared/utils/string.utils";
+import { formatTimeToApi } from "@app/shared/utils/string.utils";
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
 
 dayjs.extend(utc);
-
-function resolveEnumNumber(
-  enumMap: Record<string, { value: number | string; label: string }>,
-  key: string | undefined,
-  fallback = 0,
-): number {
-  if (!key) return fallback;
-  return Number(enumMap[key]?.value ?? fallback);
-}
 
 function mapImagesForPayload(images: ImageOutput[] | undefined) {
   return (images ?? []).map((image) => ({
@@ -61,8 +51,16 @@ export const generatePermissionPayload = (
    const startDate = dayjs(values.start_date);
    const endDate = dayjs(values.end_date);
 
-   const hoursDiff =
-      startDate && endDate ? endDate.diff(startDate, "hour", true) : 0;
+   const hoursDiff = (() => {
+      if (timeFormatType === "rangeOfHours" && values.start_time && values.end_time) {
+         const startT = dayjs(`1970-01-01 ${values.start_time}`);
+         const endT = dayjs(`1970-01-01 ${values.end_time}`);
+         if (startT.isValid() && endT.isValid()) {
+            return endT.diff(startT, "hour", true);
+         }
+      }
+      return startDate && endDate ? endDate.diff(startDate, "hour", true) : 0;
+   })();
 
    const isFullDay = () => {
       if (timeFormatType === "fullDay" && isSameDay) return true;
@@ -98,11 +96,11 @@ export const generatePermissionPayload = (
          end_date: convertToIsoUtcZ(values.end_date),
          start_time:
             timeFormatType === "rangeOfHours"
-               ? formatTimeHoursOnly(values.start_time)
+               ? formatTimeToApi(values.start_time)
                : null,
          end_time:
             timeFormatType === "rangeOfHours"
-               ? formatTimeHoursOnly(values.end_time)
+               ? formatTimeToApi(values.end_time)
                : null,
          is_full_day: isFullDay(),
          is_it_midday:
@@ -124,8 +122,8 @@ export const generatePermissionPayload = (
          start_date: convertToIsoUtcZ(values.start_date),
          start_time: isMedicalFullDay
             ? null
-            : formatTimeHoursOnly(values.start_time),
-         end_time: isMedicalFullDay ? null : formatTimeHoursOnly(values.end_time),
+            : formatTimeToApi(values.start_time),
+         end_time: isMedicalFullDay ? null : formatTimeToApi(values.end_time),
          images: mapImagesForPayload(values.medical_images),
       };
 
@@ -145,32 +143,19 @@ export const generatePermissionPayload = (
    } else if (isLeavePermissionType(values.type)) {
       const isRangeOfHours =
          isSameDay && timeFormatType === "rangeOfHours";
-      const isOwnScope = values.beneficiary_scope === "Own";
 
       payload.permit_application_leave = {
          start_date: convertToIsoUtcZ(values.start_date),
          end_date: convertToIsoUtcZ(values.end_date),
          start_time: isRangeOfHours
-            ? formatTimeHoursOnly(values.start_time)
+            ? formatTimeToApi(values.start_time)
             : null,
          end_time: isRangeOfHours
-            ? formatTimeHoursOnly(values.end_time)
+            ? formatTimeToApi(values.end_time)
             : null,
-         beneficiary_scope: resolveEnumNumber(
-            PermitBeneficiaryScopeEnum,
-            values.beneficiary_scope,
-            1,
+         family_relationship: Number(
+            PermitFamilyRelationshipEnum.None.value,
          ),
-         family_relationship: isOwnScope
-            ? 0
-            : resolveEnumNumber(
-                 PermitFamilyRelationshipEnum,
-                 values.family_relationship,
-                 0,
-              ),
-         related_person: isOwnScope
-            ? null
-            : values.related_person?.trim() || null,
          images: mapImagesForPayload(values.medical_images),
       };
    }

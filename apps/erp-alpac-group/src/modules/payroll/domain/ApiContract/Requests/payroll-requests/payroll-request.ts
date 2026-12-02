@@ -24,6 +24,10 @@ export interface PayrollRequest {
    */
   identification_number?: string;
   /**
+   * Nombre completo del colaborador (búsqueda parcial)
+   */
+  full_name?: string;
+  /**
    * Id del area de trabajo
    */
   area_id?: string;

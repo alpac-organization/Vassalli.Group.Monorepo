@@ -3,6 +3,11 @@ import type { OutputLineEquipmentReport } from "@app/modules/Inventory/domain/ap
 import type { OutputDetailByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-detail-by-equipment-report.response";
 import type { OutputConsolidatedByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-consolidated-by-equipment-report.response";
 import type { PeriodInventoryReport } from "@app/modules/Inventory/domain/api-contract/responses/period-inventory-report.response";
+import type {
+   CreatePhysicalCountResponse,
+   PhysicalCountListItem,
+   PhysicalCountLinesPage,
+} from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
 export type StockDailyReportType = {
    company_id: string;
@@ -36,6 +41,50 @@ export type PeriodInventoryReportType = {
    cost_center_id?: string;
 };
 
+export type PhysicalCountListType = {
+   company_id: string;
+   module_code: string;
+};
+
+export type PhysicalCountCreateType = {
+   company_id: string;
+   module_code: string;
+   notes?: string;
+};
+
+export type PhysicalCountLinesType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+   page_number?: number;
+   page_size?: number;
+};
+
+export type PhysicalCountPdfType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+};
+
+export type PhysicalCountDeleteType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+};
+
+export type UpdatePhysicalCountLineItemType = {
+   physical_count_line_id: string;
+   physical_stock: number | null;
+   observations: string | null;
+};
+
+export type UpdatePhysicalCountLinesType = {
+   company_id: string;
+   module_code: string;
+   physical_count_id: string;
+   items: UpdatePhysicalCountLineItemType[];
+};
+
 export type InventoryMovementReportType = {
    company_id: string;
    module_code: string;
@@ -54,6 +103,7 @@ export type KardexReportType = {
    branch_id?: string;
    cost_center_id?: string;
    product_stock_ids?: string[];
+   format?: "excel" | "pdf";
 };
 
 export interface IInventoryReportsServices {
@@ -67,9 +117,21 @@ export interface IInventoryReportsServices {
 
    GetPeriodInventoryReport(payload: PeriodInventoryReportType): Promise<PeriodInventoryReport>;
 
+   GetPhysicalCounts(payload: PhysicalCountListType): Promise<PhysicalCountListItem[]>;
+
+   CreatePhysicalCount(payload: PhysicalCountCreateType): Promise<CreatePhysicalCountResponse>;
+
+   GetPhysicalCountLines(payload: PhysicalCountLinesType): Promise<PhysicalCountLinesPage>;
+
+   GetPhysicalCountPdf(payload: PhysicalCountPdfType): Promise<Blob>;
+
+   CancelPhysicalCount(payload: PhysicalCountDeleteType): Promise<boolean>;
+
+   UpdatePhysicalCountLines(payload: UpdatePhysicalCountLinesType): Promise<void>;
+
    GetInventoryMovementReportPdf(payload: InventoryMovementReportType): Promise<Blob>;
 
    GetInventoryTurnoverReportPdf(payload: InventoryMovementReportType): Promise<Blob>;
 
-   GetKardexReportExcel(payload: KardexReportType): Promise<Blob>;
+   GetKardexReport(payload: KardexReportType): Promise<Blob>;
 }

@@ -12,4 +12,5 @@ export interface DetailFieldProps {
    icon?: ReactNode;
    avatar?: DetailFieldAvatar; // nuevo, opcional
    description?: string;       // nuevo, opcional
+   compact?: boolean;          // versión reducida (texto e iconos más pequeños)
 }

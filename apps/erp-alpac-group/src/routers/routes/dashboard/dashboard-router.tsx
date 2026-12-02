@@ -14,6 +14,7 @@ import { FinanceRouter } from "../finance/finance-router";
 import { ManagementRouter } from "../management/management-router";
 import { TicketViewer } from "@app/modules/warehouse/ui/views/ticket-viewer/ticket-viewer";
 import { InventoryRouter } from "../inventory/inventory.router";
+import { AgencyCorintoRouter } from "@app/routers/routes/agency/agency-corinto-router";
 
 export const DashboardRouter: RouteObject[] = [
 	{
@@ -75,6 +76,10 @@ export const DashboardRouter: RouteObject[] = [
 			{
 				path: "inventory",
 				children: InventoryRouter
+			},
+			{
+				path: "agency-cto",
+				children: AgencyCorintoRouter
 			}
 		],
 	},

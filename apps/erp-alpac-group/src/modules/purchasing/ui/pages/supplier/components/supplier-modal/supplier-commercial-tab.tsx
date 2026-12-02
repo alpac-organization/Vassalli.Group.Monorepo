@@ -90,6 +90,23 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
     Boolean(exclusiveStatusWatch) &&
     exclusiveStatusWatch !== SupplierExclusiveStatusEnum.None.stringValue;
 
+  const applyIrRetention = useWatch({
+    control,
+    name: "supplier_details.apply_ir_retention",
+  });
+  const applyMunicipalRetention = useWatch({
+    control,
+    name: "supplier_details.apply_municipal_retention",
+  });
+  const isTaxExempt = useWatch({
+    control,
+    name: "supplier_details.is_tax_exempt",
+  });
+
+  const hasTaxRetention =
+    Boolean(applyIrRetention) || Boolean(applyMunicipalRetention);
+  const isTaxExemptSelected = Boolean(isTaxExempt);
+
   const preferredPaymentMethodOptions = useMemo(
     () =>
       PaymentMethodOptions.filter((option) =>
@@ -314,9 +331,16 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
               <Checkbox
                 label="Aplica retención IR"
                 checked={Boolean(field.value)}
+                disabled={isTaxExemptSelected}
                 onChange={(e) => {
-                  field.onChange(e.target.checked);
-                  trackDetailField("apply_ir_retention", e.target.checked);
+                  const checked = e.target.checked;
+                  field.onChange(checked);
+                  trackDetailField("apply_ir_retention", checked);
+
+                  if (checked && getValues("supplier_details.is_tax_exempt")) {
+                    setValue("supplier_details.is_tax_exempt", false);
+                    trackDetailField("is_tax_exempt", false);
+                  }
                 }}
               />
             )}
@@ -329,12 +353,16 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
               <Checkbox
                 label="Aplica retención Municipal (IMI)"
                 checked={Boolean(field.value)}
+                disabled={isTaxExemptSelected}
                 onChange={(e) => {
-                  field.onChange(e.target.checked);
-                  trackDetailField(
-                    "apply_municipal_retention",
-                    e.target.checked,
-                  );
+                  const checked = e.target.checked;
+                  field.onChange(checked);
+                  trackDetailField("apply_municipal_retention", checked);
+
+                  if (checked && getValues("supplier_details.is_tax_exempt")) {
+                    setValue("supplier_details.is_tax_exempt", false);
+                    trackDetailField("is_tax_exempt", false);
+                  }
                 }}
               />
             )}
@@ -347,9 +375,27 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
               <Checkbox
                 label="Exento de impuestos (Exonerado)"
                 checked={Boolean(field.value)}
+                disabled={hasTaxRetention}
                 onChange={(e) => {
-                  field.onChange(e.target.checked);
-                  trackDetailField("is_tax_exempt", e.target.checked);
+                  const checked = e.target.checked;
+                  field.onChange(checked);
+                  trackDetailField("is_tax_exempt", checked);
+
+                  if (checked) {
+                    if (getValues("supplier_details.apply_ir_retention")) {
+                      setValue("supplier_details.apply_ir_retention", false);
+                      trackDetailField("apply_ir_retention", false);
+                    }
+                    if (
+                      getValues("supplier_details.apply_municipal_retention")
+                    ) {
+                      setValue(
+                        "supplier_details.apply_municipal_retention",
+                        false,
+                      );
+                      trackDetailField("apply_municipal_retention", false);
+                    }
+                  }
                 }}
               />
             )}

@@ -18,9 +18,6 @@ export interface PermissionRequestFormValues {
   donated_vacation_days?: number;
   beneficiary_identification?: string;
   medical_images?: ImageOutput[];
-  beneficiary_scope?: string;
-  family_relationship?: string;
-  related_person?: string;
   description: string;
 }
 

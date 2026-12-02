@@ -197,12 +197,12 @@ export const LoginPage = function () {
   return (
     <Fragment>
       <div
-        className="relative h-dvh w-full flex items-center justify-center bg-cover bg-center"
+        className="relative flex min-h-dvh w-full items-stretch justify-center overflow-x-hidden bg-cover bg-center md:items-center"
         style={{ backgroundImage: `url(${fondoLogin})` }}
       >
         <div className="absolute inset-0 z-0 bg-slate-950/35 backdrop-brightness-[0.62] backdrop-blur-[1.5px]"></div>
 
-        <div className="relative z-10 w-full flex items-center justify-center">
+        <div className="relative z-10 flex w-full items-stretch justify-center md:items-center">
           <FormLayout
             title="Bienvenido"
             imageUrl={companyLogos.color}

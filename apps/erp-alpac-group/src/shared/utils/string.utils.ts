@@ -498,6 +498,30 @@ export const formatTimeHoursOnly = (time: string | null | undefined) => {
 };
 
 /**
+ * Formatea una hora a formato HH:MM:00 conservando horas y minutos reales para API
+ * @param time - Hora a formatear (ej. "08:30" o "08:30:00")
+ * @returns Hora formateada en HH:mm:00 o null si es inválida
+ */
+export const formatTimeToApi = (time: string | null | undefined) => {
+  if (!time) return null;
+  const parts = time.trim().split(":");
+
+  if (parts.length < 2) return null;
+
+  const hours = parseInt(parts[0], 10);
+  const minutes = parseInt(parts[1], 10);
+
+  if (isNaN(hours) || isNaN(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
+    return null;
+  }
+
+  const hh = String(hours).padStart(2, "0");
+  const mm = String(minutes).padStart(2, "0");
+
+  return `${hh}:${mm}:00`;
+};
+
+/**
  * Valida que el string solo contenga letras, espacios y acentos
  * @param value - String a validar
  * @returns True si el string es válido, false si no

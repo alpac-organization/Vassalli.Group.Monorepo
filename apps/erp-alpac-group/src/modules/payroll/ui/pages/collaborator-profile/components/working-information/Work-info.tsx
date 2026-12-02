@@ -9,13 +9,19 @@ import {
   InputText,
 } from "@alpac/design-system";
 import { EditableField } from "@app/modules/payroll/ui/pages/collaborator-profile/components/EditableFieldForm";
-import { currencyRawToLabel } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/utils/currency-utils";
+import {
+  currencyLabelToCode,
+  currencyRawToLabel,
+} from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/utils/currency-utils";
 import { salaryTypeRawToLabel } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/utils/salary-utils";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { formatIsoString } from "@app/modules/payroll/ui/pages/collaborator-profile/utils/date-input";
 import { useUpdateWorkInformation } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/utils/update-work-utils";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
+import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
+import { useJobPositions } from "@app/modules/admin/ui/hooks/job-positions/useJobPositions";
+import { useCostCenters } from "@app/modules/admin/ui/hooks/cost-centers/useCostCenters";
 import type { WorkFormData } from "@app/modules/payroll/ui/pages/collaborator-profile/types/profile-details.types";
 import type { WorkInformationProps } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/types/work-information.type";
 import {
@@ -31,7 +37,38 @@ import {
 import { BankOptions } from "@app/core/enums/bank.enum";
 import { BranchSelectModal } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/components/branch-select-modal";
 import { BankSelectModal } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/components/bank-select-modal";
+import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
+import { AddDepreciationModal } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal";
+import { RoleEnum } from "@app/core/enums/role.enum";
+import { isOffboardedStatus } from "@app/modules/payroll/domain/enums/collaborator-enums/collaborator-status.enum";
 import { Pencil } from "lucide-react";
+import type { DepreciationFormValues } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal.types";
+
+type RestrictedCheckboxField = "isTimeClockExempt" | "doesWorkSaturdays";
+
+interface PendingCheckboxConfirm {
+  field: RestrictedCheckboxField;
+  nextValue: boolean;
+  label: string;
+}
+
+const RESTRICTED_WORK_CHECKBOXES: ReadonlyArray<{
+  name: RestrictedCheckboxField;
+  label: string;
+  value: string;
+}> = [
+    {
+      name: "isTimeClockExempt",
+      label: "¿Exento de marcación?",
+      value: "is_time_clock_exempt",
+    },
+    {
+      name: "doesWorkSaturdays",
+      label: "¿Trabaja los sábados?",
+      value: "does_work_saturdays",
+    },
+  ];
+
 const defaultInformationWork: WorkFormData = {
   entry_date: "",
   jobPosition: "",
@@ -45,8 +82,18 @@ const defaultInformationWork: WorkFormData = {
   salaryAmount: "",
   currency: "",
   salaryType: "",
-  isTimeClockExempt: false
+  isTimeClockExempt: false,
+  doesWorkSaturdays: false,
+  hasDepreciation: false,
+  depreciationAmount: "",
+  depreciationCurrency: "",
 };
+
+const BRANCH_TRANSFER_DEPRECIATION_WARNING =
+  "La depreciación actual se finalizará con el traslado. Para asignarla en la nueva sucursal deberá activarla nuevamente.";
+
+const pencilButtonClasses =
+  "h-10.5 w-10.5 sm:h-11.5 sm:w-11.5 flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200";
 
 export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
   const { identification_number: routeIdentification } = useParams();
@@ -61,10 +108,28 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     ""
   ).trim();
   const currentRole = useUserStore().role;
+  const canEditRestrictedWorkInfo =
+    currentRole === "Administrator" || currentRole === "Manager";
+  const canEditDepreciation =
+    currentRole === RoleEnum.ADMINISTRATOR && !isOffboardedStatus(profile?.status);
   const { GetBranchesQuery: branchesQuery } = useCompanies(
     companyId ? { company_id: companyId } : undefined,
   );
   const { data: branches = [] } = branchesQuery;
+  const { GetAreasByCompany: areasQuery } = useAreas({
+    company_id: companyId ?? "",
+    module_code: moduleCode,
+  });
+  const { GetJobPositionsByCompany: jobPositionsQuery } = useJobPositions({
+    company_id: companyId ?? "",
+    module_code: moduleCode,
+  });
+  const { GetCostCentersByBranch: costCentersQuery } = useCostCenters({
+    getCostCentersByBranchPayload:
+      companyId && moduleCode
+        ? { company_id: companyId, module_code: moduleCode }
+        : undefined,
+  });
 
   const formValuesWorkInformation = useMemo(() => {
     if (!profile) return defaultInformationWork;
@@ -84,7 +149,14 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
       salaryAmount: s?.salary != null ? String(s.salary) : "",
       currency: currencyRawToLabel(s?.currency as string | null) ?? "",
       salaryType: salaryTypeRawToLabel(s?.salary_type as string | null) ?? "",
-      isTimeClockExempt: profile.is_time_clock_exempt === true
+      isTimeClockExempt: profile.is_time_clock_exempt === true,
+      doesWorkSaturdays: profile.does_work_saturdays === true,
+      hasDepreciation: w?.has_depreciation === true,
+      depreciationAmount:
+        w?.depreciation_monthly_amount != null
+          ? String(w.depreciation_monthly_amount)
+          : "",
+      depreciationCurrency: currencyRawToLabel(w?.depreciation_currency ?? null),
     };
   }, [profile]);
 
@@ -103,8 +175,13 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     resetOptions: { keepDirty: true },
   });
 
-  const { handleFieldUpdate, alertInfo, setAlertInfo, isUpdating } =
-    useUpdateWorkInformation({
+  const {
+    handleFieldUpdate,
+    handleDepreciationUpdate,
+    alertInfo,
+    setAlertInfo,
+    isUpdating,
+  } = useUpdateWorkInformation({
       companyId,
       moduleCode,
       targetIdentification,
@@ -117,25 +194,76 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
 
   const [branchModalOpen, setBranchModalOpen] = useState(false);
   const [bankModalOpen, setBankModalOpen] = useState(false);
+  const [pendingCheckboxConfirm, setPendingCheckboxConfirm] =
+    useState<PendingCheckboxConfirm | null>(null);
+  const [depreciationModalOpen, setDepreciationModalOpen] = useState(false);
+  const [deactivateDepreciationOpen, setDeactivateDepreciationOpen] =
+    useState(false);
   const [selectedCostCenterId, setSelectedCostCenterId] = useState("");
+  const [selectedAreaId, setSelectedAreaId] = useState("");
+  const [selectedJobPositionId, setSelectedJobPositionId] = useState("");
 
-  const costCenterOptions = useMemo(
+  const areaOptions = useMemo(
     () =>
-      (profile?.cost_centers ?? []).map((center) => ({
-        value: center.cost_center_id,
-        label: center.cost_center_name,
+      (areasQuery.data ?? []).map((area) => ({
+        value: String(area.work_area_id),
+        label: area.work_area_name,
       })),
-    [profile?.cost_centers],
+    [areasQuery.data],
   );
 
-  const costCentersMissing = costCenterOptions.length === 0;
+  const jobPositionOptions = useMemo(
+    () =>
+      (jobPositionsQuery.data ?? []).map((position) => ({
+        value: String(position.job_position_id),
+        label: position.job_position_name,
+      })),
+    [jobPositionsQuery.data],
+  );
+
+  const costCenterOptions = useMemo(() => {
+    const catalogCenters = costCentersQuery.data ?? [];
+    if (catalogCenters.length > 0) {
+      return catalogCenters.map((center) => ({
+        value: String(center.cost_center_id),
+        label: center.cost_center_name,
+      }));
+    }
+    return (profile?.cost_centers ?? []).map((center) => ({
+      value: String(center.cost_center_id),
+      label: center.cost_center_name,
+    }));
+  }, [costCentersQuery.data, profile?.cost_centers]);
+
+  const costCentersMissing =
+    (profile?.cost_centers?.length ?? 0) === 0 && !selectedCostCenterId;
 
   useEffect(() => {
-    const firstCostCenterId = costCenterOptions[0]?.value;
+    const firstCostCenterId = profile?.cost_centers?.[0]?.cost_center_id;
     setSelectedCostCenterId(
       firstCostCenterId != null ? String(firstCostCenterId) : "",
     );
-  }, [costCenterOptions]);
+  }, [profile?.cost_centers]);
+
+  useEffect(() => {
+    const currentAreaName = String(
+      profile?.working_information?.work_area ?? "",
+    ).trim();
+    const matched = areaOptions.find(
+      (opt) => opt.label.trim() === currentAreaName,
+    );
+    setSelectedAreaId(matched?.value ?? "");
+  }, [profile?.working_information?.work_area, areaOptions]);
+
+  useEffect(() => {
+    const currentPositionName = String(
+      profile?.working_information?.work_position ?? "",
+    ).trim();
+    const matched = jobPositionOptions.find(
+      (opt) => opt.label.trim() === currentPositionName,
+    );
+    setSelectedJobPositionId(matched?.value ?? "");
+  }, [profile?.working_information?.work_position, jobPositionOptions]);
   const handleEditStart = (name: string) =>
     setEditingFields((prev) => ({ ...prev, [name]: true }));
   const handleEditEnd = (name: string) =>
@@ -165,6 +293,21 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
 
   const branchName = watch("branchName");
   const bankName = watch("bankName");
+  const hasDepreciation = Boolean(watch("hasDepreciation"));
+  const depreciationAmount = watch("depreciationAmount");
+  const depreciationCurrencyLabel = watch("depreciationCurrency");
+  const depreciationAmountMissing = isValueMissing(depreciationAmount);
+
+  // Valores guardados para precargar el modal al editar la depreciación
+  const savedDepreciation = profile?.working_information;
+  const depreciationInitialValues =
+    savedDepreciation?.depreciation_monthly_amount != null &&
+    savedDepreciation.depreciation_currency
+      ? {
+          depreciation_monthly_amount: savedDepreciation.depreciation_monthly_amount,
+          depreciation_currency: savedDepreciation.depreciation_currency,
+        }
+      : undefined;
   const branchMissing = isValueMissing(branchName);
   const bankMissing = isValueMissing(bankName);
   const currentBranchId = useMemo(() => {
@@ -180,6 +323,33 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     );
     return matchingBank?.value ?? null;
   }, [bankName, bankOptions]);
+
+  const handleConfirmCheckboxChange = async () => {
+    if (!pendingCheckboxConfirm) return;
+    const { field, nextValue } = pendingCheckboxConfirm;
+    await handleFieldUpdate(field, nextValue);
+    setValue(field, nextValue);
+    setPendingCheckboxConfirm(null);
+  };
+
+  // Marcar abre el modal de captura; desmarcar pide confirmación antes de desactivar.
+  const handleDepreciationToggle = (checked: boolean) => {
+    if (checked) {
+      setDepreciationModalOpen(true);
+      return;
+    }
+    setDeactivateDepreciationOpen(true);
+  };
+
+  const handleSaveDepreciation = async (values: DepreciationFormValues) => {
+    const isSaved = await handleDepreciationUpdate(values);
+    if (isSaved) setDepreciationModalOpen(false);
+  };
+
+  const handleConfirmDeactivateDepreciation = async () => {
+    const isSaved = await handleDepreciationUpdate(null);
+    if (isSaved) setDeactivateDepreciationOpen(false);
+  };
 
   return (
     <div className="flex flex-col w-full max-w-full relative min-h-0">
@@ -201,6 +371,9 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
         currentBranchId={currentBranchId}
         options={branchOptions}
         isSaving={isUpdating}
+        warningMessage={
+          hasDepreciation ? BRANCH_TRANSFER_DEPRECIATION_WARNING : undefined
+        }
         onConfirm={async (branchId, branchLabel) => {
           await handleFieldUpdate("branchId", branchId);
           setValue("branchName", branchLabel, { shouldDirty: true });
@@ -217,37 +390,100 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
           setValue("bankName", bankLabel, { shouldDirty: true });
         }}
       />
+      <ConfirmModal
+        isOpen={Boolean(pendingCheckboxConfirm)}
+        type="APPROVE"
+        title="Confirmar actualización"
+        buttonActionLabel="Confirmar"
+        buttonActionClass="rounded-md! text-white font-normal text-[14px] md:text-[16px] shadow-sm transition-all active:scale-95 whitespace-nowrap bg-alpac-primary-500 dark:bg-alpac-primary-700"
+        buttonCancelClass="rounded-md! text-white font-normal text-[14px] md:text-[16px] shadow-sm transition-all active:scale-95 whitespace-nowrap bg-alpac-primary-500 dark:bg-alpac-primary-700"
+        isLoading={isUpdating}
+        onClose={() => setPendingCheckboxConfirm(null)}
+        handleFinalAction={handleConfirmCheckboxChange}
+      >
+        {pendingCheckboxConfirm && (
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            ¿Estás seguro de{" "}
+            <strong>
+              {pendingCheckboxConfirm.nextValue ? "activar" : "desactivar"}
+            </strong>{" "}
+            la opción <strong>{pendingCheckboxConfirm.label}</strong> para este
+            colaborador?
+          </p>
+        )}
+      </ConfirmModal>
+
+      <AddDepreciationModal
+        isOpen={depreciationModalOpen}
+        initialValues={depreciationInitialValues}
+        onClose={() => setDepreciationModalOpen(false)}
+        onSubmit={handleSaveDepreciation}
+      />
+      <ConfirmModal
+        isOpen={deactivateDepreciationOpen}
+        type="APPROVE"
+        title="Desactivar depreciación"
+        buttonActionLabel="Confirmar"
+        buttonActionClass="rounded-md! text-white font-normal text-[14px] md:text-[16px] shadow-sm transition-all active:scale-95 whitespace-nowrap bg-alpac-primary-500 dark:bg-alpac-primary-700"
+        buttonCancelClass="rounded-md! text-white font-normal text-[14px] md:text-[16px] shadow-sm transition-all active:scale-95 whitespace-nowrap bg-alpac-primary-500 dark:bg-alpac-primary-700"
+        isLoading={isUpdating}
+        onClose={() => setDeactivateDepreciationOpen(false)}
+        handleFinalAction={handleConfirmDeactivateDepreciation}
+      >
+        <p className="text-sm text-slate-600 dark:text-slate-300">
+          ¿Estás seguro de <strong>desactivar</strong> la depreciación de este
+          colaborador?
+        </p>
+      </ConfirmModal>
 
       <div className="w-full max-w-full mb-8">
         <section className="w-full dark:bg-[#272b34] bg-white border-slate-200 dark:border-neutral-700 shadow-sm overflow-hidden">
           <div className="p-4 sm:p-6 flex flex-col gap-8 sm:gap-10">
             <div className="min-w-0">
               <div className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                <EditableField
-                  name="workArea"
-                  label="Área de Trabajo"
-                  formMethods={formMethods}
-                  isEditing={Boolean(editingFields.workArea)}
-                  onEditStart={handleEditStart}
-                  onEditEnd={handleEditEnd}
-                  onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={false}
-                  missingMessage="Área de trabajo no registrada"
-                  className={editableFieldInputClasses}
-                />
+                <div className="min-w-0">
+                  <Dropdown
+                    appearance="dark"
+                    label="Área de Trabajo"
+                    labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                    placeholder={
+                      profile?.working_information?.work_area ||
+                      "Área de trabajo no registrada"
+                    }
+                    options={areaOptions}
+                    value={selectedAreaId || undefined}
+                    disabled={!canEditRestrictedWorkInfo || isUpdating}
+                    onChange={async (value) => {
+                      const nextId = String(value);
+                      setSelectedAreaId(nextId);
+                      await handleFieldUpdate("areaId", nextId);
+                    }}
+                    className={`${baseInputClasses} h-11.5! sm:h-11.5! px-3!`}
+                    valueClassName="text-white! dark:text-white!"
+                  />
+                </div>
 
-                <EditableField
-                  name="jobPosition"
-                  label="Posición / Cargo"
-                  formMethods={formMethods}
-                  isEditing={Boolean(editingFields.jobPosition)}
-                  onEditStart={handleEditStart}
-                  onEditEnd={handleEditEnd}
-                  onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={false}
-                  missingMessage="Cargo no registrado"
-                  className={editableFieldInputClasses}
-                />
+                <div className="min-w-0">
+                  <Dropdown
+                    appearance="dark"
+                    label="Posición / Cargo"
+                    labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                    placeholder={
+                      profile?.working_information?.work_position ||
+                      "Cargo no registrado"
+                    }
+                    options={jobPositionOptions}
+                    value={selectedJobPositionId || undefined}
+                    disabled={!canEditRestrictedWorkInfo || isUpdating}
+                    onChange={async (value) => {
+                      const nextId = String(value);
+                      setSelectedJobPositionId(nextId);
+                      await handleFieldUpdate("workPositionId", nextId);
+                    }}
+                    className={`${baseInputClasses} h-11.5! sm:h-11.5! px-3!`}
+                    valueClassName="text-white! dark:text-white!"
+                  />
+                </div>
 
                 <EditableField
                   name="workPhoneNumber"
@@ -324,7 +560,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                   onEditStart={handleEditStart}
                   onEditEnd={handleEditEnd}
                   onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={currentRole === "Administrator"}
+                  allowEdit={canEditRestrictedWorkInfo}
                   missingMessage="INSS no registrado"
                   className={editableFieldInputClasses}
                 />
@@ -342,19 +578,18 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                         className={`${baseInputClasses} ${branchMissing ? missingDataInInputClassName : "text-white! dark:text-white!"}`}
                       />
                     </div>
-                    {(currentRole === "Operator" ||
-                      currentRole === "Manager") && (
-                        <div className="flex shrink-0 gap-2 mt-[24px] sm:mt-[26px]">
-                          <button
-                            type="button"
-                            title="Cambiar sucursal"
-                            onClick={() => setBranchModalOpen(true)}
-                            className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
-                          >
-                            <Pencil size={16} />
-                          </button>
-                        </div>
-                      )}
+                    {canEditRestrictedWorkInfo && (
+                      <div className="flex shrink-0 gap-2 mt-6 sm:mt-6.5">
+                        <button
+                          type="button"
+                          title="Cambiar sucursal"
+                          onClick={() => setBranchModalOpen(true)}
+                          className="h-10.5 w-10.5 sm:h-11.5 sm:w-11.5 flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
+                        >
+                          <Pencil size={16} />
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -371,12 +606,12 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                     </div>
                     {(currentRole === "Operator" ||
                       currentRole === "Manager") && (
-                        <div className="flex shrink-0 gap-2 mt-[24px] sm:mt-[26px]">
+                        <div className="flex shrink-0 gap-2 mt-6 sm:mt-6.5">
                           <button
                             type="button"
                             title="Cambiar banco"
                             onClick={() => setBankModalOpen(true)}
-                            className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
+                            className="h-10.5 w-10.5 sm:h-11.5 sm:w-11.5 flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
                           >
                             <Pencil size={16} />
                           </button>
@@ -392,13 +627,13 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                   onEditStart={handleEditStart}
                   onEditEnd={handleEditEnd}
                   onConfirmUpdate={handleFieldUpdate}
-                  allowEdit={currentRole === "Administrator"}
+                  allowEdit={canEditRestrictedWorkInfo}
                   missingMessage="Cuenta bancaria no registrada"
                   className={editableFieldInputClasses}
                 />
 
                 <div
-                  className={`min-w-0 ${costCentersMissing ? "[&_span]:!text-red-600 dark:[&_span]:!text-red-400" : ""}`}
+                  className={`min-w-0 ${costCentersMissing ? "[&_span]:text-red-600! dark:[&_span]:text-red-400!" : ""}`}
                 >
                   <Dropdown
                     appearance="dark"
@@ -413,41 +648,107 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                     value={
                       costCentersMissing ? undefined : selectedCostCenterId
                     }
-                    onChange={(value) =>
-                      setSelectedCostCenterId(String(value))
-                    }
-                    className={`${baseInputClasses} h-[46px]! sm:h-[46px]! px-3! cursor-default!`}
+                    disabled={!canEditRestrictedWorkInfo || isUpdating}
+                    onChange={async (value) => {
+                      const nextId = String(value);
+                      setSelectedCostCenterId(nextId);
+                      await handleFieldUpdate("costCenterId", nextId);
+                    }}
+                    className={`${baseInputClasses} h-11.5! sm:h-11.5! px-3!`}
                     valueClassName="text-white! dark:text-white!"
                   />
                 </div>
 
-                <Controller
-                  name="isTimeClockExempt"
-                  control={formMethods.control}
-                  render={({ field }) => (
-                    <Checkbox
-                      label="¿Exento de marcación?"
-                      value="is_time_clock_exempt"
-                      labelClassName="dark:text-white!"
-                      checked={Boolean(field.value)}
-                      disabled={
-                        isUpdating ||
-                        !(
-                          currentRole === "Administrator" ||
-                          currentRole === "Operator"
-                        )
-                      }
-                      onChange={async (e) => {
-                        const checked = e.target.checked;
-                        field.onChange(checked);
-                        await handleFieldUpdate("isTimeClockExempt", checked);
-                      }}
-                      onBlur={field.onBlur}
-                      name={field.name}
-                      ref={field.ref}
+                <div className="flex flex-wrap items-center gap-6 sm:col-span-2 lg:col-span-3">
+                  {RESTRICTED_WORK_CHECKBOXES.map((checkboxConfig) => (
+                    <Controller
+                      key={checkboxConfig.name}
+                      name={checkboxConfig.name}
+                      control={formMethods.control}
+                      render={({ field }) => (
+                        <Checkbox
+                          label={checkboxConfig.label}
+                          value={checkboxConfig.value}
+                          labelClassName="dark:text-white!"
+                          checked={Boolean(field.value)}
+                          disabled={isUpdating || !canEditRestrictedWorkInfo}
+                          onChange={(e) => {
+                            setPendingCheckboxConfirm({
+                              field: checkboxConfig.name,
+                              nextValue: e.target.checked,
+                              label: checkboxConfig.label,
+                            });
+                          }}
+                          onBlur={field.onBlur}
+                          name={field.name}
+                          ref={field.ref}
+                        />
+                      )}
                     />
-                  )}
-                />
+                  ))}
+
+                  <Checkbox
+                    label="¿Recibe depreciación?"
+                    value="has_depreciation"
+                    labelClassName="dark:text-white!"
+                    checked={hasDepreciation}
+                    disabled={isUpdating || !canEditDepreciation}
+                    onChange={(e) => handleDepreciationToggle(e.target.checked)}
+                    name="hasDepreciation"
+                  />
+                </div>
+
+                {hasDepreciation && (
+                  <>
+                    <div className="flex min-w-0 flex-col gap-2 w-full max-w-full">
+                      <div className="flex min-w-0 items-start gap-2 sm:gap-2.5">
+                        <div className="min-w-0 flex-1 relative">
+                          <InputText
+                            label="Depreciación mensual"
+                            labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                            disabled
+                            value={
+                              depreciationAmountMissing
+                                ? "Depreciación no registrada"
+                                : formatCurrency(
+                                    Number(depreciationAmount),
+                                    currencyLabelToCode(depreciationCurrencyLabel),
+                                  )
+                            }
+                            className={`${baseInputClasses} ${depreciationAmountMissing ? missingDataInInputClassName : "text-white! dark:text-white!"}`}
+                          />
+                        </div>
+                        {canEditDepreciation && (
+                          <div className="flex shrink-0 gap-2 mt-6 sm:mt-6.5">
+                            <button
+                              type="button"
+                              title="Editar depreciación"
+                              disabled={isUpdating}
+                              onClick={() => setDepreciationModalOpen(true)}
+                              className={pencilButtonClasses}
+                            >
+                              <Pencil size={16} />
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <EditableField
+                      name="depreciationCurrency"
+                      label="Moneda de depreciación"
+                      type="text"
+                      formMethods={formMethods}
+                      isEditing={Boolean(editingFields.depreciationCurrency)}
+                      onEditStart={handleEditStart}
+                      onEditEnd={handleEditEnd}
+                      onConfirmUpdate={handleFieldUpdate}
+                      allowEdit={false}
+                      missingMessage="Moneda no registrada"
+                      className={editableFieldInputClasses}
+                    />
+                  </>
+                )}
 
               </div>
             </div>
@@ -470,9 +771,9 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                   className={editableFieldInputClasses}
                   displayFormat={(value) => {
                     if (!value) return "";
-                    const currencyLabel = formMethods.watch("currency");
-                    const currencyCode =
-                      currencyLabel === "Dólares" ? "USD" : "NIO";
+                    const currencyCode = currencyLabelToCode(
+                      formMethods.watch("currency"),
+                    );
                     return formatCurrency(Number(value), currencyCode);
                   }}
                 />

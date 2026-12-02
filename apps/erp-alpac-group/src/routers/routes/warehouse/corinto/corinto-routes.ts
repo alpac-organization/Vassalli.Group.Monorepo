@@ -1,5 +1,5 @@
 import type { SidebarLink } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
-import { FileCheckIcon, FilePenIcon, ShieldCheckIcon, TruckIcon, WarehouseIcon, WeightTildeIcon } from "lucide-react";
+import { FileCheckIcon, FilePenIcon, InboxIcon, ShieldCheckIcon, TruckIcon, WarehouseIcon, WeightTildeIcon } from "lucide-react";
 
 export const getCorintoWarehouseRoutes = () => {
 
@@ -45,12 +45,20 @@ export const getCorintoWarehouseRoutes = () => {
       icon: FilePenIcon
    };
 
+   const supplyRequestsSection: SidebarLink = {
+      id: "supply-requests",
+      label: "Solicitudes de Materiales",
+      path: "supply-requests",
+      icon: InboxIcon,
+   };
+
    return {
       administrativeSection,
       warehouseCorintoSection,
       accessControlSection,
       scaleSection,
       inboundSection,
-      warehouseReportSection
+      warehouseReportSection,
+      supplyRequestsSection
    }
 }

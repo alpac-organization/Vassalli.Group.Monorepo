@@ -47,6 +47,7 @@ export interface InventoryOutputSupplyRequestDetail {
     product_stock_id?: string | null;
     product_stock_name?: string | null;
     amount: number;
+    unit_measure_symbol?: string | null;
   }> | null;
   warehouse_code?: string | null;
   work_area_name?: string | null;
@@ -119,6 +120,11 @@ export interface InventoryOutputKardexMovement {
   kardex_id?: string | null;
   kardex_type?: string | null;
   movement_type?: string | null;
+  reference_type?: string | null;
+  output_request_type?: string | null;
+  document_number?: string | null;
+  output_request_code?: string | null;
+  inventory_output_code?: string | null;
   units?: number | null;
   total_units?: number | null;
   unit_cost?: number | null;

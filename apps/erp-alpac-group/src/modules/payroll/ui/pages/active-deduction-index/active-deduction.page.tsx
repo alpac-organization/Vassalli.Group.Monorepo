@@ -113,7 +113,9 @@ export const ActiveDeductionsPage = () => {
     isFetching,
     isError: isListError,
     error: listError,
-  } = useGetDeductions(filters);
+  } = useGetDeductions(filters, {
+    enabled: Boolean(companyId && moduleCode),
+  });
 
   const listErrorDescription =
     isListError && listError

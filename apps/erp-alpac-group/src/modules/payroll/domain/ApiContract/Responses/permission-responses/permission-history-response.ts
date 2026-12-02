@@ -17,7 +17,6 @@ export interface PermissionResponse {
 
   amount_days?: number;
   related_person_name?: string | null;
-  beneficiary_scope?: string | null;
   family_relationship?: string | null;
 
   end_time?: string;

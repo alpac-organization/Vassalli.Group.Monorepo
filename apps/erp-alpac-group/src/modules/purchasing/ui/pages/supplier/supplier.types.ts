@@ -1,5 +1,10 @@
+import type { ProductUsageType } from "@app/core/enums/product-usage-type.enum"
 import type { SupplierExclusiveStatus } from "@app/core/enums/supplier-exclusive-status.enum"
 import type { EnumType } from "@app/shared/types/enum.type"
+
+export type SupplierProps = {
+   productUsageType?: ProductUsageType
+}
 
 export type SupplierVariants = Omit<EnumType, "value"> & {
    badgeColor: string

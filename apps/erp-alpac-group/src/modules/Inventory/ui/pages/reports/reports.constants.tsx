@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Boxes,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   Coins,
   History,
@@ -94,6 +95,22 @@ export const REPORT_CATALOG: ReportCatalogItem[] = [
     availableFilters: ["Sucursal", "Rango de fechas", "Área de trabajo"],
   },
   {
+    slug: "physical-count",
+    categoryId: "existences",
+    title: "Levantamiento físico",
+    description:
+      "Genera y gestiona levantamientos físicos de inventario, registra el conteo real por producto y descarga el acta en PDF.",
+    actionLabel: "Abrir levantamientos",
+    isAvailable: true,
+    icon: ClipboardCheck,
+    highlights: [
+      "Creación de levantamientos con las existencias actuales",
+      "Edición de conteos por línea y control de diferencias",
+      "Descarga del acta de levantamiento físico en PDF",
+    ],
+    availableFilters: ["Sucursal", "Estado", "Fecha"],
+  },
+  {
     slug: "stock-valuation",
     categoryId: "existences",
     title: "Valorización de inventario",
@@ -112,16 +129,16 @@ export const REPORT_CATALOG: ReportCatalogItem[] = [
   {
     slug: "kardex",
     categoryId: "movements",
-    title: "Kardex valorizado (Excel)",
+    title: "Kardex valorizado (Excel / PDF)",
     description:
-      "Libro Kardex oficial en formato Excel (.xlsx) con saldo inicial, entradas, salidas, costo promedio ponderado y saldo final.",
+      "Libro Kardex oficial en formato Excel (.xlsx) o PDF con saldo inicial, entradas, salidas, costo promedio ponderado y saldo final.",
     actionLabel: "Configurar reporte",
     isAvailable: true,
     icon: History,
     highlights: [
       "Saldo inicial, inventario inicial y costo promedio ponderado al corte",
-      "Detalle cronológico de compras (FT#) y salidas (RQ# / BL#) con fórmulas Excel",
-      "Totalizado y cierre conciliado de unidades y saldo Kardex en C$",
+      "Detalle cronológico de compras (FT# con número de factura) y salidas (RQ# / BL#)",
+      "Descarga en Excel (.xlsx) o PDF según el formato seleccionado",
     ],
     availableFilters: [
       "Sucursal",

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
 	Button,
 	Checkbox,
@@ -20,7 +20,7 @@ import {
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useSupplier } from "@app/modules/purchasing/ui/hooks/supplier/useSupplier";
 import { Loader } from "@app/shared/components/loaders/loader";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import {
 	ConstitutionEnum,
 	ConstitutionOptions,
@@ -45,6 +45,9 @@ export function SelectSupplierModal({
 	onSelect,
 	selectionType = "single",
 	excludeSupplierIds = [],
+	title,
+	description,
+	confirmLabel,
 }: SelectSupplierModalProps) {
 	const { companyId, moduleCode } = useUserStore();
 
@@ -76,7 +79,7 @@ export function SelectSupplierModal({
 		[excludeSupplierIds],
 	);
 
-	const { register, handleSubmit, control, reset, watch } =
+	const { register, handleSubmit, control, reset } =
 		useForm<GetSuppliersRequest>({
 			defaultValues: { ...defaultFilters },
 		});
@@ -92,7 +95,7 @@ export function SelectSupplierModal({
 			: undefined,
 	});
 
-	const constitutionType = watch("constitution_type");
+	const constitutionType = useWatch({ control, name: "constitution_type" });
 	const isLegalPerson = constitutionType === ConstitutionEnum.Legal.value.toString();
 	const isNaturalPerson = constitutionType === ConstitutionEnum.Natural.value.toString();
 
@@ -105,18 +108,20 @@ export function SelectSupplierModal({
 	const totalRecords = GetSuppliers.data?.total ?? 0;
 	const currentPage = filters.page_number ?? 1;
 
-	useEffect(() => {
-		if (!isOpen) {
-			setError("");
-			setTempSelected(null);
-			setTempSelectedMultiple([]);
-			reset(defaultFilters);
-			return;
-		}
-
-		reset(defaultFilters);
-		setFilters(buildBaseFilters());
-	}, [isOpen, companyId, moduleCode, reset]);
+	const sessionKey = `${isOpen}:${companyId}:${moduleCode}`;
+	const [prevSessionKey, setPrevSessionKey] = useState(sessionKey);
+	if (sessionKey !== prevSessionKey) {
+		setPrevSessionKey(sessionKey);
+		setError("");
+		setTempSelected(null);
+		setTempSelectedMultiple([]);
+		setFilters({
+			company_id: companyId,
+			module_code: moduleCode,
+			page_number: 1,
+			page_size: PAGE_SIZE,
+		});
+	}
 
 	const handleClearFilters = () => {
 		reset(defaultFilters);
@@ -299,11 +304,12 @@ export function SelectSupplierModal({
 			onClose={handleClose}
 			variant="form"
 			size="5xl"
-			title="Seleccionar proveedor"
+			title={title ?? "Seleccionar proveedor"}
 			description={
-				selectionType === "multiple"
+				description ??
+				(selectionType === "multiple"
 					? "Elija uno o más proveedores registrados para agregarlos a la cotización."
-					: "Elija un proveedor registrado para agregarlo a la cotización."
+					: "Elija un proveedor registrado para agregarlo a la cotización.")
 			}
 		>
 			{isLoadingSuppliers && <Loader title="Cargando proveedores..." />}
@@ -339,8 +345,8 @@ export function SelectSupplierModal({
 					/>
 
 					<InputText
-						label="Nombre comercial"
-						placeholder="Ej. DIMAC"
+						label="Nombre o razón social"
+						placeholder="Ej. DIMAC o Razón social"
 						className={inputClassName}
 						labelClassName={labelClassName}
 						{...register("commercial_name")}
@@ -422,7 +428,7 @@ export function SelectSupplierModal({
 					<Button
 						type="button"
 						size="giant"
-						label="Agregar a la lista"
+						label={confirmLabel ?? "Agregar a la lista"}
 						disabled={isConfirmDisabled}
 						className={quoteFormPrimaryButtonClassName}
 						onClick={handleConfirm}

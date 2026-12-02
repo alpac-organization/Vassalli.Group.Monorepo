@@ -1,9 +1,13 @@
-import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
+export interface ProductSupplierTarget {
+	product_id: string;
+	product_name: string;
+}
 
 export interface ProductSuppliersModalProps {
 	isOpen: boolean;
 	onClose: () => void;
-	selectedProduct: GetProductResponse | null;
+	selectedProduct: ProductSupplierTarget | null;
+	canAssociate?: boolean;
 	onRequestSuccess?: (message: string) => void;
 	onRequestError?: (message?: string) => void;
 }

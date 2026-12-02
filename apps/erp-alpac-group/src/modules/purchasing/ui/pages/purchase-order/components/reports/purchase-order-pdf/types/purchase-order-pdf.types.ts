@@ -25,6 +25,7 @@ export interface PurchaseOrderPdfViewModel {
   priorityLabel: string;
   materialsRequest: string;
   requestingDepartment: string;
+  proformaNumber: string;
   notes: string;
   paymentRequestCode: string;
   elaboratedBy: string;

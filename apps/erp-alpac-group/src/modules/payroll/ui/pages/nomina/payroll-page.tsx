@@ -43,7 +43,6 @@ import type {
   PayrollType,
 } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-process.request";
 import type { PayrollRequest } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-request";
-import type { CollaboratorRequest } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/collaborator.request";
 import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
 import { pdf } from "@react-pdf/renderer";
 import { PayrollPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/payroll-pdf-document";
@@ -90,8 +89,6 @@ import { exportDeductionSummaryExcel } from "@app/modules/payroll/ui/pages/nomin
 import { InssReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/inss-report-pdf-document";
 import { exportInssReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/excel/export-inss-report-excel";
 import { resolveInssReportPeriodDates } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/utils/inss-report.utils";
-import { DepreciationReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report-pdf/depreciation-report-pdf-document";
-import { exportDepreciationReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report-pdf/excel/export-depreciation-report-excel";
 import { BacReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/bac-report-pdf-document";
 import { exportBacReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/excel/export-bac-report-excel";
 import { mapPayrollItemsToBacRows } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/utils/bac-report.utils";
@@ -119,6 +116,7 @@ import type { AdditionalDeductions } from "./components/payroll-table/types/payr
 import { ModalDetailsPayroll } from "@app/modules/payroll/ui/pages/nomina/components/collaborator-details-payroll/modal-details-payroll";
 import { exportCollaboratorsExcelTemplate } from "@app/modules/payroll/ui/pages/nomina/utils/export-collaborators-excel-template";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
+import type { PayrollCollaboratorFilterFields } from "./components/payroll-filters/payroll-filtersbar.types";
 
 export function PayrollPage() {
   const maxPageSize = 10;
@@ -221,8 +219,6 @@ export function PayrollPage() {
   ] = useState(false);
   const [isGeneratingInssReport, setIsGeneratingInssReport] = useState(false);
   const [isGeneratingIrReport, setIsGeneratingIrReport] = useState(false);
-  const [isGeneratingDepreciationReport, setIsGeneratingDepreciationReport] =
-    useState(false);
   const [isGeneratingSubsidiesReport, setIsGeneratingSubsidiesReport] =
     useState(false);
   const [isGeneratingBacReport, setIsGeneratingBacReport] = useState(false);
@@ -239,8 +235,9 @@ export function PayrollPage() {
     setIsDownloadingCollaboratorsTemplate,
   ] = useState(false);
   const [identificationFilter, setIdentificationFilter] = useState("");
+  const [fullNameFilter, setFullNameFilter] = useState("");
   const [workAreaFilter, setWorkAreaFilter] = useState<string | null>(null);
-  const [jobPositionFilter, setJobPositionFilter] = useState<number | null>(
+  const [jobPositionFilter, setJobPositionFilter] = useState<string | null>(
     null,
   );
   const [selectedAction, setSelectedAction] =
@@ -416,6 +413,7 @@ export function PayrollPage() {
       type: selectedPayrollType ?? "None",
       branch_id: selectedBranch ?? "",
       identification_number: identificationFilter || undefined,
+      full_name: fullNameFilter || undefined,
       area_id: workAreaFilter || undefined,
       job_position_id: jobPositionFilter || undefined,
       page_number: pageNumber,
@@ -487,10 +485,6 @@ export function PayrollPage() {
       {
         label: "Generar Saldos por Cobrar a Empleados",
         value: "employee_receivables_report",
-      },
-      {
-        label: "Generar Reporte de Depreciaciones",
-        value: "depreciation_report",
       },
       {
         label: "Generar Reporte BAC",
@@ -639,7 +633,7 @@ export function PayrollPage() {
           const apiError = error as ApiErrorResponse;
           handleRequestError(
             apiError?.error?.description ||
-              "No se pudo inicializar la nómina. Inténtelo nuevamente.",
+            "No se pudo inicializar la nómina. Inténtelo nuevamente.",
           );
         },
       },
@@ -682,7 +676,7 @@ export function PayrollPage() {
       const apiError = error as ApiErrorResponse;
       handleRequestError(
         apiError?.error?.description ||
-          "No se pudo formalizar la nómina. Inténtelo nuevamente.",
+        "No se pudo formalizar la nómina. Inténtelo nuevamente.",
       );
       throw error;
     }
@@ -822,6 +816,7 @@ export function PayrollPage() {
     visibleKeys,
     companyName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -902,6 +897,7 @@ export function PayrollPage() {
     payrollDetailsQuery.data,
     displayedBranchName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -983,6 +979,7 @@ export function PayrollPage() {
     displayedBranchName,
     payrollDetailsQuery.data,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1078,6 +1075,7 @@ export function PayrollPage() {
     signatures.solicitado.signatureImage,
     signatures.solicitado.role,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1174,6 +1172,7 @@ export function PayrollPage() {
     hasPayrollData,
     payrollDetailsQuery.data,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1273,6 +1272,7 @@ export function PayrollPage() {
     payrollDetailsQuery.data,
     displayedBranchName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1452,6 +1452,7 @@ export function PayrollPage() {
     hasPayrollData,
     payrollDetailsQuery.data,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1586,6 +1587,7 @@ export function PayrollPage() {
     payrollDetailsQuery.data,
     displayedBranchName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1660,6 +1662,7 @@ export function PayrollPage() {
     selectedBranch,
     jobPositionFilter,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     companyId,
     moduleCode,
@@ -1744,6 +1747,7 @@ export function PayrollPage() {
     payrollDetailsQuery.data?.end_date,
     displayedBranchName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1815,6 +1819,7 @@ export function PayrollPage() {
     payrollDetailsQuery.data,
     displayedBranchName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1889,6 +1894,7 @@ export function PayrollPage() {
     payrollDetailsQuery.data,
     displayedBranchName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -1946,6 +1952,7 @@ export function PayrollPage() {
     visibleKeys,
     companyName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -2014,7 +2021,7 @@ export function PayrollPage() {
           //    role: signatures.revisado.role,
           //  }}
           preparedSignatureImageSrc={preparedSignatureImageSrc}
-          //  reviewedSignatureImageSrc={reviewedSignatureImageSrc}
+        //  reviewedSignatureImageSrc={reviewedSignatureImageSrc}
         />,
       ).toBlob();
 
@@ -2038,6 +2045,7 @@ export function PayrollPage() {
     companyName,
     signatures,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -2065,6 +2073,7 @@ export function PayrollPage() {
       type: selectedPayrollType,
       branch_id: selectedBranch,
       identification_number: identificationFilter || undefined,
+      full_name: fullNameFilter || undefined,
       area_id: workAreaFilter || undefined,
       job_position_id: jobPositionFilter || undefined,
       page_number: 1,
@@ -2097,6 +2106,7 @@ export function PayrollPage() {
     hasPayrollData,
     payrollDetailsQuery.data,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -2234,6 +2244,7 @@ export function PayrollPage() {
     displayedBranchName,
     companyName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -2457,107 +2468,6 @@ export function PayrollPage() {
     ],
   );
 
-  const loadDepreciationReportData = useCallback(async () => {
-    if (!selectedPayrollType || !selectedBranch || !companyId || !moduleCode)
-      return null;
-    if (!hasPayrollData) {
-      handlePdfGenerationError(
-        "No hay datos en la tabla de nómina para generar el reporte.",
-      );
-      return null;
-    }
-    const payrollServices = new PayrollServices(httpHandler);
-    const detailsData = payrollDetailsQuery.data;
-
-    const payload = {
-      company_id: companyId,
-      report_type: "Depreciations" as const,
-      payroll_id: detailsData?.payroll_id ?? "",
-      payroll_type: selectedPayrollType,
-      module_code: moduleCode,
-      identification_number: identificationFilter || undefined,
-    };
-
-    const response = await payrollServices.generateReportsPayroll(payload);
-    const depreciations = response.depreciations ?? [];
-
-    if (depreciations.length === 0) {
-      handlePdfGenerationError(
-        "No hay datos de depreciación para generar el reporte.",
-      );
-      return null;
-    }
-
-    return depreciations;
-  }, [
-    selectedPayrollType,
-    selectedBranch,
-    companyId,
-    moduleCode,
-    hasPayrollData,
-    payrollDetailsQuery.data,
-    identificationFilter,
-    handlePdfGenerationError,
-  ]);
-
-  const handleGenerateDepreciationReportPdf = useCallback(async () => {
-    try {
-      setIsGeneratingDepreciationReport(true);
-      const depreciationData = await loadDepreciationReportData();
-      if (!depreciationData) return;
-
-      const blob = await pdf(
-        <DepreciationReportPdfDocument
-          data={depreciationData}
-          startDate={payrollDetailsQuery.data?.start_date}
-          endDate={payrollDetailsQuery.data?.end_date}
-          branchName={displayedBranchName ?? ""}
-        />,
-      ).toBlob();
-
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
-    } catch {
-      handlePdfGenerationError(
-        "Ocurrió un error al generar el reporte de Depreciaciones en PDF.",
-      );
-    } finally {
-      setIsGeneratingDepreciationReport(false);
-    }
-  }, [
-    loadDepreciationReportData,
-    payrollDetailsQuery.data,
-    displayedBranchName,
-    handlePdfGenerationError,
-  ]);
-
-  const handleGenerateDepreciationReportExcel = useCallback(async () => {
-    try {
-      setIsGeneratingDepreciationReport(true);
-      const depreciationData = await loadDepreciationReportData();
-      if (!depreciationData) return;
-
-      await exportDepreciationReportExcel({
-        data: depreciationData,
-        branchName: displayedBranchName ?? "",
-        startDate: payrollDetailsQuery.data?.start_date,
-        endDate: payrollDetailsQuery.data?.end_date,
-        logoUrl: useCompanyStore.getState().urlImage,
-      });
-    } catch {
-      handlePdfGenerationError(
-        "Ocurrió un error al generar el reporte de Depreciaciones en Excel.",
-      );
-    } finally {
-      setIsGeneratingDepreciationReport(false);
-    }
-  }, [
-    loadDepreciationReportData,
-    displayedBranchName,
-    payrollDetailsQuery.data,
-    handlePdfGenerationError,
-  ]);
-
   const loadBacReportData = useCallback(async () => {
     if (!selectedPayrollType || !selectedBranch || !companyId || !moduleCode)
       return null;
@@ -2578,6 +2488,7 @@ export function PayrollPage() {
       type: selectedPayrollType,
       branch_id: selectedBranch,
       identification_number: identificationFilter || undefined,
+      full_name: fullNameFilter || undefined,
       area_id: workAreaFilter || undefined,
       job_position_id: jobPositionFilter || undefined,
       page_number: 1,
@@ -2604,6 +2515,7 @@ export function PayrollPage() {
     hasPayrollData,
     payrollDetailsQuery.data,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     maxPageSize,
@@ -2688,6 +2600,7 @@ export function PayrollPage() {
       type: selectedPayrollType,
       branch_id: selectedBranch,
       identification_number: identificationFilter || undefined,
+      full_name: fullNameFilter || undefined,
       area_id: workAreaFilter || undefined,
       job_position_id: jobPositionFilter || undefined,
       page_number: 1,
@@ -2731,6 +2644,7 @@ export function PayrollPage() {
     hasPayrollData,
     payrollDetailsQuery.data,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     maxPageSize,
@@ -2909,9 +2823,6 @@ export function PayrollPage() {
         case "monthly_ir_report":
           await handleGenerateIrReportPdf(false);
           break;
-        case "depreciation_report":
-          await handleGenerateDepreciationReportPdf();
-          break;
         case "bac_report":
           await handleGenerateBacReportPdf();
           break;
@@ -2937,7 +2848,6 @@ export function PayrollPage() {
       handleGenerateEmployeeReceivablesPdf,
       handleGenerateInssReportPdf,
       handleGenerateIrReportPdf,
-      handleGenerateDepreciationReportPdf,
       handleGenerateBacReportPdf,
     ],
   );
@@ -2957,7 +2867,6 @@ export function PayrollPage() {
     isGeneratingEmployeeReceivablesPdf ||
     isGeneratingInssReport ||
     isGeneratingIrReport ||
-    isGeneratingDepreciationReport ||
     isGeneratingSubsidiesReport ||
     isGeneratingBacReport ||
     isGeneratingMonthlyRetentionReport ||
@@ -3018,9 +2927,6 @@ export function PayrollPage() {
         case "monthly_retention_report":
           await handleGenerateMonthlyRetentionReportExcel();
           break;
-        case "depreciation_report":
-          await handleGenerateDepreciationReportExcel();
-          break;
         case "bac_report":
           await handleGenerateBacReportExcel();
           break;
@@ -3043,7 +2949,6 @@ export function PayrollPage() {
       handleGenerateConsolidatedAreaExcel,
       handleGenerateInssReportExcel,
       handleGenerateIrReportExcel,
-      handleGenerateDepreciationReportExcel,
       handleGenerateBacReportExcel,
       handleGenerateMonthlyRetentionReportExcel,
     ],
@@ -3072,19 +2977,15 @@ export function PayrollPage() {
 
   const handleApplyFilters = useCallback(
     (
-      data: Pick<CollaboratorRequest, "identification_number"> & {
-        job_position: number;
-        work_area: string;
-      },
+      data: PayrollCollaboratorFilterFields
     ) => {
       const normalizedIdentification = (data.identification_number ?? "")
         .trim()
         .replace(/-/g, "");
       setIdentificationFilter(normalizedIdentification);
+      setFullNameFilter(data.full_name?.trim() ?? "");
       setWorkAreaFilter(data.work_area?.trim() ? data.work_area : null);
-      setJobPositionFilter(
-        data.job_position && data.job_position > 0 ? data.job_position : null,
-      );
+      setJobPositionFilter(data.job_position?.trim() ? data.job_position : null);
       setPageNumber(1);
     },
     [],
@@ -3092,6 +2993,7 @@ export function PayrollPage() {
 
   const handleClearFilters = useCallback(() => {
     setIdentificationFilter("");
+    setFullNameFilter("");
     setWorkAreaFilter(null);
     setJobPositionFilter(null);
     setPageNumber(1);
@@ -3172,6 +3074,7 @@ export function PayrollPage() {
     payrollDetailsQuery.data,
     displayedBranchName,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     handlePdfGenerationError,
@@ -3203,12 +3106,12 @@ export function PayrollPage() {
               onClick={handleOpenInitializePayrollConfirmModal}
               disabled={initializePayrollMutation.isPending}
               isLoading={initializePayrollMutation.isPending}
-              className="w-full! sm:w-[246px]! min-h-[48px]! py-2! text-[14px]! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! flex! items-center! justify-center!"
+              className="w-full! sm:w-61.5! min-h-12! py-2! text-[14px]! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! flex! items-center! justify-center!"
             />
             <Button
               label="Cambiar tipo de nómina"
               onClick={handleOpenChangePayrollSelection}
-              className="w-full! sm:w-[246px]! min-h-[48px]! py-2! px-4! text-[14px]! leading-snug! text-center! font-normal! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! flex! items-center! justify-center! gap-2!"
+              className="w-full! sm:w-61.5! min-h-12! py-2! px-4! text-[14px]! leading-snug! text-center! font-normal! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! flex! items-center! justify-center! gap-2!"
             />
           </div>
         </div>
@@ -3257,7 +3160,7 @@ export function PayrollPage() {
           <Button
             label="Cambiar tipo de nómina"
             onClick={handleOpenChangePayrollSelection}
-            className="w-full! sm:w-[246px]! min-h-[48px]! py-2! px-4! text-[14px]! leading-snug! text-center! font-normal! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! flex! items-center! justify-center!"
+            className="w-full! sm:w-61.5! min-h-12! py-2! px-4! text-[14px]! leading-snug! text-center! font-normal! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! flex! items-center! justify-center!"
           />
         </div>
       );
@@ -3338,14 +3241,14 @@ export function PayrollPage() {
             label="Consultar"
             onClick={handleConfirmTypeSelection}
             disabled={!tempSelectedType || !tempSelectedBranch}
-            className="w-full! min-h-[48px]! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:flex-1 sm:min-w-0 enabled:opacity-100! disabled:pointer-events-none disabled:opacity-50 disabled:saturate-75"
+            className="w-full! min-h-12! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:flex-1 sm:min-w-0 enabled:opacity-100! disabled:pointer-events-none disabled:opacity-50 disabled:saturate-75"
           />
           <Button
             type="button"
             size="giant"
             label="Cancelar"
             onClick={handleSelectionModalClose}
-            className="w-full! min-h-[48px]! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! sm:flex-1 sm:min-w-0"
+            className="w-full! min-h-12! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! sm:flex-1 sm:min-w-0"
           />
         </div>
       </Modal>
@@ -3400,7 +3303,7 @@ export function PayrollPage() {
               !initializeModalPayrollType ||
               !initializeModalBranch
             }
-            className="w-full! min-h-[48px]! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:flex-1 sm:min-w-0 enabled:opacity-100! disabled:pointer-events-none disabled:opacity-50 disabled:saturate-75"
+            className="w-full! min-h-12! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:flex-1 sm:min-w-0 enabled:opacity-100! disabled:pointer-events-none disabled:opacity-50 disabled:saturate-75"
           />
           <Button
             type="button"
@@ -3408,7 +3311,7 @@ export function PayrollPage() {
             label="Cancelar"
             onClick={handleCloseInitializePayrollConfirmModal}
             disabled={initializePayrollMutation.isPending}
-            className="w-full! min-h-[48px]! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! sm:flex-1 sm:min-w-0"
+            className="w-full! min-h-12! shrink-0 text-[15px]! leading-snug! rounded-md! text-white! bg-slate-500! dark:bg-slate-700! sm:flex-1 sm:min-w-0"
           />
         </div>
       </Modal>
@@ -3527,7 +3430,7 @@ export function PayrollPage() {
                   size="giant"
                   label="Cambiar tipo de nómina y sucursal"
                   onClick={handleOpenChangePayrollSelection}
-                  className="hidden! lg:flex! w-full! lg:w-auto! min-h-[48px]! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
+                  className="hidden! lg:flex! w-full! lg:w-auto! min-h-12! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
                 />
               </div>
             </div>
@@ -3554,11 +3457,10 @@ export function PayrollPage() {
                       !existPayrollInProgress || isGenerateConfirmLoading
                     }
                     onClick={handleOpenGenerateModal}
-                    className={`w-full! min-h-[48px]! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${
-                      isGenerateConfirmLoading
-                        ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
-                        : ""
-                    }`}
+                    className={`w-full! min-h-12! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${isGenerateConfirmLoading
+                      ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
+                      : ""
+                      }`}
                   />
                 </div>
                 <Button
@@ -3567,8 +3469,7 @@ export function PayrollPage() {
                   label="Registrar Ingreso"
                   disabled={!existPayrollInProgress}
                   onClick={handleRegisterIncome}
-                  className={`w-full! lg:w-auto! min-h-[48px]! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${
-                    isGeneratingPdf ||
+                  className={`w-full! lg:w-auto! min-h-12! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${isGeneratingPdf ||
                     isGeneratingPaymentReceiptsPdf ||
                     isGeneratingPaymentRequestsPdf ||
                     isGeneratingAccumulatedHistoryPdf ||
@@ -3577,9 +3478,9 @@ export function PayrollPage() {
                     isGeneratingVacationAccrualAreaReport ||
                     isGeneratingEmployeeReceivablesPdf ||
                     isGeneratingInssReport
-                      ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
-                      : ""
-                  }`}
+                    ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
+                    : ""
+                    }`}
                 />
 
                 <Button
@@ -3588,8 +3489,7 @@ export function PayrollPage() {
                   label="Registrar Deducción"
                   disabled={!existPayrollInProgress}
                   onClick={handleRegisterDeduction}
-                  className={`w-full! lg:w-auto! min-h-[48px]! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${
-                    isGeneratingPdf ||
+                  className={`w-full! lg:w-auto! min-h-12! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${isGeneratingPdf ||
                     isGeneratingPaymentReceiptsPdf ||
                     isGeneratingPaymentRequestsPdf ||
                     isGeneratingAccumulatedHistoryPdf ||
@@ -3598,9 +3498,9 @@ export function PayrollPage() {
                     isGeneratingVacationAccrualAreaReport ||
                     isGeneratingEmployeeReceivablesPdf ||
                     isGeneratingInssReport
-                      ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
-                      : ""
-                  }`}
+                    ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
+                    : ""
+                    }`}
                 />
 
                 <Button
@@ -3608,8 +3508,7 @@ export function PayrollPage() {
                   label="Registrar Solicitud"
                   disabled={!existPayrollInProgress}
                   onClick={handleOpenPermissionApplicationModal}
-                  className={`w-full! lg:w-auto! min-h-[48px]! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${
-                    isGeneratingPdf ||
+                  className={`w-full! lg:w-auto! min-h-12! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${isGeneratingPdf ||
                     isGeneratingPaymentRequestsPdf ||
                     isGeneratingAccumulatedHistoryPdf ||
                     isGeneratingVacationControlPdf ||
@@ -3617,9 +3516,9 @@ export function PayrollPage() {
                     isGeneratingVacationAccrualAreaReport ||
                     isGeneratingEmployeeReceivablesPdf ||
                     isGeneratingInssReport
-                      ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
-                      : ""
-                  }`}
+                    ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
+                    : ""
+                    }`}
                 />
 
                 <Button
@@ -3632,11 +3531,10 @@ export function PayrollPage() {
                   }
                   isLoading={isDownloadingCollaboratorsTemplate}
                   onClick={handleDownloadCollaboratorsTemplate}
-                  className={`w-full! lg:w-auto! min-h-[48px]! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${
-                    isDownloadingCollaboratorsTemplate
-                      ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
-                      : ""
-                  }`}
+                  className={`w-full! lg:w-auto! min-h-12! px-4! text-center! text-[15px]! leading-snug! font-normal! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! ${isDownloadingCollaboratorsTemplate
+                    ? "disabled:opacity-100! disabled:bg-alpac-primary-500! disabled:dark:bg-alpac-primary-700!"
+                    : ""
+                    }`}
                 />
               </div>
             </div>

@@ -4,6 +4,9 @@ export type SelectSupplierModalProps = {
    isOpen: boolean;
    selectionType?: "single" | "multiple";
    excludeSupplierIds?: string[];
+   title?: string;
+   description?: string;
+   confirmLabel?: string;
    onClose: () => void;
    onSelect: (suppliers: GetSuppliersResponse[]) => void;
 };

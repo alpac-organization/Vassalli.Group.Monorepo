@@ -126,11 +126,17 @@ export const supplyRequestPdfStyles = StyleSheet.create({
     fontSize: 9,
     color: "#0f172a",
   },
+  colCode: {
+    width: "18%",
+  },
   colProduct: {
-    width: "70%",
+    width: "46%",
+  },
+  colUnit: {
+    width: "18%",
   },
   colQty: {
-    width: "30%",
+    width: "18%",
     textAlign: "right",
   },
 });

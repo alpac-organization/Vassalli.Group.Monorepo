@@ -9,6 +9,7 @@ import {
 	Pagination,
 	type TableColumn,
 } from "@alpac/design-system";
+import { PlusIcon } from "lucide-react";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useProduct } from "@app/modules/product/ui/hooks/useProduct";
 import { Loader } from "@app/shared/components/loaders/loader";
@@ -26,6 +27,8 @@ import { resolveSupplierTypeLabel } from "@app/core/enums/supplier-type.enum";
 import { ProductPriceEditModal } from "@app/modules/product/ui/views/product-price-edit-modal/product-price-edit-modal";
 import { ProductPriceHistoryModal } from "@app/modules/product/ui/views/product-price-history-modal/product-price-history-modal";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
+import { SelectSupplierModal } from "@app/modules/purchasing/ui/pages/quotes/components/create-quote-modal/components/select-supplier-modal/select-supplier-modal";
+import type { GetSuppliersResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/supplier/get-suppliers-response";
 import type { ProductSuppliersModalProps } from "@app/modules/product/ui/views/product-suppliers-modal/product-suppliers-modal.types";
 
 const PAGE_SIZE = 10;
@@ -59,6 +62,7 @@ export const ProductSuppliersModal = ({
 	isOpen,
 	onClose,
 	selectedProduct,
+	canAssociate = false,
 	onRequestSuccess,
 	onRequestError,
 }: ProductSuppliersModalProps) => {
@@ -74,6 +78,7 @@ export const ProductSuppliersModal = ({
 		useState<ProductLinkedSupplier | null>(null);
 	const [isPriceEditOpen, setIsPriceEditOpen] = useState(false);
 	const [isPriceHistoryOpen, setIsPriceHistoryOpen] = useState(false);
+	const [isSelectSupplierOpen, setIsSelectSupplierOpen] = useState(false);
 
 	const identificationFilter =
 		appliedFilters.identification_number.trim() || undefined;
@@ -81,7 +86,7 @@ export const ProductSuppliersModal = ({
 		appliedFilters.commercial_name.trim() || undefined;
 	const exclusiveStatusFilter = appliedFilters.exclusive_status || undefined;
 
-	const { GetProductDetails, DeleteProductSupplierLink } = useProduct({
+	const { GetProductDetails, UpdateProduct, DeleteProductSupplierLink } = useProduct({
 		getProductDetailsPayload:
 			isOpen && selectedProduct?.product_id
 				? {
@@ -97,10 +102,35 @@ export const ProductSuppliersModal = ({
 				: undefined,
 	});
 
+	// Consulta sin filtros para conocer todos los proveedores ya vinculados
+	// (se usa para excluirlos al asociar nuevos y así no sobrescribir precios).
+	const { GetProductDetails: GetAllProductDetails } = useProduct({
+		getProductDetailsPayload:
+			isOpen && canAssociate && selectedProduct?.product_id
+				? {
+						company_id: companyId,
+						module_code: moduleCode,
+						product_id: selectedProduct.product_id,
+						page_number: 1,
+						page_size: 1000,
+					}
+				: undefined,
+	});
+
 	const { data: productDetails, isPending, isFetching } = GetProductDetails;
 
 	const { rows: suppliers, total: totalRecords } = readPagedRows(
 		productDetails?.suppliers,
+	);
+
+	const linkedSuppliers = useMemo(() => {
+		const allRows = readPagedRows(GetAllProductDetails.data?.suppliers).rows;
+		return allRows.length > 0 ? allRows : suppliers;
+	}, [GetAllProductDetails.data?.suppliers, suppliers]);
+
+	const linkedSupplierIds = useMemo(
+		() => linkedSuppliers.map((supplier) => supplier.supplier_id).filter(Boolean),
+		[linkedSuppliers],
 	);
 
 	const productName =
@@ -223,6 +253,7 @@ export const ProductSuppliersModal = ({
 		setPendingUnlink(null);
 		setIsPriceEditOpen(false);
 		setIsPriceHistoryOpen(false);
+		setIsSelectSupplierOpen(false);
 		onClose();
 	};
 
@@ -259,6 +290,49 @@ export const ProductSuppliersModal = ({
 					const mapped = getMappedError(error as ApiErrorResponse);
 					onRequestError?.(
 						mapped.description || "No se pudo eliminar el vínculo.",
+					);
+				},
+			},
+		);
+	};
+
+	const handleAssociateSuppliers = (selected: GetSuppliersResponse[]) => {
+		if (!productId) return;
+
+		const alreadyLinked = new Set(linkedSupplierIds);
+		const newSuppliers = selected.filter(
+			(supplier) => !alreadyLinked.has(supplier.supplier_id),
+		);
+
+		if (newSuppliers.length === 0) {
+			setIsSelectSupplierOpen(false);
+			return;
+		}
+
+		UpdateProduct.mutate(
+			{
+				company_id: companyId,
+				module_code: moduleCode,
+				product_id: productId,
+				suppliers: newSuppliers.map((supplier) => ({
+					supplier_id: supplier.supplier_id,
+					unit_price: 0,
+					tier_prices: [],
+				})),
+			},
+			{
+				onSuccess: () => {
+					setIsSelectSupplierOpen(false);
+					onRequestSuccess?.(
+						newSuppliers.length === 1
+							? "Proveedor asociado correctamente."
+							: "Proveedores asociados correctamente.",
+					);
+				},
+				onError: (error) => {
+					const mapped = getMappedError(error as ApiErrorResponse);
+					onRequestError?.(
+						mapped.description || "No se pudo asociar el proveedor.",
 					);
 				},
 			},
@@ -302,8 +376,8 @@ export const ProductSuppliersModal = ({
 						/>
 
 						<InputText
-							label="Nombre comercial"
-							placeholder="Ej. Proveedor ABC"
+							label="Nombre o razón social"
+							placeholder="Ej. DIMAC o Proveedor ABC"
 							className={inputClassName}
 							labelClassName={labelClassName}
 							value={draftFilters.commercial_name}
@@ -350,6 +424,19 @@ export const ProductSuppliersModal = ({
 							className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
 						/>
 					</form>
+
+					{canAssociate && (
+						<div className="flex justify-end">
+							<Button
+								type="button"
+								size="medium"
+								label="Agregar proveedor"
+								icon={<PlusIcon size={16} />}
+								className="text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+								onClick={() => setIsSelectSupplierOpen(true)}
+							/>
+						</div>
+					)}
 
 					<DataTable
 						title="Proveedores vinculados"
@@ -415,6 +502,17 @@ export const ProductSuppliersModal = ({
 					"—"
 				}
 				currency={selectedSupplier?.currency ?? "USD"}
+			/>
+
+			<SelectSupplierModal
+				isOpen={isSelectSupplierOpen}
+				onClose={() => setIsSelectSupplierOpen(false)}
+				onSelect={handleAssociateSuppliers}
+				selectionType="multiple"
+				excludeSupplierIds={linkedSupplierIds}
+				title="Asociar proveedores"
+				description={`Seleccione los proveedores que desea asociar a ${productName}.`}
+				confirmLabel="Asociar proveedores"
 			/>
 
 			<ConfirmModal

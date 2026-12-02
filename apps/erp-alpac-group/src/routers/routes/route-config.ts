@@ -9,7 +9,8 @@ import { getPurchasingRoutes } from "@app/routers/routes/purchasing/purchasing-r
 import { getFinanceRoutes } from "@app/routers/routes/finance/finance-routes";
 import { getWarehouseAdminRoutes } from "@app/routers/routes/warehouse-admin/warehouse-admin-routes";
 import { getManagementRoutes } from "@app/routers/routes/management/management-routes";
-import { getInventoryRoutes } from "./inventory/inventory.routes";
+import { getInventoryRoutes } from "@app/routers/routes/inventory/inventory.routes";
+import { getAgencyCorintoRoutes } from "@app/routers/routes/agency/agency-corinto-routes";
 
 const {
   collboratorSection,
@@ -24,6 +25,7 @@ const {
   subsidyHistorialSection,
   permissionPoliciesSection,
   personnelActionsSection,
+  depreciationManagementSection,
 } = getPayrollRoutes();
 
 const {
@@ -37,12 +39,8 @@ const { collaboratorProfileSection, permissionManagementSection } =
   getWorkManagementRoutes();
 
 const {
-  administrativeSection,
-  warehouseCorintoSection,
-  accessControlSection,
-  scaleSection,
-  inboundSection,
   warehouseReportSection,
+  supplyRequestsSection: corintoSupplyRequestsSection,
 } = getCorintoWarehouseRoutes();
 
 const {
@@ -64,7 +62,7 @@ const {
   purchaseOrderSection,
 } = getPurchasingRoutes();
 
-const { quoteAnalisysSection } = getFinanceRoutes();
+const { quoteAnalisysSection, customerManagementSection } = getFinanceRoutes();
 
 const { analyzedQuoteSection } = getManagementRoutes();
 
@@ -73,6 +71,19 @@ const {
   inventoryEntriesAndOutputs,
   reportsSection
 } = getInventoryRoutes();
+
+const inventoryAllowedSections = [
+  inventoryControl,
+  inventoryEntriesAndOutputs,
+  reportsSection
+];
+
+const warehouseCorintoSections = [corintoSupplyRequestsSection];
+
+const { supplyRequestsSection: agencySupplyRequestsSection } =
+  getAgencyCorintoRoutes();
+
+const agencyCorintoSections = [agencySupplyRequestsSection];
 
 export const routeConfig = {
   [ModuleEnum.PAYROLL]: {
@@ -89,6 +100,7 @@ export const routeConfig = {
       gestionDisciplinariaSection,
       christmasBonusSection,
       personnelActionsSection,
+      depreciationManagementSection,
     ],
     [RoleEnum.MANAGER]: [
       gestionDisciplinariaSection,
@@ -118,14 +130,16 @@ export const routeConfig = {
     ],
   },
   [ModuleEnum.WAREHOUSE_CORINTO]: {
-    [RoleEnum.OPERATOR]: [
-      administrativeSection,
-      warehouseCorintoSection,
-      accessControlSection,
-      scaleSection,
-      inboundSection,
-      warehouseReportSection,
-    ],
+    [RoleEnum.ADMINISTRATOR]: warehouseCorintoSections,
+    [RoleEnum.MANAGER]: warehouseCorintoSections,
+    [RoleEnum.SUPERVISOR]: warehouseCorintoSections,
+    [RoleEnum.OPERATOR]: warehouseCorintoSections,
+  },
+  [ModuleEnum.AGENCY_CORINTO]: {
+    [RoleEnum.ADMINISTRATOR]: agencyCorintoSections,
+    [RoleEnum.MANAGER]: agencyCorintoSections,
+    [RoleEnum.SUPERVISOR]: agencyCorintoSections,
+    [RoleEnum.OPERATOR]: agencyCorintoSections,
   },
   [ModuleEnum.WAREHOUSE_MANAGUA]: {
     [RoleEnum.OPERATOR]: [
@@ -183,26 +197,15 @@ export const routeConfig = {
     [RoleEnum.OPERATOR]: [purchaseRequestSection],
   },
   [ModuleEnum.FINANCE]: {
-    [RoleEnum.ADMINISTRATOR]: [quoteAnalisysSection],
+    [RoleEnum.ADMINISTRATOR]: [quoteAnalisysSection, customerManagementSection],
   },
   [ModuleEnum.MANAGEMENT]: {
     [RoleEnum.ADMINISTRATOR]: [analyzedQuoteSection],
   },
   [ModuleEnum.INVENTORY]: {
-    [RoleEnum.ADMINISTRATOR]: [
-      inventoryControl,
-      inventoryEntriesAndOutputs,
-      reportsSection
-    ],
-    [RoleEnum.MANAGER]: [
-      inventoryControl,
-      inventoryEntriesAndOutputs,
-      reportsSection
-    ],
-    [RoleEnum.OPERATOR]: [
-      inventoryControl,
-      inventoryEntriesAndOutputs,
-      reportsSection
-    ]
+    [RoleEnum.ADMINISTRATOR]: inventoryAllowedSections,
+    [RoleEnum.SUPERVISOR]: inventoryAllowedSections,
+    [RoleEnum.MANAGER]: inventoryAllowedSections,
+    [RoleEnum.OPERATOR]: inventoryAllowedSections
   }
 };

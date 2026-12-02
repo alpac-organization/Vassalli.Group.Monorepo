@@ -85,7 +85,7 @@ const resolveDocumentTag = (item: KardexMovementsData) => {
 
    const rawDocCode =
       refMeta.value === ReferenceType.FT.value
-         ? item.purchase_request_code
+         ? item.invoice_number
          : refMeta.value === ReferenceType.BL.value ||
              refMeta.value === ReferenceType.RQ.value
            ? item.output_request_code

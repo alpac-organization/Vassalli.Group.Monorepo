@@ -164,8 +164,8 @@ export const SupplierFilters = memo(function SupplierFilters({
         />
 
         <InputText
-          label="Nombre comercial"
-          placeholder="Ej. DIMAC"
+          label="Nombre o razón social"
+          placeholder="Ej. DIMAC o Razón social"
           className={inputClassName}
           labelClassName={labelClassName}
           {...register("commercial_name")}

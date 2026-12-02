@@ -1,125 +1,57 @@
-import { useState } from "react";
+import { useEffect } from "react";
+import { Controller, useForm } from "react-hook-form";
 import { Button, Dropdown, InputText, Modal } from "@alpac/design-system";
-import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import type { GetCustomerTypesResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer-types.response";
+import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
+import { IdentificationEnum } from "@app/core/enums/identification.enum";
+import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
+import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 
-import type { CustomerModalProps } from "@app/modules/warehouse/ui/warehouse-corinto/views/administrative-section-views/customer-tab/components/customer-modal/customer-modal.types";
+type Props = { isOpen: boolean; onClose: () => void; customer?: CustomerDto | null; };
+type Form = { legal_name: string; identification_number: string; identification_type: string; customer_type: string; consignee_id: string; credit_days: number; grace_days: number; phone: string; address: string; };
+const inputCls = "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600!";
+const labelCls = "text-black! dark:text-white!";
+const defaults: Form = { legal_name: "", identification_number: "", identification_type: "", customer_type: "", consignee_id: "", credit_days: 0, grace_days: 0, phone: "", address: "" };
 
-const inputClassName =
-	"w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+export const CustomerModal = ({ isOpen, onClose, customer }: Props) => {
+  const { companyId, moduleCode } = useUserStore();
+  const { RegisterCustomer, PatchCustomer, GetConsignees } = useCustomer();
+  const { register, control, handleSubmit, reset } = useForm<Form>({ defaultValues: defaults });
+  const consigneesQuery = GetConsignees({ company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }, { enabled: isOpen });
 
-export const CustomerModal = (props: CustomerModalProps): React.ReactNode => {
-	const { companyId } = useUserStore();
-	const { GetCustomerTypes } = useCustomer();
+  useEffect(() => { if (isOpen) reset({ ...defaults, legal_name: customer?.legal_name ?? "", identification_number: customer?.identification_number ?? "", customer_type: customer?.customer_type ?? "" }); }, [customer, isOpen, reset]);
 
-	const [customerTypeId, setCustomerTypeId] = useState<string>("");
+  const onSubmit = (v: Form) => {
+    const base = { company_id: companyId, module_code: moduleCode, legal_name: v.legal_name, identification_number: v.identification_number || null, identification_type: v.identification_type || null, customer_type: v.customer_type, consignee_id: v.consignee_id || null, credit_days: Number(v.credit_days || 0), grace_days: Number(v.grace_days || 0), phone: v.phone || null, address: v.address || null };
+    const done = { onSuccess: () => { reset(defaults); onClose(); } };
+    if (customer?.customer_id) PatchCustomer.mutate({ ...base, customer_id: customer.customer_id, clear_consignee: !v.consignee_id }, done);
+    else RegisterCustomer.mutate(base as any, done);
+  };
 
-	const { data: customerTypesData } = GetCustomerTypes(
-		{ company_id: companyId },
-		{ enabled: props.isOpen && !!companyId },
-	);
+  const idOptions = Object.values(IdentificationEnum).map(i => ({ label: i.label, value: i.stringValue }));
+  const typeOptions = Object.values(ConstitutionEnum).map(i => ({ label: i.label, value: i.stringValue }));
+  const consigneeOptions = (consigneesQuery.data?.data ?? []).map(c => ({ label: c.name, value: c.consignee_id }));
 
-	const customerTypeOptions =
-		customerTypesData && Array.isArray(customerTypesData)
-			? customerTypesData.map((item: GetCustomerTypesResponse) => ({
-					label: item.customer_name,
-					value: item.type_customer_id,
-				}))
-			: [];
-
-	const handleClose = () => {
-		setCustomerTypeId("");
-		props.onClose();
-	};
-
-	return (
-		<Modal
-			isOpen={props.isOpen}
-			onClose={handleClose}
-			title="Crear Registro de Cliente"
-			variant="form"
-			size="5xl"
-			description="Complete la información del cliente"
-		>
-			<form
-				className="flex flex-col gap-5"
-				onSubmit={(event) => {
-					event.preventDefault();
-					props.onSubmit({ type_customer_id: customerTypeId });
-				}}
-			>
-				<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-					<InputText
-						label="Nombre del cliente"
-						placeholder="Ej. Agroindustrial del Pacífico"
-						isRequired
-						className={inputClassName}
-						labelClassName={labelClassName}
-					/>
-
-					<InputText
-						label="RUC / Identificación"
-						placeholder="Ej. J0310000000000"
-						isRequired
-						className={inputClassName}
-						labelClassName={labelClassName}
-					/>
-
-					<Dropdown
-						label="Tipo de cliente"
-						placeholder="Seleccione..."
-						isRequired
-						options={customerTypeOptions}
-						value={customerTypeId}
-						onChange={(value) => setCustomerTypeId(String(value))}
-						appearance="dark"
-						className={inputClassName}
-						labelClassName={labelClassName}
-						valueClassName="text-black! dark:text-white!"
-					/>
-
-					<InputText
-						label="Teléfono"
-						placeholder="Ej. 8888-8888"
-						className={inputClassName}
-						labelClassName={labelClassName}
-					/>
-
-					<InputText
-						label="Correo electrónico"
-						placeholder="Ej. contacto@cliente.com"
-						className={inputClassName}
-						labelClassName={labelClassName}
-					/>
-
-					<InputText
-						label="Dirección"
-						placeholder="Ej. Carretera a Corinto, Km 12"
-						className={inputClassName}
-						labelClassName={labelClassName}
-					/>
-				</div>
-
-				<div className="border-t border-t-slate-300 dark:border-t-neutral-600 -mx-6" />
-
-				<div className="flex min-w-0 flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
-					<Button
-						type="button"
-						size="giant"
-						label="Cancelar"
-						onClick={handleClose}
-						className="w-full min-w-0 shrink-0 text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600! hover:bg-slate-50! dark:hover:bg-slate-700/30! sm:w-auto!"
-					/>
-					<Button
-						type="submit"
-						size="giant"
-						label="Guardar"
-						className="w-full min-w-0 shrink-0 text-[15px]! rounded-md! bg-alpac-primary-500 text-white! sm:w-auto!"
-					/>
-				</div>
-			</form>
-		</Modal>
-	);
+  return (
+    <Modal isOpen={isOpen} onClose={onClose} title={customer ? "Editar cliente" : "Crear Registro de Cliente"} variant="form" size="5xl" description="Complete la información del cliente">
+      <form className="flex flex-col gap-5" onSubmit={handleSubmit(onSubmit)}>
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <InputText label="Nombre del cliente" isRequired className={inputCls} labelClassName={labelCls} {...register("legal_name", { required: true })} />
+          <InputText label="Identificación" className={inputCls} labelClassName={labelCls} {...register("identification_number")} />
+          <Controller name="identification_type" control={control} render={({ field }) => <Dropdown label="Tipo de identificación" options={idOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />} />
+          <Controller name="customer_type" control={control} rules={{ required: true }} render={({ field }) => <Dropdown label="Tipo de cliente" isRequired options={typeOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />} />
+          <Controller name="consignee_id" control={control} render={({ field }) => <Dropdown label="Consignatario" options={consigneeOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />} />
+          <InputText label="Teléfono" className={inputCls} labelClassName={labelCls} {...register("phone")} />
+          <InputText label="Días crédito" type="number" className={inputCls} labelClassName={labelCls} {...register("credit_days", { valueAsNumber: true })} />
+          <InputText label="Días gracia" type="number" className={inputCls} labelClassName={labelCls} {...register("grace_days", { valueAsNumber: true })} />
+          <div className="md:col-span-2"><InputText label="Dirección" className={inputCls} labelClassName={labelCls} {...register("address")} /></div>
+        </div>
+        <div className="-mx-6 border-t border-t-slate-300 dark:border-t-neutral-600" />
+        <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <Button type="button" size="giant" label="Cancelar" onClick={onClose} className="w-full sm:w-auto! text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600!" />
+          <Button type="submit" size="giant" label="Guardar" isLoading={RegisterCustomer.isPending || PatchCustomer.isPending} className="w-full sm:w-auto! text-[15px]! rounded-md! bg-alpac-primary-500! dark:bg-alpac-primary-700! text-white!" />
+        </div>
+      </form>
+    </Modal>
+  );
 };

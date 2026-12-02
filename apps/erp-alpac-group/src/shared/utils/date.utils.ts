@@ -90,3 +90,39 @@ export const toApiDate = (
   const d = dayjs((date as DatePickerValue)?.$d ?? date);
   return d.isValid() ? d.format("YYYY-MM-DD") : null;
 };
+
+const formatUtcDateOnly = (date: Date): string => {
+  const month = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const day = String(date.getUTCDate()).padStart(2, "0");
+  return `${date.getUTCFullYear()}-${month}-${day}`;
+};
+
+/**
+ * Extrae el prefijo YYYY-MM-DD de un string sin aplicar conversión de zona horaria.
+ */
+export const toDateOnlyValue = (value?: string | null): string | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value?.trim() ?? "");
+  if (!match) return null;
+  return `${match[1]}-${match[2]}-${match[3]}`;
+};
+
+/**
+ * Devuelve la fecha actual en UTC con formato YYYY-MM-DD.
+ */
+export const todayUtcDateOnly = (): string => formatUtcDateOnly(new Date());
+
+/**
+ * Misma suma que `DateOnly.AddDays`: días de calendario, sin hora ni zona.
+ */
+export const addCalendarDays = (
+  dateOnly: string,
+  days: number,
+): string | null => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateOnly);
+  if (!match || !Number.isInteger(days)) return null;
+
+  const utc = new Date(
+    Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + days),
+  );
+  return formatUtcDateOnly(utc);
+};

@@ -5,6 +5,7 @@ import type {
   UpdateCollaboratorProfileDetailsRequest,
   UpdateWorkingInformationRequest,
 } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/update-collaborator-request";
+import type { DepreciationFormValues } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal.types";
 
 interface UseUpdateWorkInformationProps {
   companyId?: string;
@@ -59,7 +60,9 @@ export const useUpdateWorkInformation = ({
       };
     };
 
-  const persist = async (payload: UpdateCollaboratorProfileDetailsRequest) => {
+  const persist = async (
+    payload: UpdateCollaboratorProfileDetailsRequest,
+  ): Promise<boolean> => {
     try {
       await UpdateCollaboratorProfileDetails.mutateAsync(payload);
       setAlertInfo({
@@ -67,12 +70,14 @@ export const useUpdateWorkInformation = ({
         title: "¡Éxito!",
         message: "Actualizado correctamente.",
       });
+      return true;
     } catch (error) {
       setAlertInfo({
         type: "error",
         title: "Error",
         message: getErrorMessage(error) ?? "No se pudo actualizar.",
       });
+      return false;
     }
   };
 
@@ -87,6 +92,14 @@ export const useUpdateWorkInformation = ({
         return { work_phone_number: value.trim() };
       case "branchId":
         return { branch_id: value.trim() };
+      case "areaId":
+        return { area_id: value.trim() };
+      case "workPositionId":
+        return { work_position_id: value.trim() };
+      case "costCenterId":
+        return { cost_center_id: value.trim() };
+      case "daem":
+        return { daem: value.trim() };
       case "bankId":
         return { bank_id: value.trim() };
       case "inssNumber":
@@ -98,6 +111,17 @@ export const useUpdateWorkInformation = ({
     }
   };
 
+  const rootBooleanFieldMap: Record<
+    string,
+    keyof Pick<
+      UpdateCollaboratorProfileDetailsRequest,
+      "is_time_clock_exempt" | "does_work_saturdays"
+    >
+  > = {
+    isTimeClockExempt: "is_time_clock_exempt",
+    doesWorkSaturdays: "does_work_saturdays",
+  };
+
   const handleFieldUpdate = async (
     name: string,
     value: string | boolean,
@@ -105,10 +129,11 @@ export const useUpdateWorkInformation = ({
     const base = buildBasePayload();
     if (!base) return;
 
-    if (name === "isTimeClockExempt") {
+    const rootBooleanKey = rootBooleanFieldMap[name];
+    if (rootBooleanKey) {
       await persist({
         ...base,
-        is_time_clock_exempt: value === true,
+        [rootBooleanKey]: value === true,
       });
       return;
     }
@@ -122,8 +147,23 @@ export const useUpdateWorkInformation = ({
     });
   };
 
+  const handleDepreciationUpdate = async (
+    values: DepreciationFormValues | null,
+  ): Promise<boolean> => {
+    const base = buildBasePayload();
+    if (!base) return false;
+
+    return persist({
+      ...base,
+      working_information: values
+        ? { has_depreciation: true, ...values }
+        : { has_depreciation: false },
+    });
+  };
+
   return {
     handleFieldUpdate,
+    handleDepreciationUpdate,
     alertInfo,
     setAlertInfo,
     isUpdating: UpdateCollaboratorProfileDetails.isPending,

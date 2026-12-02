@@ -42,12 +42,9 @@ export const TYPE_FILTER_OPTIONS: Option[] = [
 
 export const DEFAULT_VALUES: PermissionPolicyFormValues = {
   permit_application_type: "",
-  permit_beneficiary_scope: "",
-  family_relationship: "None",
   max_amount_days: "",
   required_approval_steps: "1",
   requires_evidence: false,
-  consumes_vacation_balance: false,
   min_evidence_count: "0",
   max_evidence_count: "0",
 };
