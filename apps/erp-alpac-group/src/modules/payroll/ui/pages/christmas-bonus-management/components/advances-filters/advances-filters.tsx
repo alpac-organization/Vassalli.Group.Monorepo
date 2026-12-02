@@ -16,7 +16,7 @@ import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/ch
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
 export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
-  const { branchOptions, yearOptions } = useChristmasBonusFilterOptions();
+  const { branchOptions } = useChristmasBonusFilterOptions();
 
   const {
     register,
@@ -43,12 +43,12 @@ export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
       <div className="flex flex-col justify-center">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra adelantos por identificación, ciclo, sucursal o estado
+          Filtra adelantos por identificación, sucursal o estado
         </small>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3">
           <InputText
             label="Identificación"
             className={christmasBonusInputClassName}
@@ -57,24 +57,6 @@ export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
             {...register("identification_number", {
               setValueAs: (value: string) => value?.trim() ?? "",
             })}
-          />
-
-          <Controller
-            name="period_end_year"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Ciclo (año)"
-                appearance="dark"
-                placeholder="Todos los ciclos"
-                value={field.value}
-                onChange={(value) => field.onChange(value)}
-                options={yearOptions}
-                labelClassName={christmasBonusLabelClassName}
-                valueClassName={christmasBonusLabelClassName}
-                className={christmasBonusDropdownClassName}
-              />
-            )}
           />
 
           <Controller
@@ -114,7 +96,7 @@ export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3">
           <Button
             type="submit"
             size="giant"

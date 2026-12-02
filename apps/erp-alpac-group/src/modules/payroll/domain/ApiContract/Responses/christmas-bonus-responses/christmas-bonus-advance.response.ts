@@ -1,5 +1,5 @@
 import type { ChristmasBonusAdvanceStatusEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-advance-status.enum";
-import type { ChristmasBonusCurrencyEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-currency.enum";
+import type { CurrencyCode } from "@app/core/enums/currency.enum";
 import type { ChristmasBonusSalaryTypeEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-salary-type.enum";
 import type { PaginateBaseResponse } from "@app/shared/interfaces/paginate-base/paginate-base-response";
 
@@ -13,7 +13,7 @@ export interface ChristmasBonusAdvanceDto {
   identification_number: string;
   branch_name: string | null;
   payroll_id: string | null;
-  currency: ChristmasBonusCurrencyEnumMap;
+  currency: CurrencyCode;
   amount: number;
   status: ChristmasBonusAdvanceStatusEnumMap;
   requested_at: string;

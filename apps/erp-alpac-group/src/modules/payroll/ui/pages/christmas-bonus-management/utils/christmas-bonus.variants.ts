@@ -18,14 +18,12 @@ export const CHRISTMAS_BONUS_PAGE_SIZE = 10;
 
 export const ADVANCES_DEFAULT_FILTERS: AdvancesFilterFormValues = {
   identification_number: "",
-  period_end_year: "all",
   branch_id: "all",
   status: "all",
 };
 
 export const SETTLEMENTS_DEFAULT_FILTERS: SettlementsFilterFormValues = {
   identification_number: "",
-  period_end_year: "all",
   branch_id: "all",
   type: "all",
   status: "all",

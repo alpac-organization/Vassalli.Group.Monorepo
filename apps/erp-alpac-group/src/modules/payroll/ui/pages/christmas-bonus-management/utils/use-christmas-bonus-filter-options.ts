@@ -3,8 +3,6 @@ import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { getMappedOptionList } from "@app/shared/utils/values.utils";
 
-const YEARS_BACK = 5;
-
 export const useChristmasBonusFilterOptions = () => {
   const { companyId } = useUserStore();
 
@@ -23,20 +21,5 @@ export const useChristmasBonusFilterOptions = () => {
     [GetBranchesQuery.data],
   );
 
-  const yearOptions = useMemo(() => {
-    const currentYear = new Date().getFullYear();
-    const years = Array.from(
-      { length: YEARS_BACK + 2 },
-      (_, index) => currentYear + 1 - index,
-    );
-
-    return getMappedOptionList({
-      list: years,
-      label: (year) => String(year),
-      value: (year) => String(year),
-      allLabel: "Todos los ciclos",
-    });
-  }, []);
-
-  return { branchOptions, yearOptions };
+  return { branchOptions };
 };

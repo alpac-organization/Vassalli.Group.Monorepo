@@ -20,7 +20,7 @@ export const SettlementsFilters = ({
   onApply,
   onClear,
 }: SettlementsFiltersProps) => {
-  const { branchOptions, yearOptions } = useChristmasBonusFilterOptions();
+  const { branchOptions } = useChristmasBonusFilterOptions();
 
   const {
     register,
@@ -47,12 +47,12 @@ export const SettlementsFilters = ({
       <div className="flex flex-col justify-center">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra liquidaciones por identificación, ciclo, sucursal, tipo o estado
+          Filtra liquidaciones por identificación, sucursal, tipo o estado
         </small>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           <InputText
             label="Identificación"
             className={christmasBonusInputClassName}
@@ -61,24 +61,6 @@ export const SettlementsFilters = ({
             {...register("identification_number", {
               setValueAs: (value: string) => value?.trim() ?? "",
             })}
-          />
-
-          <Controller
-            name="period_end_year"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Ciclo (año)"
-                appearance="dark"
-                placeholder="Todos los ciclos"
-                value={field.value}
-                onChange={(value) => field.onChange(value)}
-                options={yearOptions}
-                labelClassName={christmasBonusLabelClassName}
-                valueClassName={christmasBonusLabelClassName}
-                className={christmasBonusDropdownClassName}
-              />
-            )}
           />
 
           <Controller
@@ -136,7 +118,7 @@ export const SettlementsFilters = ({
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           <Button
             type="submit"
             size="giant"

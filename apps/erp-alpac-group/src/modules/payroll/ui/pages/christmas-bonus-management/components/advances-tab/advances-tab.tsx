@@ -34,9 +34,6 @@ export const AdvancesTab = () => {
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
       }),
-      ...(appliedFilters.period_end_year !== "all" && {
-        period_end_year: Number(appliedFilters.period_end_year),
-      }),
       ...(appliedFilters.branch_id !== "all" && {
         branch_id: appliedFilters.branch_id,
       }),
