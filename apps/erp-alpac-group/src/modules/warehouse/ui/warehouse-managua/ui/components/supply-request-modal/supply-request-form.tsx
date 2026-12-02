@@ -73,7 +73,7 @@ export function SupplyRequestForm({
           module_code: moduleCode,
           page_size: 100,
           page_number: 1,
-          is_material: true,
+          is_fuel: false,
           cost_center_id: costCenterId || undefined,
         }
       : null;
