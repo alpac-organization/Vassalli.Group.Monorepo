@@ -67,6 +67,7 @@ export function useSupplierModalHydrate({
           : product.product_name,
         unit_price: String(product.unit_price ?? ""),
         currency: resolveLinkCurrency(product.currency),
+        lock_currency: true,
         unit_measure_id: product.unit_measure_id ?? "",
         tier_prices: mapTierPricesToCatalogForm(
           product.tier_prices,

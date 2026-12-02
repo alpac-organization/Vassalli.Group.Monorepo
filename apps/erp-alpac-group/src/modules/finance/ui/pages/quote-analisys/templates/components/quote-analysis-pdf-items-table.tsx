@@ -6,6 +6,7 @@ import {
 	FIXED_COLUMNS_TOTAL_WIDTH,
 	FIXED_WIDTH,
 	PROVIDER_SUB_HEADERS,
+	DESCRIPTION_MAX_CHARS,
 	PROVIDERS_TOTAL_WIDTH,
 	SUB_COL_COUNT,
 	SUB_COL_WIDTH,
@@ -13,6 +14,7 @@ import {
 	type QuoteAnalysisPdfPalette,
 } from "@app/modules/finance/ui/pages/quote-analisys/templates/constants/quote-analysis-report";
 import { getProviderHeaderColor } from "@app/modules/finance/ui/pages/quote-analisys/templates/utils/pdf-layout.utils";
+import { truncateText } from "@app/modules/finance/ui/pages/quote-analisys/templates/utils/pdf-text.utils";
 import type {
 	QuoteAnalysisPdfItemRow,
 	QuoteAnalysisPdfSupplier,
@@ -26,6 +28,7 @@ type QuoteAnalysisPdfItemsTableProps = {
 	providerWidth: string;
 	palette: QuoteAnalysisPdfPalette;
 	colorIndexOffset?: number;
+	showTotals?: boolean;
 };
 
 function FixedColumnPlaceholders({ backgroundColor }: { backgroundColor?: string }) {
@@ -60,7 +63,7 @@ function SubColumns({
 							width: SUB_COL_WIDTH,
 							borderRightWidth: subIndex === SUB_COL_COUNT - 1 ? 0 : 1,
 							borderRightColor: borderColor,
-							paddingVertical: 2,
+							paddingVertical: 1,
 							paddingHorizontal: 1,
 							justifyContent: "center",
 						}}
@@ -89,6 +92,7 @@ export function QuoteAnalysisPdfItemsTable({
 	providerWidth,
 	palette,
 	colorIndexOffset = 0,
+	showTotals = true,
 }: QuoteAnalysisPdfItemsTableProps) {
 	const hasSuppliers = suppliers.length > 0;
 	const lastSupplierIndex = suppliers.length - 1;
@@ -96,6 +100,7 @@ export function QuoteAnalysisPdfItemsTable({
 	return (
 		<View style={[styles.table, { borderColor: palette.borderOuter }]}>
 			<View
+				wrap={false}
 				style={[
 					styles.row,
 					{
@@ -151,7 +156,7 @@ export function QuoteAnalysisPdfItemsTable({
 			</View>
 
 			{hasSuppliers ? (
-				<View style={styles.row}>
+				<View style={styles.row} wrap={false}>
 					<FixedColumnPlaceholders backgroundColor={palette.surface} />
 					{suppliers.map((supplier, index) => {
 						const providerColor = getProviderHeaderColor(
@@ -182,7 +187,7 @@ export function QuoteAnalysisPdfItemsTable({
 			) : null}
 
 			{hasSuppliers ? (
-				<View style={[styles.row, { backgroundColor: palette.surface }]}>
+				<View style={[styles.row, { backgroundColor: palette.surface }]} wrap={false}>
 					<FixedColumnPlaceholders backgroundColor={palette.surface} />
 					{suppliers.map((supplier, index) => (
 						<View
@@ -200,7 +205,7 @@ export function QuoteAnalysisPdfItemsTable({
 										width: SUB_COL_WIDTH,
 										borderRightWidth: subIndex === SUB_COL_COUNT - 1 ? 0 : 1,
 										borderRightColor: palette.border,
-										paddingVertical: 2,
+										paddingVertical: 1,
 										justifyContent: "center",
 									}}
 								>
@@ -222,10 +227,11 @@ export function QuoteAnalysisPdfItemsTable({
 			{items.map((item, itemIndex) => (
 				<View
 					key={`item-${itemIndex}`}
+					wrap={false}
 					style={[
 						styles.row,
 						itemIndex % 2 === 1 ? { backgroundColor: palette.surfaceAlt } : {},
-						itemIndex === items.length - 1 && !hasSuppliers ? styles.rowLast : {},
+						itemIndex === items.length - 1 && !showTotals ? styles.rowLast : {},
 					]}
 				>
 					<View style={[styles.cell, { width: FIXED_WIDTH.qty }]}>
@@ -239,7 +245,9 @@ export function QuoteAnalysisPdfItemsTable({
 						</Text>
 					</View>
 					<View style={[styles.cell, { width: FIXED_WIDTH.desc }]}>
-						<Text style={styles.bodyText}>{item.description}</Text>
+						<Text style={styles.bodyText}>
+							{truncateText(item.description, DESCRIPTION_MAX_CHARS)}
+						</Text>
 					</View>
 					{suppliers.map((supplier, index) => {
 						const cell = item.cellsBySupplierId[supplier.supplierId];
@@ -267,11 +275,12 @@ export function QuoteAnalysisPdfItemsTable({
 				</View>
 			))}
 
-			{TOTALS_ROWS.map((row, rowIndex) => {
+			{(showTotals ? TOTALS_ROWS : []).map((row, rowIndex) => {
 				const isGrandTotal = row.key === "total";
 				return (
 					<View
 						key={row.key}
+					wrap={false}
 						style={[
 							styles.row,
 							{

@@ -341,12 +341,6 @@ export const paymentRequestPdfStyles = StyleSheet.create({
 		fontFamily: "Helvetica-Bold",
 		color: colors.ink,
 	},
-	footerMeta: {
-		marginTop: 8,
-		fontSize: 7,
-		color: colors.ink,
-		textAlign: "left",
-	},
 	footerNote: {
 		marginTop: 3,
 		fontSize: 6,

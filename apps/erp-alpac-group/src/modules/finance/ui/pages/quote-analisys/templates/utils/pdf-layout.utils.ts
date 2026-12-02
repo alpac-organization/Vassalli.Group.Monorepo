@@ -9,10 +9,12 @@ import type { QuoteAnalysisPdfSupplier } from "@app/modules/finance/ui/pages/quo
 const PROVIDERS_WIDTH_PCT = Number.parseFloat(PROVIDERS_TOTAL_WIDTH);
 const QUALITATIVE_WIDTH_PCT = Number.parseFloat(QUALITATIVE_PROVIDERS_WIDTH);
 
-// constante: de Dos proveedores por hoja
-export const SUPPLIERS_PER_PAGE_CHUNK = 2;
+export const SUPPLIERS_PER_PAGE_CHUNK = 3;
 
-/** Parte una lista en grupos de tamaño fijo. se usa en las páginas del PDF. */
+export const SUPPLIER_ROWS_PER_PAGE = 2;
+
+export const ITEMS_PER_PAGE = 4;
+
 export function chunkArray<T>(items: T[], size: number): T[][] {
   const chunkSize = Math.max(size, 1);
   const chunks: T[][] = [];
@@ -22,7 +24,6 @@ export function chunkArray<T>(items: T[], size: number): T[][] {
   return chunks;
 }
 
-/** Agrupando proveedores por página. Sin proveedores devuelve una hoja vacía para pintar el formato. */
 export function chunkSuppliers(
   suppliers: QuoteAnalysisPdfSupplier[],
   size = SUPPLIERS_PER_PAGE_CHUNK,

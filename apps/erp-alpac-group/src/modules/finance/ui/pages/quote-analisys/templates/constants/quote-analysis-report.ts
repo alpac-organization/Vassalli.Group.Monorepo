@@ -1,7 +1,7 @@
 export const FIXED_WIDTH = {
-	qty: "7%",
-	um: "9%",
-	desc: "18%",
+	qty: "6%",
+	um: "7%",
+	desc: "21%",
 } as const;
 
 export const FIXED_COLUMNS_TOTAL_WIDTH = "34%";
@@ -80,3 +80,5 @@ export const QUALITATIVE_ROWS = [
 	{ key: "inventory", label: "* Disponibilidad de inventario" },
 	{ key: "paymentMethod", label: "* Forma de pago" },
 ] as const;
+
+export const DESCRIPTION_MAX_CHARS = 100;

@@ -26,7 +26,5 @@ export const PaymentRequestPdfSignatures = ({
 		</View>
 
 		<Text style={styles.bankLine}>Banco: {bankName || ""}</Text>
-
-		<Text style={styles.footerMeta}>Usuario: , generado el </Text>
 	</>
 );
