@@ -1,5 +1,5 @@
 import type { SidebarLink } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
-import { CircleMinus, DollarSign, FileClock, Fingerprint, FolderClock, Gavel, HandCoins, History, UsersRound, ShieldCheck, Scale, TrendingDown, UserCheck } from "lucide-react";
+import { CircleMinus, DollarSign, FileClock, Fingerprint, FolderClock, Gavel, HandCoins, History, UsersRound, ShieldCheck, Scale, TrendingDown,Gift, UserCheck } from "lucide-react";
 
 export const getPayrollRoutes = () => {
 
