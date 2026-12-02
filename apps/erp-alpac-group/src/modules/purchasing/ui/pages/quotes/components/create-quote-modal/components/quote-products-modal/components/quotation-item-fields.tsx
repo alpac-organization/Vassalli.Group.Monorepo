@@ -667,17 +667,31 @@ export function QuotationItemFields({
 				<Controller
 					control={control}
 					name={`${fieldPath}.attachments_form`}
+					rules={{
+						validate: (value) => {
+							if (!isIncluded) return true;
+							const hasPdf = Boolean(
+								value?.pdf_base64?.trim() && value?.pdf_file_name?.trim(),
+							);
+							return hasPdf || "El PDF de la proforma es requerido.";
+						},
+					}}
 					render={({ field }) => (
 						<PdfUploader
-							label="PDF de cotización (opcional)"
+							label="PDF de la proforma"
+							isRequired={isIncluded}
 							fileName={attachmentsForm?.pdf_file_name}
-							onChange={(next) =>
+							error={itemErrors?.attachments_form?.message}
+							onChange={(next) => {
 								field.onChange({
 									...(field.value ?? {}),
 									pdf_base64: next.base64,
 									pdf_file_name: next.fileName,
-								})
-							}
+								});
+								if (next.base64 && next.fileName) {
+									clearErrors(`${fieldPath}.attachments_form`);
+								}
+							}}
 						/>
 					)}
 				/>

@@ -1,6 +1,7 @@
 import { Document, Page } from "@react-pdf/renderer";
 import { formatDate } from "@app/shared/utils/string.utils";
 import { quoteAnalysisPdfStyles as styles } from "@app/modules/finance/ui/pages/quote-analisys/templates/styles/quote-analysis.styles";
+import { resolveQuoteAnalysisPdfPalette } from "@app/modules/finance/ui/pages/quote-analisys/templates/constants/quote-analysis-report";
 import { buildQuoteAnalysisPdfViewModel } from "@app/modules/finance/ui/pages/quote-analisys/templates/utils/build-quote-analysis-view-model";
 import {
 	chunkSuppliers,
@@ -20,6 +21,7 @@ export function QuoteAnalysisPDF({
 	companyLogoUrl,
 	elaborationDate,
 }: QuoteAnalysisPDFProps) {
+	const palette = resolveQuoteAnalysisPdfPalette();
 	const viewModel = buildQuoteAnalysisPdfViewModel(detail, products);
 	const { suppliers, items, totals, qualitative } = viewModel;
 	const supplierChunks = chunkSuppliers(suppliers, SUPPLIERS_PER_PAGE_CHUNK);
@@ -45,6 +47,7 @@ export function QuoteAnalysisPDF({
 						<QuoteAnalysisPdfHeader
 							companyLogoUrl={companyLogoUrl}
 							dateLabel={dateLabel}
+							palette={palette}
 						/>
 
 						<QuoteAnalysisPdfItemsTable
@@ -52,24 +55,29 @@ export function QuoteAnalysisPDF({
 							items={items}
 							totals={totals}
 							providerWidth={providerWidth}
+							palette={palette}
 							colorIndexOffset={colorIndexOffset}
 						/>
 
 						<QuoteAnalysisPdfQualitativeTable
 							suppliers={chunk}
 							qualitative={qualitative}
+							palette={palette}
 							colorIndexOffset={colorIndexOffset}
 						/>
 
 						{isLastChunk ? (
 							<>
 								<QuoteAnalysisPdfClosingBlock
+									adminSuggestion={viewModel.adminSuggestion}
 									selectedSupplierNames={viewModel.selectedSupplierNames}
 									justification={viewModel.justification}
+									palette={palette}
 								/>
 
 								<QuoteAnalysisPdfSignatures
 									elaboratedBy={viewModel.elaboratedBy}
+									palette={palette}
 								/>
 							</>
 						) : null}

@@ -9,6 +9,7 @@ export function PdfUploader({
   fileName,
   onChange,
   label = "PDF",
+  isRequired = false,
   error,
   disabled = false,
 }: PdfUploaderProps) {
@@ -71,6 +72,7 @@ export function PdfUploader({
     <div className="flex flex-col gap-2">
       <span className="text-sm font-medium text-black dark:text-white">
         {label}
+        {isRequired ? <span className="ml-1 text-red-500">*</span> : null}
       </span>
 
       {fileName ? (
@@ -100,7 +102,9 @@ export function PdfUploader({
               ? "pointer-events-none border-alpac-primary-500 bg-alpac-primary-50 dark:bg-alpac-primary-900/10"
               : isDragActive
                 ? "border-alpac-primary-500 bg-alpac-primary-50 dark:bg-alpac-primary-900/10"
-                : "border-slate-300 hover:border-alpac-primary-400 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800/50"
+                : displayError
+                  ? "border-red-500 hover:border-red-400 hover:bg-red-50/40 dark:border-red-500 dark:hover:bg-red-950/20"
+                  : "border-slate-300 hover:border-alpac-primary-400 hover:bg-slate-50 dark:border-slate-600 dark:hover:bg-slate-800/50"
           }`}
         >
           <input {...getInputProps()} />
