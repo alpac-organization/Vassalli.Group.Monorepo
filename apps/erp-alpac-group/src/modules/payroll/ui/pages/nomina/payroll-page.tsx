@@ -564,6 +564,14 @@ export function PayrollPage() {
         label: "Generar Línea de Tiempo de Viáticos (PDF)",
         value: "travel_expenses_timeline_report",
       },
+      {
+        label: "Generar Reporte de Embargos Judiciales (PDF)",
+        value: "judicial_seizures_report",
+      },
+      {
+        label: "Generar Reporte de Embargos Alimenticios (PDF)",
+        value: "child_support_garnishments_report",
+      },
     );
 
     return options;
@@ -2795,7 +2803,9 @@ export function PayrollPage() {
       action:
         | "indemnification_report"
         | "purisima_report"
-        | "travel_expenses_timeline_report",
+        | "travel_expenses_timeline_report"
+        | "judicial_seizures_report"
+        | "child_support_garnishments_report",
     ) => {
       if (!companyId || !moduleCode) return;
       try {
@@ -2890,6 +2900,8 @@ export function PayrollPage() {
         case "indemnification_report":
         case "purisima_report":
         case "travel_expenses_timeline_report":
+        case "judicial_seizures_report":
+        case "child_support_garnishments_report":
           await handleDownloadBackendPdfAction(action);
           break;
         default:

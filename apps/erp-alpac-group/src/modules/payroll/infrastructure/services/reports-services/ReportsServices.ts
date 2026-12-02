@@ -2,6 +2,7 @@ import type { IHttpHandler } from "@app/core/ports";
 import type { IReportsServices } from "@app/modules/payroll/application/interfaces/reports-interfaces/IReportsInterfaces";
 import type { GenerateReportRequest } from "@app/modules/payroll/domain/ApiContract/Requests/reports-requests/generate-report-request";
 import type {
+  DownloadGarnishmentPdfRequest,
   DownloadIndemnificationPdfRequest,
   DownloadIrRetentionCertificatePdfRequest,
   DownloadPurisimaPdfRequest,
@@ -75,6 +76,32 @@ export class ReportsServices implements IReportsServices {
     const { company_id, module_code, ...rest } = payload;
     return this.apiHandler.get<Blob>(
       `/companies/${company_id}/modules/${module_code}/reports/travel-expenses-timeline/pdf`,
+      {
+        params: cleanParams(rest),
+        responseType: "blob",
+      },
+    );
+  }
+
+  public async downloadJudicialSeizuresPdf(
+    payload: DownloadGarnishmentPdfRequest,
+  ): Promise<Blob> {
+    const { company_id, module_code, ...rest } = payload;
+    return this.apiHandler.get<Blob>(
+      `/companies/${company_id}/modules/${module_code}/reports/judicial-seizures/pdf`,
+      {
+        params: cleanParams(rest),
+        responseType: "blob",
+      },
+    );
+  }
+
+  public async downloadChildSupportGarnishmentsPdf(
+    payload: DownloadGarnishmentPdfRequest,
+  ): Promise<Blob> {
+    const { company_id, module_code, ...rest } = payload;
+    return this.apiHandler.get<Blob>(
+      `/companies/${company_id}/modules/${module_code}/reports/child-support-garnishments/pdf`,
       {
         params: cleanParams(rest),
         responseType: "blob",
