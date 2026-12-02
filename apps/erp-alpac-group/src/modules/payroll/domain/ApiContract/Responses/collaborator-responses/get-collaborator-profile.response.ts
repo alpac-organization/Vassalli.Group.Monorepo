@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@app/core/enums/currency.enum";
 import type { SalaryType } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/utils/utils_permissions";
 import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-process.request";
 export interface CollaboratorProfilePersonalInformation {
@@ -24,6 +25,10 @@ interface CollaboratorProfileWorkingInformation {
   branch_id?: string;
   payroll_type?: PayrollType;
   entry_date?: string;
+  has_depreciation?: boolean;
+  depreciation_monthly_amount?: number | null;
+  depreciation_currency?: CurrencyCode | null;
+  depreciation_start_date?: string | null;
 }
 
 interface CollaboratorProfileSalaryInformation {
@@ -76,6 +81,11 @@ export interface GetCollaboratorProfileDetailsResponse {
    * Si el colaborador está exento de marcar en el reloj
    */
   is_time_clock_exempt?: boolean;
+
+  /**
+   * Si el colaborador trabaja los días sábado
+   */
+  does_work_saturdays?: boolean;
 
   cost_centers: CostCenterDto[];
 

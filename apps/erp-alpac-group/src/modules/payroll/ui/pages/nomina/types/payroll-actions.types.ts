@@ -15,7 +15,9 @@ export type PayrollActionValue =
   | "quincenal_ir_report"
   | "quincenal_inss_report"
   | "vacation_permissions_summary_report"
-  | "depreciation_report"
   | "bac_report"
   | "subsidies_report"
-  | "monthly_retention_report";
+  | "monthly_retention_report"
+  | "indemnification_report"
+  | "purisima_report"
+  | "travel_expenses_timeline_report";

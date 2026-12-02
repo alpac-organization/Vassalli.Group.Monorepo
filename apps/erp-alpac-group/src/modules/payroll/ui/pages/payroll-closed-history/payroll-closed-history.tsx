@@ -25,6 +25,7 @@ import {
 import { ModalDetailsPayroll } from "@app/modules/payroll/ui/pages/nomina/components/collaborator-details-payroll/modal-details-payroll";
 import PayrollFiltersBar from "@app/modules/payroll/ui/pages/nomina/components/payroll-filters/payroll-filtersbar";
 import PayrollGenerateReportsModal from "@app/modules/payroll/ui/pages/nomina/components/payroll-generate-reports-modal/payroll-generate-reports-modal";
+import { downloadBackendPayrollPdf } from "@app/modules/payroll/ui/pages/nomina/utils/download-backend-payroll-pdf";
 import { exportPayrollExcel } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/export-payroll-excel";
 import { ConsolidatedAreaPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/pdf/consolidated-area-pdf-document";
 import { exportConsolidatedAreaExcel } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/excel/export-consolidated-area-excel";
@@ -57,8 +58,6 @@ import {
 import { InssReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/inss-report-pdf-document";
 import { exportInssReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/excel/export-inss-report-excel";
 import { resolveInssReportPeriodDates } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/utils/inss-report.utils";
-import { DepreciationReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report-pdf/depreciation-report-pdf-document";
-import { exportDepreciationReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report-pdf/excel/export-depreciation-report-excel";
 import { BacReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/bac-report-pdf-document";
 import { exportBacReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/excel/export-bac-report-excel";
 import { mapPayrollItemsToBacRows } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/utils/bac-report.utils";
@@ -163,8 +162,6 @@ export function PayrollClosedHistoryPage() {
   ] = useState(false);
   const [isGeneratingInssReport, setIsGeneratingInssReport] = useState(false);
   const [isGeneratingIrReport, setIsGeneratingIrReport] = useState(false);
-  const [isGeneratingDepreciationReport, setIsGeneratingDepreciationReport] =
-    useState(false);
   const [isGeneratingSubsidiesReport, setIsGeneratingSubsidiesReport] =
     useState(false);
   const [isGeneratingBacReport, setIsGeneratingBacReport] = useState(false);
@@ -174,6 +171,9 @@ export function PayrollClosedHistoryPage() {
     isGeneratingVacationPermissionsSummary,
     setIsGeneratingVacationPermissionsSummary,
   ] = useState(false);
+  const [isDownloadingBackendPdf, setIsDownloadingBackendPdf] = useState(false);
+  const [timelineStartDate, setTimelineStartDate] = useState("");
+  const [timelineEndDate, setTimelineEndDate] = useState("");
   const [selectedAction, setSelectedAction] =
     useState<PayrollActionValue | null>(null);
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
@@ -181,6 +181,7 @@ export function PayrollClosedHistoryPage() {
   const [generateExcelChecked, setGenerateExcelChecked] = useState(false);
 
   const [identificationFilter, setIdentificationFilter] = useState("");
+  const [fullNameFilter, setFullNameFilter] = useState("");
   const [workAreaFilter, setWorkAreaFilter] = useState<string | null>(null);
   const [jobPositionFilter, setJobPositionFilter] = useState<string | null>(
     null,
@@ -197,6 +198,7 @@ export function PayrollClosedHistoryPage() {
         payroll_id: payroll_id!,
         branch_id: branch_id ?? "",
         identification_number: identificationFilter || undefined,
+        full_name: fullNameFilter || undefined,
         area_id: workAreaFilter || undefined,
         job_position_id: jobPositionFilter || undefined,
         page_number: pageNumber,
@@ -274,16 +276,24 @@ export function PayrollClosedHistoryPage() {
         value: "employee_receivables_report",
       },
       {
-        label: "Generar Reporte de Depreciaciones",
-        value: "depreciation_report",
-      },
-      {
         label: "Generar Reporte BAC",
         value: "bac_report",
       },
       {
         label: "Generar Reporte de Subsidios",
         value: "subsidies_report",
+      },
+      {
+        label: "Generar Reporte de Indemnización (PDF)",
+        value: "indemnification_report",
+      },
+      {
+        label: "Generar Reporte de Purísima (PDF)",
+        value: "purisima_report",
+      },
+      {
+        label: "Generar Línea de Tiempo de Viáticos (PDF)",
+        value: "travel_expenses_timeline_report",
       },
     ];
     const startDate = detailsData?.start_date;
@@ -340,6 +350,7 @@ export function PayrollClosedHistoryPage() {
       payroll_id: payroll_id!,
       branch_id: branch_id!,
       identification_number: identificationFilter || undefined,
+      full_name: fullNameFilter || undefined,
       area_id: workAreaFilter || undefined,
       job_position_id: jobPositionFilter || undefined,
       page_number: 1,
@@ -352,6 +363,7 @@ export function PayrollClosedHistoryPage() {
     payroll_id,
     branch_id,
     identificationFilter,
+    fullNameFilter,
     workAreaFilter,
     jobPositionFilter,
     totalRecords,
@@ -377,7 +389,7 @@ export function PayrollClosedHistoryPage() {
 
   const handleApplyFilters = useCallback(
     (
-      data: Pick<CollaboratorRequest, "identification_number"> & {
+      data: Pick<CollaboratorRequest, "identification_number" | "full_name"> & {
         job_position: number;
         work_area: string;
       },
@@ -386,6 +398,7 @@ export function PayrollClosedHistoryPage() {
         .trim()
         .replace(/-/g, "");
       setIdentificationFilter(normalizedIdentification);
+      setFullNameFilter(data.full_name?.trim() ?? "");
       setWorkAreaFilter(data.work_area?.trim() ? data.work_area : null);
       setJobPositionFilter(
         data.job_position && data.job_position > 0 ? data.job_position : null,
@@ -397,6 +410,7 @@ export function PayrollClosedHistoryPage() {
 
   const handleClearFilters = useCallback(() => {
     setIdentificationFilter("");
+    setFullNameFilter("");
     setWorkAreaFilter(null);
     setJobPositionFilter(null);
     setPageNumber(1);
@@ -1621,103 +1635,6 @@ export function PayrollClosedHistoryPage() {
     [loadIrReportData, detailsData, branchName, handlePdfGenerationError],
   );
 
-  const loadDepreciationReportData = useCallback(async () => {
-    if (!companyId || !payroll_id || !moduleCode || !type_payroll) return null;
-    if (!hasPayrollData) {
-      handlePdfGenerationError(
-        "No hay datos en la tabla de nómina para generar el reporte.",
-      );
-      return null;
-    }
-    const payrollServices = new PayrollServices(httpHandler);
-
-    const payload = {
-      company_id: companyId,
-      report_type: "Depreciations" as const,
-      payroll_id: payroll_id,
-      payroll_type: type_payroll,
-      module_code: moduleCode,
-      identification_number: identificationFilter || undefined,
-    };
-
-    const response = await payrollServices.generateReportsPayroll(payload);
-    const depreciations = response.depreciations ?? [];
-
-    if (depreciations.length === 0) {
-      handlePdfGenerationError(
-        "No hay datos de depreciación para generar el reporte.",
-      );
-      return null;
-    }
-
-    return depreciations;
-  }, [
-    type_payroll,
-    payroll_id,
-    companyId,
-    moduleCode,
-    hasPayrollData,
-    identificationFilter,
-    handlePdfGenerationError,
-  ]);
-
-  const handleGenerateDepreciationReportPdf = useCallback(async () => {
-    try {
-      setIsGeneratingDepreciationReport(true);
-      const depreciationData = await loadDepreciationReportData();
-      if (!depreciationData) return;
-
-      const blob = await pdf(
-        <DepreciationReportPdfDocument
-          data={depreciationData}
-          startDate={detailsData?.start_date}
-          endDate={detailsData?.end_date}
-          branchName={branchName}
-        />,
-      ).toBlob();
-
-      window.open(URL.createObjectURL(blob), "_blank");
-    } catch {
-      handlePdfGenerationError(
-        "Ocurrió un error al generar el reporte de Depreciaciones en PDF.",
-      );
-    } finally {
-      setIsGeneratingDepreciationReport(false);
-    }
-  }, [
-    loadDepreciationReportData,
-    detailsData,
-    branchName,
-    handlePdfGenerationError,
-  ]);
-
-  const handleGenerateDepreciationReportExcel = useCallback(async () => {
-    try {
-      setIsGeneratingDepreciationReport(true);
-      const depreciationData = await loadDepreciationReportData();
-      if (!depreciationData) return;
-
-      await exportDepreciationReportExcel({
-        data: depreciationData,
-        branchName,
-        startDate: detailsData?.start_date,
-        endDate: detailsData?.end_date,
-        logoUrl: useCompanyStore.getState().urlImage,
-      });
-    } catch {
-      handlePdfGenerationError(
-        "Ocurrió un error al generar el reporte de Depreciaciones en Excel.",
-      );
-    } finally {
-      setIsGeneratingDepreciationReport(false);
-    }
-  }, [
-    loadDepreciationReportData,
-    branchName,
-    detailsData,
-    handlePdfGenerationError,
-  ]);
-
   const loadBacReportData = useCallback(async () => {
     if (!payroll_id || !branch_id || !companyId || !moduleCode) return null;
     if (!hasPayrollData) {
@@ -1965,6 +1882,46 @@ export function PayrollClosedHistoryPage() {
     handlePdfGenerationError,
   ]);
 
+  const handleDownloadBackendPdfAction = useCallback(
+    async (
+      action:
+        | "indemnification_report"
+        | "purisima_report"
+        | "travel_expenses_timeline_report",
+    ) => {
+      if (!companyId || !moduleCode) return;
+      try {
+        setIsDownloadingBackendPdf(true);
+        await downloadBackendPayrollPdf({
+          action,
+          companyId,
+          moduleCode,
+          payrollId: payroll_id,
+          identificationNumber: identificationFilter || undefined,
+          areaId: workAreaFilter || undefined,
+          startDate: timelineStartDate,
+          endDate: timelineEndDate,
+        });
+      } catch {
+        handlePdfGenerationError(
+          "Ocurrió un error al descargar el reporte PDF desde el servidor.",
+        );
+      } finally {
+        setIsDownloadingBackendPdf(false);
+      }
+    },
+    [
+      companyId,
+      moduleCode,
+      payroll_id,
+      identificationFilter,
+      workAreaFilter,
+      timelineStartDate,
+      timelineEndDate,
+      handlePdfGenerationError,
+    ],
+  );
+
   const executePdfForAction = useCallback(
     async (action: PayrollActionValue) => {
       switch (action) {
@@ -2013,14 +1970,16 @@ export function PayrollClosedHistoryPage() {
         case "monthly_ir_report":
           await handleGenerateIrReportPdf(false);
           break;
-        case "depreciation_report":
-          await handleGenerateDepreciationReportPdf();
-          break;
         case "bac_report":
           await handleGenerateBacReportPdf();
           break;
         case "subsidies_report":
           await handleGenerateSubsidiesReportPdf();
+          break;
+        case "indemnification_report":
+        case "purisima_report":
+        case "travel_expenses_timeline_report":
+          await handleDownloadBackendPdfAction(action);
           break;
         default:
           break;
@@ -2040,8 +1999,9 @@ export function PayrollClosedHistoryPage() {
       handleGenerateEmployeeReceivablesPdf,
       handleGenerateInssReportPdf,
       handleGenerateIrReportPdf,
-      handleGenerateDepreciationReportPdf,
       handleGenerateBacReportPdf,
+      handleGenerateSubsidiesReportPdf,
+      handleDownloadBackendPdfAction,
     ],
   );
 
@@ -2061,17 +2021,19 @@ export function PayrollClosedHistoryPage() {
     isGeneratingConsolidatedAreaExcel ||
     isGeneratingInssReport ||
     isGeneratingIrReport ||
-    isGeneratingDepreciationReport ||
     isGeneratingSubsidiesReport ||
     isGeneratingBacReport ||
-    isGeneratingMonthlyRetentionReport;
+    isGeneratingMonthlyRetentionReport ||
+    isDownloadingBackendPdf;
 
   const handleOpenGenerateModal = useCallback(() => {
     setSelectedAction(null);
     setGeneratePdfChecked(false);
     setGenerateExcelChecked(false);
+    setTimelineStartDate(detailsData?.start_date?.slice(0, 10) ?? "");
+    setTimelineEndDate(detailsData?.end_date?.slice(0, 10) ?? "");
     setIsGenerateModalOpen(true);
-  }, []);
+  }, [detailsData?.start_date, detailsData?.end_date]);
 
   const handleCloseGenerateModal = useCallback(() => {
     if (isGenerateConfirmLoading) return;
@@ -2120,9 +2082,6 @@ export function PayrollClosedHistoryPage() {
         case "monthly_retention_report":
           await handleGenerateMonthlyRetentionReportExcel();
           break;
-        case "depreciation_report":
-          await handleGenerateDepreciationReportExcel();
-          break;
         case "bac_report":
           await handleGenerateBacReportExcel();
           break;
@@ -2144,7 +2103,6 @@ export function PayrollClosedHistoryPage() {
       handleGenerateVacationPermissionsSummaryExcel,
       handleGenerateInssReportExcel,
       handleGenerateIrReportExcel,
-      handleGenerateDepreciationReportExcel,
       handleGenerateBacReportExcel,
       handleGenerateMonthlyRetentionReportExcel,
       handlePdfGenerationError,
@@ -2204,6 +2162,10 @@ export function PayrollClosedHistoryPage() {
         onConfirm={handleConfirmGenerate}
         isConfirmLoading={isGenerateConfirmLoading}
         confirmDisabled={!hasPayrollData}
+        timelineStartDate={timelineStartDate}
+        timelineEndDate={timelineEndDate}
+        onTimelineStartDateChange={setTimelineStartDate}
+        onTimelineEndDateChange={setTimelineEndDate}
       />
 
       <m.div

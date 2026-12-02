@@ -10,6 +10,10 @@ import { formatCurrency } from "@app/shared/utils/currency.utils";
 
 import { InventoryOutputsStatus } from "@app/core/enums/inventory-output-status.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
+import {
+  ReferenceType,
+  resolveReferenceTypeMeta,
+} from "@app/core/enums/reference-type.enum";
 
 const STATUS_BADGE_CLASS_NAME: Record<InventoryOutputsStatus, string> = {
   OutputPending:

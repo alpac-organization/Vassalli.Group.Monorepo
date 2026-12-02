@@ -16,4 +16,5 @@ export interface ILiquidationServices {
   approveLiquidation(payload: LiquidationActionRequest): Promise<void>;
   payLiquidation(payload: LiquidationActionRequest): Promise<void>;
   cancelLiquidation(payload: CancelLiquidationRequest): Promise<void>;
+  downloadLiquidationPdf(payload: LiquidationActionRequest): Promise<Blob>;
 }

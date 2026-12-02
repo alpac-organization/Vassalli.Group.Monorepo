@@ -56,6 +56,7 @@ export class PayrollServices implements IPayrollServices {
         page_number,
         page_size,
         identification_number,
+        full_name,
         job_position_id,
         area_id,
       } = payload;
@@ -65,6 +66,7 @@ export class PayrollServices implements IPayrollServices {
         page_number,
         page_size,
         ...(identification_number ? { identification_number } : {}),
+        ...(full_name ? { full_name } : {}),
         ...(job_position_id ? { job_position_id } : {}),
         ...(area_id ? { area_id } : {}),
       };
@@ -102,18 +104,20 @@ export class PayrollServices implements IPayrollServices {
       payroll_type,
       module_code,
       identification_number,
+      area_id,
     } = payload;
     try {
       const response =
         await this.apiHandler.get<GetPayrollReportsPayloadResponse>(
           `companies/${company_id}/modules/${module_code}/reports`,
           {
-            params: {
+            params: cleanParams({
               report_type,
               payroll_id,
               payroll_type,
               identification_number,
-            },
+              area_id,
+            }),
           },
         );
       return response;
@@ -178,6 +182,7 @@ export class PayrollServices implements IPayrollServices {
         page_size,
         page_number,
         identification_number,
+        full_name,
         area_id,
         job_position_id,
       } = payload;
@@ -188,6 +193,7 @@ export class PayrollServices implements IPayrollServices {
             page_size,
             page_number,
             identification_number,
+            full_name,
             area_id,
             job_position_id,
           }),

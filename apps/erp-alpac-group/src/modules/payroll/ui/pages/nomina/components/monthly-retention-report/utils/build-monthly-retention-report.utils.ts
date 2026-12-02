@@ -23,7 +23,12 @@ export function buildMonthlyRetentionReportRows(
     const collaboratorCode = item.collaborator?.collaborator_code ?? "";
     const inss = inssByCode.get(collaboratorCode);
     const ir = irByCode.get(collaboratorCode);
-    const grossMonthlyIncome = (item.biweekly_salary ?? 0) * 2;
+    const grossMonthlyIncome =
+      ir?.salary_earned_monthly ??
+      inss?.income ??
+      item.total_income ??
+      item.gross_salary ??
+      0;
     const inssMonthlyValue = inss?.inss_lab ?? 0;
     const taxableBase = grossMonthlyIncome - inssMonthlyValue;
 

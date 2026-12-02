@@ -90,6 +90,7 @@ export const useCollaborators = function (props?: useCollaboratorsProps) {
          return collaboratorServices.UpdateCollaboratorProfileDetails(payload);
       },
       onSuccess: (_, _variables) => {
+         queryClient.invalidateQueries({ queryKey: ["collaboratorData"] });
          queryClient.invalidateQueries({
             predicate: (query) => {
                if (query.queryKey[0] !== "collaboratorProfileDetails") return false;

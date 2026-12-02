@@ -74,6 +74,8 @@ export const Reports = function () {
   const openReportBySlug: Record<string, () => void> = {
     "stock-daily": () => setIsStockDailyModalOpen(true),
     "inventory-period": () => setIsInventoryPeriodModalOpen(true),
+    "physical-count": () =>
+      navigate(`${baseUrl}/${moduleBasePath}/reports-management/physical-count`),
     kardex: () => setIsKardexModalOpen(true),
     "inventory-movements": () => setIsInventoryMovementModalOpen(true),
     "inventory-turnover": () => setIsInventoryTurnoverModalOpen(true),

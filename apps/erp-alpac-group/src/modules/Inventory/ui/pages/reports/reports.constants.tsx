@@ -3,6 +3,7 @@ import {
   ArrowLeftRight,
   Boxes,
   CalendarRange,
+  ClipboardCheck,
   ClipboardList,
   Coins,
   History,
@@ -92,6 +93,22 @@ export const REPORT_CATALOG: ReportCatalogItem[] = [
       "Saldo final conciliado por producto y centro de costo",
     ],
     availableFilters: ["Sucursal", "Rango de fechas", "Área de trabajo"],
+  },
+  {
+    slug: "physical-count",
+    categoryId: "existences",
+    title: "Levantamiento físico",
+    description:
+      "Genera y gestiona levantamientos físicos de inventario, registra el conteo real por producto y descarga el acta en PDF.",
+    actionLabel: "Abrir levantamientos",
+    isAvailable: true,
+    icon: ClipboardCheck,
+    highlights: [
+      "Creación de levantamientos con las existencias actuales",
+      "Edición de conteos por línea y control de diferencias",
+      "Descarga del acta de levantamiento físico en PDF",
+    ],
+    availableFilters: ["Sucursal", "Estado", "Fecha"],
   },
   {
     slug: "stock-valuation",
