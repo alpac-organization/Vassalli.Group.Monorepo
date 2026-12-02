@@ -1,7 +1,21 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { m } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { PlusSquare } from "lucide-react";
-import { Breadcrumb, Button, DataTable, SectionHeader, useTheme } from "@alpac/design-system";
+import {
+   CheckCircle2Icon,
+   ClipboardListIcon,
+   ClockIcon,
+   PackageIcon,
+   PlusSquare,
+} from "lucide-react";
+import {
+   Breadcrumb,
+   Button,
+   DataTable,
+   MetricCard,
+   SectionHeader,
+   useTheme,
+} from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
 import { RoleEnum } from "@app/core/enums/role.enum";
@@ -9,7 +23,11 @@ import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
+import { Loader } from "@app/shared/components/loaders/loader";
+import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
 import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
+import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
 
 import { GetPhysicalCountsColumnsToTable } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count.variants";
 import { PhysicalCountCreateModal } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-create-modal";
@@ -23,18 +41,27 @@ import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-co
 
 const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandler);
 
+const PHYSICAL_COUNT_STATUS_TABS = [
+   { id: "", label: "Todos", color: "#94a3b8" },
+   { id: "Draft", label: "Borrador", color: "#64748b" },
+   { id: "InProgress", label: "En proceso", color: "#3b82f6" },
+   { id: "Completed", label: "Completado", color: "#22c55e" },
+   { id: "Cancelled", label: "Cancelado", color: "#ef4444" },
+] as const;
+
 export const PhysicalCountsPage = function () {
    const navigate = useNavigate();
    const { baseUrl } = useBaseUrl();
    const { companyId, moduleCode, moduleBasePath, role } = useUserStore();
    const { urlImage, neutralUrlImage } = useCompanyStore();
    const { theme } = useTheme();
-   const { AlertComponent, handleRequestError } = useAlertState();
+   const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
 
    const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
    const canDelete = role === RoleEnum.ADMINISTRATOR;
 
    const [physicalCounts, setPhysicalCounts] = useState<PhysicalCountListItem[]>([]);
+   const [statusFilter, setStatusFilter] = useState<string>("");
    const [isLoading, setIsLoading] = useState(false);
    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
    const [physicalCountToDelete, setPhysicalCountToDelete] = useState<PhysicalCountListItem | null>(null);
@@ -95,16 +122,65 @@ export const PhysicalCountsPage = function () {
       [companyId, moduleCode, isPrintingId, handleRequestError],
    );
 
-   const columns = GetPhysicalCountsColumnsToTable({
-      onEdit: (item) => goToDetail(item.physical_count_id),
-      onDelete: setPhysicalCountToDelete,
-      onPrint: (item) => void handlePrint(item),
-      isPrintingId,
-      canDelete,
-   });
+   const metrics = useMemo(() => {
+      let openCount = 0;
+      let completedCount = 0;
+      let totalLines = 0;
+
+      for (const item of physicalCounts) {
+         const entry = resolveEnumEntry(PhysicalCountStatus, item.status);
+         totalLines += item.total_lines ?? 0;
+
+         if (entry?.value === PhysicalCountStatus.Completed.value) {
+            completedCount += 1;
+         } else if (
+            entry?.value === PhysicalCountStatus.Draft.value ||
+            entry?.value === PhysicalCountStatus.InProgress.value
+         ) {
+            openCount += 1;
+         }
+      }
+
+      return {
+         total: physicalCounts.length,
+         openCount,
+         completedCount,
+         totalLines,
+      };
+   }, [physicalCounts]);
+
+   const filteredCounts = useMemo(() => {
+      if (!statusFilter) return physicalCounts;
+
+      const targetEntry = resolveEnumEntry(PhysicalCountStatus, statusFilter);
+      if (!targetEntry) return physicalCounts;
+
+      return physicalCounts.filter(
+         (item) => resolveEnumEntry(PhysicalCountStatus, item.status)?.value === targetEntry.value,
+      );
+   }, [physicalCounts, statusFilter]);
+
+   const columns = useMemo(
+      () =>
+         GetPhysicalCountsColumnsToTable({
+            onEdit: (item) => goToDetail(item.physical_count_id),
+            onDelete: setPhysicalCountToDelete,
+            onPrint: (item) => void handlePrint(item),
+            isPrintingId,
+            canDelete,
+         }),
+      [canDelete, goToDetail, handlePrint, isPrintingId],
+   );
 
    return (
-      <div className="flex flex-col gap-4">
+      <m.div
+         initial={{ opacity: 0, y: 12 }}
+         animate={{ opacity: 1, y: 0 }}
+         transition={{ duration: 0.3 }}
+         className="flex flex-col gap-5"
+      >
+         {isPrintingId ? <Loader title="Generando reporte PDF..." /> : null}
+
          <div className="flex justify-start min-w-0 overflow-x-auto">
             <Breadcrumb
                items={[
@@ -126,39 +202,79 @@ export const PhysicalCountsPage = function () {
             />
          </div>
 
-         <div className="flex flex-row justify-between items-start sm:items-center gap-3 min-w-0">
-            <div className="flex flex-col justify-center gap-1 sm:gap-2 min-w-0 flex-1">
-               <SectionHeader
-                  title="Levantamiento físico"
-                  subtitle="Levantamientos físicos registrados para la sucursal."
-               />
-            </div>
+         <SectionHeader
+            title="Levantamiento físico"
+            subtitle="Administra, registra conteos físicos de existencias y genera reportes oficiales por sucursal."
+            logoImage={activeLogo}
+         />
 
-            <div className="flex shrink-0 flex-col items-end gap-3 sm:flex-row sm:items-center">
-               <Button
-                  icon={<PlusSquare size={15} />}
-                  size="medium"
-                  label="Generar levantamiento"
-                  onClick={() => setIsCreateModalOpen(true)}
-               />
-
-               {activeLogo && (
-                  <img
-                     className="h-10 sm:h-16 md:h-20 w-auto max-w-[35%] sm:max-w-none object-contain"
-                     src={activeLogo}
-                     alt="vassalli group"
-                  />
-               )}
-            </div>
+         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <MetricCard
+               size="compact"
+               title="Total levantamientos"
+               value={String(metrics.total)}
+               icon={<ClipboardListIcon size={15} />}
+               themeClass="bg-sky-500"
+            />
+            <MetricCard
+               size="compact"
+               title="Abiertos / En proceso"
+               value={String(metrics.openCount)}
+               icon={<ClockIcon size={15} />}
+               themeClass="bg-amber-500"
+            />
+            <MetricCard
+               size="compact"
+               title="Completados"
+               value={String(metrics.completedCount)}
+               icon={<CheckCircle2Icon size={15} />}
+               themeClass="bg-emerald-500"
+            />
+            <MetricCard
+               size="compact"
+               title="Total de líneas"
+               value={String(metrics.totalLines)}
+               icon={<PackageIcon size={15} />}
+               themeClass="bg-violet-500"
+            />
          </div>
 
-         <DataTable
-            title="Levantamientos físicos"
-            data={physicalCounts}
-            columns={columns}
-            isLoading={isLoading}
-            loadingTitle="Cargando levantamientos físicos..."
-         />
+         <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-neutral-700 dark:bg-[#272B34]">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+               <div className="flex flex-col gap-0.5">
+                  <h3 className="m-0 text-base font-semibold text-slate-900 dark:text-white">
+                     Historial de levantamientos
+                  </h3>
+                  <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+                     Filtra por estado o inicia un nuevo levantamiento físico para tu sucursal.
+                  </p>
+               </div>
+
+               <Button
+                  type="button"
+                  icon={<PlusSquare size={16} />}
+                  size="medium"
+                  label="Generar levantamiento"
+                  className="w-full! sm:w-auto! rounded-md! text-[14px]! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+                  onClick={() => setIsCreateModalOpen(true)}
+               />
+            </div>
+
+            <div className="relative">
+               <DataTable
+                  title="Levantamientos físicos"
+                  data={filteredCounts}
+                  columns={columns}
+                  isLoading={isLoading}
+                  loadingTitle="Cargando levantamientos físicos..."
+               />
+               <StatusTabsOverlay
+                  tabs={PHYSICAL_COUNT_STATUS_TABS}
+                  activeTab={statusFilter}
+                  onChange={setStatusFilter}
+               />
+            </div>
+         </div>
 
          <PhysicalCountCreateModal
             isOpen={isCreateModalOpen}
@@ -170,10 +286,13 @@ export const PhysicalCountsPage = function () {
             isOpen={physicalCountToDelete !== null}
             onClose={() => setPhysicalCountToDelete(null)}
             physicalCount={physicalCountToDelete}
-            onDeleted={() => void loadPhysicalCounts()}
+            onDeleted={() => {
+               handleRequestSuccess("Levantamiento físico eliminado correctamente.");
+               void loadPhysicalCounts();
+            }}
          />
 
          {AlertComponent}
-      </div>
+      </m.div>
    );
 };
