@@ -310,7 +310,7 @@ export const CatalogLinkEditor = ({
                       isRequired
                       options={CurrencyCodeOptions}
                       value={item.currency}
-                      disabled={disabled}
+                      disabled={disabled || item.lock_currency}
                       onChange={(value) =>
                         updateItem(index, {
                           currency: (String(value ?? "USD") ||
@@ -479,7 +479,7 @@ export const CatalogLinkEditor = ({
                                       isRequired
                                       options={CurrencyCodeOptions}
                                       value={tier.currency}
-                                      disabled={disabled}
+                                      disabled={disabled || item.lock_currency}
                                       onChange={(value) =>
                                         updateTier(index, tierIndex, {
                                           currency: (String(value ?? "USD") ||

@@ -80,3 +80,5 @@ export const QUALITATIVE_ROWS = [
 	{ key: "inventory", label: "* Disponibilidad de inventario" },
 	{ key: "paymentMethod", label: "* Forma de pago" },
 ] as const;
+
+export const DESCRIPTION_MAX_CHARS = 100;

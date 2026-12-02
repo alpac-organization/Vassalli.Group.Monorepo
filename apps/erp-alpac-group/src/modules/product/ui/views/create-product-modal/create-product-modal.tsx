@@ -126,6 +126,7 @@ const resolveCreateProductDraft = (
 					supplier.supplier_id,
 				unit_price: String(supplier.unit_price ?? ""),
 				currency: resolveLinkCurrency(supplier.currency),
+				lock_currency: true,
 				unit_measure_id:
 					supplier.unit_measure_id ?? productDetails.unit_measure_id ?? "",
 				tier_prices: mapTierPricesToCatalogForm(
@@ -477,7 +478,8 @@ export const CreateProductModal = ({
 		if (isSupervisor) return;
 		if (!validateSupplierLinks()) return;
 
-		const { configuration_stock: _formStockConfiguration, ...baseValues } = values;
+		const baseValues: CreateProductRequest = { ...values };
+		delete baseValues.configuration_stock;
 
 		const resolvedCostCenterId = !isOperational
 			? null

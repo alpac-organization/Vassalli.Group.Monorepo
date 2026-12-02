@@ -21,6 +21,7 @@ export type CatalogLinkItemForm = {
   entity_label: string;
   unit_price: string;
   currency: CurrencyCode;
+  lock_currency?: boolean;
   unit_measure_id: string;
   tier_prices: CatalogLinkTierForm[];
 };
