@@ -11,8 +11,13 @@ export interface GenerateReportPayrollRequest extends BaseRequest {
 export type ReportPayrollType =
   | "Accumulated"
   | "VacationAccrual"
+  | "ChristmasBonusAccrual"
   | "TravelExpenses"
   | "InssFortnightly"
   | "InssMonthly"
   | "IrAndSalaryEarned"
-  | "Subsidies";
+  | "Subsidies"
+  | "JudicialSeizures"
+  | "ChildSupportGarnishments"
+  | "Indemnification"
+  | "Purisima";

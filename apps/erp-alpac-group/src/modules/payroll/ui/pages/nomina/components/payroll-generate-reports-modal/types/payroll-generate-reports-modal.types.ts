@@ -14,4 +14,8 @@ export type PayrollGenerateReportsModalProps = {
   onConfirm: () => void | Promise<void>;
   isConfirmLoading?: boolean;
   confirmDisabled?: boolean;
+  timelineStartDate?: string;
+  timelineEndDate?: string;
+  onTimelineStartDateChange?: (value: string) => void;
+  onTimelineEndDateChange?: (value: string) => void;
 };

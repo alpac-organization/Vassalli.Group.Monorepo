@@ -58,4 +58,12 @@ export class LiquidationServices implements ILiquidationServices {
     const url = `/companies/${company_id}/modules/${module_code}/liquidations/${liquidation_id}/cancel`;
     await this.httpHandler.patch<void>(url, rest);
   }
+
+  async downloadLiquidationPdf(payload: LiquidationActionRequest): Promise<Blob> {
+    const { company_id, module_code, liquidation_id } = payload;
+    const url = `/companies/${company_id}/modules/${module_code}/liquidations/${liquidation_id}/pdf`;
+    return this.httpHandler.get<Blob>(url, {
+      responseType: "blob",
+    });
+  }
 }

@@ -24,6 +24,7 @@ const {
   subsidyHistorialSection,
   permissionPoliciesSection,
   personnelActionsSection,
+  garnishmentsReportSection,
   depreciationManagementSection,
 } = getPayrollRoutes();
 
@@ -98,6 +99,7 @@ export const routeConfig = {
       subsidyHistorialSection,
       gestionDisciplinariaSection,
       personnelActionsSection,
+      garnishmentsReportSection,
       depreciationManagementSection,
     ],
     [RoleEnum.MANAGER]: [
