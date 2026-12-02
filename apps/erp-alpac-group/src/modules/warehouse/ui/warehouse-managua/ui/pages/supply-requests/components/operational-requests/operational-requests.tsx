@@ -682,7 +682,7 @@ export const OperationalRequests = function () {
               subtitle="Consulta la existencia, stock mínimo y máximo antes de solicitar."
             />
             <div className="min-w-0">
-              <InventoryStocksTable isFuel={false} isMaterial />
+              <InventoryStocksTable isFuel={false} />
             </div>
           </section>
         </div>
