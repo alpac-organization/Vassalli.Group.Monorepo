@@ -5,6 +5,7 @@ import type {
   UpdateCollaboratorProfileDetailsRequest,
   UpdateWorkingInformationRequest,
 } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/update-collaborator-request";
+import type { DepreciationFormValues } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal.types";
 
 interface UseUpdateWorkInformationProps {
   companyId?: string;
@@ -59,7 +60,9 @@ export const useUpdateWorkInformation = ({
       };
     };
 
-  const persist = async (payload: UpdateCollaboratorProfileDetailsRequest) => {
+  const persist = async (
+    payload: UpdateCollaboratorProfileDetailsRequest,
+  ): Promise<boolean> => {
     try {
       await UpdateCollaboratorProfileDetails.mutateAsync(payload);
       setAlertInfo({
@@ -67,12 +70,14 @@ export const useUpdateWorkInformation = ({
         title: "¡Éxito!",
         message: "Actualizado correctamente.",
       });
+      return true;
     } catch (error) {
       setAlertInfo({
         type: "error",
         title: "Error",
         message: getErrorMessage(error) ?? "No se pudo actualizar.",
       });
+      return false;
     }
   };
 
@@ -142,8 +147,23 @@ export const useUpdateWorkInformation = ({
     });
   };
 
+  const handleDepreciationUpdate = async (
+    values: DepreciationFormValues | null,
+  ): Promise<boolean> => {
+    const base = buildBasePayload();
+    if (!base) return false;
+
+    return persist({
+      ...base,
+      working_information: values
+        ? { has_depreciation: true, ...values }
+        : { has_depreciation: false },
+    });
+  };
+
   return {
     handleFieldUpdate,
+    handleDepreciationUpdate,
     alertInfo,
     setAlertInfo,
     isUpdating: UpdateCollaboratorProfileDetails.isPending,

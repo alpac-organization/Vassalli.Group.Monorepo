@@ -89,8 +89,6 @@ import { exportDeductionSummaryExcel } from "@app/modules/payroll/ui/pages/nomin
 import { InssReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/inss-report-pdf-document";
 import { exportInssReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/excel/export-inss-report-excel";
 import { resolveInssReportPeriodDates } from "@app/modules/payroll/ui/pages/nomina/components/inss-report-pdf/utils/inss-report.utils";
-import { DepreciationReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report-pdf/depreciation-report-pdf-document";
-import { exportDepreciationReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report-pdf/excel/export-depreciation-report-excel";
 import { BacReportPdfDocument } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/bac-report-pdf-document";
 import { exportBacReportExcel } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/excel/export-bac-report-excel";
 import { mapPayrollItemsToBacRows } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/utils/bac-report.utils";
@@ -221,8 +219,6 @@ export function PayrollPage() {
   ] = useState(false);
   const [isGeneratingInssReport, setIsGeneratingInssReport] = useState(false);
   const [isGeneratingIrReport, setIsGeneratingIrReport] = useState(false);
-  const [isGeneratingDepreciationReport, setIsGeneratingDepreciationReport] =
-    useState(false);
   const [isGeneratingSubsidiesReport, setIsGeneratingSubsidiesReport] =
     useState(false);
   const [isGeneratingBacReport, setIsGeneratingBacReport] = useState(false);
@@ -489,10 +485,6 @@ export function PayrollPage() {
       {
         label: "Generar Saldos por Cobrar a Empleados",
         value: "employee_receivables_report",
-      },
-      {
-        label: "Generar Reporte de Depreciaciones",
-        value: "depreciation_report",
       },
       {
         label: "Generar Reporte BAC",
@@ -2476,107 +2468,6 @@ export function PayrollPage() {
     ],
   );
 
-  const loadDepreciationReportData = useCallback(async () => {
-    if (!selectedPayrollType || !selectedBranch || !companyId || !moduleCode)
-      return null;
-    if (!hasPayrollData) {
-      handlePdfGenerationError(
-        "No hay datos en la tabla de nómina para generar el reporte.",
-      );
-      return null;
-    }
-    const payrollServices = new PayrollServices(httpHandler);
-    const detailsData = payrollDetailsQuery.data;
-
-    const payload = {
-      company_id: companyId,
-      report_type: "Depreciations" as const,
-      payroll_id: detailsData?.payroll_id ?? "",
-      payroll_type: selectedPayrollType,
-      module_code: moduleCode,
-      identification_number: identificationFilter || undefined,
-    };
-
-    const response = await payrollServices.generateReportsPayroll(payload);
-    const depreciations = response.depreciations ?? [];
-
-    if (depreciations.length === 0) {
-      handlePdfGenerationError(
-        "No hay datos de depreciación para generar el reporte.",
-      );
-      return null;
-    }
-
-    return depreciations;
-  }, [
-    selectedPayrollType,
-    selectedBranch,
-    companyId,
-    moduleCode,
-    hasPayrollData,
-    payrollDetailsQuery.data,
-    identificationFilter,
-    handlePdfGenerationError,
-  ]);
-
-  const handleGenerateDepreciationReportPdf = useCallback(async () => {
-    try {
-      setIsGeneratingDepreciationReport(true);
-      const depreciationData = await loadDepreciationReportData();
-      if (!depreciationData) return;
-
-      const blob = await pdf(
-        <DepreciationReportPdfDocument
-          data={depreciationData}
-          startDate={payrollDetailsQuery.data?.start_date}
-          endDate={payrollDetailsQuery.data?.end_date}
-          branchName={displayedBranchName ?? ""}
-        />,
-      ).toBlob();
-
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
-    } catch {
-      handlePdfGenerationError(
-        "Ocurrió un error al generar el reporte de Depreciaciones en PDF.",
-      );
-    } finally {
-      setIsGeneratingDepreciationReport(false);
-    }
-  }, [
-    loadDepreciationReportData,
-    payrollDetailsQuery.data,
-    displayedBranchName,
-    handlePdfGenerationError,
-  ]);
-
-  const handleGenerateDepreciationReportExcel = useCallback(async () => {
-    try {
-      setIsGeneratingDepreciationReport(true);
-      const depreciationData = await loadDepreciationReportData();
-      if (!depreciationData) return;
-
-      await exportDepreciationReportExcel({
-        data: depreciationData,
-        branchName: displayedBranchName ?? "",
-        startDate: payrollDetailsQuery.data?.start_date,
-        endDate: payrollDetailsQuery.data?.end_date,
-        logoUrl: useCompanyStore.getState().urlImage,
-      });
-    } catch {
-      handlePdfGenerationError(
-        "Ocurrió un error al generar el reporte de Depreciaciones en Excel.",
-      );
-    } finally {
-      setIsGeneratingDepreciationReport(false);
-    }
-  }, [
-    loadDepreciationReportData,
-    displayedBranchName,
-    payrollDetailsQuery.data,
-    handlePdfGenerationError,
-  ]);
-
   const loadBacReportData = useCallback(async () => {
     if (!selectedPayrollType || !selectedBranch || !companyId || !moduleCode)
       return null;
@@ -2932,9 +2823,6 @@ export function PayrollPage() {
         case "monthly_ir_report":
           await handleGenerateIrReportPdf(false);
           break;
-        case "depreciation_report":
-          await handleGenerateDepreciationReportPdf();
-          break;
         case "bac_report":
           await handleGenerateBacReportPdf();
           break;
@@ -2960,7 +2848,6 @@ export function PayrollPage() {
       handleGenerateEmployeeReceivablesPdf,
       handleGenerateInssReportPdf,
       handleGenerateIrReportPdf,
-      handleGenerateDepreciationReportPdf,
       handleGenerateBacReportPdf,
     ],
   );
@@ -2980,7 +2867,6 @@ export function PayrollPage() {
     isGeneratingEmployeeReceivablesPdf ||
     isGeneratingInssReport ||
     isGeneratingIrReport ||
-    isGeneratingDepreciationReport ||
     isGeneratingSubsidiesReport ||
     isGeneratingBacReport ||
     isGeneratingMonthlyRetentionReport ||
@@ -3041,9 +2927,6 @@ export function PayrollPage() {
         case "monthly_retention_report":
           await handleGenerateMonthlyRetentionReportExcel();
           break;
-        case "depreciation_report":
-          await handleGenerateDepreciationReportExcel();
-          break;
         case "bac_report":
           await handleGenerateBacReportExcel();
           break;
@@ -3066,7 +2949,6 @@ export function PayrollPage() {
       handleGenerateConsolidatedAreaExcel,
       handleGenerateInssReportExcel,
       handleGenerateIrReportExcel,
-      handleGenerateDepreciationReportExcel,
       handleGenerateBacReportExcel,
       handleGenerateMonthlyRetentionReportExcel,
     ],

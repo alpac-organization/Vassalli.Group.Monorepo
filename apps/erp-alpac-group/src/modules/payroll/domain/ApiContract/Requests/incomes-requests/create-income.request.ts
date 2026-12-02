@@ -52,11 +52,6 @@ export interface CreateIncomeRequest extends BaseRequest {
   bonus_payload?: CreateIncomeBonusRequest;
 
   /**
-   * Payload de depreciación
-   */
-  depreciation_payload?: CreateIncomeDepreciationRequest;
-
-  /**
    * Payload de feriado (modo manual)
    */
   holiday_payload?: CreateIncomeHolidayRequest;
@@ -105,23 +100,6 @@ export interface CreateIncomeBonusRequest {
    * Monto del bono
    */
   bonus_amount: number;
-
-  /**
-   * Número de identificación del colaborador
-   */
-  identification_number?: string;
-}
-
-export interface CreateIncomeDepreciationRequest {
-  /**
-   * Código de la moneda
-   */
-  currency: number;
-
-  /**
-   * Monto de la depreciación
-   */
-  depreciation_amount: number;
 
   /**
    * Número de identificación del colaborador

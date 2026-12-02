@@ -47,6 +47,8 @@ import { MaritalStatusOptions } from "@app/core/enums/marital-status.enum";
 import { CompanyEnum } from "@app/core/enums/company.enum";
 import { ServiceRatesTable } from "../service-rates-table/service-rates-table";
 import { AddAllowanceModal } from "../add-allowance-modal/add-allowance-modal";
+import { AddDepreciationModal } from "../add-depreciation-modal/add-depreciation-modal";
+import { RoleEnum } from "@app/core/enums/role.enum";
 import { useIncomes } from "@app/modules/payroll/ui/hooks/incomes/useIncomes";
 import { useCollaborators } from "@app/modules/payroll/ui/hooks/collaborator/useCollaborators";
 
@@ -60,6 +62,7 @@ export const AddCollaboratorModal = (
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedSalaryType, setSelectedSalaryType] = useState<SalaryTypeEnum | null>(null);
   const [showAddAllowanceModal, setShowAddAllowanceModal] = useState(false);
+  const [showDepreciationModal, setShowDepreciationModal] = useState(false);
   const [isDaemFieldEnabled, setIsDaemFieldEnabled] = useState(false);
   const [showAlert, setShowAlert] = useState<{
     show: boolean;
@@ -75,7 +78,9 @@ export const AddCollaboratorModal = (
 
   const { PostCollaboratorQuery } = useCollaborators();
   const { getMappedError } = useMappedError();
-  const { companyId, moduleCode, companyAlias } = useUserStore();
+  const { companyId, moduleCode, companyAlias, role } = useUserStore();
+
+  const isAdministrator = role === RoleEnum.ADMINISTRATOR;
 
   const isTmnCompany = companyAlias === CompanyEnum.TMN;
   const isVigemsaCompany = companyAlias === CompanyEnum.VIGEMSA;
@@ -107,9 +112,30 @@ export const AddCollaboratorModal = (
 
   const identificationType = watch("identification_type");
   const travelExpenses = watch("travel_expenses");
+  const hasDepreciation = watch("working_information.has_depreciation");
+  const depreciationAmount = watch(
+    "working_information.depreciation_monthly_amount",
+  );
+  const depreciationCurrency = watch(
+    "working_information.depreciation_currency",
+  );
+
+  const handleDepreciationToggle = (checked: boolean) => {
+    if (checked) {
+      setShowDepreciationModal(true);
+      return;
+    }
+
+    setValue("working_information.has_depreciation", false, {
+      shouldDirty: true,
+    });
+    setValue("working_information.depreciation_monthly_amount", undefined);
+    setValue("working_information.depreciation_currency", undefined);
+  };
 
   const handleCloseModal = () => {
     setCurrentStep(0);
+    setShowDepreciationModal(false);
     props.onClose?.();
     reset();
   };
@@ -135,6 +161,25 @@ export const AddCollaboratorModal = (
     try {
       const { travel_expenses, ...restData } = data;
 
+      const {
+        has_depreciation,
+        depreciation_monthly_amount,
+        depreciation_currency,
+        ...workingInformation
+      } = restData.working_information;
+
+      const depreciationPayload =
+        isAdministrator &&
+        has_depreciation === true &&
+        depreciation_monthly_amount &&
+        depreciation_currency
+          ? {
+              has_depreciation: true,
+              depreciation_monthly_amount,
+              depreciation_currency,
+            }
+          : {};
+
       const bacBank = props.optionsBanks.find((item) => item.label === "BAC");
 
       const payload = {
@@ -150,8 +195,9 @@ export const AddCollaboratorModal = (
           birthdate: toDateOnly(restData.personal_information.birthdate),
         },
         working_information: {
-          ...restData.working_information,
+          ...workingInformation,
           entry_date: toDateOnly(restData.working_information.entry_date),
+          ...depreciationPayload,
         },
         salary_information: {
           ...restData.salary_information,
@@ -796,7 +842,7 @@ export const AddCollaboratorModal = (
                 )}
               />
 
-              <div className="flex flex-col gap-4 sm:flex-row sm:flex-nowrap sm:items-center sm:gap-5">
+              <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-3">
                 <Controller
                   name="does_work_saturday"
                   control={control}
@@ -831,6 +877,17 @@ export const AddCollaboratorModal = (
                   )}
                 />
 
+                {isAdministrator && (
+                  <Checkbox
+                    label="¿Recibe depreciación?"
+                    value="depreciation"
+                    labelClassName="dark:text-white!"
+                    checked={Boolean(hasDepreciation)}
+                    onChange={(e) => handleDepreciationToggle(e.target.checked)}
+                    name="working_information.has_depreciation"
+                  />
+                )}
+
                 {(isVigemsaCompany) && (
                   <Checkbox
                     label="Tiene Licencia DAEM"
@@ -848,6 +905,27 @@ export const AddCollaboratorModal = (
                   />
                 )}
               </div>
+
+              {isAdministrator && hasDepreciation && depreciationAmount && depreciationCurrency && (
+                <div className="col-span-full flex flex-col gap-2 rounded-md border border-slate-300 p-3 dark:border-slate-600 dark:bg-[#272b34] sm:flex-row sm:items-center sm:justify-between">
+                  <p className="text-[15px] text-black dark:text-white">
+                    <span className="font-semibold">Depreciación mensual: </span>
+                    {depreciationCurrency === "USD" ? "$" : "C$"}{" "}
+                    {depreciationAmount.toLocaleString("en-US", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    ({depreciationCurrency})
+                  </p>
+                  <Button
+                    type="button"
+                    size="giant"
+                    label="Editar"
+                    onClick={() => setShowDepreciationModal(true)}
+                    className="w-full text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600! hover:bg-slate-50! dark:hover:bg-slate-700/30! sm:w-auto!"
+                  />
+                </div>
+              )}
 
               {(isVigemsaCompany && isDaemFieldEnabled) && (
                 <InputText
@@ -1092,6 +1170,33 @@ export const AddCollaboratorModal = (
               )}
           </section>
         </div>
+
+        <AddDepreciationModal
+          isOpen={showDepreciationModal}
+          initialValues={
+            depreciationAmount && depreciationCurrency
+              ? {
+                  depreciation_monthly_amount: depreciationAmount,
+                  depreciation_currency: depreciationCurrency,
+                }
+              : undefined
+          }
+          onClose={() => setShowDepreciationModal(false)}
+          onSubmit={(data) => {
+            setValue("working_information.has_depreciation", true, {
+              shouldDirty: true,
+            });
+            setValue(
+              "working_information.depreciation_monthly_amount",
+              data.depreciation_monthly_amount,
+            );
+            setValue(
+              "working_information.depreciation_currency",
+              data.depreciation_currency,
+            );
+            setShowDepreciationModal(false);
+          }}
+        />
 
         <AddAllowanceModal
           isOpen={showAddAllowanceModal}
