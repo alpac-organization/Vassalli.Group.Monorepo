@@ -1,15 +1,65 @@
-import { Badges, type TableColumn } from "@alpac/design-system";
+import {
+  Badges,
+  Checkbox,
+  ContextMenu,
+  type ContextMenuItem,
+  type TableColumn,
+} from "@alpac/design-system";
 import type { ChristmasBonusSettlementDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-settlement.response";
 import { ChristmasBonusSettlementStatusEnum } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-status.enum";
 import { ChristmasBonusSettlementTypeEnum } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-type.enum";
+import type { SettlementsTableActions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/settlements-table/settlements-table.types";
 import {
   getChristmasBonusSettlementStatusBadgeClass,
   getChristmasBonusSettlementTypeBadgeClass,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
+import { isSettlementPayable } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-settlement.utils";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { formatDate } from "@app/shared/utils/string.utils";
 
-export const settlementsTableColumns = (): TableColumn<ChristmasBonusSettlementDto>[] => [
+const contextMenuButton =
+  "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
+
+const selectColumn = ({
+  isSelected,
+  onToggle,
+}: SettlementsTableActions): TableColumn<ChristmasBonusSettlementDto> => ({
+  key: "select",
+  label: "",
+  render: (row) =>
+    isSettlementPayable(row) ? (
+      <Checkbox
+        aria-label={`Seleccionar liquidación de ${row.collaborator_fullname}`}
+        checked={isSelected(row.id)}
+        onChange={() => onToggle(row)}
+      />
+    ) : null,
+});
+
+const actionsColumn = ({
+  canPay,
+  onPay,
+  onViewDetail,
+}: SettlementsTableActions): TableColumn<ChristmasBonusSettlementDto> => ({
+  key: "actions",
+  label: "Acciones",
+  render: (row) => {
+    const items: ContextMenuItem[] = [
+      { label: "Ver detalle", onClick: () => onViewDetail(row) },
+    ];
+
+    if (canPay && isSettlementPayable(row)) {
+      items.push({ label: "Pagar liquidación", onClick: () => onPay(row) });
+    }
+
+    return <ContextMenu items={items} triggerClassName={contextMenuButton} />;
+  },
+});
+
+export const settlementsTableColumns = (
+  actions: SettlementsTableActions,
+): TableColumn<ChristmasBonusSettlementDto>[] => [
+  ...(actions.canPay ? [selectColumn(actions)] : []),
   {
     key: "collaborator_fullname",
     label: "Colaborador",
@@ -97,4 +147,5 @@ export const settlementsTableColumns = (): TableColumn<ChristmasBonusSettlementD
     label: "Pagado",
     render: (row) => formatDate(row.paid_at ?? "") || "—",
   },
+  actionsColumn(actions),
 ];
