@@ -137,20 +137,31 @@ const resolveCreateProductDraft = (
 	};
 };
 
-const mapSupplierLinksToPayload = (links: CatalogLinkItemForm[]) =>
-	links
+const mapSupplierLinksToPayload = (
+	links: CatalogLinkItemForm[],
+	productUnitMeasureId?: string | null,
+) => {
+	const resolvedProductUnitId = resolveLinkUnitMeasureId(productUnitMeasureId);
+
+	return links
 		.filter((link) => link.entity_id && link.unit_price.trim())
-		.map((link) => ({
-			supplier_id: link.entity_id,
-			unit_price: Number(link.unit_price),
-			currency: resolveLinkCurrencyPayload(link.currency),
-			unit_measure_id: resolveLinkUnitMeasureId(link.unit_measure_id),
-			tier_prices: mapCatalogLinkItemsToTierPayload(
-				link.tier_prices,
-				link.currency,
-				link.unit_measure_id,
-			),
-		}));
+		.map((link) => {
+			const effectiveUnitMeasureId =
+				resolvedProductUnitId ?? resolveLinkUnitMeasureId(link.unit_measure_id);
+
+			return {
+				supplier_id: link.entity_id,
+				unit_price: Number(link.unit_price),
+				currency: resolveLinkCurrencyPayload(link.currency),
+				unit_measure_id: effectiveUnitMeasureId,
+				tier_prices: mapCatalogLinkItemsToTierPayload(
+					link.tier_prices,
+					link.currency,
+					effectiveUnitMeasureId,
+				),
+			};
+		});
+};
 
 export const CreateProductModal = ({
 	isOpen,
@@ -488,7 +499,7 @@ export const CreateProductModal = ({
 			cost_center_id: resolvedCostCenterId,
 			suppliers:
 				supplierLinks.length > 0
-					? mapSupplierLinksToPayload(supplierLinks)
+					? mapSupplierLinksToPayload(supplierLinks, values.unit_measure_id)
 					: undefined,
 		};
 
@@ -538,7 +549,7 @@ export const CreateProductModal = ({
 			product_usage_type: typeProductToRegister,
 			is_tax_exempt: Boolean(values.is_tax_exempt),
 			// Siempre se envía: el contrato la maneja como lista (default []), nunca omitida
-			suppliers: mapSupplierLinksToPayload(supplierLinks),
+			suppliers: mapSupplierLinksToPayload(supplierLinks, values.unit_measure_id),
 		};
 
 		// TEMPORAL: diagnóstico
@@ -709,7 +720,16 @@ export const CreateProductModal = ({
 									isRequired
 									value={field.value}
 									disabled={isSaving || isLoadingDetails || isReadOnly}
-									onChange={(value) => field.onChange(String(value ?? ""))}
+									onChange={(value) => {
+										const nextUnitMeasureId = String(value ?? "");
+										field.onChange(nextUnitMeasureId);
+										setSupplierLinks((prev) =>
+											prev.map((link) => ({
+												...link,
+												unit_measure_id: nextUnitMeasureId,
+											})),
+										);
+									}}
 									options={unitMeasureOptions}
 									error={fieldState.error?.message}
 									labelClassName={labelClassName}
@@ -962,6 +982,7 @@ export const CreateProductModal = ({
 						items={supplierLinks}
 						onChange={handleSupplierLinksChange}
 						lockEntity
+						hideUnitMeasure
 						canRemove={!isEditMode}
 						onAddClick={() => setIsSelectSupplierOpen(true)}
 						disabled={isSaving || isLoadingDetails || isReadOnly}
