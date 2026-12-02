@@ -1,12 +1,28 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Printer, Save } from "lucide-react";
+import { m } from "framer-motion";
+import {
+   ArrowLeftIcon,
+   CalendarIcon,
+   CheckCircle2Icon,
+   ClockIcon,
+   FileTextIcon,
+   MapPinIcon,
+   PackageIcon,
+   PercentIcon,
+   Printer,
+   Save,
+   UserCheckIcon,
+   UserIcon,
+} from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
    Badges,
+   Banner,
    Breadcrumb,
    Button,
    DataTable,
    InputText,
+   MetricCard,
    Pagination,
    SectionHeader,
    useTheme,
@@ -18,6 +34,8 @@ import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { DetailField } from "@app/shared/components/detail-field/detail-field";
+import { Loader } from "@app/shared/components/loaders/loader";
 import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
 import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
 import {
@@ -36,6 +54,10 @@ const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandl
 
 const PAGE_SIZE = 30;
 const MAX_OBSERVATIONS_LENGTH = 500;
+const ICON_CLASS = "text-slate-500 dark:text-slate-300";
+
+const inlineInputClassName =
+   "rounded-md! text-sm! text-slate-900! dark:text-white! bg-white! dark:bg-[#1f232b]! border-slate-300! dark:border-slate-600! focus:border-alpac-primary-500! dark:placeholder:text-slate-500!";
 
 type PhysicalCountLineDraft = {
    physical_stock: string;
@@ -53,7 +75,7 @@ const formatDate = (value: string | null): string => {
 
    return date.toLocaleString("es-NI", {
       day: "2-digit",
-      month: "2-digit",
+      month: "short",
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
@@ -67,6 +89,42 @@ const formatNumber = (value: number | null | undefined): string => {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
    }).format(value);
+};
+
+const renderDifferenceBadge = (diff: number | null | undefined) => {
+   if (diff == null || !Number.isFinite(diff)) {
+      return <span className="text-sm text-slate-400 dark:text-slate-500">—</span>;
+   }
+
+   const formatted = `${diff > 0 ? "+" : ""}${formatNumber(diff)}`;
+
+   if (diff === 0) {
+      return (
+         <Badges
+            color="info"
+            className="bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800 tabular-nums whitespace-nowrap"
+            label="0.00"
+         />
+      );
+   }
+
+   if (diff > 0) {
+      return (
+         <Badges
+            color="info"
+            className="bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800 tabular-nums whitespace-nowrap"
+            label={formatted}
+         />
+      );
+   }
+
+   return (
+      <Badges
+         color="info"
+         className="bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800 tabular-nums whitespace-nowrap"
+         label={formatted}
+      />
+   );
 };
 
 const GetPhysicalCountLinesColumnsToTable = function ({
@@ -91,38 +149,74 @@ const GetPhysicalCountLinesColumnsToTable = function ({
          key: "product_code",
          label: "Código",
          render(item) {
-            return <span>{item.product_code || "—"}</span>;
+            return item.product_code ? (
+               <Badges
+                  color="info"
+                  className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700 font-mono text-xs whitespace-nowrap"
+                  label={item.product_code.toUpperCase()}
+               />
+            ) : (
+               <span className="text-sm text-slate-400 dark:text-slate-500">—</span>
+            );
          },
       },
       {
          key: "product_name",
          label: "Producto",
          render(item) {
-            return <span>{item.product_name || "—"}</span>;
+            return (
+               <div className="flex flex-col gap-0.5 max-w-[18rem]">
+                  <span className="whitespace-normal text-sm font-medium text-slate-800 [overflow-wrap:anywhere] dark:text-slate-100">
+                     {item.product_name || "—"}
+                  </span>
+                  {item.counted_by_name ? (
+                     <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                        Contado por {item.counted_by_name}
+                        {item.counted_at ? ` · ${formatDate(item.counted_at)}` : ""}
+                     </span>
+                  ) : null}
+               </div>
+            );
          },
       },
       {
          key: "system_stock",
          label: "Stock sistema",
          render(item) {
-            return <span>{formatNumber(item.system_stock)}</span>;
+            return (
+               <span className="whitespace-nowrap text-sm font-medium tabular-nums text-slate-700 dark:text-slate-200">
+                  {formatNumber(item.system_stock)}
+               </span>
+            );
          },
       },
       {
          key: "physical_stock",
          label: "Stock físico",
          render(item) {
-            if (!canEditLine(item)) return <span>{formatNumber(item.physical_stock)}</span>;
+            if (!canEditLine(item)) {
+               return (
+                  <span className="whitespace-nowrap text-sm font-semibold tabular-nums text-slate-900 dark:text-white">
+                     {formatNumber(item.physical_stock)}
+                  </span>
+               );
+            }
 
             const draft = getDraft(item);
+            const trimmed = draft.physical_stock.trim();
+            const isNegative =
+               trimmed !== "" && (!Number.isFinite(Number(trimmed)) || Number(trimmed) < 0);
 
             return (
                <InputText
                   type="number"
                   step="0.01"
                   min="0"
+                  placeholder="0.00"
                   value={draft.physical_stock}
-                  className="w-30! bg-transparent!"
+                  className={`w-32! ${inlineInputClassName} ${
+                     isNegative ? "border-red-500! dark:border-red-400!" : ""
+                  }`}
                   onChange={(event) =>
                      onPhysicalStockChange(item.physical_count_line_id, event.target.value)
                   }
@@ -134,26 +228,36 @@ const GetPhysicalCountLinesColumnsToTable = function ({
          key: "difference",
          label: "Diferencia",
          render(item) {
-            if (!canEditLine(item)) return <span>{formatNumber(item.difference)}</span>;
+            if (!canEditLine(item)) {
+               return renderDifferenceBadge(item.difference);
+            }
 
             const draft = getDraft(item);
             const value = draft.physical_stock.trim();
 
-            if (value === "") return <span>—</span>;
+            if (value === "") return renderDifferenceBadge(null);
 
             const physicalStock = Number(value);
             if (!Number.isFinite(physicalStock) || physicalStock < 0) {
-               return <span>—</span>;
+               return renderDifferenceBadge(null);
             }
 
-            return <span>{formatNumber(physicalStock - item.system_stock)}</span>;
+            return renderDifferenceBadge(physicalStock - item.system_stock);
          },
       },
       {
          key: "observations",
          label: "Observaciones",
          render(item) {
-            if (!canEditLine(item)) return <span>{item.observations || "—"}</span>;
+            if (!canEditLine(item)) {
+               return item.observations ? (
+                  <span className="block max-w-[16rem] whitespace-normal text-sm text-slate-600 [overflow-wrap:anywhere] dark:text-slate-300">
+                     {item.observations}
+                  </span>
+               ) : (
+                  <span className="text-sm text-slate-400 dark:text-slate-500">—</span>
+               );
+            }
 
             const draft = getDraft(item);
 
@@ -162,8 +266,8 @@ const GetPhysicalCountLinesColumnsToTable = function ({
                   type="text"
                   value={draft.observations}
                   maxLength={MAX_OBSERVATIONS_LENGTH}
-                  className="min-w-40! bg-transparent!"
-                  placeholder="—"
+                  className={`min-w-44! ${inlineInputClassName}`}
+                  placeholder="Agregar nota..."
                   onChange={(event) =>
                      onObservationsChange(item.physical_count_line_id, event.target.value)
                   }
@@ -172,23 +276,6 @@ const GetPhysicalCountLinesColumnsToTable = function ({
          },
       },
    ];
-};
-
-const MetadataItem = function ({
-   label,
-   children,
-}: {
-   label: string;
-   children: React.ReactNode;
-}) {
-   return (
-      <div className="flex flex-col gap-1 min-w-0">
-         <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-            {label}
-         </span>
-         <div className="text-sm text-slate-800 dark:text-slate-100">{children}</div>
-      </div>
-   );
 };
 
 export const PhysicalCountDetailPage = function () {
@@ -211,6 +298,7 @@ export const PhysicalCountDetailPage = function () {
    const [lineDrafts, setLineDrafts] = useState<Record<string, PhysicalCountLineDraft>>({});
 
    const shortId = physical_count_id?.slice(0, 8).toUpperCase() || "—";
+   const listPath = `${baseUrl}/${moduleBasePath}/reports-management/physical-count`;
 
    const loadLines = useCallback(async () => {
       if (!companyId || !moduleCode || !physical_count_id) return;
@@ -268,6 +356,11 @@ export const PhysicalCountDetailPage = function () {
       statusEntry?.value === PhysicalCountStatus.InProgress.value;
 
    const isCompleted = statusEntry?.value === PhysicalCountStatus.Completed.value;
+
+   const progressPercent = useMemo(() => {
+      if (!physicalCount || physicalCount.total_lines <= 0) return 0;
+      return Math.round((physicalCount.completed_lines / physicalCount.total_lines) * 100);
+   }, [physicalCount]);
 
    const canEditLine = useCallback(
       (item: PhysicalCountLine) => isOpen && item.physical_stock == null,
@@ -402,15 +495,28 @@ export const PhysicalCountDetailPage = function () {
       handleRequestError,
    ]);
 
-   const columns = GetPhysicalCountLinesColumnsToTable({
-      drafts: lineDrafts,
-      canEditLine,
-      onPhysicalStockChange: handlePhysicalStockChange,
-      onObservationsChange: handleObservationsChange,
-   });
+   const columns = useMemo(
+      () =>
+         GetPhysicalCountLinesColumnsToTable({
+            drafts: lineDrafts,
+            canEditLine,
+            onPhysicalStockChange: handlePhysicalStockChange,
+            onObservationsChange: handleObservationsChange,
+         }),
+      [canEditLine, handleObservationsChange, handlePhysicalStockChange, lineDrafts],
+   );
+
+   const unsavedCount = dirtyItems.length;
 
    return (
-      <div className="flex flex-col gap-4">
+      <m.div
+         initial={{ opacity: 0, y: 12 }}
+         animate={{ opacity: 1, y: 0 }}
+         transition={{ duration: 0.3 }}
+         className="flex flex-col gap-5"
+      >
+         {isPrinting ? <Loader title="Generando reporte PDF..." /> : null}
+
          <div className="flex justify-start min-w-0 overflow-x-auto">
             <Breadcrumb
                items={[
@@ -426,116 +532,245 @@ export const PhysicalCountDetailPage = function () {
                   },
                   {
                      label: "Levantamiento físico",
-                     url: `${baseUrl}/${moduleBasePath}/reports-management/physical-count`,
+                     url: listPath,
                      onClick: (url) => navigate(url),
                   },
                   {
                      label: shortId,
-                     url: `${baseUrl}/${moduleBasePath}/reports-management/physical-count/${physical_count_id ?? ""}`,
+                     url: `${listPath}/${physical_count_id ?? ""}`,
                   },
                ]}
             />
          </div>
 
-         <div className="flex flex-row justify-between items-start sm:items-center gap-3 min-w-0">
-            <div className="flex flex-col justify-center gap-1 sm:gap-2 min-w-0 flex-1">
-               <SectionHeader
-                  title="Detalle del levantamiento"
-                  subtitle={`Líneas registradas en el levantamiento ${shortId}.`}
+         <SectionHeader
+            title={`Levantamiento físico · ${shortId}`}
+            subtitle="Registra las existencias físicas contadas en bodega y verifica las diferencias contra sistema."
+            logoImage={activeLogo}
+         >
+            <div className="flex flex-wrap items-center gap-2">
+               <Button
+                  type="button"
+                  size="small"
+                  label="Volver"
+                  icon={<ArrowLeftIcon size={15} />}
+                  onClick={() => navigate(listPath)}
+                  className="rounded-md! border! border-slate-300! bg-white! text-slate-700! hover:bg-slate-50! dark:border-slate-600! dark:bg-transparent! dark:text-slate-200! dark:hover:bg-slate-800!"
                />
-            </div>
 
-            <div className="flex shrink-0 flex-col items-end gap-3 sm:flex-row sm:items-center">
-               {isOpen && (
+               {statusEntry ? (
+                  <Badges
+                     color="info"
+                     className={`${statusEntry.colorBadge} whitespace-nowrap`}
+                     label={statusEntry.label}
+                  />
+               ) : null}
+
+               {isOpen && unsavedCount > 0 ? (
+                  <Badges
+                     color="info"
+                     className="bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 whitespace-nowrap"
+                     label={`${unsavedCount} ${unsavedCount === 1 ? "cambio sin guardar" : "cambios sin guardar"}`}
+                  />
+               ) : null}
+
+               {isOpen ? (
                   <Button
+                     type="button"
                      icon={<Save size={15} />}
-                     size="medium"
+                     size="small"
                      label="Guardar cambios"
                      onClick={() => void handleSave()}
                      isLoading={isSaving}
-                     disabled={dirtyItems.length === 0 || isSaving}
+                     disabled={unsavedCount === 0 || isSaving}
+                     className="rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
                   />
-               )}
+               ) : null}
 
-               {isCompleted && (
+               {isCompleted ? (
                   <Button
+                     type="button"
                      icon={<Printer size={15} />}
-                     size="medium"
-                     label="Imprimir"
+                     size="small"
+                     label="Imprimir PDF"
                      onClick={() => void handlePrint()}
                      isLoading={isPrinting}
                      disabled={isPrinting}
+                     className="rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
                   />
-               )}
-
-               {activeLogo && (
-                  <img
-                     className="h-10 sm:h-16 md:h-20 w-auto max-w-[35%] sm:max-w-none object-contain"
-                     src={activeLogo}
-                     alt="vassalli group"
-                  />
-               )}
+               ) : null}
             </div>
+         </SectionHeader>
+
+         {physicalCount ? (
+            <>
+               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+                  <MetricCard
+                     size="compact"
+                     title="Total de líneas"
+                     value={String(physicalCount.total_lines)}
+                     icon={<PackageIcon size={15} />}
+                     themeClass="bg-sky-500"
+                  />
+                  <MetricCard
+                     size="compact"
+                     title="Líneas completadas"
+                     value={String(physicalCount.completed_lines)}
+                     icon={<CheckCircle2Icon size={15} />}
+                     themeClass="bg-emerald-500"
+                  />
+                  <MetricCard
+                     size="compact"
+                     title="Líneas pendientes"
+                     value={String(physicalCount.pending_lines)}
+                     icon={<ClockIcon size={15} />}
+                     themeClass="bg-amber-500"
+                  />
+                  <MetricCard
+                     size="compact"
+                     title="Avance del conteo"
+                     value={`${progressPercent}%`}
+                     icon={<PercentIcon size={15} />}
+                     themeClass="bg-violet-500"
+                  />
+               </div>
+
+               <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-neutral-700 dark:bg-[#272B34]">
+                  <div className="flex flex-col gap-1.5">
+                     <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
+                        <span>Progreso del levantamiento físico</span>
+                        <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
+                           {physicalCount.completed_lines} / {physicalCount.total_lines} líneas ({progressPercent}%)
+                        </span>
+                     </div>
+                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-neutral-700">
+                        <div
+                           className={`h-full rounded-full transition-all duration-300 ${
+                              isCompleted ? "bg-emerald-500" : "bg-alpac-primary-500"
+                           }`}
+                           style={{ width: `${progressPercent}%` }}
+                        />
+                     </div>
+                  </div>
+
+                  <SectionHeader
+                     title="Información general"
+                     subtitle="Datos de sucursal, responsables y observaciones del levantamiento."
+                     hasBorder
+                  >
+                     <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <DetailField
+                           compact
+                           label="Sucursal"
+                           value={physicalCount.branch_name || "—"}
+                           icon={<MapPinIcon size={16} className={ICON_CLASS} aria-hidden />}
+                        />
+                        <DetailField
+                           compact
+                           label="Creado por"
+                           value={physicalCount.created_by_name || "—"}
+                           description={formatDate(physicalCount.created_at)}
+                           avatar={
+                              physicalCount.created_by_name
+                                 ? { label: physicalCount.created_by_name }
+                                 : undefined
+                           }
+                           icon={
+                              physicalCount.created_by_name ? undefined : (
+                                 <UserIcon size={16} className={ICON_CLASS} aria-hidden />
+                              )
+                           }
+                        />
+                        <DetailField
+                           compact
+                           label="Completado por"
+                           value={physicalCount.completed_by_name || "Pendiente"}
+                           description={
+                              physicalCount.completed_at
+                                 ? formatDate(physicalCount.completed_at)
+                                 : undefined
+                           }
+                           icon={<UserCheckIcon size={16} className={ICON_CLASS} aria-hidden />}
+                        />
+                        <DetailField
+                           compact
+                           label="Fecha de creación"
+                           value={formatDate(physicalCount.created_at)}
+                           icon={<CalendarIcon size={16} className={ICON_CLASS} aria-hidden />}
+                        />
+                        {physicalCount.notes ? (
+                           <DetailField
+                              compact
+                              label="Observaciones"
+                              value={physicalCount.notes}
+                              icon={<FileTextIcon size={16} className={ICON_CLASS} aria-hidden />}
+                              containerClass="col-span-full"
+                           />
+                        ) : null}
+                     </div>
+                  </SectionHeader>
+               </div>
+            </>
+         ) : null}
+
+         {isOpen && physicalCount && physicalCount.pending_lines > 0 ? (
+            <Banner
+               variant="info"
+               title="Registro de existencias físicas"
+               description="Ingresa el stock físico contado para cada producto pendiente y presiona «Guardar cambios». Una vez guardado el conteo de una línea, quedará bloqueada para resguardar la trazabilidad."
+            />
+         ) : null}
+
+         {isCompleted ? (
+            <Banner
+               variant="success"
+               title="Levantamiento completado"
+               description="Todas las líneas fueron registradas. Puedes descargar o imprimir el documento PDF oficial desde el botón «Imprimir PDF»."
+            />
+         ) : null}
+
+         <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-neutral-700 dark:bg-[#272B34]">
+            <DataTable
+               title="Líneas del levantamiento"
+               data={linesPage?.data ?? []}
+               columns={columns}
+               isLoading={isLoading}
+               loadingTitle="Cargando líneas del levantamiento..."
+               toolbarEnd={
+                  <div className="flex items-center gap-2">
+                     {linesPage ? (
+                        <Badges
+                           color="info"
+                           className="bg-slate-100 text-slate-700 border border-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:border-neutral-700 whitespace-nowrap"
+                           label={`${linesPage.total} ${linesPage.total === 1 ? "producto" : "productos"}`}
+                        />
+                     ) : null}
+                     {isOpen && unsavedCount > 0 ? (
+                        <Button
+                           type="button"
+                           icon={<Save size={14} />}
+                           size="small"
+                           label={`Guardar (${unsavedCount})`}
+                           onClick={() => void handleSave()}
+                           isLoading={isSaving}
+                           disabled={isSaving}
+                           className="rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+                        />
+                     ) : null}
+                  </div>
+               }
+               pagination={
+                  <Pagination
+                     pageSize={linesPage?.page_size ?? PAGE_SIZE}
+                     totalRecords={linesPage?.total ?? 0}
+                     currentPage={linesPage?.page_number ?? page}
+                     onPageChange={handlePageChange}
+                  />
+               }
+            />
          </div>
 
-         {physicalCount && (
-            <div className="grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 sm:grid-cols-3 lg:grid-cols-4">
-               <MetadataItem label="Sucursal">
-                  {physicalCount.branch_name || "—"}
-               </MetadataItem>
-               <MetadataItem label="Estado">
-                  {statusEntry && (
-                     <Badges
-                        color="info"
-                        className={statusEntry.colorBadge}
-                        label={statusEntry.label}
-                     />
-                  )}
-               </MetadataItem>
-               <MetadataItem label="Creado por">
-                  {physicalCount.created_by_name || "—"}
-               </MetadataItem>
-               <MetadataItem label="Fecha de creación">
-                  {formatDate(physicalCount.created_at)}
-               </MetadataItem>
-               <MetadataItem label="Completado por">
-                  {physicalCount.completed_by_name || "—"}
-               </MetadataItem>
-               <MetadataItem label="Fecha de finalización">
-                  {formatDate(physicalCount.completed_at)}
-               </MetadataItem>
-               <MetadataItem label="Total de líneas">
-                  {physicalCount.total_lines}
-               </MetadataItem>
-               <MetadataItem label="Líneas completadas">
-                  {physicalCount.completed_lines}
-               </MetadataItem>
-               <MetadataItem label="Líneas pendientes">
-                  {physicalCount.pending_lines}
-               </MetadataItem>
-               <MetadataItem label="Observaciones">
-                  {physicalCount.notes || "—"}
-               </MetadataItem>
-            </div>
-         )}
-
-         <DataTable
-            title="Líneas del levantamiento"
-            data={linesPage?.data ?? []}
-            columns={columns}
-            isLoading={isLoading}
-            loadingTitle="Cargando líneas del levantamiento..."
-            pagination={
-               <Pagination
-                  pageSize={linesPage?.page_size ?? PAGE_SIZE}
-                  totalRecords={linesPage?.total ?? 0}
-                  currentPage={linesPage?.page_number ?? page}
-                  onPageChange={handlePageChange}
-               />
-            }
-         />
-
          {AlertComponent}
-      </div>
+      </m.div>
    );
 };

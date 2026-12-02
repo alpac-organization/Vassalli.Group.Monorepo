@@ -1,11 +1,13 @@
-import { Pencil, Printer, Trash2 } from "lucide-react";
-import { Badges, Button } from "@alpac/design-system";
+import { Badges, ContextMenu } from "@alpac/design-system";
 
 import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
 import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
+import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
 
-import type { TableColumn } from "@alpac/design-system";
+import type { ContextMenuItem, TableColumn } from "@alpac/design-system";
 import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
+
+const COMPACT_BADGE_CLASS = "whitespace-nowrap text-xs";
 
 const formatDate = (value: string | null): string => {
    if (!value) return "—";
@@ -15,7 +17,7 @@ const formatDate = (value: string | null): string => {
 
    return date.toLocaleString("es-NI", {
       day: "2-digit",
-      month: "2-digit",
+      month: "short",
       year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
@@ -38,9 +40,15 @@ export const GetPhysicalCountsColumnsToTable = function ({
    return [
       {
          key: "physical_count_id",
-         label: "N.º",
+         label: "Código",
          render(item) {
-            return <span>{item.physical_count_id.slice(0, 8).toUpperCase()}</span>;
+            return (
+               <Badges
+                  color="info"
+                  className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700 font-mono text-xs whitespace-nowrap"
+                  label={item.physical_count_id.slice(0, 8).toUpperCase()}
+               />
+            );
          },
       },
       {
@@ -53,7 +61,7 @@ export const GetPhysicalCountsColumnsToTable = function ({
             return (
                <Badges
                   color="info"
-                  className={status.colorBadge}
+                  className={`${status.colorBadge} whitespace-nowrap`}
                   label={status.label}
                />
             );
@@ -63,84 +71,100 @@ export const GetPhysicalCountsColumnsToTable = function ({
          key: "notes",
          label: "Observaciones",
          render(item) {
-            return <span>{item.notes || "—"}</span>;
-         },
-      },
-      {
-         key: "created_at",
-         label: "Fecha de creación",
-         render(item) {
-            return <span>{formatDate(item.created_at)}</span>;
+            const text = item.notes?.trim();
+            return text ? (
+               <span className="block max-w-[16rem] whitespace-normal text-sm text-slate-700 [overflow-wrap:anywhere] dark:text-slate-200">
+                  {text}
+               </span>
+            ) : (
+               <span className="text-sm text-slate-400 dark:text-slate-500">—</span>
+            );
          },
       },
       {
          key: "created_by_name",
          label: "Creado por",
          render(item) {
-            return <span>{item.created_by_name || "—"}</span>;
+            return (
+               <span className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                  {item.created_by_name || "—"}
+               </span>
+            );
+         },
+      },
+      {
+         key: "created_at",
+         label: "Fecha de creación",
+         render(item) {
+            return (
+               <span className="whitespace-nowrap text-sm tabular-nums text-slate-600 dark:text-slate-300">
+                  {formatDate(item.created_at)}
+               </span>
+            );
          },
       },
       {
          key: "completed_at",
-         label: "Fecha de finalización",
+         label: "Finalización",
          render(item) {
-            return <span>{formatDate(item.completed_at)}</span>;
+            return (
+               <span className="whitespace-nowrap text-sm tabular-nums text-slate-600 dark:text-slate-300">
+                  {formatDate(item.completed_at)}
+               </span>
+            );
          },
       },
       {
          key: "total_lines",
-         label: "Total de líneas",
+         label: "Líneas",
          render(item) {
-            return <span>{item.total_lines}</span>;
+            return (
+               <Badges
+                  color="info"
+                  className={`${COMPACT_BADGE_CLASS} bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800 tabular-nums`}
+                  label={`${item.total_lines} ${item.total_lines === 1 ? "línea" : "líneas"}`}
+               />
+            );
          },
       },
       {
          key: "actions",
          label: "Acciones",
          render(item) {
-            const isCompleted =
-               resolveEnumEntry(PhysicalCountStatus, item.status)?.value ===
-               PhysicalCountStatus.Completed.value;
+            const statusEntry = resolveEnumEntry(PhysicalCountStatus, item.status);
+            const isCompleted = statusEntry?.value === PhysicalCountStatus.Completed.value;
+            const isCancelled = statusEntry?.value === PhysicalCountStatus.Cancelled.value;
+            const isPrinting = isPrintingId === item.physical_count_id;
+
+            const items: ContextMenuItem[] = [
+               {
+                  label: isCompleted || isCancelled ? "Ver detalle" : "Continuar conteo",
+                  onClick: () => onEdit?.(item),
+               },
+            ];
+
+            if (isCompleted && onPrint) {
+               items.push({
+                  label: isPrinting ? "Generando PDF..." : "Imprimir PDF",
+                  onClick: () => {
+                     if (!isPrinting) onPrint(item);
+                  },
+               });
+            }
+
+            if (!isCompleted && !isCancelled && canDelete && onDelete) {
+               items.push({
+                  label: "Eliminar levantamiento",
+                  onClick: () => onDelete(item),
+               });
+            }
 
             return (
-               <div className="flex items-center justify-end gap-1">
-                  {isCompleted ? (
-                     <Button
-                        type="button"
-                        size="small"
-                        icon={<Printer size={15} />}
-                        ariaLabel="Imprimir"
-                        tooltip="Imprimir"
-                        className="h-8! w-8! rounded-full! p-0!"
-                        isLoading={isPrintingId === item.physical_count_id}
-                        disabled={isPrintingId === item.physical_count_id}
-                        onClick={() => onPrint?.(item)}
-                     />
-                  ) : (
-                     <>
-                        <Button
-                           type="button"
-                           size="small"
-                           icon={<Pencil size={15} />}
-                           ariaLabel="Editar"
-                           tooltip="Editar"
-                           className="h-8! w-8! rounded-full! p-0!"
-                           onClick={() => onEdit?.(item)}
-                        />
-                        {canDelete && (
-                           <Button
-                              type="button"
-                              size="small"
-                              icon={<Trash2 size={15} className="text-red-600 dark:text-red-400" />}
-                              ariaLabel="Eliminar"
-                              tooltip="Eliminar"
-                              className="h-8! w-8! rounded-full! p-0!"
-                              onClick={() => onDelete?.(item)}
-                           />
-                        )}
-                     </>
-                  )}
-               </div>
+               <ContextMenu
+                  triggerClassName={contextMenuButton}
+                  items={items}
+                  openUpOnMobile
+               />
             );
          },
       },
