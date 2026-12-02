@@ -79,11 +79,11 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	},
 	subHeaderCell: {
 		fontFamily: "Helvetica-Bold",
-		fontSize: 6,
+		fontSize: 6.5,
 		textAlign: "center",
 	},
 	bodyText: {
-		fontSize: 6.5,
+		fontSize: 7,
 	},
 	totalsLabel: {
 		fontFamily: "Helvetica-Bold",

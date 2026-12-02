@@ -38,7 +38,7 @@ export function QuoteAnalysisPDF({
 				return (
 					<Page
 						key={`supplier-chunk-${chunkIndex}`}
-						size="LETTER"
+						size="LEGAL"
 						orientation="landscape"
 						style={styles.page}
 					>
