@@ -132,7 +132,9 @@ export const buildCreatePayload = ({
   if (hasConstitutionData(constitution_type)) {
     payload.constitution_type = constitution_type;
     payload.identification_type = identification_type;
-    payload.identification_number = identification_number;
+    payload.identification_number = identification_number
+      ? identification_number.replace(/[-\s]/g, "").toUpperCase()
+      : identification_number;
   }
 
   return payload;
@@ -167,6 +169,12 @@ export const buildUpdatePayload = ({
     supplier_id: supplierId,
     ...updateData,
   };
+
+  if (typeof payload.identification_number === "string") {
+    payload.identification_number = payload.identification_number
+      .replace(/[-\s]/g, "")
+      .toUpperCase();
+  }
 
   if (payload.supplier_type) {
     const resolvedType =

@@ -1,15 +1,11 @@
 import { memo } from "react";
 import { Button, Dropdown, InputText } from "@alpac/design-system";
-import { Controller, useForm, useWatch } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
 import {
   SupplierExclusiveStatusOptions,
   type SupplierExclusiveStatus,
 } from "@app/core/enums/supplier-exclusive-status.enum";
-import {
-  formatIdentificationNumber,
-  formatRuc,
-} from "@app/shared/utils/string.utils";
 import type { SupplierFilterValues } from "@app/modules/purchasing/ui/pages/supplier/supplier.types";
 import {
   dropdownClassName,
@@ -41,24 +37,7 @@ const constitutionFilterOptions = Object.values(ConstitutionEnum)
   .sort((a, b) => a.label.localeCompare(b.label));
 
 const normalizeIdentification = (value: string) =>
-  value.replace(/-/g, "").toUpperCase();
-
-const formatIdentificationDisplay = (
-  value: string,
-  constitutionType?: string,
-) => {
-  if (!value) return "";
-
-  if (constitutionType === ConstitutionEnum.Legal.stringValue) {
-    return formatRuc(value);
-  }
-
-  if (constitutionType === ConstitutionEnum.Natural.stringValue) {
-    return formatIdentificationNumber(value);
-  }
-
-  return value;
-};
+  value.replace(/[-\s]/g, "").toUpperCase();
 
 const toOptionalText = (value?: string) => {
   const trimmed = value?.trim();
@@ -74,20 +53,10 @@ export const SupplierFilters = memo(function SupplierFilters({
       defaultValues: defaultFilterForm,
     });
 
-  const constitutionType = useWatch({
-    control,
-    name: "constitution_type",
-  });
-
   const handleApply = (data: SupplierFilterForm) => {
     onApply({
       identification_number: toOptionalText(
-        normalizeIdentification(
-          formatIdentificationDisplay(
-            data.identification_number,
-            data.constitution_type,
-          ),
-        ),
+        normalizeIdentification(data.identification_number),
       ),
       commercial_name: toOptionalText(data.commercial_name),
       constitution_type: toOptionalText(data.constitution_type),
@@ -182,17 +151,10 @@ export const SupplierFilters = memo(function SupplierFilters({
               labelClassName={labelClassName}
               name={field.name}
               ref={field.ref}
-              value={formatIdentificationDisplay(
-                field.value ?? "",
-                constitutionType,
-              )}
+              value={field.value ?? ""}
               onBlur={field.onBlur}
               onChange={(event) => {
-                const displayed = formatIdentificationDisplay(
-                  event.target.value,
-                  constitutionType,
-                );
-                field.onChange(normalizeIdentification(displayed));
+                field.onChange(normalizeIdentification(event.target.value));
               }}
             />
           )}
