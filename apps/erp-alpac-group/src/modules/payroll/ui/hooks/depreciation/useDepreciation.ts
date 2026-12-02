@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+   keepPreviousData,
+   useMutation,
+   useQuery,
+   useQueryClient,
+} from "@tanstack/react-query";
 import { httpHandler } from "@app/core/adapters/axiosAdapter";
 import { DepreciationServices } from "@app/modules/payroll/infrastructure/services/depreciation-services/DepreciationServices";
 
@@ -34,18 +39,11 @@ interface UseDepreciationProps {
    policiesPayload?: GetBranchDepreciationPoliciesRequest;
    periodsPayload?: GetBranchDepreciationPeriodsRequest;
    preliminaryReportPayload?: GetDepreciationPreliminaryReportRequest;
-   branchHistoryPayload?: GetDepreciationBranchHistoryRequest;
-   collaboratorHistoryPayload?: GetDepreciationCollaboratorHistoryRequest;
 }
 
 export const useDepreciation = (props?: UseDepreciationProps) => {
-   const {
-      policiesPayload,
-      periodsPayload,
-      preliminaryReportPayload,
-      branchHistoryPayload,
-      collaboratorHistoryPayload,
-   } = props ?? {};
+   const { policiesPayload, periodsPayload, preliminaryReportPayload } =
+      props ?? {};
 
    const queryClient = useQueryClient();
 
@@ -61,6 +59,7 @@ export const useDepreciation = (props?: UseDepreciationProps) => {
       queryFn: () => depreciationServices.GetBranchPolicies(policiesPayload!),
       enabled: Boolean(policiesPayload?.branch_id),
       refetchOnWindowFocus: false,
+      placeholderData: keepPreviousData,
       retry: 1,
    });
 
@@ -72,6 +71,7 @@ export const useDepreciation = (props?: UseDepreciationProps) => {
       queryFn: () => depreciationServices.GetBranchPeriods(periodsPayload!),
       enabled: Boolean(periodsPayload?.branch_id),
       refetchOnWindowFocus: false,
+      placeholderData: keepPreviousData,
       retry: 1,
    });
 
@@ -90,43 +90,30 @@ export const useDepreciation = (props?: UseDepreciationProps) => {
          preliminaryReportPayload?.branch_id ||
             preliminaryReportPayload?.period_id,
       ),
+      placeholderData: (previous) =>
+         previous?.depreciation_period_id === preliminaryReportPayload?.period_id
+            ? previous
+            : undefined,
       refetchOnWindowFocus: false,
       retry: 1,
    });
 
-   const GetBranchHistory = useQuery<
+   const FetchBranchHistory = useMutation<
       DepreciationBranchHistoryResponse,
-      ApiErrorResponse
+      ApiErrorResponse,
+      GetDepreciationBranchHistoryRequest
    >({
-      queryKey: [DEPRECIATION_QUERY_KEY, "branch-history", branchHistoryPayload],
-      queryFn: () =>
-         depreciationServices.GetBranchHistory(branchHistoryPayload!),
-      enabled: Boolean(branchHistoryPayload?.branch_id),
-      refetchOnWindowFocus: false,
-      retry: 1,
+      mutationFn: (payload) => depreciationServices.GetBranchHistory(payload),
    });
 
-   const GetCollaboratorHistory = useQuery<
+   const FetchCollaboratorHistory = useMutation<
       DepreciationCollaboratorHistoryResponse,
-      ApiErrorResponse
+      ApiErrorResponse,
+      GetDepreciationCollaboratorHistoryRequest
    >({
-      queryKey: [
-         DEPRECIATION_QUERY_KEY,
-         "collaborator-history",
-         collaboratorHistoryPayload,
-      ],
-      queryFn: () =>
-         depreciationServices.GetCollaboratorHistory(
-            collaboratorHistoryPayload!,
-         ),
-      enabled: Boolean(
-         collaboratorHistoryPayload?.collaborator_id ||
-            collaboratorHistoryPayload?.identification_number,
-      ),
-      refetchOnWindowFocus: false,
-      retry: 1,
+      mutationFn: (payload) =>
+         depreciationServices.GetCollaboratorHistory(payload),
    });
-
 
    const UpsertPolicy = useMutation<
       DepreciationPolicyResponse,
@@ -186,8 +173,8 @@ export const useDepreciation = (props?: UseDepreciationProps) => {
       GetBranchPolicies,
       GetBranchPeriods,
       GetPreliminaryReport,
-      GetBranchHistory,
-      GetCollaboratorHistory,
+      FetchBranchHistory,
+      FetchCollaboratorHistory,
       UpsertPolicy,
       OpenPeriod,
       GeneratePayments,

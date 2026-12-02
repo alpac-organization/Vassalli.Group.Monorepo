@@ -1,3 +1,4 @@
+import type { PaginateBaseResponse } from "@app/shared/interfaces/paginate-base/paginate-base-response";
 import type { DepreciationPeriodStatusEnum } from "@app/modules/payroll/domain/enums/depreciation-enums/depreciation.enum";
 
 export interface DepreciationPeriodResponse {
@@ -19,4 +20,5 @@ export interface DepreciationPeriodResponse {
    created_at: string;
 }
 
-export type GetBranchDepreciationPeriodsResponse = DepreciationPeriodResponse[];
+export type GetBranchDepreciationPeriodsResponse =
+   PaginateBaseResponse<DepreciationPeriodResponse>;

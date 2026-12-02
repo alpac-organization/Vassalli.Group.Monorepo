@@ -40,6 +40,7 @@ import { BankSelectModal } from "@app/modules/payroll/ui/pages/collaborator-prof
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { AddDepreciationModal } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal";
 import { RoleEnum } from "@app/core/enums/role.enum";
+import { isOffboardedStatus } from "@app/modules/payroll/domain/enums/collaborator-enums/collaborator-status.enum";
 import { Pencil } from "lucide-react";
 import type { DepreciationFormValues } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal.types";
 
@@ -109,8 +110,8 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
   const currentRole = useUserStore().role;
   const canEditRestrictedWorkInfo =
     currentRole === "Administrator" || currentRole === "Manager";
-  // Solo el Administrator puede cambiar la depreciación (otro rol recibe 401 del backend)
-  const canEditDepreciation = currentRole === RoleEnum.ADMINISTRATOR;
+  const canEditDepreciation =
+    currentRole === RoleEnum.ADMINISTRATOR && !isOffboardedStatus(profile?.status);
   const { GetBranchesQuery: branchesQuery } = useCompanies(
     companyId ? { company_id: companyId } : undefined,
   );

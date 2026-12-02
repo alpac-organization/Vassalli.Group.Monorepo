@@ -50,8 +50,11 @@ export class DepreciationServices implements IDepreciationServices {
    public async GetBranchPolicies(
       payload: GetBranchDepreciationPoliciesRequest,
    ): Promise<GetBranchDepreciationPoliciesResponse> {
+      const { company_id, module_code, branch_id, ...filters } = payload;
+
       return this.httpHandler.get<GetBranchDepreciationPoliciesResponse>(
-         `${this.baseUrl(payload)}/branches/${payload.branch_id}/policies`,
+         `${this.baseUrl({ company_id, module_code })}/branches/${branch_id}/policies`,
+         { params: cleanParams(filters) },
       );
    }
 

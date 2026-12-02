@@ -16,5 +16,8 @@ export interface DepreciationPreliminaryReportResponse {
    total_deducted_days: number;
    total_deduction_amount: number;
    total_net_amount: number;
+   page_number: number;
+   page_size: number;
+   total: number;
    items: DepreciationPaymentResponse[];
 }

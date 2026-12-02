@@ -1,3 +1,5 @@
+import type { PaginateBaseResponse } from "@app/shared/interfaces/paginate-base/paginate-base-response";
+
 export interface DepreciationPolicyResponse {
    depreciation_policy_id: string;
    branch_id: string;
@@ -9,4 +11,5 @@ export interface DepreciationPolicyResponse {
    created_at: string;
 }
 
-export type GetBranchDepreciationPoliciesResponse = DepreciationPolicyResponse[];
+export type GetBranchDepreciationPoliciesResponse =
+   PaginateBaseResponse<DepreciationPolicyResponse>;
