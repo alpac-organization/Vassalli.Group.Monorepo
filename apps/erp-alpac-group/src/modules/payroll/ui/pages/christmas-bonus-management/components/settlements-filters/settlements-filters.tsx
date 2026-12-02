@@ -14,6 +14,11 @@ import {
   christmasBonusSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
 import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
+import { IdentificationEnum } from "@app/core/enums/identification.enum";
+import {
+  formatIdentificationNumber,
+  validateIdentificationNumber,
+} from "@app/shared/utils/string.utils";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
 export const SettlementsFilters = ({
@@ -27,7 +32,7 @@ export const SettlementsFilters = ({
     handleSubmit,
     control,
     reset,
-    formState: { isDirty },
+    formState: { isDirty, errors },
   } = useForm<SettlementsFilterFormValues>({
     mode: "onChange",
     defaultValues: SETTLEMENTS_DEFAULT_FILTERS,
@@ -58,8 +63,19 @@ export const SettlementsFilters = ({
             className={christmasBonusInputClassName}
             labelClassName={christmasBonusLabelClassName}
             placeholder="Ej. 001-010190-0001A"
+            errorVariant="tooltip"
+            error={errors.identification_number?.message}
             {...register("identification_number", {
-              setValueAs: (value: string) => value?.trim() ?? "",
+              validate: (value?: string) =>
+                validateIdentificationNumber(
+                  value ?? "",
+                  IdentificationEnum.NATIONAL_ID.value,
+                ),
+              setValueAs: (value: string) =>
+                value ? value.toString().replace(/-/g, "").toUpperCase().trim() : "",
+              onChange: (event) => {
+                event.target.value = formatIdentificationNumber(event.target.value);
+              },
             })}
           />
 
