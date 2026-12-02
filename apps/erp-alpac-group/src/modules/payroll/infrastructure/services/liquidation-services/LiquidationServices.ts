@@ -5,6 +5,7 @@ import type { GetLiquidationsRequest } from "@app/modules/payroll/domain/ApiCont
 import type {
   CancelLiquidationRequest,
   LiquidationActionRequest,
+  PayLiquidationRequest,
 } from "@app/modules/payroll/domain/ApiContract/Requests/liquidation-requests/liquidation-action.request";
 import type {
   GetLiquidationsResponse,
@@ -38,7 +39,7 @@ export class LiquidationServices implements ILiquidationServices {
   ): Promise<LiquidationDetailDto> {
     const { company_id, module_code, ...rest } = payload;
     const url = `/companies/${company_id}/modules/${module_code}/liquidations`;
-    return this.httpHandler.post<LiquidationDetailDto>(url, rest);
+    return this.httpHandler.post<LiquidationDetailDto>(url, cleanParams(rest));
   }
 
   async approveLiquidation(payload: LiquidationActionRequest): Promise<void> {
@@ -47,10 +48,11 @@ export class LiquidationServices implements ILiquidationServices {
     await this.httpHandler.patch<void>(url, {});
   }
 
-  async payLiquidation(payload: LiquidationActionRequest): Promise<void> {
-    const { company_id, module_code, liquidation_id } = payload;
+  async payLiquidation(payload: PayLiquidationRequest): Promise<void> {
+    const { company_id, module_code, liquidation_id, payment_date } = payload;
     const url = `/companies/${company_id}/modules/${module_code}/liquidations/${liquidation_id}/pay`;
-    await this.httpHandler.patch<void>(url, {});
+    const body = payment_date ? { payment_date } : {};
+    await this.httpHandler.patch<void>(url, body);
   }
 
   async cancelLiquidation(payload: CancelLiquidationRequest): Promise<void> {

@@ -21,11 +21,11 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { formatDate } from "@app/shared/utils/string.utils";
+import { formatDateToSpanishWords, formatIdentificationNumber } from "@app/shared/utils/string.utils";
 import { BanIcon, CalendarIcon, MailIcon, UserIcon } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
-const showDate = (value?: string | null) => (value ? formatDate(value) : "—");
+const showDate = (value?: string | null) => (value ? formatDateToSpanishWords(value) : "—");
 
 const pickLinkedLiquidation = (rows: LiquidationDto[]) =>
   rows.find((row) => row.status !== "Cancelled") ?? rows[0] ?? null;
@@ -182,7 +182,7 @@ export const TerminationDetailModal = ({
                     />
                     <DetailField
                       label="Cédula"
-                      value={detail.identification_number?.trim() || "—"}
+                      value={formatIdentificationNumber(detail.identification_number ?? "") || "—"}
                     />
                     <DetailField
                       label="Tipo"
@@ -205,6 +205,11 @@ export const TerminationDetailModal = ({
                           ? "—"
                           : String(detail.notice_days)
                       }
+                    />
+                    <DetailField
+                      label="Fecha de ingreso"
+                      value={showDate(detail.entry_date)}
+                      icon={<CalendarIcon size={18} />}
                     />
                     <DetailField
                       label="Fecha de egreso"
