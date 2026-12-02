@@ -45,6 +45,7 @@ export type QuoteAnalysisPdfViewModel = {
   items: QuoteAnalysisPdfItemRow[];
   totals: QuoteAnalysisPdfTotals;
   qualitative: QuoteAnalysisPdfQualitative;
+  adminSuggestion: string;
   selectedSupplierNames: string;
   justification: string;
   elaboratedBy: string;
@@ -54,6 +55,8 @@ export type QuoteAnalysisPDFProps = {
   detail: RequisitionAccountingReviewDetailsDto;
   products: PurchaseRequestProductInformation[];
   companyLogoUrl?: string;
+  companyAlias?: string;
+  companyName?: string;
   elaborationDate?: string;
 };
 

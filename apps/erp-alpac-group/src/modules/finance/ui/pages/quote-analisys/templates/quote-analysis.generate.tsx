@@ -1,10 +1,12 @@
 import { pdf } from "@react-pdf/renderer";
 import { warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
+import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { QuoteAnalysisServices } from "@app/modules/finance/Infrastructure/services/QuoteAnalysisServices";
 import type { RequisitionAccountingReviewDetailsDto } from "@app/modules/finance/domain/ApiContract/responses/quote-analysis-details";
 import type { PurchaseRequestProductInformation } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-request-details-response";
 import { QuoteAnalysisPDF } from "@app/modules/finance/ui/pages/quote-analisys/templates/quote-analysis";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
+import { useUserStore } from "@app/shared/stores/useUserStore";
 
 const quoteAnalysisService = new QuoteAnalysisServices(warehouseHttpHandler);
 
@@ -21,12 +23,16 @@ export async function generateQuoteAnalysisPdfBlob(
 	products: PurchaseRequestProductInformation[] = [],
 ): Promise<Blob> {
 	const companyLogoUrl = useCompanyStore.getState().urlImage;
+	const { companyAlias, companyName } = useUserStore.getState();
+	const resolvedCompanyAlias = companyAlias || CookieStorageAdapter.getCompanyAlias();
 
 	return pdf(
 		<QuoteAnalysisPDF
 			detail={detail}
 			products={resolveReviewProducts(detail, products)}
 			companyLogoUrl={companyLogoUrl}
+			companyAlias={resolvedCompanyAlias}
+			companyName={companyName}
 		/>,
 	).toBlob();
 }

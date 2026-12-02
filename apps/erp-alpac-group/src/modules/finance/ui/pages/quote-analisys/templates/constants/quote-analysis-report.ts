@@ -11,8 +11,50 @@ export const QUALITATIVE_PROVIDERS_WIDTH = "72%";
 export const SUB_COL_WIDTH = "25%";
 export const SUB_COL_COUNT = 4;
 
-export const PROVIDER_HEADER_COLORS = ["#BDD7EE", "#FCE4D6", "#C6EFCE"] as const;
-export const PROVIDERS_GROUP_HEADER_COLOR = "#D9E1F2";
+export type QuoteAnalysisPdfProviderColor = {
+	background: string;
+	text: string;
+};
+
+export type QuoteAnalysisPdfPalette = {
+	headerBg: string;
+	headerText: string;
+	accent: string;
+	primaryDark: string;
+	primarySoft: string;
+	border: string;
+	borderOuter: string;
+	surface: string;
+	surfaceAlt: string;
+	ink: string;
+	muted: string;
+	white: string;
+	providerHeaders: readonly QuoteAnalysisPdfProviderColor[];
+};
+
+export const QUOTE_ANALYSIS_PASTEL_BLUE_PALETTE: QuoteAnalysisPdfPalette = {
+	headerBg: "#2563eb",
+	headerText: "#ffffff",
+	accent: "#3b82f6",
+	primaryDark: "#1e3a5f",
+	primarySoft: "#e4effa",
+	border: "#dbe6f2",
+	borderOuter: "#b8cde4",
+	surface: "#f4f8fc",
+	surfaceAlt: "#f8fbfe",
+	ink: "#243b53",
+	muted: "#627d98",
+	white: "#ffffff",
+	providerHeaders: [
+		{ background: "#e4effa", text: "#1e3a5f" },
+		{ background: "#edf4fc", text: "#2c4c74" },
+		{ background: "#dceaf7", text: "#1e3a5f" },
+	],
+};
+
+export function resolveQuoteAnalysisPdfPalette(): QuoteAnalysisPdfPalette {
+	return QUOTE_ANALYSIS_PASTEL_BLUE_PALETTE;
+}
 
 export const EMPTY_CELL = "—";
 

@@ -7,12 +7,15 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		paddingHorizontal: 16,
 		fontSize: 7,
 		fontFamily: "Helvetica",
-		color: "#000",
+		color: "#243b53",
+		backgroundColor: "#ffffff",
 	},
 	headerRow: {
 		flexDirection: "row",
 		alignItems: "center",
 		marginBottom: 8,
+		paddingBottom: 6,
+		borderBottomWidth: 1,
 	},
 	headerLeft: {
 		width: "18%",
@@ -36,6 +39,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		fontFamily: "Helvetica-Bold",
 		textAlign: "center",
 		textTransform: "uppercase",
+		letterSpacing: 0.3,
 	},
 	dateLine: {
 		fontSize: 8,
@@ -44,13 +48,13 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	},
 	table: {
 		borderWidth: 1,
-		borderColor: "#000",
+		borderColor: "#b8cde4",
 		width: "100%",
 	},
 	row: {
 		flexDirection: "row",
 		borderBottomWidth: 1,
-		borderBottomColor: "#000",
+		borderBottomColor: "#dbe6f2",
 		minHeight: 16,
 	},
 	rowLast: {
@@ -58,7 +62,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	},
 	cell: {
 		borderRightWidth: 1,
-		borderRightColor: "#000",
+		borderRightColor: "#dbe6f2",
 		paddingVertical: 3,
 		paddingHorizontal: 2,
 		justifyContent: "center",
@@ -84,6 +88,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	},
 	bodyText: {
 		fontSize: 6.5,
+		color: "#1e293b",
 	},
 	totalsLabel: {
 		fontFamily: "Helvetica-Bold",
@@ -107,12 +112,12 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	closingBlock: {
 		marginTop: 10,
 		borderWidth: 1,
-		borderColor: "#000",
+		borderColor: "#b8cde4",
 	},
 	closingRow: {
 		flexDirection: "row",
 		borderBottomWidth: 1,
-		borderBottomColor: "#000",
+		borderBottomColor: "#dbe6f2",
 		minHeight: 18,
 	},
 	closingRowLast: {
@@ -122,7 +127,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	closingLabel: {
 		width: "28%",
 		borderRightWidth: 1,
-		borderRightColor: "#000",
+		borderRightColor: "#dbe6f2",
 		paddingVertical: 4,
 		paddingHorizontal: 4,
 		fontFamily: "Helvetica-Bold",
@@ -134,6 +139,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		paddingVertical: 4,
 		paddingHorizontal: 4,
 		fontSize: 7,
+		color: "#243b53",
 		justifyContent: "flex-start",
 	},
 	signatures: {
@@ -148,7 +154,6 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	},
 	signatureLine: {
 		borderBottomWidth: 1,
-		borderBottomColor: "#000",
 		width: "100%",
 		marginBottom: 4,
 	},
