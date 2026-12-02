@@ -13,6 +13,7 @@ import { getErrorMessage } from "@app/modules/payroll/ui/pages/collaborator-prof
 import type { GeneratedDocumentType } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/generated-document.request";
 import { GenerateDocumentsSection } from "@app/modules/payroll/ui/pages/collaborator-profile/components/generate-documents/generate-documents-section";
 import { VacationManagementSection } from "./components/vacation-management/vacation-management-section";
+import { IrRetentionCertificateBar } from "./components/ir-retention-certificate-bar/ir-retention-certificate-bar";
 import { RoleEnum } from "@app/core/enums/role.enum";
 
 export function CollaboratorProfilePage() {
@@ -123,6 +124,15 @@ export function CollaboratorProfilePage() {
    return (
       <div className="dark w-full max-w-full min-h-0 flex flex-col font-sans text-slate-100 dark:bg-[#363a45]">
          <ProfileSummary profile={CollaboratorDetails} />
+
+         {isAdministrator && CollaboratorDetails?.collaborator_id && (
+            <IrRetentionCertificateBar
+               collaboratorId={CollaboratorDetails.collaborator_id}
+               collaboratorCode={CollaboratorDetails.collaborator_code}
+               companyId={companyId}
+               moduleCode={moduleCode}
+            />
+         )}
 
          <TabHeader tabs={tabs} activeTab={activeTab} onTabChange={setActiveTab} />
 

@@ -18,4 +18,7 @@ export type PayrollActionValue =
   | "depreciation_report"
   | "bac_report"
   | "subsidies_report"
-  | "monthly_retention_report";
+  | "monthly_retention_report"
+  | "indemnification_report"
+  | "purisima_report"
+  | "travel_expenses_timeline_report";

@@ -126,6 +126,39 @@ export async function exportDepreciationReportExcel({
     }
   });
 
+  if (data.length > 0) {
+    const totalLocal = data.reduce(
+      (sum, item) => sum + (item.amount_in_local ?? 0),
+      0,
+    );
+    const totalDollars = data.reduce(
+      (sum, item) => sum + (item.amount_in_dollars ?? 0),
+      0,
+    );
+    const totalRow = ws.addRow([
+      "TOTAL",
+      "",
+      formatDepreciationAmount(totalLocal, "NIO"),
+      formatDepreciationAmount(totalDollars, "USD"),
+      "",
+    ]);
+    totalRow.height = 22;
+    for (let c = 1; c <= COL_COUNT; c += 1) {
+      const cell = totalRow.getCell(c);
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: C.headerBg },
+      };
+      cell.border = THIN_BORDER;
+      cell.font = { bold: true, size: 9 };
+      cell.alignment = {
+        vertical: "middle",
+        horizontal: c >= 3 && c <= 4 ? "right" : "left",
+      };
+    }
+  }
+
   if (logoUrl) {
     try {
       const res = await fetch(logoUrl);

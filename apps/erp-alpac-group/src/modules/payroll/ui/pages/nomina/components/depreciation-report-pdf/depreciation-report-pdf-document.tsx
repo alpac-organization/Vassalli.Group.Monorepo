@@ -17,6 +17,14 @@ export function DepreciationReportPdfDocument({
   const { urlImage } = useCompanyStore();
 
   const periodLabel = buildDepreciationReportPeriodLabel(startDate, endDate);
+  const totalLocal = data.reduce(
+    (sum, item) => sum + (item.amount_in_local ?? 0),
+    0,
+  );
+  const totalDollars = data.reduce(
+    (sum, item) => sum + (item.amount_in_dollars ?? 0),
+    0,
+  );
 
   return (
     <Document>
@@ -103,6 +111,30 @@ export function DepreciationReportPdfDocument({
             </View>
           ))
         )}
+
+        {data.length > 0 ? (
+          <View style={[styles.tableRow, styles.totalRow]} wrap={false}>
+            <View style={styles.cellCode}>
+              <Text style={[styles.cellText, styles.totalCellText]}>TOTAL</Text>
+            </View>
+            <View style={styles.cellName}>
+              <Text style={styles.cellText} />
+            </View>
+            <View style={styles.cellAmount}>
+              <Text style={[styles.cellTextRight, styles.totalCellText]} wrap>
+                {formatDepreciationAmount(totalLocal, "NIO")}
+              </Text>
+            </View>
+            <View style={styles.cellAmount}>
+              <Text style={[styles.cellTextRight, styles.totalCellText]} wrap>
+                {formatDepreciationAmount(totalDollars, "USD")}
+              </Text>
+            </View>
+            <View style={styles.cellObservation}>
+              <Text style={styles.cellText} />
+            </View>
+          </View>
+        ) : null}
       </Page>
     </Document>
   );

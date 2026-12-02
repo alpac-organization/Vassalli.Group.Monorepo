@@ -99,6 +99,11 @@ export const useLiquidation = (props?: UseLiquidationProps) => {
     onSuccess: invalidate,
   });
 
+  const DownloadLiquidationPdf = useMutation<Blob, ApiErrorResponse, LiquidationActionRequest>({
+    mutationKey: ["download-liquidation-pdf"],
+    mutationFn: (payload) => liquidationServices.downloadLiquidationPdf(payload),
+  });
+
   return {
     GetLiquidations,
     GetLiquidationDetails,
@@ -106,6 +111,7 @@ export const useLiquidation = (props?: UseLiquidationProps) => {
     ApproveLiquidation,
     PayLiquidation,
     CancelLiquidation,
+    DownloadLiquidationPdf,
   };
 };
 

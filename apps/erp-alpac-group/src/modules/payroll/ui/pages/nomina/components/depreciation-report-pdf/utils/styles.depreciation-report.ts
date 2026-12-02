@@ -61,6 +61,15 @@ export const styles = StyleSheet.create({
     borderColor: "#d1d5db",
     borderLeftWidth: 1,
   },
+  totalRow: {
+    backgroundColor: "#f3f4f6",
+    borderStyle: "solid",
+    borderColor: "#d1d5db",
+    borderLeftWidth: 1,
+  },
+  totalCellText: {
+    fontWeight: "bold",
+  },
   cellCode: {
     flexGrow: 1.2,
     flexShrink: 1,
