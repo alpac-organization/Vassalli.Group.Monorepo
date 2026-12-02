@@ -132,6 +132,11 @@ export function CreateQuoteModal({
       isRegisteringQuote);
 
   const hasQuotedProducts = quotationItems.length > 0;
+  const hasMissingProformaPdf = quotationItems.some(
+    (item) =>
+      !item.attachments?.pdf_base64?.trim() ||
+      !item.attachments?.pdf_file_name?.trim(),
+  );
   const effectiveRequestType =
     purchaseRequestDetails?.request_type ?? purchaseRequest?.request_type;
   const effectivePriorityLevel =
@@ -248,6 +253,13 @@ export function CreateQuoteModal({
         minSuppliersRequired === 1
           ? "Cada producto debe cotizarse con al menos 1 proveedor."
           : `Cada producto debe cotizarse con al menos ${minSuppliersRequired} proveedores distintos para competir.`,
+      );
+      return;
+    }
+
+    if (hasMissingProformaPdf) {
+      onRequestError?.(
+        "Cada cotización debe incluir el PDF de la proforma antes de guardar.",
       );
       return;
     }
@@ -532,7 +544,10 @@ export function CreateQuoteModal({
                   size="giant"
                   isLoading={isSubmitting || isRegisteringQuote}
                   disabled={
-                    isSubmitting || isRegisteringQuote || !hasQuotedProducts
+                    isSubmitting ||
+                    isRegisteringQuote ||
+                    !hasQuotedProducts ||
+                    hasMissingProformaPdf
                   }
                   isHiddenLabelOnMobile
                   icon={<SaveIcon size={20} />}

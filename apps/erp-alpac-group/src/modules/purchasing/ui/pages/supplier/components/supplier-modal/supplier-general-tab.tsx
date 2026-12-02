@@ -35,9 +35,7 @@ import {
 } from "@app/modules/purchasing/ui/pages/supplier/utils/style";
 import { isValidateValue } from "@app/shared/utils/values.utils";
 import {
-  formatIdentificationNumber,
   formatPhone,
-  formatRuc,
   validateEmail,
   validateIdentificationNumber,
   validateNicaraguaPhone,
@@ -242,7 +240,7 @@ export const SupplierGeneralTab = memo(function SupplierGeneralTab({
                   ? "Ej. J0310000045678"
                   : identificationType === IdentificationEnum.PASSPORT.stringValue
                     ? "Ej. A1234567"
-                    : "Ej. 001-150885-0012X"
+                    : "Ej. 0011508850012X"
               }
               isRequired
               className={inputClassName}
@@ -252,7 +250,7 @@ export const SupplierGeneralTab = memo(function SupplierGeneralTab({
               }
               {...register("identification_number", {
                 setValueAs: (value: string) =>
-                  value ? value.toString().replace(/-/g, "").toUpperCase() : "",
+                  value ? value.toString().replace(/[-\s]/g, "").toUpperCase() : "",
                 validate: {
                   required: (value?: string | null) =>
                     Boolean(value?.trim()) ||
@@ -267,7 +265,7 @@ export const SupplierGeneralTab = memo(function SupplierGeneralTab({
                       );
                     }
                     if (isLegalPerson) {
-                      const clean = value.replace(/-/g, "");
+                      const clean = value.replace(/[-\s]/g, "");
                       return (
                         /^[A-Z]\d{13}$/.test(clean) ||
                         "El RUC debe iniciar con letra y tener 14 caracteres"
@@ -277,23 +275,11 @@ export const SupplierGeneralTab = memo(function SupplierGeneralTab({
                   },
                 },
                 onChange: (evt) => {
-                  if (isLegalPerson) {
-                    evt.target.value = formatRuc(evt.target.value);
-                  } else if (
-                    isNaturalPerson &&
-                    identificationType ===
-                      IdentificationEnum.NATIONAL_ID.stringValue
-                  ) {
-                    evt.target.value = formatIdentificationNumber(
-                      evt.target.value,
-                    );
-                  }
-                  trackField(
-                    "identification_number",
-                    String(evt.target.value ?? "")
-                      .replace(/-/g, "")
-                      .toUpperCase(),
-                  );
+                  const normalized = String(evt.target.value ?? "")
+                    .replace(/[-\s]/g, "")
+                    .toUpperCase();
+                  evt.target.value = normalized;
+                  trackField("identification_number", normalized);
                 },
               })}
               error={errors.identification_number?.message}

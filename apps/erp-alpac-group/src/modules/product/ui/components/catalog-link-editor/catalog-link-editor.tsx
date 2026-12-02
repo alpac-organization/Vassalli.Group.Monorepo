@@ -52,6 +52,7 @@ export const CatalogLinkEditor = ({
   isLoadingUnitMeasures = false,
   disabled = false,
   lockEntity = false,
+  hideUnitMeasure = false,
   canRemove = true,
   onAddClick,
 }: CatalogLinkEditorProps) => {
@@ -309,7 +310,7 @@ export const CatalogLinkEditor = ({
                       isRequired
                       options={CurrencyCodeOptions}
                       value={item.currency}
-                      disabled={disabled}
+                      disabled={disabled || item.lock_currency}
                       onChange={(value) =>
                         updateItem(index, {
                           currency: (String(value ?? "USD") ||
@@ -320,31 +321,33 @@ export const CatalogLinkEditor = ({
                       labelClassName={labelClassName}
                     />
                   </div>
-                  <div className="md:w-52 shrink-0">
-                    <Dropdown
-                      label="Unidad de medida"
-                      placeholder={
-                        isLoadingUnitMeasures ? "Cargando..." : "Seleccione..."
-                      }
-                      appearance="dark"
-                      optional
-                      options={unitMeasureOptions}
-                      value={item.unit_measure_id || null}
-                      disabled={disabled || isLoadingUnitMeasures}
-                      onChange={(value) =>
-                        updateItem(index, {
-                          unit_measure_id:
-                            value === null ||
-                            value === undefined ||
-                            value === ""
-                              ? ""
-                              : String(value),
-                        })
-                      }
-                      className={dropdownClassName}
-                      labelClassName={labelClassName}
-                    />
-                  </div>
+                  {!hideUnitMeasure && (
+                    <div className="md:w-52 shrink-0">
+                      <Dropdown
+                        label="Unidad de medida"
+                        placeholder={
+                          isLoadingUnitMeasures ? "Cargando..." : "Seleccione..."
+                        }
+                        appearance="dark"
+                        optional
+                        options={unitMeasureOptions}
+                        value={item.unit_measure_id || null}
+                        disabled={disabled || isLoadingUnitMeasures}
+                        onChange={(value) =>
+                          updateItem(index, {
+                            unit_measure_id:
+                              value === null ||
+                              value === undefined ||
+                              value === ""
+                                ? ""
+                                : String(value),
+                          })
+                        }
+                        className={dropdownClassName}
+                        labelClassName={labelClassName}
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-3">
@@ -476,7 +479,7 @@ export const CatalogLinkEditor = ({
                                       isRequired
                                       options={CurrencyCodeOptions}
                                       value={tier.currency}
-                                      disabled={disabled}
+                                      disabled={disabled || item.lock_currency}
                                       onChange={(value) =>
                                         updateTier(index, tierIndex, {
                                           currency: (String(value ?? "USD") ||

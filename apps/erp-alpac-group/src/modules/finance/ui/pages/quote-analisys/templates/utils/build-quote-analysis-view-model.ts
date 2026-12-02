@@ -360,6 +360,7 @@ export function buildQuoteAnalysisPdfViewModel(
     items,
     totals,
     qualitative,
+    adminSuggestion: detail.comments?.trim() || "N/A",
     selectedSupplierNames,
     justification,
     elaboratedBy:
