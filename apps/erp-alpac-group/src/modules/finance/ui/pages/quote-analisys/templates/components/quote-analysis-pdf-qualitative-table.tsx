@@ -5,6 +5,7 @@ import {
 	QUALITATIVE_LABEL_WIDTH,
 	QUALITATIVE_PROVIDERS_WIDTH,
 	QUALITATIVE_ROWS,
+	type QuoteAnalysisPdfPalette,
 } from "@app/modules/finance/ui/pages/quote-analisys/templates/constants/quote-analysis-report";
 import {
 	getProviderHeaderColor,
@@ -18,12 +19,14 @@ import type {
 type QuoteAnalysisPdfQualitativeTableProps = {
 	suppliers: QuoteAnalysisPdfSupplier[];
 	qualitative: QuoteAnalysisPdfQualitative;
+	palette: QuoteAnalysisPdfPalette;
 	colorIndexOffset?: number;
 };
 
 export function QuoteAnalysisPdfQualitativeTable({
 	suppliers,
 	qualitative,
+	palette,
 	colorIndexOffset = 0,
 }: QuoteAnalysisPdfQualitativeTableProps) {
 	const hasSuppliers = suppliers.length > 0;
@@ -31,28 +34,51 @@ export function QuoteAnalysisPdfQualitativeTable({
 	const lastSupplierIndex = suppliers.length - 1;
 
 	return (
-		<View style={[styles.table, styles.sectionGap]} wrap={false}>
-			<View style={styles.row}>
-				<View style={[styles.cell, { width: QUALITATIVE_LABEL_WIDTH }]}>
-					<Text style={styles.qualLabel}>Criterio</Text>
+		<View
+			style={[
+				styles.table,
+				styles.sectionGap,
+				{ borderColor: palette.borderOuter },
+			]}
+		>
+			<View style={[styles.row, { borderBottomColor: palette.borderOuter }]}>
+				<View
+					style={[
+						styles.cell,
+						{
+							width: QUALITATIVE_LABEL_WIDTH,
+							backgroundColor: palette.headerBg,
+							borderRightColor: palette.borderOuter,
+						},
+					]}
+				>
+					<Text style={[styles.qualLabel, { color: palette.headerText }]}>
+						Criterio
+					</Text>
 				</View>
-				{suppliers.map((supplier, index) => (
-					<View
-						key={`qhdr-${supplier.supplierId}`}
-						style={[
-							styles.cell,
-							{
-								width: providerWidth,
-								backgroundColor: getProviderHeaderColor(
-									index + colorIndexOffset,
-								),
-							},
-							index === lastSupplierIndex ? styles.cellLast : {},
-						]}
-					>
-						<Text style={styles.qualHeader}>{supplier.name}</Text>
-					</View>
-				))}
+				{suppliers.map((supplier, index) => {
+					const providerColor = getProviderHeaderColor(
+						index + colorIndexOffset,
+						palette,
+					);
+					return (
+						<View
+							key={`qhdr-${supplier.supplierId}`}
+							style={[
+								styles.cell,
+								{
+									width: providerWidth,
+									backgroundColor: providerColor.background,
+								},
+								index === lastSupplierIndex ? styles.cellLast : {},
+							]}
+						>
+							<Text style={[styles.qualHeader, { color: providerColor.text }]}>
+								{supplier.name}
+							</Text>
+						</View>
+					);
+				})}
 				{!hasSuppliers ? (
 					<View
 						style={[
@@ -60,11 +86,13 @@ export function QuoteAnalysisPdfQualitativeTable({
 							styles.cellLast,
 							{
 								width: QUALITATIVE_PROVIDERS_WIDTH,
-								backgroundColor: getProviderHeaderColor(colorIndexOffset),
+								backgroundColor: palette.primarySoft,
 							},
 						]}
 					>
-						<Text style={styles.qualHeader}>Proveedores</Text>
+						<Text style={[styles.qualHeader, { color: palette.primaryDark }]}>
+							Proveedores
+						</Text>
 					</View>
 				) : null}
 			</View>
@@ -74,11 +102,14 @@ export function QuoteAnalysisPdfQualitativeTable({
 					key={row.key}
 					style={[
 						styles.row,
+						rowIndex % 2 === 1 ? { backgroundColor: palette.surfaceAlt } : {},
 						rowIndex === QUALITATIVE_ROWS.length - 1 ? styles.rowLast : {},
 					]}
 				>
 					<View style={[styles.cell, { width: QUALITATIVE_LABEL_WIDTH }]}>
-						<Text style={styles.qualLabel}>{row.label}</Text>
+						<Text style={[styles.qualLabel, { color: palette.primaryDark }]}>
+							{row.label}
+						</Text>
 					</View>
 					{suppliers.map((supplier, index) => (
 						<View

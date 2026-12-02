@@ -1,7 +1,8 @@
 import {
-  PROVIDER_HEADER_COLORS,
   PROVIDERS_TOTAL_WIDTH,
   QUALITATIVE_PROVIDERS_WIDTH,
+  type QuoteAnalysisPdfPalette,
+  type QuoteAnalysisPdfProviderColor,
 } from "@app/modules/finance/ui/pages/quote-analisys/templates/constants/quote-analysis-report";
 import type { QuoteAnalysisPdfSupplier } from "@app/modules/finance/ui/pages/quote-analisys/templates/types/quote-analysis.types";
 
@@ -36,8 +37,11 @@ export function getProviderBlockWidth(supplierCount: number): string {
   return `${PROVIDERS_WIDTH_PCT / count}%`;
 }
 
-export function getProviderHeaderColor(index: number): string {
-  return PROVIDER_HEADER_COLORS[index % PROVIDER_HEADER_COLORS.length];
+export function getProviderHeaderColor(
+  index: number,
+  palette: QuoteAnalysisPdfPalette,
+): QuoteAnalysisPdfProviderColor {
+  return palette.providerHeaders[index % palette.providerHeaders.length];
 }
 
 export function getQualitativeProviderWidth(supplierCount: number): string {
