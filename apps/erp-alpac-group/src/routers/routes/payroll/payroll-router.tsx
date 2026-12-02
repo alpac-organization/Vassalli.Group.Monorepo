@@ -12,6 +12,7 @@ import { DisciplinaryManagementPage } from "@app/modules/payroll/ui/pages/discip
 import { PersonnelActionsPage } from "@app/modules/payroll/ui/pages/personnel-actions/personnel-actions.page";
 import { TerminationProcessPage } from "@app/modules/payroll/ui/pages/termination-process/termination-process.page";
 import { DepreciationManagementPage } from "@app/modules/payroll/ui/pages/depreciation-management/depreciation-management.page";
+import { GarnishmentsReportPage } from "@app/modules/payroll/ui/pages/garnishments-report/garnishments-report.page";
 import type { RouteObject } from "react-router-dom";
 import { ChristmasBonusManagementPage } from "@app/modules/payroll/ui/pages/christmas-bonus-management/christmas-bonus-management.page";
 
@@ -78,6 +79,10 @@ export const PayrollRouter: RouteObject[] = [
   {
     path: "termination-process",
     element: <TerminationProcessPage />,
+  },
+  {
+    path: "embargos-reportes",
+    element: <GarnishmentsReportPage />,
   },
   {
     path: "depreciation-management",

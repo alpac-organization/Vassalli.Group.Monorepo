@@ -95,7 +95,13 @@ export const VACATION_ACCRUAL_AREA_COLUMNS: VacationAccrualAreaColumnDef[] = [
   {
     key: "agui_days",
     label: "Días AGUI",
-    render: () => PLACEHOLDER_DASH,
+    render: (row) => {
+      const days = row.accrual?.christmas_bonus_days;
+      if (days == null) return PLACEHOLDER_DASH;
+      return formatVacationBalanceNumber(days);
+    },
+    getValue: (row) => row.accrual?.christmas_bonus_days ?? 0,
+    formatTotal: (sum) => formatVacationBalanceNumber(sum),
   },
   {
     key: "equivales_quantity",
@@ -122,7 +128,13 @@ export const VACATION_ACCRUAL_AREA_COLUMNS: VacationAccrualAreaColumnDef[] = [
   {
     key: "agui",
     label: "AGUI",
-    render: () => PLACEHOLDER_DASH,
+    render: (row) => {
+      const amount = row.accrual?.christmas_bonus_amount;
+      if (amount == null) return PLACEHOLDER_DASH;
+      return formatCurrency(amount, "NIO") ?? PLACEHOLDER_DASH;
+    },
+    getValue: (row) => row.accrual?.christmas_bonus_amount ?? 0,
+    formatTotal: (sum) => formatCurrency(sum, "NIO") ?? PLACEHOLDER_DASH,
   },
   {
     key: "indem_years",

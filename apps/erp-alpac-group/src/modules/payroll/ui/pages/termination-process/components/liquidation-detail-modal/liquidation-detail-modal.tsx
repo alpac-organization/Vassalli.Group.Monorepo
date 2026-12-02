@@ -11,7 +11,8 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { BanIcon } from "lucide-react";
+import { downloadPdfBlob } from "@app/modules/payroll/ui/utils/download-pdf-blob";
+import { BanIcon, FileDown } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
 export const LiquidationDetailModal = ({
@@ -35,11 +36,30 @@ export const LiquidationDetailModal = ({
     [companyId, isOpen, liquidationId, moduleCode],
   );
 
-  const { GetLiquidationDetails } = useLiquidation({
+  const { GetLiquidationDetails, DownloadLiquidationPdf } = useLiquidation({
     liquidationDetailFilters: detailFilters,
   });
 
   const detail = GetLiquidationDetails.data;
+
+  const handleDownloadPdf = async () => {
+    if (!companyId || !moduleCode || !liquidationId || !detail) return;
+    try {
+      const blob = await DownloadLiquidationPdf.mutateAsync({
+        company_id: companyId,
+        module_code: moduleCode,
+        liquidation_id: liquidationId,
+      });
+      const fileCode = detail.identification_number || detail.liquidation_id;
+      downloadPdfBlob(blob, `ficha-liquidacion-${fileCode}.pdf`);
+    } catch (err) {
+      const mapped = getMappedError(err);
+      handleRequestError(
+        mapped.description || "No se pudo descargar la ficha de liquidación en PDF.",
+        "Error al descargar PDF",
+      );
+    }
+  };
 
   useEffect(() => {
     if (!isOpen) {
@@ -89,7 +109,7 @@ export const LiquidationDetailModal = ({
           </div>
 
           <div className="-mx-4 -mb-4 mt-3 shrink-0 rounded-b-xl border-t border-t-slate-300 bg-white px-4 py-3 dark:border-t-neutral-600 dark:bg-[#272b34] sm:-mx-6 sm:-mb-6 sm:px-6">
-            <div className="flex w-full justify-end">
+            <div className="flex w-full flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <Button
                 type="button"
                 size="giant"
@@ -99,6 +119,22 @@ export const LiquidationDetailModal = ({
                 isHiddenLabelOnMobile
                 onClick={onClose}
               />
+              {detail && (
+                <Button
+                  type="button"
+                  size="giant"
+                  label={
+                    DownloadLiquidationPdf.isPending
+                      ? "Descargando..."
+                      : "Descargar Ficha PDF"
+                  }
+                  className="w-full min-w-0 rounded-md! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! dark:bg-alpac-primary-700! sm:w-auto!"
+                  icon={<FileDown size={20} />}
+                  isLoading={DownloadLiquidationPdf.isPending}
+                  disabled={DownloadLiquidationPdf.isPending}
+                  onClick={handleDownloadPdf}
+                />
+              )}
             </div>
           </div>
         </div>

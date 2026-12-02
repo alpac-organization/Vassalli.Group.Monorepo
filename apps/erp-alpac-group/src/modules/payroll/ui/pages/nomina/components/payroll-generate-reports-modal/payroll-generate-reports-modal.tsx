@@ -35,9 +35,21 @@ export default function PayrollGenerateReportsModal({
   onConfirm,
   isConfirmLoading = false,
   confirmDisabled = false,
+  timelineStartDate = "",
+  timelineEndDate = "",
+  onTimelineStartDateChange,
+  onTimelineEndDateChange,
 }: PayrollGenerateReportsModalProps) {
   const isExcelOnlyAction =
     selectedAction !== null && actionIsExcelOnly(selectedAction);
+  const isPdfOnlyAction =
+    selectedAction !== null &&
+    !actionSupportsExcel(selectedAction) &&
+    !isExcelOnlyAction;
+  const isTimelineAction = selectedAction === "travel_expenses_timeline_report";
+  const hasInvalidTimelineRange =
+    isTimelineAction &&
+    (!timelineStartDate || !timelineEndDate || timelineEndDate < timelineStartDate);
   const showPdfOption =
     selectedAction !== null && !isExcelOnlyAction;
   const showExcelOption =
@@ -49,12 +61,20 @@ export default function PayrollGenerateReportsModal({
     !confirmDisabled &&
     !isConfirmLoading &&
     selectedAction !== null &&
-    hasAtLeastOneFormat;
+    hasAtLeastOneFormat &&
+    !hasInvalidTimelineRange;
 
   useEffect(() => {
-    if (!selectedAction || !actionIsExcelOnly(selectedAction)) return;
-    onGeneratePdfChange(false);
-    onGenerateExcelChange(true);
+    if (!selectedAction) return;
+    if (actionIsExcelOnly(selectedAction)) {
+      onGeneratePdfChange(false);
+      onGenerateExcelChange(true);
+      return;
+    }
+    if (!actionSupportsExcel(selectedAction)) {
+      onGeneratePdfChange(true);
+      onGenerateExcelChange(false);
+    }
   }, [selectedAction, onGeneratePdfChange, onGenerateExcelChange]);
 
   const handleClose = useCallback(() => {
@@ -187,6 +207,40 @@ export default function PayrollGenerateReportsModal({
                     <p className="text-sm text-gray-300 dark:text-slate-400 m-0!">
                       Seleccione al menos un formato.
                     </p>
+                  </div>
+                )}
+
+                {isTimelineAction && (
+                  <div className="mt-1 grid grid-cols-1 gap-3 rounded-md border border-slate-300 p-3 dark:border-neutral-700 sm:grid-cols-2">
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Fecha inicio
+                      </label>
+                      <input
+                        type="date"
+                        value={timelineStartDate}
+                        onChange={(e) => onTimelineStartDateChange?.(e.target.value)}
+                        disabled={isConfirmLoading}
+                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-[#272b34] dark:text-white"
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label className="text-xs font-medium text-slate-700 dark:text-slate-300">
+                        Fecha fin
+                      </label>
+                      <input
+                        type="date"
+                        value={timelineEndDate}
+                        onChange={(e) => onTimelineEndDateChange?.(e.target.value)}
+                        disabled={isConfirmLoading}
+                        className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 dark:border-slate-600 dark:bg-[#272b34] dark:text-white"
+                      />
+                    </div>
+                    {hasInvalidTimelineRange && (
+                      <p className="col-span-full m-0 text-xs text-red-500">
+                        Seleccione un rango de fechas válido (fecha fin mayor o igual a inicio).
+                      </p>
+                    )}
                   </div>
                 )}
               </m.div>
