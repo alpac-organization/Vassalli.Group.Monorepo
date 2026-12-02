@@ -1,5 +1,5 @@
 import type { SidebarLink } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
-import { CircleMinus, DollarSign, FileClock, Fingerprint, FolderClock, HandCoins, History, UsersRound, ShieldCheck, Scale, UserCheck } from "lucide-react";
+import { CircleMinus, DollarSign, Gift, FileClock, Fingerprint, FolderClock, HandCoins, History, UsersRound, ShieldCheck, Scale, UserCheck } from "lucide-react";
 
 export const getPayrollRoutes = () => {
 
@@ -23,6 +23,13 @@ export const getPayrollRoutes = () => {
       label: "Régimen Disciplinario",
       path: "disciplinary-management",
       icon: Scale,
+   };
+
+   const christmasBonusSection: SidebarLink = {
+      id: "christmas-bonus-management",
+      label: "Gestión de Aguinaldo",
+      path: "christmas-bonus-management",
+      icon: Gift,
    };
 
    const payrollPeriodsHistorySection: SidebarLink = {
@@ -85,6 +92,7 @@ export const getPayrollRoutes = () => {
       collboratorSection,
       gestionPayrollSection,
       gestionDisciplinariaSection,
+      christmasBonusSection,
       payrollPeriodsHistorySection,
       applicationFromPayrollSection,
       activeDeductionSection,

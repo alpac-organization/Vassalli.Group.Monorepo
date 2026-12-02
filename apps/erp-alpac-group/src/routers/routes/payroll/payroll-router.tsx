@@ -11,6 +11,7 @@ import { AttendanceControlPage } from "@app/modules/payroll/ui/pages/attendance-
 import { SubsidyHistoryPage } from "@app/modules/payroll/ui/pages/subsidy-history/subsidy-history.page";
 import { DisciplinaryManagementPage } from "@app/modules/payroll/ui/pages/disciplinary-management/disciplinary-management.page";
 import { PersonnelActionsPage } from "@app/modules/payroll/ui/pages/personnel-actions/personnel-actions.page";
+import { ChristmasBonusManagementPage } from "@app/modules/payroll/ui/pages/christmas-bonus-management/christmas-bonus-management.page";
 
 export const PayrollRouter: RouteObject[] = [
   {
@@ -30,6 +31,10 @@ export const PayrollRouter: RouteObject[] = [
   {
     path: "disciplinary-management",
     element: <DisciplinaryManagementPage />,
+  },
+  {
+    path: "christmas-bonus-management",
+    element: <ChristmasBonusManagementPage />,
   },
   {
     path: "historial-periodos-nomina",
