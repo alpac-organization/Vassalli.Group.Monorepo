@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button, Dropdown, Modal, Spinner } from "@alpac/design-system";
+import { Alert, Button, Dropdown, Modal, Spinner } from "@alpac/design-system";
 import type { BranchSelectModalProps } from "../types/work-information.type";
 
 export function BranchSelectModal({
@@ -8,6 +8,7 @@ export function BranchSelectModal({
   currentBranchId,
   options,
   isSaving,
+  warningMessage,
   onConfirm,
 }: BranchSelectModalProps) {
   const [selectedBranchId, setSelectedBranchId] = useState<string>(
@@ -50,6 +51,10 @@ export function BranchSelectModal({
           onChange={(value) => setSelectedBranchId(String(value))}
           className="w-full"
         />
+
+        {warningMessage && (
+          <Alert type="warning" title="Atención" message={warningMessage} />
+        )}
 
         <div className="flex justify-end gap-3 w-full">
           <Button

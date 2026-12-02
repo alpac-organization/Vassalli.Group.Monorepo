@@ -1,4 +1,5 @@
 import type { Allowance } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-allowance-form/add-allowance-form.types";
+import type { CurrencyCode } from "@app/core/enums/currency.enum";
 import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
 
 export interface AddCollaboratorRequest extends BaseRequest {
@@ -37,6 +38,9 @@ interface AddWorkingInformationRequest {
   daem?: string;
   inss_number?: string;
   entry_date: string;
+  has_depreciation?: boolean;
+  depreciation_monthly_amount?: number;
+  depreciation_currency?: CurrencyCode;
 }
 
 interface AddSalaryInformationRequest {

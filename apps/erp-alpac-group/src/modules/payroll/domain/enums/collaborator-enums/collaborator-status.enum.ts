@@ -17,6 +17,19 @@ export const CollaboratorStatusEnum: Record<string, EnumType> = {
 export type CollaboratorStatusEnum =
    (typeof CollaboratorStatusEnum)[keyof typeof CollaboratorStatusEnum];
 
+const OFFBOARDED_STATUS_KEYS = ["Inactive", "Terminated"] as const;
+
+export const isOffboardedStatus = (status?: string | null): boolean => {
+   const normalized = status?.trim().toLowerCase();
+   if (!normalized) return false;
+
+   return OFFBOARDED_STATUS_KEYS.some(
+      (key) =>
+         key.toLowerCase() === normalized ||
+         CollaboratorStatusEnum[key].label.toLowerCase() === normalized,
+   );
+};
+
 export const CollaboratorStatusOptions: EnumType[] = Object.values(CollaboratorStatusEnum);
 
 export const CollaboratorStatusBadgeColor: Record<CollaboratorStatusEnum['value'], string> = {

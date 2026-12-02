@@ -16,7 +16,6 @@ export type ReportPayrollType =
   | "InssFortnightly"
   | "InssMonthly"
   | "IrAndSalaryEarned"
-  | "Depreciations"
   | "Subsidies"
   | "JudicialSeizures"
   | "ChildSupportGarnishments"

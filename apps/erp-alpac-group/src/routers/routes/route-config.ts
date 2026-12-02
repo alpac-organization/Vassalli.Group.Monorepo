@@ -25,6 +25,7 @@ const {
   permissionPoliciesSection,
   personnelActionsSection,
   garnishmentsReportSection,
+  depreciationManagementSection,
 } = getPayrollRoutes();
 
 const {
@@ -99,6 +100,7 @@ export const routeConfig = {
       gestionDisciplinariaSection,
       personnelActionsSection,
       garnishmentsReportSection,
+      depreciationManagementSection,
     ],
     [RoleEnum.MANAGER]: [
       gestionDisciplinariaSection,

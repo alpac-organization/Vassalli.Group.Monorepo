@@ -34,7 +34,6 @@ import type { IncomesTypesResponse } from "@app/modules/payroll/domain/ApiContra
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GetCollaboratorProfileDetailsResponse } from "@app/modules/payroll/domain/ApiContract/Responses/collaborator-responses/get-collaborator-profile.response";
 import { Overtime } from "../overtime/overtime";
-import { Depreciation } from "../depreciation/depreciation";
 import { Holiday } from "../holiday/holiday";
 
 const inputClassName =
@@ -99,10 +98,6 @@ export const CreateIncomeForm = ({
         currency: 0,
         commission_amount: 0,
       },
-      depreciation_payload: {
-        currency: 0,
-        depreciation_amount: 0,
-      },
     },
   });
 
@@ -110,7 +105,6 @@ export const CreateIncomeForm = ({
     IncomeTypeEnum.INCOME_OVERTIME,
     IncomeTypeEnum.INCOME_COMMISSION,
     IncomeTypeEnum.INCOME_BONUS,
-    IncomeTypeEnum.INCOME_DEPRECIATION,
     IncomeTypeEnum.INCOME_HOLIDAY,
   ] as IncomeTypeEnum[];
 
@@ -153,7 +147,6 @@ export const CreateIncomeForm = ({
   const holidayManualPayload = methods.watch("holiday_payload");
   const commissionIncomePayload = methods.watch("commissions_payload");
   const bonusIncomePayload = methods.watch("bonus_payload");
-  const depreciationIncomePayload = methods.watch("depreciation_payload");
 
   const selectedIncomeTypeCode = useMemo(() => {
     return allIncomeTypeOptions.find((opt) => opt.id === incomeTypeId)?.code;
@@ -165,8 +158,6 @@ export const CreateIncomeForm = ({
     selectedIncomeTypeCode === IncomeTypeEnum.INCOME_COMMISSION;
   const isBonusType = selectedIncomeTypeCode === IncomeTypeEnum.INCOME_BONUS;
   const isSubsidyType = selectedIncomeTypeCode === SUBSIDY_TYPE_CODE;
-  const isDepreciationType =
-    selectedIncomeTypeCode === IncomeTypeEnum.INCOME_DEPRECIATION;
   const isHolidayType =
     selectedIncomeTypeCode === IncomeTypeEnum.INCOME_HOLIDAY;
 
@@ -174,7 +165,6 @@ export const CreateIncomeForm = ({
     isCommissionType ||
     isBonusType ||
     isSubsidyType ||
-    isDepreciationType ||
     ((isOvertimeType || isHolidayType) &&
       selectedInputMethod === "manualEntry");
 
@@ -249,17 +239,6 @@ export const CreateIncomeForm = ({
     });
   }, [isCommissionType, methods]);
 
-  useEffect(() => {
-    if (!isDepreciationType) {
-      methods.setValue("depreciation_payload", undefined);
-      return;
-    }
-    methods.setValue("depreciation_payload", {
-      currency: 0,
-      depreciation_amount: 0,
-    });
-  }, [isDepreciationType, methods]);
-
   const handleClearCollaborator = useCallback(() => {
     setFoundCollaborator(null);
 
@@ -283,19 +262,10 @@ export const CreateIncomeForm = ({
         amount_days: 0,
       });
     }
-
-    if (isDepreciationType) {
-      methods.setValue("depreciation_payload", {
-        currency: 0,
-        identification_number: "",
-        depreciation_amount: 0,
-      });
-    }
   }, [
     isCommissionType,
     isOvertimeType,
     isHolidayType,
-    isDepreciationType,
     selectedInputMethod,
     methods,
   ]);
@@ -371,7 +341,6 @@ export const CreateIncomeForm = ({
       holiday_income_data,
       commissions_payload,
       bonus_payload,
-      depreciation_payload,
       ...rest
     } = data;
 
@@ -727,42 +696,6 @@ export const CreateIncomeForm = ({
         },
       );
     }
-
-    if (isDepreciationType) {
-      const collaboratorIdentification =
-        foundCollaborator?.personal_information?.identification_number ?? "";
-
-      const identificationNumberValue = collaboratorIdentification
-        .replace(/-/g, "")
-        .toUpperCase();
-
-      await CreateIncome.mutateAsync(
-        {
-          company_id: rest.company_id,
-          module_code: rest.module_code,
-          branch_id: rest.branch_id,
-          payroll_id: rest.payroll_id,
-          type_income_id: rest.type_income_id,
-          depreciation_payload: {
-            currency: Number(depreciation_payload?.currency) || 0,
-            depreciation_amount:
-              Number(depreciation_payload?.depreciation_amount) || 0,
-            identification_number: identificationNumberValue,
-          },
-        },
-        {
-          onSuccess: () => {
-            onRequestSuccess?.("Ingreso registrado correctamente");
-          },
-          onError: (error: ApiErrorResponse) => {
-            const mappedError = getMappedError(error);
-            onRequestError?.(
-              mappedError.description || "Error al registrar el ingreso",
-            );
-          },
-        },
-      );
-    }
   };
 
   const hasOvertimeExcelData =
@@ -795,10 +728,6 @@ export const CreateIncomeForm = ({
     (bonusIncomePayload?.bonus_amount ?? 0) > 0 &&
     (bonusIncomePayload?.currency ?? 0) !== 0;
 
-  const hasValidDepreciation =
-    (depreciationIncomePayload?.depreciation_amount ?? 0) > 0 &&
-    (depreciationIncomePayload?.currency ?? 0) !== 0;
-
   const isSubmitDisabled =
     CreateIncome.isPending ||
     !methods.formState.isDirty ||
@@ -808,8 +737,7 @@ export const CreateIncomeForm = ({
     (isOvertimeType && !(hasOvertimeExcelData || hasValidOvertimeManual)) ||
     (isHolidayType && !(hasHolidayExcelData || hasValidHolidayManual)) ||
     (isCommissionType && (!foundCollaborator || !hasValidCommission)) ||
-    (isBonusType && (!foundCollaborator || !hasValidBonus)) ||
-    (isDepreciationType && !hasValidDepreciation);
+    (isBonusType && (!foundCollaborator || !hasValidBonus));
 
   const incomeTypeDropdown = (
     <div className="flex flex-col gap-1.5">
@@ -1046,23 +974,6 @@ export const CreateIncomeForm = ({
               onFileSelect={handleHolidayFileSelect}
               onFileRemove={handleHolidayFileRemove}
             />
-          </m.div>
-        )}
-
-        {!!foundCollaborator && isDepreciationType && (
-          <m.div
-            key="depreciation-fields"
-            initial={{ opacity: 0, y: 12, height: 0, overflow: "hidden" }}
-            animate={{
-              opacity: 1,
-              y: 0,
-              height: "auto",
-              overflow: "visible",
-            }}
-            exit={{ opacity: 0, y: 8, height: 0, overflow: "hidden" }}
-            transition={formFieldsTransition}
-          >
-            <Depreciation />
           </m.div>
         )}
       </AnimatePresence>
