@@ -13,7 +13,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	headerRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		marginBottom: 8,
+		marginBottom: 4,
 		paddingBottom: 6,
 		borderBottomWidth: 1,
 	},
@@ -55,7 +55,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		flexDirection: "row",
 		borderBottomWidth: 1,
 		borderBottomColor: "#dbe6f2",
-		minHeight: 16,
+		minHeight: 11,
 	},
 	rowLast: {
 		borderBottomWidth: 0,
@@ -63,7 +63,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	cell: {
 		borderRightWidth: 1,
 		borderRightColor: "#dbe6f2",
-		paddingVertical: 3,
+		paddingVertical: 1,
 		paddingHorizontal: 2,
 		justifyContent: "center",
 	},
@@ -87,7 +87,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		textAlign: "center",
 	},
 	bodyText: {
-		fontSize: 6.5,
+		fontSize: 7,
 		color: "#1e293b",
 	},
 	totalsLabel: {
@@ -118,7 +118,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		flexDirection: "row",
 		borderBottomWidth: 1,
 		borderBottomColor: "#dbe6f2",
-		minHeight: 18,
+		minHeight: 12,
 	},
 	closingRowLast: {
 		borderBottomWidth: 0,
@@ -128,7 +128,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		width: "28%",
 		borderRightWidth: 1,
 		borderRightColor: "#dbe6f2",
-		paddingVertical: 4,
+		paddingVertical: 2,
 		paddingHorizontal: 4,
 		fontFamily: "Helvetica-Bold",
 		fontSize: 7,

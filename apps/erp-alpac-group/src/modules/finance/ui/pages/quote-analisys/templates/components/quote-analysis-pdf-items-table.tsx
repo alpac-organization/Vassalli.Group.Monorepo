@@ -70,7 +70,7 @@ function SubColumns({
 							width: SUB_COL_WIDTH,
 							borderRightWidth: subIndex === SUB_COL_COUNT - 1 ? 0 : 1,
 							borderRightColor: borderColor,
-							paddingVertical: 2,
+							paddingVertical: 1,
 							paddingHorizontal: 1,
 							justifyContent: "center",
 						}}
@@ -107,6 +107,7 @@ export function QuoteAnalysisPdfItemsTable({
 	return (
 		<View style={[styles.table, { borderColor: palette.borderOuter }]}>
 			<View
+				wrap={false}
 				style={[
 					styles.row,
 					{
@@ -162,7 +163,7 @@ export function QuoteAnalysisPdfItemsTable({
 			</View>
 
 			{hasSuppliers ? (
-				<View style={styles.row}>
+				<View style={styles.row} wrap={false}>
 					<FixedColumnPlaceholders backgroundColor={palette.surface} />
 					{suppliers.map((supplier, index) => {
 						const providerColor = getProviderHeaderColor(
@@ -193,7 +194,7 @@ export function QuoteAnalysisPdfItemsTable({
 			) : null}
 
 			{hasSuppliers ? (
-				<View style={[styles.row, { backgroundColor: palette.surface }]}>
+				<View style={[styles.row, { backgroundColor: palette.surface }]} wrap={false}>
 					<FixedColumnPlaceholders backgroundColor={palette.surface} />
 					{suppliers.map((supplier, index) => (
 						<View
@@ -211,7 +212,7 @@ export function QuoteAnalysisPdfItemsTable({
 										width: SUB_COL_WIDTH,
 										borderRightWidth: subIndex === SUB_COL_COUNT - 1 ? 0 : 1,
 										borderRightColor: palette.border,
-										paddingVertical: 2,
+										paddingVertical: 1,
 										justifyContent: "center",
 									}}
 								>
@@ -286,6 +287,7 @@ export function QuoteAnalysisPdfItemsTable({
 				return (
 					<View
 						key={row.key}
+					wrap={false}
 						style={[
 							styles.row,
 							{

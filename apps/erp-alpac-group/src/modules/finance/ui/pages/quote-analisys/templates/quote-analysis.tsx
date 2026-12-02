@@ -39,32 +39,34 @@ export function QuoteAnalysisPDF({
 
 	return (
 		<Document>
-			{supplierChunks.map((chunk, chunkIndex) => {
-				const colorIndexOffset = chunkIndex * SUPPLIERS_PER_PAGE_CHUNK;
-				const providerWidth = getProviderBlockWidth(chunk.length);
-				const isLastChunk = chunkIndex === lastChunkIndex;
+			<Page size="LEGAL" orientation="landscape" style={styles.page}>
+				<QuoteAnalysisPdfHeader
+					companyLogoUrl={companyLogoUrl}
+					dateLabel={dateLabel}
+					palette={palette}
+				/>
 
-				return (
-					<Page
-						key={`supplier-chunk-${chunkIndex}`}
-						size="LETTER"
-						orientation="landscape"
-						style={styles.page}
-					>
-						<QuoteAnalysisPdfHeader
-							companyLogoUrl={companyLogoUrl}
-							dateLabel={dateLabel}
-							palette={palette}
-						/>
-
-						<QuoteAnalysisPdfItemsTable
-							suppliers={chunk}
-							items={items}
-							totals={totals}
-							providerWidth={providerWidth}
-							palette={palette}
-							colorIndexOffset={colorIndexOffset}
-						/>
+				{itemGroups.map((group, groupIndex) => (
+					<View key={`items-group-${groupIndex}`} break={groupIndex > 0}>
+						{supplierChunks.map((chunk, chunkIndex) => (
+							<View
+								key={`items-chunk-${groupIndex}-${chunkIndex}`}
+								break={startsNewPage(chunkIndex)}
+								style={chunkIndex > 0 ? styles.sectionGap : undefined}
+							>
+								<QuoteAnalysisPdfItemsTable
+									suppliers={chunk}
+									items={group}
+									totals={totals}
+									providerWidth={getProviderBlockWidth(chunk.length)}
+									palette={palette}
+									colorIndexOffset={chunkIndex * SUPPLIERS_PER_PAGE_CHUNK}
+									showTotals={groupIndex === lastGroupIndex}
+								/>
+							</View>
+						))}
+					</View>
+				))}
 
 				{supplierChunks.map((chunk, chunkIndex) => (
 					<View
@@ -75,29 +77,25 @@ export function QuoteAnalysisPDF({
 							suppliers={chunk}
 							qualitative={qualitative}
 							palette={palette}
-							colorIndexOffset={colorIndexOffset}
+							colorIndexOffset={chunkIndex * SUPPLIERS_PER_PAGE_CHUNK}
 						/>
 					</View>
 				))}
 
-						{isLastChunk ? (
-							<>
-								<QuoteAnalysisPdfClosingBlock
-									adminSuggestion={viewModel.adminSuggestion}
-									selectedSupplierNames={viewModel.selectedSupplierNames}
-									justification={viewModel.justification}
-									palette={palette}
-								/>
+				<View wrap={false}>
+					<QuoteAnalysisPdfClosingBlock
+						adminSuggestion={viewModel.adminSuggestion}
+						selectedSupplierNames={viewModel.selectedSupplierNames}
+						justification={viewModel.justification}
+						palette={palette}
+					/>
 
-								<QuoteAnalysisPdfSignatures
-									elaboratedBy={viewModel.elaboratedBy}
-									palette={palette}
-								/>
-							</>
-						) : null}
-					</Page>
-				);
-			})}
+					<QuoteAnalysisPdfSignatures
+						elaboratedBy={viewModel.elaboratedBy}
+						palette={palette}
+					/>
+				</View>
+			</Page>
 		</Document>
 	);
 }

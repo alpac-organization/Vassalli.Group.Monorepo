@@ -35,13 +35,14 @@ export function QuoteAnalysisPdfQualitativeTable({
 
 	return (
 		<View
+			wrap={false}
 			style={[
 				styles.table,
 				styles.sectionGap,
 				{ borderColor: palette.borderOuter },
 			]}
 		>
-			<View style={[styles.row, { borderBottomColor: palette.borderOuter }]}>
+			<View style={[styles.row, { borderBottomColor: palette.borderOuter }]} wrap={false}>
 				<View
 					style={[
 						styles.cell,
@@ -100,6 +101,7 @@ export function QuoteAnalysisPdfQualitativeTable({
 			{QUALITATIVE_ROWS.map((row, rowIndex) => (
 				<View
 					key={row.key}
+					wrap={false}
 					style={[
 						styles.row,
 						rowIndex % 2 === 1 ? { backgroundColor: palette.surfaceAlt } : {},
