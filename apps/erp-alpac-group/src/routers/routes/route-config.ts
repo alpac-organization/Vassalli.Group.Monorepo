@@ -16,6 +16,7 @@ const {
   collboratorSection,
   gestionPayrollSection,
   gestionDisciplinariaSection,
+  christmasBonusSection,
   payrollPeriodsHistorySection,
   applicationFromPayrollSection,
   activeDeductionSection,
@@ -98,12 +99,14 @@ export const routeConfig = {
       attendanceControlSection,
       subsidyHistorialSection,
       gestionDisciplinariaSection,
+      christmasBonusSection,
       personnelActionsSection,
       garnishmentsReportSection,
       depreciationManagementSection,
     ],
     [RoleEnum.MANAGER]: [
       gestionDisciplinariaSection,
+      christmasBonusSection,
       personnelActionsSection,
     ],
     [RoleEnum.OPERATOR]: [
