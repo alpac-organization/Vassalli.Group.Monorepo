@@ -1,10 +1,13 @@
-import { Document, Page } from "@react-pdf/renderer";
+import { Document, Page, View } from "@react-pdf/renderer";
 import { formatDate } from "@app/shared/utils/string.utils";
 import { quoteAnalysisPdfStyles as styles } from "@app/modules/finance/ui/pages/quote-analisys/templates/styles/quote-analysis.styles";
 import { buildQuoteAnalysisPdfViewModel } from "@app/modules/finance/ui/pages/quote-analisys/templates/utils/build-quote-analysis-view-model";
 import {
+	chunkArray,
 	chunkSuppliers,
 	getProviderBlockWidth,
+	ITEMS_PER_PAGE,
+	SUPPLIER_ROWS_PER_PAGE,
 	SUPPLIERS_PER_PAGE_CHUNK,
 } from "@app/modules/finance/ui/pages/quote-analisys/templates/utils/pdf-layout.utils";
 import type { QuoteAnalysisPDFProps } from "@app/modules/finance/ui/pages/quote-analisys/templates/types/quote-analysis.types";
@@ -23,59 +26,69 @@ export function QuoteAnalysisPDF({
 	const viewModel = buildQuoteAnalysisPdfViewModel(detail, products);
 	const { suppliers, items, totals, qualitative } = viewModel;
 	const supplierChunks = chunkSuppliers(suppliers, SUPPLIERS_PER_PAGE_CHUNK);
-	const lastChunkIndex = supplierChunks.length - 1;
+	const itemGroups = chunkArray(items, ITEMS_PER_PAGE);
+	if (itemGroups.length === 0) itemGroups.push([]);
+	const lastGroupIndex = itemGroups.length - 1;
+	const startsNewPage = (chunkIndex: number) =>
+		chunkIndex > 0 && chunkIndex % SUPPLIER_ROWS_PER_PAGE === 0;
 	const dateLabel = formatDate(
 		elaborationDate || detail.sent_to_review_at || new Date().toISOString(),
 	);
 
 	return (
 		<Document>
-			{supplierChunks.map((chunk, chunkIndex) => {
-				const colorIndexOffset = chunkIndex * SUPPLIERS_PER_PAGE_CHUNK;
-				const providerWidth = getProviderBlockWidth(chunk.length);
-				const isLastChunk = chunkIndex === lastChunkIndex;
+			<Page size="LEGAL" orientation="landscape" style={styles.page}>
+				<QuoteAnalysisPdfHeader
+					companyLogoUrl={companyLogoUrl}
+					dateLabel={dateLabel}
+				/>
 
-				return (
-					<Page
-						key={`supplier-chunk-${chunkIndex}`}
-						size="LEGAL"
-						orientation="landscape"
-						style={styles.page}
+				{itemGroups.map((group, groupIndex) => (
+					<View
+						key={`items-group-${groupIndex}`}
+						break={groupIndex > 0}
 					>
-						<QuoteAnalysisPdfHeader
-							companyLogoUrl={companyLogoUrl}
-							dateLabel={dateLabel}
-						/>
+						{supplierChunks.map((chunk, chunkIndex) => (
+							<View
+								key={`items-chunk-${groupIndex}-${chunkIndex}`}
+								break={startsNewPage(chunkIndex)}
+								style={chunkIndex > 0 ? styles.sectionGap : undefined}
+							>
+								<QuoteAnalysisPdfItemsTable
+									suppliers={chunk}
+									items={group}
+									totals={totals}
+									providerWidth={getProviderBlockWidth(chunk.length)}
+									colorIndexOffset={chunkIndex * SUPPLIERS_PER_PAGE_CHUNK}
+									showTotals={groupIndex === lastGroupIndex}
+								/>
+							</View>
+						))}
+					</View>
+				))}
 
-						<QuoteAnalysisPdfItemsTable
-							suppliers={chunk}
-							items={items}
-							totals={totals}
-							providerWidth={providerWidth}
-							colorIndexOffset={colorIndexOffset}
-						/>
-
+				{supplierChunks.map((chunk, chunkIndex) => (
+					<View
+						key={`qualitative-chunk-${chunkIndex}`}
+						break={startsNewPage(chunkIndex)}
+					>
 						<QuoteAnalysisPdfQualitativeTable
 							suppliers={chunk}
 							qualitative={qualitative}
-							colorIndexOffset={colorIndexOffset}
+							colorIndexOffset={chunkIndex * SUPPLIERS_PER_PAGE_CHUNK}
 						/>
+					</View>
+				))}
 
-						{isLastChunk ? (
-							<>
-								<QuoteAnalysisPdfClosingBlock
-									selectedSupplierNames={viewModel.selectedSupplierNames}
-									justification={viewModel.justification}
-								/>
+				<View wrap={false}>
+					<QuoteAnalysisPdfClosingBlock
+						selectedSupplierNames={viewModel.selectedSupplierNames}
+						justification={viewModel.justification}
+					/>
 
-								<QuoteAnalysisPdfSignatures
-									elaboratedBy={viewModel.elaboratedBy}
-								/>
-							</>
-						) : null}
-					</Page>
-				);
-			})}
+					<QuoteAnalysisPdfSignatures elaboratedBy={viewModel.elaboratedBy} />
+				</View>
+			</Page>
 		</Document>
 	);
 }

@@ -2,8 +2,8 @@ import { StyleSheet } from "@react-pdf/renderer";
 
 export const quoteAnalysisPdfStyles = StyleSheet.create({
 	page: {
-		paddingTop: 16,
-		paddingBottom: 20,
+		paddingTop: 10,
+		paddingBottom: 10,
 		paddingHorizontal: 16,
 		fontSize: 7,
 		fontFamily: "Helvetica",
@@ -12,7 +12,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	headerRow: {
 		flexDirection: "row",
 		alignItems: "center",
-		marginBottom: 8,
+		marginBottom: 4,
 	},
 	headerLeft: {
 		width: "18%",
@@ -27,19 +27,19 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		width: "18%",
 	},
 	logo: {
-		width: 52,
-		height: 52,
+		width: 38,
+		height: 38,
 		objectFit: "contain",
 	},
 	documentTitle: {
-		fontSize: 12,
+		fontSize: 11,
 		fontFamily: "Helvetica-Bold",
 		textAlign: "center",
 		textTransform: "uppercase",
 	},
 	dateLine: {
 		fontSize: 8,
-		marginTop: 4,
+		marginTop: 2,
 		textAlign: "center",
 	},
 	table: {
@@ -51,7 +51,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		flexDirection: "row",
 		borderBottomWidth: 1,
 		borderBottomColor: "#000",
-		minHeight: 16,
+		minHeight: 11,
 	},
 	rowLast: {
 		borderBottomWidth: 0,
@@ -59,7 +59,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	cell: {
 		borderRightWidth: 1,
 		borderRightColor: "#000",
-		paddingVertical: 3,
+		paddingVertical: 1,
 		paddingHorizontal: 2,
 		justifyContent: "center",
 	},
@@ -92,7 +92,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		paddingRight: 4,
 	},
 	sectionGap: {
-		marginTop: 10,
+		marginTop: 5,
 	},
 	qualLabel: {
 		fontFamily: "Helvetica-Bold",
@@ -105,7 +105,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		textAlign: "center",
 	},
 	closingBlock: {
-		marginTop: 10,
+		marginTop: 5,
 		borderWidth: 1,
 		borderColor: "#000",
 	},
@@ -113,17 +113,17 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 		flexDirection: "row",
 		borderBottomWidth: 1,
 		borderBottomColor: "#000",
-		minHeight: 18,
+		minHeight: 12,
 	},
 	closingRowLast: {
 		borderBottomWidth: 0,
-		minHeight: 48,
+		minHeight: 28,
 	},
 	closingLabel: {
 		width: "28%",
 		borderRightWidth: 1,
 		borderRightColor: "#000",
-		paddingVertical: 4,
+		paddingVertical: 2,
 		paddingHorizontal: 4,
 		fontFamily: "Helvetica-Bold",
 		fontSize: 7,
@@ -131,7 +131,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	},
 	closingValue: {
 		width: "72%",
-		paddingVertical: 4,
+		paddingVertical: 2,
 		paddingHorizontal: 4,
 		fontSize: 7,
 		justifyContent: "flex-start",
@@ -139,7 +139,7 @@ export const quoteAnalysisPdfStyles = StyleSheet.create({
 	signatures: {
 		flexDirection: "row",
 		justifyContent: "space-between",
-		marginTop: 28,
+		marginTop: 14,
 		paddingHorizontal: 24,
 	},
 	signatureBlock: {

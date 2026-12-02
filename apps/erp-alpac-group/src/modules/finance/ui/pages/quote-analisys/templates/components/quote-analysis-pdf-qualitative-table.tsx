@@ -31,7 +31,7 @@ export function QuoteAnalysisPdfQualitativeTable({
 	const lastSupplierIndex = suppliers.length - 1;
 
 	return (
-		<View style={[styles.table, styles.sectionGap]}>
+		<View style={[styles.table, styles.sectionGap]} wrap={false}>
 			<View style={styles.row}>
 				<View style={[styles.cell, { width: QUALITATIVE_LABEL_WIDTH }]}>
 					<Text style={styles.qualLabel}>Criterio</Text>
