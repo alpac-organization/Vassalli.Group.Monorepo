@@ -7,10 +7,11 @@ import { procesoBajaSectionTitleClassName } from "@app/modules/payroll/ui/pages/
 import { getLiquidationStatusLabel } from "@app/modules/payroll/ui/pages/termination-process/utils/termination-process.labels";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
-import { formatDate } from "@app/shared/utils/string.utils";
+import { formatRatePercent } from "@app/shared/utils/number.utils";
+import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { CalendarIcon } from "lucide-react";
 
-const showDate = (value?: string | null) => (value ? formatDate(value) : "—");
+const showDate = (value?: string | null) => (value ? formatDateToSpanishWords(value) : "—");
 
 const LIQUIDATION_LINE_COLUMNS: TableColumn<LiquidationDetailLineDto>[] = [
   {
@@ -44,9 +45,48 @@ export const LiquidationDetailSections = ({ detail }: LiquidationDetailSectionsP
         <div className="grid grid-cols-1 gap-4 p-1 sm:grid-cols-2 lg:grid-cols-3">
           <DetailField label="Colaborador" value={detail.collaborator_name?.trim() || "—"} />
           <DetailField label="Estado" value={getLiquidationStatusLabel(detail.status)} />
-          <DetailField label="Bruto" value={formatCurrency(detail.gross_total)} />
-          <DetailField label="Deducciones" value={formatCurrency(detail.deductions_total)} />
-          <DetailField label="Neto" value={formatCurrency(detail.net_total)} />
+          <DetailField
+            label="Bruto"
+            value={formatCurrency(detail.gross_total) ?? ""}
+          />
+          <DetailField
+            label="Bruto USD"
+            value={formatCurrency(detail.gross_total_in_dollars ?? 0, "USD") ?? ""}
+          />
+          <DetailField
+            label="Deducciones"
+            value={formatCurrency(detail.deductions_total)}
+          />
+          <DetailField
+            label="Deducciones USD"
+            value={formatCurrency(detail.deductions_total_in_dollars ?? 0, "USD")}
+          />
+          <DetailField
+            label="Neto"
+            value={formatCurrency(detail.net_total)}
+          />
+          <DetailField
+            label="Neto"
+            value={formatCurrency(detail.net_total_in_dollars ?? 0, "USD")}
+          />
+          {detail.exchange_rate != null && detail.exchange_rate > 0 && (
+            <DetailField label="Tipo de cambio" value={detail.exchange_rate.toFixed(4)} />
+          )}
+          <DetailField
+            label="Fecha de ingreso"
+            value={showDate(detail.entry_date)}
+            icon={<CalendarIcon size={18} />}
+          />
+          <DetailField
+            label="Fecha de egreso"
+            value={showDate(detail.departure_date)}
+            icon={<CalendarIcon size={18} />}
+          />
+          <DetailField
+            label="Fecha límite de pago"
+            value={showDate(detail.payment_due_date)}
+            icon={<CalendarIcon size={18} />}
+          />
           <DetailField
             label="Calculada"
             value={showDate(detail.calculated_at)}
@@ -69,6 +109,22 @@ export const LiquidationDetailSections = ({ detail }: LiquidationDetailSectionsP
           {detail.cancellation_reason?.trim() && (
             <DetailField label="Motivo de cancelación" value={detail.cancellation_reason} />
           )}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+
+        <h4 className={procesoBajaSectionTitleClassName}>Aportes patronales (informativo)</h4>
+
+        <div className="grid grid-cols-1 gap-4 p-1 sm:grid-cols-2">
+          <DetailField
+            label={`INSS Patronal${formatRatePercent(detail.inss_patronal_rate)}`}
+            value={formatCurrency(detail.inss_patronal ?? 0)}
+          />
+          <DetailField
+            label={`INATEC${formatRatePercent(detail.inatec_rate)}`}
+            value={formatCurrency(detail.inatec ?? 0)}
+          />
         </div>
       </section>
 

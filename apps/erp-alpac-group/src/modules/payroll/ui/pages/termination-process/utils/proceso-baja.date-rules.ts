@@ -82,6 +82,14 @@ const TERMINATION_DATE_RULES: Record<TerminationTypeEnumMap, TerminationDateRule
     closeDateHint: "Indique la fecha efectiva de la jubilación.",
     noticeNotApplicableMessage: "El preaviso no aplica para la jubilación.",
   },
+  ImmediateResignation: {
+    noticeApplies: false,
+    noticeHint:
+      "La renuncia inmediata no usa preaviso. La fecha efectiva se indica al cerrar.",
+    closeDateHint: "Indique la fecha efectiva de la renuncia inmediata.",
+    noticeNotApplicableMessage:
+      "El preaviso no aplica para la renuncia inmediata.",
+  },
 };
 
 const getTerminationDateRule = (type?: string | null) =>

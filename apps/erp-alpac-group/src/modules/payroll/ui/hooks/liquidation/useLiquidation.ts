@@ -5,6 +5,7 @@ import type { GetLiquidationsRequest } from "@app/modules/payroll/domain/ApiCont
 import type {
   CancelLiquidationRequest,
   LiquidationActionRequest,
+  PayLiquidationRequest,
 } from "@app/modules/payroll/domain/ApiContract/Requests/liquidation-requests/liquidation-action.request";
 import type {
   GetLiquidationsResponse,
@@ -87,7 +88,7 @@ export const useLiquidation = (props?: UseLiquidationProps) => {
     onSuccess: invalidate,
   });
 
-  const PayLiquidation = useMutation<void, ApiErrorResponse, LiquidationActionRequest>({
+  const PayLiquidation = useMutation<void, ApiErrorResponse, PayLiquidationRequest>({
     mutationKey: ["pay-liquidation"],
     mutationFn: (payload) => liquidationServices.payLiquidation(payload),
     onSuccess: invalidate,

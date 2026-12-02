@@ -59,6 +59,11 @@ export const validateIntegerNumber = (value?: string | number): boolean | string
 
 export const validatePositiveNumber = (value?: string | number, includeZero: boolean = false): boolean | string => {
    if (value === undefined || value === null || value === '') return false;
-   const number = Number(value);   
+   const number = Number(value);
    return includeZero ? number >= 0 || 'El valor debe ser mayor o igual a 0.' : number > 0 || 'El valor debe ser mayor a 0.';
+};
+
+export const formatRatePercent = (rate?: number) => {
+   if (rate == null) return "";
+   return ` (${(rate * 100).toFixed(1)}%)`;
 };
