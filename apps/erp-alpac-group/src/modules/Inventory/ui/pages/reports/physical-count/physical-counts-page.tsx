@@ -208,33 +208,33 @@ export const PhysicalCountsPage = function () {
             logoImage={activeLogo}
          />
 
-         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <MetricCard
-               size="compact"
                title="Total levantamientos"
                value={String(metrics.total)}
-               icon={<ClipboardListIcon size={15} />}
+               trend="Levantamientos en la página actual"
+               icon={<ClipboardListIcon size={24} />}
                themeClass="bg-sky-500"
             />
             <MetricCard
-               size="compact"
                title="Abiertos / En proceso"
                value={String(metrics.openCount)}
-               icon={<ClockIcon size={15} />}
+               trend="Pendientes de finalizar conteo"
+               icon={<ClockIcon size={24} />}
                themeClass="bg-amber-500"
             />
             <MetricCard
-               size="compact"
                title="Completados"
                value={String(metrics.completedCount)}
-               icon={<CheckCircle2Icon size={15} />}
+               trend="Levantamientos cerrados y listos para PDF"
+               icon={<CheckCircle2Icon size={24} />}
                themeClass="bg-emerald-500"
             />
             <MetricCard
-               size="compact"
                title="Total de líneas"
                value={String(metrics.totalLines)}
-               icon={<PackageIcon size={15} />}
+               trend="Productos incluidos en los levantamientos"
+               icon={<PackageIcon size={24} />}
                themeClass="bg-violet-500"
             />
          </div>

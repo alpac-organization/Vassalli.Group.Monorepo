@@ -78,6 +78,7 @@ export interface InventoryEntryDetail extends InventoryEntry {
   supplier_id:       string | null;
   supplier_name:     string | null;
   supplier_identification?: string | null;
+  processed_by_user_name?: string | null;
   registered_by_user_name?: string | null;
   registered_at?: string | null;
   approved_by_user_name?: string | null;

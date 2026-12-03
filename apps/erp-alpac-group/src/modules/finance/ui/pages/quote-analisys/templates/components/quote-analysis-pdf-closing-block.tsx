@@ -23,10 +23,6 @@ export function QuoteAnalysisPdfClosingBlock({
 	return (
 		<View style={[styles.closingBlock, { borderColor: palette.borderOuter }]}>
 			<View style={styles.closingRow}>
-				<Text style={labelStyle}>* Sugerencia del técnico:</Text>
-				<Text style={styles.closingValue}>N/A</Text>
-			</View>
-			<View style={styles.closingRow}>
 				<Text style={labelStyle}>* Sugerencia del Administrador:</Text>
 				<Text style={styles.closingValue}>{adminSuggestion}</Text>
 			</View>
