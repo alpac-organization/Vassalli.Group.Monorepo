@@ -6,10 +6,10 @@ import type { GetCustomerDetailRequest } from "@app/modules/customer/domain/ApiC
 import type { RegisterCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/create-customer.request";
 import type { PatchCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/patch-customer.request";
 import type { DeleteCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/delete-customer.request";
-import type { GetConsigneesRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-consignees.request";
-import type { RegisterConsigneeRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/register-consignee.request";
+import type { GetAgenciesRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-agencies.request";
+import type { RegisterAgencyRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/register-agency.request";
 import type { CustomerDetailDto, CustomerIdResult, GetCustomersResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
-import type { ConsigneeDto, GetConsigneesResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-consignees.response";
+import type { AgencyDto, GetAgenciesResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-agencies.response";
 
 export class CustomerServices implements ICustomerServices {
   private readonly apiHandler: IHttpHandler;
@@ -48,15 +48,15 @@ export class CustomerServices implements ICustomerServices {
     await this.apiHandler.delete<void>(url);
   }
 
-  async GetConsignees(payload: GetConsigneesRequest): Promise<GetConsigneesResponse> {
+  async GetAgencies(payload: GetAgenciesRequest): Promise<GetAgenciesResponse> {
     const { company_id, module_code, ...rest } = payload;
-    const url = `/companies/${company_id}/modules/${module_code}/consignees`;
-    return await this.apiHandler.get<GetConsigneesResponse>(url, { params: cleanParams(rest) });
+    const url = `/companies/${company_id}/modules/${module_code}/agencies`;
+    return await this.apiHandler.get<GetAgenciesResponse>(url, { params: cleanParams(rest) });
   }
 
-  async RegisterConsignee(payload: RegisterConsigneeRequest): Promise<ConsigneeDto> {
+  async RegisterAgency(payload: RegisterAgencyRequest): Promise<AgencyDto> {
     const { company_id, module_code, ...rest } = payload;
-    const url = `/companies/${company_id}/modules/${module_code}/consignees`;
-    return await this.apiHandler.post<ConsigneeDto>(url, cleanParams(rest));
+    const url = `/companies/${company_id}/modules/${module_code}/agencies`;
+    return await this.apiHandler.post<AgencyDto>(url, cleanParams(rest));
   }
 }
