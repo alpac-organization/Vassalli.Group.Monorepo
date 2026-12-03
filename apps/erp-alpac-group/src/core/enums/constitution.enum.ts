@@ -6,7 +6,7 @@ import type { EnumType } from "@app/shared/types/enum.type";
  */
 export const ConstitutionEnum = {  
   Natural: { value: 1, label: "Natural", stringValue: "Natural" },
-  Legal: { value: 2, label: "Jurídico", stringValue: "Juridico" },
+  Legal: { value: 2, label: "Jurídico", stringValue: "Juridical" },
 } as const;
 
 export type ConstitutionEnum =

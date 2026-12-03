@@ -4,7 +4,7 @@ type BadgeConfig = { label: string; color: string };
 
 const COLORS: Record<string, string> = {
   Natural: "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
-  Legal: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+  Juridical: "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
 };
 
 export const getCustomerTypeBadge = (value?: string | null): BadgeConfig => {

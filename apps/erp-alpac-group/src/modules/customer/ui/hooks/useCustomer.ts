@@ -7,10 +7,10 @@ import type { GetCustomerDetailRequest } from "@app/modules/customer/domain/ApiC
 import type { RegisterCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/create-customer.request";
 import type { PatchCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/patch-customer.request";
 import type { DeleteCustomerRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/delete-customer.request";
-import type { GetConsigneesRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-consignees.request";
-import type { RegisterConsigneeRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/register-consignee.request";
+import type { GetAgenciesRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/get-agencies.request";
+import type { RegisterAgencyRequest } from "@app/modules/customer/domain/ApiContract/Requests/customer-requests/register-agency.request";
 import type { CustomerDetailDto, CustomerIdResult, GetCustomersResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
-import type { ConsigneeDto, GetConsigneesResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-consignees.response";
+import type { AgencyDto, GetAgenciesResponse } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-agencies.response";
 
 const customerService = new CustomerServices(warehouseHttpHandler);
 
@@ -18,7 +18,7 @@ export const customerKeys = {
   all: ["customers"] as const,
   list: (payload: GetCustomersRequest) => [...customerKeys.all, "list", payload] as const,
   detail: (payload: GetCustomerDetailRequest) => [...customerKeys.all, "detail", payload] as const,
-  consignees: (payload: GetConsigneesRequest) => ["consignees", payload] as const,
+  agencies: (payload: GetAgenciesRequest) => ["agencies", payload] as const,
 };
 
 export const useCustomer = () => {
@@ -57,18 +57,18 @@ export const useCustomer = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: customerKeys.all }),
   });
 
-  const GetConsignees = (payload: GetConsigneesRequest, options?: { enabled?: boolean }) =>
-    useQuery<GetConsigneesResponse, ApiErrorResponse>({
-      queryKey: customerKeys.consignees(payload),
-      queryFn: () => customerService.GetConsignees(payload),
+  const GetAgencies = (payload: GetAgenciesRequest, options?: { enabled?: boolean }) =>
+    useQuery<GetAgenciesResponse, ApiErrorResponse>({
+      queryKey: customerKeys.agencies(payload),
+      queryFn: () => customerService.GetAgencies(payload),
       enabled: options?.enabled ?? (!!payload.company_id && !!payload.module_code),
       refetchOnWindowFocus: false,
       retry: 1,
     });
 
-  const RegisterConsignee = useMutation<ConsigneeDto, ApiErrorResponse, RegisterConsigneeRequest>({
-    mutationFn: (payload) => customerService.RegisterConsignee(payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["consignees"] }),
+  const RegisterAgency = useMutation<AgencyDto, ApiErrorResponse, RegisterAgencyRequest>({
+    mutationFn: (payload) => customerService.RegisterAgency(payload),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["agencies"] }),
   });
 
   return {
@@ -77,7 +77,7 @@ export const useCustomer = () => {
     RegisterCustomer,
     PatchCustomer,
     DeleteCustomer,
-    GetConsignees,
-    RegisterConsignee,
+    GetAgencies,
+    RegisterAgency,
   };
 };
