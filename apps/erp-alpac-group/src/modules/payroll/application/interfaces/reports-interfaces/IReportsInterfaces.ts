@@ -1,5 +1,6 @@
 import type { GenerateReportRequest } from "@app/modules/payroll/domain/ApiContract/Requests/reports-requests/generate-report-request";
 import type {
+  DownloadGarnishmentPdfRequest,
   DownloadIndemnificationPdfRequest,
   DownloadIrRetentionCertificatePdfRequest,
   DownloadPurisimaPdfRequest,
@@ -15,5 +16,9 @@ export interface IReportsServices {
   ): Promise<Blob>;
   downloadTravelExpensesTimelinePdf(
     payload: DownloadTravelExpensesTimelinePdfRequest,
+  ): Promise<Blob>;
+  downloadJudicialSeizuresPdf(payload: DownloadGarnishmentPdfRequest): Promise<Blob>;
+  downloadChildSupportGarnishmentsPdf(
+    payload: DownloadGarnishmentPdfRequest,
   ): Promise<Blob>;
 }

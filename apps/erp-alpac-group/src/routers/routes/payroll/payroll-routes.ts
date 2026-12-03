@@ -1,5 +1,5 @@
 import type { SidebarLink } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
-import { CircleMinus, DollarSign, FileClock, Fingerprint, FolderClock, Gavel, HandCoins, History, UsersRound, ShieldCheck, Scale, TrendingDown,Gift, UserCheck } from "lucide-react";
+import { CircleMinus, DollarSign, FileClock, Fingerprint, FolderClock, HandCoins, History, UsersRound, ShieldCheck, Scale, TrendingDown,Gift, UserCheck } from "lucide-react";
 
 export const getPayrollRoutes = () => {
 
@@ -88,13 +88,6 @@ export const getPayrollRoutes = () => {
       icon: UserCheck,
    };
 
-   const garnishmentsReportSection: SidebarLink = {
-      id: "embargos-reportes",
-      label: "Reportes de Embargos",
-      path: "embargos-reportes",
-      icon: Gavel,
-   };
-
    const depreciationManagementSection: SidebarLink = {
       id: "depreciation-management",
       label: "Gestión de Depreciación",
@@ -115,7 +108,6 @@ export const getPayrollRoutes = () => {
       subsidyHistorialSection,
       permissionPoliciesSection,
       personnelActionsSection,
-      garnishmentsReportSection,
       depreciationManagementSection
    }
 }
