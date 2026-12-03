@@ -59,6 +59,7 @@ const getCostCenterBadgeClassName = (value: string): string => {
 
 export const GetInventoryOutputsColumnsToTable = function (
   onViewDetail?: (item: InventoryOutputDto) => void,
+  onGeneratePdf?: (item: InventoryOutputDto) => void,
 ): TableColumn<InventoryOutputDto>[] {
   return [
     {
@@ -137,15 +138,28 @@ export const GetInventoryOutputsColumnsToTable = function (
       label: "Acciones",
       render: (item) => {
         if (!onViewDetail) return null;
+        const canGeneratePdf =
+          item.status === "Dispatched" || item.status === "Rejected";
+
+        const items = [
+          {
+            label: "Ver detalle",
+            onClick: () => onViewDetail(item),
+          },
+          ...(canGeneratePdf && onGeneratePdf
+            ? [
+                {
+                  label: "Generar PDF",
+                  onClick: () => onGeneratePdf(item),
+                },
+              ]
+            : []),
+        ];
+
         return (
           <ContextMenu
             triggerClassName={contextMenuButton}
-            items={[
-              {
-                label: "Ver detalle",
-                onClick: () => onViewDetail(item),
-              },
-            ]}
+            items={items}
             openUpOnMobile
           />
         );

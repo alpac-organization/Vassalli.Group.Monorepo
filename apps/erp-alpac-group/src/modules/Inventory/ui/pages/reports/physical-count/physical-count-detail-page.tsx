@@ -604,33 +604,33 @@ export const PhysicalCountDetailPage = function () {
 
          {physicalCount ? (
             <>
-               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                   <MetricCard
-                     size="compact"
                      title="Total de líneas"
                      value={String(physicalCount.total_lines)}
-                     icon={<PackageIcon size={15} />}
+                     trend="Productos incluidos en el levantamiento"
+                     icon={<PackageIcon size={24} />}
                      themeClass="bg-sky-500"
                   />
                   <MetricCard
-                     size="compact"
                      title="Líneas completadas"
                      value={String(physicalCount.completed_lines)}
-                     icon={<CheckCircle2Icon size={15} />}
+                     trend="Productos con conteo registrado"
+                     icon={<CheckCircle2Icon size={24} />}
                      themeClass="bg-emerald-500"
                   />
                   <MetricCard
-                     size="compact"
                      title="Líneas pendientes"
                      value={String(physicalCount.pending_lines)}
-                     icon={<ClockIcon size={15} />}
+                     trend="Productos aún por contar"
+                     icon={<ClockIcon size={24} />}
                      themeClass="bg-amber-500"
                   />
                   <MetricCard
-                     size="compact"
                      title="Avance del conteo"
                      value={`${progressPercent}%`}
-                     icon={<PercentIcon size={15} />}
+                     trend={`${physicalCount.completed_lines} de ${physicalCount.total_lines} líneas`}
+                     icon={<PercentIcon size={24} />}
                      themeClass="bg-violet-500"
                   />
                </div>

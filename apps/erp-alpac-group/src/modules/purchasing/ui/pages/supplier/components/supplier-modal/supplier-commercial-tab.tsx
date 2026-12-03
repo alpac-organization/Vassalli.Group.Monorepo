@@ -373,7 +373,7 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
             name="supplier_details.is_tax_exempt"
             render={({ field }) => (
               <Checkbox
-                label="Exento de impuestos (Exonerado)"
+                label="Exento de retenciones"
                 checked={Boolean(field.value)}
                 disabled={hasTaxRetention}
                 onChange={(e) => {
