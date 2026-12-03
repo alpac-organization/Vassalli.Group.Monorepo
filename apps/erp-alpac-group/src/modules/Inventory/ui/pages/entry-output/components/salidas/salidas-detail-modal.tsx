@@ -426,30 +426,60 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
 
   const combinedRows =
     resolvedRequestType === "Supply"
-      ? (detailData?.supply_request_detail?.items ?? []).map((item) => ({
-        key: item.supply_request_item_id,
-        insumo: item.product_stock_name ?? "Producto",
-        solicitada: item.amount,
-        unidad: item.unit_measure_symbol ?? "",
-        disponible:
-          stocks.find((stock) => stock.inventory_stock_id === item.product_stock_id)
-            ?.available_quantity ?? null,
-      }))
+      ? (detailData?.supply_request_detail?.items ?? []).map((item) => {
+          const stock = stocks.find(
+            (s) => s.inventory_stock_id === item.product_stock_id,
+          );
+          const available = stock?.available_quantity ?? null;
+          const reserved = stock?.reserved_quantity ?? 0;
+          const realAvailable =
+            stock?.real_available_quantity ??
+            (available !== null ? available + reserved : null);
+          const unitLabel =
+            item.unit_measure_symbol ||
+            stock?.unit_measure_symbol ||
+            stock?.unit_measure_name ||
+            "";
+
+          return {
+            key: item.supply_request_item_id,
+            insumo: item.product_stock_name ?? "Producto",
+            solicitada: item.amount,
+            unidad: unitLabel,
+            disponible: available,
+            reservado: reserved,
+            disponible_real: realAvailable,
+          };
+        })
       : resolvedRequestType === "Fuel" && detailData?.fuel_request_detail
         ? [
-          {
-            key: detailData.fuel_request_detail.fuel_request_id ?? "fuel",
-            insumo: detailData.fuel_request_detail.product_stock_name ?? "Producto",
-            solicitada: detailData.fuel_request_detail.requested_quantity ?? null,
-            unidad: detailData.fuel_request_detail.unit_measure_symbol ?? "",
-            disponible:
-              stocks.find(
-                (stock) =>
-                  stock.inventory_stock_id ===
-                  detailData.fuel_request_detail?.product_stock_id,
-              )?.available_quantity ?? null,
-          },
-        ]
+            (() => {
+              const fuel = detailData.fuel_request_detail!;
+              const stock = stocks.find(
+                (s) => s.inventory_stock_id === fuel.product_stock_id,
+              );
+              const available = stock?.available_quantity ?? null;
+              const reserved = stock?.reserved_quantity ?? 0;
+              const realAvailable =
+                stock?.real_available_quantity ??
+                (available !== null ? available + reserved : null);
+              const unitLabel =
+                fuel.unit_measure_symbol ||
+                stock?.unit_measure_symbol ||
+                stock?.unit_measure_name ||
+                "";
+
+              return {
+                key: fuel.fuel_request_id ?? "fuel",
+                insumo: fuel.product_stock_name ?? "Producto",
+                solicitada: fuel.requested_quantity ?? null,
+                unidad: unitLabel,
+                disponible: available,
+                reservado: reserved,
+                disponible_real: realAvailable,
+              };
+            })(),
+          ]
         : [];
 
   const hasKardexMovements =
@@ -538,6 +568,9 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
 
   type CombinedRow = (typeof combinedRows)[number];
 
+  const formatQtyWithUnit = (qty: number | null, unit: string) =>
+    qty === null ? "—" : unit ? `${qty} ${unit}` : String(qty);
+
   const combinedColumns: TableColumn<CombinedRow>[] = [
     {
       key: "insumo",
@@ -545,14 +578,35 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
       render: (row) => row.insumo,
     },
     {
+      key: "unidad",
+      label: "Unidad de medida",
+      render: (row) => row.unidad || "—",
+    },
+    {
       key: "solicitada",
       label: "Cantidad solicitada",
-      render: (row) => row.solicitada ?? "—",
+      render: (row) => formatQtyWithUnit(row.solicitada, row.unidad),
     },
     {
       key: "disponible",
-      label: "Disponible",
-      render: (row) => row.disponible ?? "—",
+      label: "Disponible (sin reservas)",
+      render: (row) => formatQtyWithUnit(row.disponible, row.unidad),
+    },
+    {
+      key: "disponible_real",
+      label: "Existencia real",
+      render: (row) => (
+        <div className="flex flex-col leading-tight">
+          <span className="font-medium text-slate-900 dark:text-white">
+            {formatQtyWithUnit(row.disponible_real, row.unidad)}
+          </span>
+          {row.reservado > 0 ? (
+            <span className="text-[11px] text-amber-600 dark:text-amber-400">
+              {formatQtyWithUnit(row.reservado, row.unidad)} reservado
+            </span>
+          ) : null}
+        </div>
+      ),
     },
   ];
 

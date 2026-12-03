@@ -24,9 +24,13 @@ export interface InventoryOutputDetailStockInformation {
   inventory_stock_id: string;
   product_id: string;
   available_quantity: number;
+  reserved_quantity?: number | null;
+  real_available_quantity?: number | null;
   weighted_average_cost: number;
   status?: string | null;
   unit_measure_id: string;
+  unit_measure_name?: string | null;
+  unit_measure_symbol?: string | null;
 }
 
 export interface InventoryOutputSupplyRequestDetail {
