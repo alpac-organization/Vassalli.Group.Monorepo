@@ -7,4 +7,6 @@ export type AdvancesFilterFormValues = {
 export type AdvancesFiltersProps = {
   onApply: (values: AdvancesFilterFormValues) => void;
   onClear: () => void;
+  // Oculta el filtro de sucursal (la vista ya está acotada a la sucursal del usuario).
+  hideBranch?: boolean;
 };

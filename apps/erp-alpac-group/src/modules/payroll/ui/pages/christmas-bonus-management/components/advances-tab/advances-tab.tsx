@@ -26,16 +26,21 @@ import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export const AdvancesTab = ({
-  isRequestOpen,
+  isRequestOpen = false,
   onRequestClose,
+  scopeToUser = false,
 }: AdvancesTabProps) => {
-  const { companyId, moduleCode, role } = useUserStore();
+  const { companyId, moduleCode, role, branchId, areaId } = useUserStore();
   const { getMappedError } = useMappedError();
   const { AlertComponent, handleRequestSuccess, handleRequestError } =
     useAlertState();
 
   const isAdministrator = role === RoleEnum.ADMINISTRATOR;
-  const canCancel = isAdministrator || role === RoleEnum.MANAGER;
+  // Aprobar y cancelar: Administrador y Manager. Pagar: solo Administrador.
+  const canManage = isAdministrator || role === RoleEnum.MANAGER;
+
+  // En la vista acotada solo se consulta cuando se conoce la sucursal y el área del usuario.
+  const isScopeReady = !scopeToUser || Boolean(branchId && areaId);
 
   const [detailId, setDetailId] = useState<string | null>(null);
   const [payTarget, setPayTarget] = useState<ChristmasBonusAdvanceDto | null>(null);
@@ -52,19 +57,30 @@ export const AdvancesTab = ({
     () => ({
       company_id: companyId,
       module_code: moduleCode,
-      page_number: pageNumber,
+      page_number: isScopeReady ? pageNumber : undefined,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
+      ...(scopeToUser && { branch_id: branchId, area_id: areaId }),
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
       }),
-      ...(appliedFilters.branch_id !== "all" && {
-        branch_id: appliedFilters.branch_id,
-      }),
+      ...(!scopeToUser &&
+        appliedFilters.branch_id !== "all" && {
+          branch_id: appliedFilters.branch_id,
+        }),
       ...(appliedFilters.status !== "all" && {
         status: appliedFilters.status as ChristmasBonusAdvanceStatusEnumMap,
       }),
     }),
-    [companyId, moduleCode, pageNumber, appliedFilters],
+    [
+      companyId,
+      moduleCode,
+      pageNumber,
+      appliedFilters,
+      scopeToUser,
+      isScopeReady,
+      branchId,
+      areaId,
+    ],
   );
 
   const { GetAdvances, ApproveAdvance, CancelAdvance } = useChristmasBonusAdvance({
@@ -141,13 +157,17 @@ export const AdvancesTab = ({
         <Loader title="Cargando adelantos de aguinaldo..." />
       )}
 
-      <AdvancesFilters onApply={handleApplyFilters} onClear={handleClearFilters} />
+      <AdvancesFilters
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+        hideBranch={scopeToUser}
+      />
 
       <AdvancesTable
         data={GetAdvances.data?.data ?? []}
-        canApprove={isAdministrator}
+        canApprove={canManage}
         canPay={isAdministrator}
-        canCancel={canCancel}
+        canCancel={canManage}
         onViewDetail={(advance) => setDetailId(advance.id)}
         onApprove={setApproveTarget}
         onPay={setPayTarget}
@@ -163,12 +183,14 @@ export const AdvancesTab = ({
         }
       />
 
-      <RequestAdvanceModal
-        isOpen={isRequestOpen}
-        onClose={onRequestClose}
-        onRequestSuccess={handleRequestSuccess}
-        onRequestError={handleRequestError}
-      />
+      {onRequestClose && (
+        <RequestAdvanceModal
+          isOpen={isRequestOpen}
+          onClose={onRequestClose}
+          onRequestSuccess={handleRequestSuccess}
+          onRequestError={handleRequestError}
+        />
+      )}
 
       {detailId && (
         <AdvanceDetailModal

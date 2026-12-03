@@ -38,6 +38,19 @@ export const SettlementsFilters = ({
     defaultValues: SETTLEMENTS_DEFAULT_FILTERS,
   });
 
+  const identificationField = register("identification_number", {
+    validate: (value?: string) =>
+      validateIdentificationNumber(
+        value ?? "",
+        IdentificationEnum.NATIONAL_ID.value,
+      ),
+    setValueAs: (value: string) =>
+      value ? value.toString().replace(/-/g, "").toUpperCase().trim() : "",
+    onChange: (event) => {
+      event.target.value = formatIdentificationNumber(event.target.value);
+    },
+  });
+
   const onSubmit: SubmitHandler<SettlementsFilterFormValues> = (values) => {
     onApply(values);
   };
@@ -57,26 +70,14 @@ export const SettlementsFilters = ({
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
           <InputText
             label="Identificación"
             className={christmasBonusInputClassName}
             labelClassName={christmasBonusLabelClassName}
             placeholder="Ej. 001-010190-0001A"
-            errorVariant="tooltip"
             error={errors.identification_number?.message}
-            {...register("identification_number", {
-              validate: (value?: string) =>
-                validateIdentificationNumber(
-                  value ?? "",
-                  IdentificationEnum.NATIONAL_ID.value,
-                ),
-              setValueAs: (value: string) =>
-                value ? value.toString().replace(/-/g, "").toUpperCase().trim() : "",
-              onChange: (event) => {
-                event.target.value = formatIdentificationNumber(event.target.value);
-              },
-            })}
+            {...identificationField}
           />
 
           <Controller
