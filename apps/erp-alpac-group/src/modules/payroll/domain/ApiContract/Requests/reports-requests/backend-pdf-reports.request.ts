@@ -23,3 +23,9 @@ export interface DownloadTravelExpensesTimelinePdfRequest extends BaseRequest {
   identification_number?: string;
   area_id?: string;
 }
+
+export interface DownloadGarnishmentPdfRequest extends BaseRequest {
+  payroll_id: string;
+  identification_number?: string;
+  area_id?: string;
+}
