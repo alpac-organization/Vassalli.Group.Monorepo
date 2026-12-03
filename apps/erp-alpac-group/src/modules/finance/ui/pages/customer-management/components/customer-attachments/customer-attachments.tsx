@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Button, InputText, Tooltip } from "@alpac/design-system";
+import { Button, InputText, Popover, Tooltip } from "@alpac/design-system";
 import { FileTextIcon, PaperclipIcon, PencilIcon, Trash2Icon } from "lucide-react";
 import { Loader } from "@app/shared/components/loaders/loader";
-import { Popover } from "@app/shared/components/popover/popover";
 import { fileToBase64 } from "@app/shared/utils/fileToBase64";
 import type { CustomerAttachmentDto, CustomerAttachmentInput } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
 
