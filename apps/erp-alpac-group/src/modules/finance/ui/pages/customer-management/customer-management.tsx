@@ -25,7 +25,7 @@ export const CustomerManagement = () => {
     { label: "Dashboard", url: `${baseUrl}/` },
     { label: "Gestión de clientes", url: `${baseUrl}/finance/customers` },
   ]);
-  const { GetCustomers, GetCustomerDetail, RegisterCustomer, PatchCustomer, DeleteCustomer, GetConsignees } = useCustomer();
+  const { GetCustomers, GetCustomerDetail, RegisterCustomer, PatchCustomer, DeleteCustomer, GetAgencies } = useCustomer();
 
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] = useState<CustomerFiltersValues>(initialFilters);
@@ -50,11 +50,11 @@ export const CustomerManagement = () => {
     { company_id: companyId, module_code: moduleCode, customer_id: selected?.customer_id ?? "" },
     { enabled: detailOpen && !!selected?.customer_id }
   );
-  const consigneesQuery = GetConsignees({ company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }, { enabled: formOpen || detailOpen });
+  const agenciesQuery = GetAgencies({ company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }, { enabled: formOpen || detailOpen });
 
   const customers = customersQuery.data?.data ?? [];
   const total = customersQuery.data?.total ?? 0;
-  const consignees = consigneesQuery.data?.data ?? [];
+  const agencies = agenciesQuery.data?.data ?? [];
 
   const openCreate = useCallback(() => { setSelected(null); setFormOpen(true); }, []);
   const openEdit = useCallback((row: CustomerDto) => { setSelected(row); setDetailEditing(true); setDetailOpen(true); }, []);
@@ -72,22 +72,30 @@ export const CustomerManagement = () => {
       identification_number: values.identification_number?.trim() || null,
       identification_type: values.identification_type || null,
       customer_type: values.customer_type,
-      consignee_id: values.consignee_id || null,
+      agency_id: values.agency_id || null,
       credit_days: Number(values.credit_days || 0),
       grace_days: Number(values.grace_days || 0),
       phone: values.phone?.trim() || null,
       address: values.address?.trim() || null,
+      contact_name: values.contact_name?.trim() || null,
+      contact_email: values.contact_email?.trim() || null,
     };
 
     if (selected?.customer_id) {
       return new Promise<void>((resolve, reject) => {
-        PatchCustomer.mutate({ ...base, customer_id: selected.customer_id, clear_consignee: !values.consignee_id }, {
+        PatchCustomer.mutate({
+          ...base,
+          customer_id: selected.customer_id,
+          clear_agency: !values.agency_id,
+          new_attachments: values.attachments,
+          attachment_ids_to_delete: values.attachment_ids_to_delete,
+        }, {
           onSuccess: () => { handleRequestSuccess("Cliente actualizado correctamente."); resolve(); },
           onError: (e) => { handleRequestError(e?.error?.description ?? "No se pudo actualizar el cliente."); reject(e); },
         });
       });
     } else {
-      RegisterCustomer.mutate(base as any, {
+      RegisterCustomer.mutate({ ...base, attachments: values.attachments } as any, {
         onSuccess: () => { handleRequestSuccess("Cliente registrado correctamente."); closeForm(); },
         onError: (e) => handleRequestError(e?.error?.description ?? "No se pudo registrar el cliente."),
       });
@@ -141,7 +149,7 @@ export const CustomerManagement = () => {
       <CustomerFormModal isOpen={formOpen} onClose={closeForm} onSubmit={handleSubmit}
         isSubmitting={RegisterCustomer.isPending || PatchCustomer.isPending}
         customer={formOpen && selected ? detailQuery.data ?? null : null}
-        consignees={consignees} />
+        agencies={agencies} />
 
       <CustomerDetailModal
         isOpen={detailOpen}
@@ -150,7 +158,7 @@ export const CustomerManagement = () => {
         isSubmitting={PatchCustomer.isPending}
         customer={detailQuery.data}
         isLoading={detailQuery.isPending}
-        consignees={consignees}
+        agencies={agencies}
         initialEditing={detailEditing}
       />
 

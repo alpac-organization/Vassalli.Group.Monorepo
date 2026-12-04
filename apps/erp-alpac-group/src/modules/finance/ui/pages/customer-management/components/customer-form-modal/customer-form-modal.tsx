@@ -4,8 +4,9 @@ import { Button, Dropdown, InputText, Modal } from "@alpac/design-system";
 import { Building2, CalendarClock, Phone, UserRound, UserRoundPlus } from "lucide-react";
 import { IdentificationEnum } from "@app/core/enums/identification.enum";
 import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
-import type { ConsigneeDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-consignees.response";
+import type { AgencyDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-agencies.response";
 import type { CustomerDetailDto, CustomerFormValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
+import { CustomerAttachments } from "@app/modules/finance/ui/pages/customer-management/components/customer-attachments/customer-attachments";
 
 type Props = {
   isOpen: boolean;
@@ -13,7 +14,7 @@ type Props = {
   onSubmit: (values: CustomerFormValues) => void;
   isSubmitting?: boolean;
   customer?: CustomerDetailDto | null;
-  consignees: ConsigneeDto[];
+  agencies: AgencyDto[];
 };
 
 const inputCls = "w-full! rounded-xl! text-[15px]! bg-white! dark:bg-[#2a2f38]! border-slate-200! dark:border-neutral-600!";
@@ -21,11 +22,28 @@ const labelCls = "text-slate-600! dark:text-slate-300! text-[13px]!";
 
 const defaultValues: CustomerFormValues = {
   legal_name: "", identification_number: "", identification_type: "", customer_type: "",
-  consignee_id: "", credit_days: 0, grace_days: 0, phone: "", address: "",
+  agency_id: "", credit_days: 0, grace_days: 0, phone: "", address: "",
+  contact_name: "", contact_email: "", attachments: [], attachment_ids_to_delete: [],
 };
 
-export const CustomerFormModal = ({ isOpen, onClose, onSubmit, isSubmitting, customer, consignees }: Props) => {
-  const { register, control, handleSubmit, reset } = useForm<CustomerFormValues>({ defaultValues });
+export const CustomerFormModal = ({ isOpen, onClose, onSubmit, isSubmitting, customer, agencies }: Props) => {
+  const { register, control, handleSubmit, reset, watch, setValue, getValues } = useForm<CustomerFormValues>({ defaultValues });
+  const attachments = watch("attachments");
+
+  const handleAddAttachments = (files: CustomerFormValues["attachments"]) => {
+    setValue("attachments", [...(getValues("attachments") ?? []), ...files]);
+  };
+
+  const handleRemoveAttachment = (index: number) => {
+    setValue("attachments", (getValues("attachments") ?? []).filter((_, i) => i !== index));
+  };
+
+  const handleRenameAttachment = (index: number, name: string) => {
+    setValue(
+      "attachments",
+      (getValues("attachments") ?? []).map((file, i) => (i === index ? { ...file, file_name: name } : file)),
+    );
+  };
 
   useEffect(() => {
     if (!isOpen) return;
@@ -35,18 +53,22 @@ export const CustomerFormModal = ({ isOpen, onClose, onSubmit, isSubmitting, cus
         identification_number: customer.identification_number ?? "",
         identification_type: customer.identification_type ?? "",
         customer_type: customer.customer_type ?? "",
-        consignee_id: consignees.find(c => c.name === customer.consignee_name)?.consignee_id ?? "",
+        agency_id: customer.agency_id ?? "",
         credit_days: customer.credit_days ?? 0,
         grace_days: customer.grace_days ?? 0,
         phone: customer.phone ?? "",
         address: customer.address ?? "",
+        contact_name: customer.contact_name ?? "",
+        contact_email: customer.contact_email ?? "",
+        attachments: [],
+        attachment_ids_to_delete: [],
       });
     } else reset(defaultValues);
-  }, [customer, consignees, isOpen, reset]);
+  }, [customer, isOpen, reset]);
 
   const idOptions = Object.values(IdentificationEnum).map(i => ({ label: i.label, value: i.stringValue }));
   const typeOptions = Object.values(ConstitutionEnum).map(i => ({ label: i.label, value: i.stringValue }));
-  const consigneeOptions = consignees.map(c => ({ label: c.name, value: c.consignee_id }));
+  const agencyOptions = agencies.map(a => ({ label: a.name, value: a.agency_id }));
 
   return (
     <Modal
@@ -97,6 +119,10 @@ export const CustomerFormModal = ({ isOpen, onClose, onSubmit, isSubmitting, cus
               <Phone size={18} className="text-slate-400" /> Contacto
             </div>
             <InputText label="Teléfono" className={inputCls} labelClassName={labelCls} {...register("phone")} />
+            <div className="relative">
+              <InputText label="Correo de contacto" className={inputCls} labelClassName={labelCls} {...register("contact_email")} />
+            </div>
+            <InputText label="Nombre de contacto" className={inputCls} labelClassName={labelCls} {...register("contact_name")} />
             <InputText label="Dirección" className={inputCls} labelClassName={labelCls} {...register("address")} />
           </div>
 
@@ -107,10 +133,23 @@ export const CustomerFormModal = ({ isOpen, onClose, onSubmit, isSubmitting, cus
             <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
               <InputText label="Días crédito" type="number" className={inputCls} labelClassName={labelCls} {...register("credit_days", { valueAsNumber: true })} />
               <InputText label="Días gracia" type="number" className={inputCls} labelClassName={labelCls} {...register("grace_days", { valueAsNumber: true })} />
-              <Controller name="consignee_id" control={control} render={({ field }) => (
-                <Dropdown label="Consignatario" options={consigneeOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
+              <Controller name="agency_id" control={control} render={({ field }) => (
+                <Dropdown label="Agencia" options={agencyOptions} value={field.value || null} onChange={v => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
               )} />
             </div>
+          </div>
+
+          <div className="rounded-2xl bg-slate-100/80 p-4 dark:bg-neutral-800/60 md:col-span-2">
+            <CustomerAttachments
+              existing={[]}
+              value={attachments}
+              deletedIds={[]}
+              isEditing
+              onAdd={handleAddAttachments}
+              onRemoveNew={handleRemoveAttachment}
+              onRemoveExisting={() => undefined}
+              onRenameNew={handleRenameAttachment}
+            />
           </div>
         </div>
 
