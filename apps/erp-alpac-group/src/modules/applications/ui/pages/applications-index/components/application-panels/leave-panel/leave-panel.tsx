@@ -3,6 +3,7 @@ import {
   extractLeaveImages,
   parsePermissionAdditionalData,
 } from "@app/modules/payroll/ui/pages/permissions/utils/permission-additional-data.utils";
+import { getRequestedDays } from "@app/modules/payroll/ui/pages/permissions/utils/permission-days.utils";
 import { ImagePreviewGallery } from "@app/shared/components/image-preview-gallery/image-preview-gallery";
 import {
   formatDateToSpanishWords,
@@ -13,6 +14,7 @@ import type { LeavePanelProps } from "@app/modules/applications/ui/pages/applica
 export const LeavePanel = ({ application }: LeavePanelProps) => {
   const { start_date, end_date, start_time, end_time, amount_days } =
     application;
+  const requestedDays = getRequestedDays(application);
   const additional = parsePermissionAdditionalData(application.additional_data);
   const leaveImages = extractLeaveImages(additional);
 
@@ -73,6 +75,19 @@ export const LeavePanel = ({ application }: LeavePanelProps) => {
           <div className="flex flex-col">
             <span className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
               {formatTime(end_time)}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {!start_time && !end_time && requestedDays > 0 && (
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px]! font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+            Días Solicitados
+          </span>
+          <div className="flex flex-col">
+            <span className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
+              {requestedDays}
             </span>
           </div>
         </div>

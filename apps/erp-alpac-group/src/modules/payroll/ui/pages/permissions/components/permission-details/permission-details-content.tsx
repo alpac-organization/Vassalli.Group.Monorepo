@@ -41,7 +41,7 @@ export function PermissionRequestDetailsContent({
 
       <div
         className={`grid min-w-0 grid-cols-1 gap-4 ${
-          details.showEndDate ? "sm:grid-cols-3" : "sm:grid-cols-2"
+          details.showEndDate ? "sm:grid-cols-4" : "sm:grid-cols-3"
         }`}
       >
         <div className="min-w-0">
@@ -64,7 +64,7 @@ export function PermissionRequestDetailsContent({
         )}
         <div className="min-w-0">
           <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
-            Cantidad solicitada
+            Días solicitados
           </p>
           <p
             className={`mt-1 text-2xl font-bold ${
@@ -74,6 +74,20 @@ export function PermissionRequestDetailsContent({
             }`}
           >
             {details.requestedDays}
+          </p>
+        </div>
+        <div className="min-w-0">
+          <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
+            {details.isVacationType ? "Días a descontar" : "Cantidad de días"}
+          </p>
+          <p
+            className={`mt-1 text-2xl font-bold ${
+              details.deductedDays
+                ? "text-white"
+                : "text-slate-400 dark:text-slate-500"
+            }`}
+          >
+            {details.deductedDays}
           </p>
         </div>
       </div>

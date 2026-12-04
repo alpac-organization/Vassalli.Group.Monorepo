@@ -2,10 +2,12 @@ import {
   formatDateToSpanishWords,
   formatTime,
 } from "@app/shared/utils/string.utils";
+import { getRequestedDays } from "@app/modules/payroll/ui/pages/permissions/utils/permission-days.utils";
 import type { VacationPanelProps } from "./vacation-panel.types";
 
 export const VacationPanel = ({ application }: VacationPanelProps) => {
   const { start_date, end_date, start_time, end_time } = application;
+  const requestedDays = getRequestedDays(application);
   const isFullDay =
     (application.amount_days ?? 0) === 1 &&
     !application.start_time &&
@@ -76,10 +78,23 @@ export const VacationPanel = ({ application }: VacationPanelProps) => {
         </div>
       )}
 
+      {application.type === "Vacation" && !start_time && !end_time && requestedDays > 0 && (
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px]! font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
+            Días Solicitados
+          </span>
+          <div className="flex flex-col">
+            <span className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
+              {requestedDays}
+            </span>
+          </div>
+        </div>
+      )}
+
       {application.type === "Vacation" && !!application.amount_days && (
         <div className="flex flex-col gap-1">
           <span className="text-[10px]! font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
-            Cantidad a Recibir
+            Días a Descontar
           </span>
           <div className="flex flex-col">
             <span className="text-[15px] font-semibold text-slate-800 dark:text-slate-100">
