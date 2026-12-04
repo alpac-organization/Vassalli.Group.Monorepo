@@ -117,8 +117,7 @@ const canApproveReturnRole = (role?: string | null): boolean => {
   return (
     normalized.includes("admin") ||
     normalized.includes("manager") ||
-    normalized.includes("gerente") ||
-    normalized.includes("supervisor")
+    normalized.includes("gerente")
   );
 };
 
@@ -242,16 +241,14 @@ const ReturnDetailContent = function ({
             label="Almacén"
             value={detailData.warehouse_name ?? "—"}
           />
-          <DetailField
-            compact
-            icon={<CheckCircle2 size={16} />}
-            label="Resolución"
-            value={
-              detailData.resolution_type
-                ? RETURN_RESOLUTION_LABEL[detailData.resolution_type]
-                : "Pendiente"
-            }
-          />
+          {detailData.resolution_type ? (
+            <DetailField
+              compact
+              icon={<CheckCircle2 size={16} />}
+              label="Resolución"
+              value={RETURN_RESOLUTION_LABEL[detailData.resolution_type]}
+            />
+          ) : null}
           {detailData.credit_note_or_receipt_number ? (
             <DetailField
               compact
@@ -262,7 +259,7 @@ const ReturnDetailContent = function ({
           ) : null}
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 dark:border-neutral-700">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -275,7 +272,7 @@ const ReturnDetailContent = function ({
               ) : null}
             </div>
             <Avatar
-              label={detailData.approved_by_user_name || "Pendiente (Gerente / Admin)"}
+              label={detailData.approved_by_user_name || "Pendiente"}
               description={detailData.approved_by_user_email ?? undefined}
             />
           </div>
@@ -283,34 +280,27 @@ const ReturnDetailContent = function ({
           <div className="flex flex-col gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 dark:border-neutral-700">
             <div className="flex items-center justify-between gap-2">
               <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Recibido en bodega por
+                Entrada a inventario por
               </span>
-              {detailData.received_at ? (
+              {detailData.received_at || detailData.resolved_at ? (
                 <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {new Date(detailData.received_at).toLocaleDateString()}
+                  {new Date(
+                    detailData.received_at ?? detailData.resolved_at ?? "",
+                  ).toLocaleDateString()}
                 </span>
               ) : null}
             </div>
             <Avatar
-              label={detailData.received_by_user_name || "Pendiente"}
-              description={detailData.received_by_user_email ?? undefined}
-            />
-          </div>
-
-          <div className="flex flex-col gap-1.5 rounded-lg border border-slate-200 px-3 py-2.5 dark:border-neutral-700">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Resuelto por
-              </span>
-              {detailData.resolved_at ? (
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  {new Date(detailData.resolved_at).toLocaleDateString()}
-                </span>
-              ) : null}
-            </div>
-            <Avatar
-              label={detailData.resolved_by_user_name || "Pendiente"}
-              description={detailData.resolved_by_user_email ?? undefined}
+              label={
+                detailData.received_by_user_name ||
+                detailData.resolved_by_user_name ||
+                "Pendiente"
+              }
+              description={
+                detailData.received_by_user_email ??
+                detailData.resolved_by_user_email ??
+                undefined
+              }
             />
           </div>
         </div>

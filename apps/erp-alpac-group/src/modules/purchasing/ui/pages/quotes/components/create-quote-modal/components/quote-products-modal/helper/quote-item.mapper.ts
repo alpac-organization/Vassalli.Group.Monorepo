@@ -9,6 +9,7 @@ import {
   resolveSupplierLinkPrice,
   toQuotationCurrency,
 } from "@app/modules/purchasing/ui/pages/quotes/utils/resolve-supplier-link-price";
+import type { ImageOutput } from "@app/shared/components/image-uploader/image-uploader.types";
 import type {
   DraftQuotationItem,
   QuotationItemForm,
@@ -82,6 +83,31 @@ export const emptyQuotationItem = (
   };
 };
 
+const rebuildImageOutputs = (imagesBase64?: string[] | null): ImageOutput[] => {
+  if (!imagesBase64?.length) return [];
+
+  return imagesBase64
+    .filter((entry): entry is string => Boolean(entry?.trim()))
+    .map((entry, idx) => {
+      const match = /^data:([^;]+);base64,/.exec(entry);
+      const contentType = match?.[1] || "image/jpeg";
+      const preview = entry.startsWith("data:")
+        ? entry
+        : `data:${contentType};base64,${entry}`;
+      const extension = contentType.split("/")[1] || "jpg";
+
+      return {
+        id: `draft-img-${idx}-${entry.slice(-12)}`,
+        file: new File([], `cotizacion-${idx + 1}.${extension}`, {
+          type: contentType,
+        }),
+        base64: preview,
+        preview,
+        contentType,
+      };
+    });
+};
+
 export const mapDraftItemToForm = (
   item: DraftQuotationItem,
 ): QuotationItemForm => {
@@ -111,7 +137,7 @@ export const mapDraftItemToForm = (
     attachments_form: {
       pdf_base64: attachments?.pdf_base64 ?? null,
       pdf_file_name: attachments?.pdf_file_name ?? null,
-      images: [],
+      images: rebuildImageOutputs(attachments?.images_base64),
     },
   };
 };
@@ -130,7 +156,6 @@ export const buildInitialQuotationItems = (
         item.purchase_request_item_id === purchaseRequestItemId),
   );
 
-  const hasExistingDraft = draftItems.length > 0;
   const draftBySupplierId = new Map<string, DraftQuotationItem>();
   for (const draft of draftItems) {
     const supplierId = draft.supplier_id?.trim();
@@ -169,7 +194,7 @@ export const buildInitialQuotationItems = (
         undefined,
         {
           currency_code: toQuotationCurrency(supplierProduct.currency),
-          is_included: !hasExistingDraft,
+          is_included: false,
         },
       ),
     ];

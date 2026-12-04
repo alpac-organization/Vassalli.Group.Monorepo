@@ -51,9 +51,9 @@ const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
   },
   {
     key: "unit_measure_name",
-    label: "Unidad de medida",
+    label: "U/M",
     render: (item) =>
-      item.unit_measure_name ?? item.unit_measure_symbol ?? "—",
+      item.unit_measure_symbol ?? item.unit_measure_name ?? "—",
   },
   {
     key: "cost_center_name",
@@ -90,7 +90,7 @@ const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
   },
   {
     key: "remaining_returnable_quantity",
-    label: "Usado (devolvible)",
+    label: "Usado",
     render: (item) => {
       const used =
         item.remaining_returnable_quantity ??
@@ -430,7 +430,7 @@ export const OperationalRequests = function () {
         title="Detalle de solicitud de inventario"
         description="Consulta la información general, ítems y auditoría de la solicitud."
         variant="default"
-        size="5xl"
+        size="6xl"
         panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
         contentClassName="flex min-h-0 flex-1 flex-col"
       >
@@ -617,15 +617,9 @@ export const OperationalRequests = function () {
               ) : null}
             </div>
 
-            <div className="flex flex-col gap-2 border-t border-slate-600 pt-3 dark:border-neutral-600">
-              <div className="flex items-center justify-between">
-                <h3 className="text-[13px] font-semibold text-slate-600 dark:text-slate-200">Ítems</h3>
-                <span className="rounded-full bg-slate-700 px-2 py-0.5 text-xs text-slate-200">
-                  {detailData.items.length} artículos
-                </span>
-              </div>
-
+            <div className="shrink-0 border-t border-slate-200 pt-3 dark:border-neutral-700 [&>div]:h-auto [&>div]:flex-none">
               <DataTable
+                title={`Ítems (${detailData.items.length})`}
                 data={detailData.items}
                 columns={supplyRequestItemColumns}
               />

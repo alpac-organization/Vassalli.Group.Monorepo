@@ -240,6 +240,13 @@ export function CreateQuoteModal({
     setIsQuoteProductModalOpen(true);
   };
 
+  const handleEditProductQuotation = (
+    product: PurchaseRequestProductInformation,
+  ) => {
+    setSelectedProducts([product]);
+    setIsQuoteProductModalOpen(true);
+  };
+
   const onSubmit = () => {
     if (!quotationItems.length) {
       onRequestError?.(
@@ -498,13 +505,13 @@ export function CreateQuoteModal({
                   >
                     {fields.map((field, index) => {
                       const productId = field.product_details?.product_id;
-                      const assignedSuppliersCount = quotationItems.filter(
+                      const productDraftQuotations = quotationItems.filter(
                         (item) =>
                           (productId && item.product_id === productId) ||
                           (field.purchase_request_item_id &&
                             item.purchase_request_item_id ===
                               field.purchase_request_item_id),
-                      ).length;
+                      );
 
                       return (
                         <QuoteDetailAccordion
@@ -512,13 +519,15 @@ export function CreateQuoteModal({
                           accordionValue={field.id}
                           quoteDetailIndex={index}
                           requestedProduct={field}
-                          assignedSuppliersCount={assignedSuppliersCount}
+                          assignedSuppliersCount={productDraftQuotations.length}
+                          draftQuotations={productDraftQuotations}
                           isSelected={selectedProducts.some(
                             (item) =>
                               item.product_details?.product_id ===
                               field.product_details?.product_id,
                           )}
                           onSelectedChange={handleSelectProduct}
+                          onEditQuotation={handleEditProductQuotation}
                         />
                       );
                     })}
