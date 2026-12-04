@@ -18,6 +18,8 @@ export interface SupplyRequestItemDetail {
   product_stock_name: string;
   product_code?: string | null;
   amount: number;
+  returned_quantity?: number | null;
+  remaining_returnable_quantity?: number | null;
   unit_measure_symbol?: string | null;
   unit_measure_name?: string | null;
   cost_center_name?: string | null;
@@ -39,6 +41,7 @@ export interface SupplyRequestDto {
   warehouse_code: string;
   created_at: string;
   items_count: number;
+  can_generate_return?: boolean | null;
 }
 
 export interface SupplyRequestDetailDto extends SupplyRequestDto {
@@ -53,6 +56,10 @@ export interface SupplyRequestDetailDto extends SupplyRequestDto {
   items: SupplyRequestItemDetail[];
   approved_by_user_chief_name: string | null;
   annulled_by_user_chief_name: string | null;
+  inventory_output_id?: string | null;
+  inventory_output_code?: string | null;
+  inventory_output_status?: string | null;
+  dispatched_at?: string | null;
 }
 
 export type PagedSupplyRequestsResponse = PaginateBaseResponse<SupplyRequestDto>;

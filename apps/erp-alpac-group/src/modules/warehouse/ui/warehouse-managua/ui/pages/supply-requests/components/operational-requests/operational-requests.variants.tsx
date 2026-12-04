@@ -13,6 +13,7 @@ const contextMenuButton =
 
 export const GetOperationalSupplyRequestColumnsToTable = function (
   onViewDetail?: (item: SupplyRequestDto) => void,
+  onGenerateReturn?: (item: SupplyRequestDto) => void,
 ): TableColumn<SupplyRequestDto>[] {
   return [
     {
@@ -94,15 +95,28 @@ export const GetOperationalSupplyRequestColumnsToTable = function (
       label: "Acciones",
       render(item) {
         if (!onViewDetail) return null;
+        const canReturn =
+          item.can_generate_return ?? item.outflow_status === "Approved";
+
+        const items = [
+          {
+            label: "Ver detalle",
+            onClick: () => onViewDetail(item),
+          },
+          ...(canReturn && onGenerateReturn
+            ? [
+                {
+                  label: "Generar devolución",
+                  onClick: () => onGenerateReturn(item),
+                },
+              ]
+            : []),
+        ];
+
         return (
           <ContextMenu
             triggerClassName={contextMenuButton}
-            items={[
-              {
-                label: "Ver detalle",
-                onClick: () => onViewDetail(item),
-              },
-            ]}
+            items={items}
             openUpOnMobile
           />
         );

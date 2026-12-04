@@ -29,6 +29,7 @@ import type { FuelRequestDto } from "@app/modules/warehouse/domain/ApiContract/R
 import { ModalInfoField as SharedModalInfoField } from "@app/shared/components/modal-info-field/modal-info-field";
 import { ApproveRequestModal } from "../approve-request-modal/approve-request-modal";
 import { DeclineRequestModal } from "../decline-request-modal/decline-request-modal";
+import { CreateReturnModal } from "@app/modules/Inventory/ui/pages/entry-output/components/returns/create-return-modal";
 import { REQUEST_STATUS_TABS, getStatusBadgeClassName } from "../../utils/request-status";
 import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
 
@@ -108,6 +109,8 @@ export const CombustibleRequests = function () {
 
   const [isApproveModalOpen, setIsApproveModalOpen] = useState(false);
   const [isDeclineModalOpen, setIsDeclineModalOpen] = useState(false);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [returnTargetFuelRequestId, setReturnTargetFuelRequestId] = useState<string | null>(null);
   const [approveObservations, setApproveObservations] = useState("");
   const [declineObservations, setDeclineObservations] = useState("");
   const [selectedReasonId, setSelectedReasonId] = useState("");
@@ -244,6 +247,12 @@ export const CombustibleRequests = function () {
       : undefined,
   });
 
+  const { GetFuelRequestDetailQuery: GetReturnFuelRequestDetailQuery } = useFuelRequestDetail({
+    payloadGetFuelRequestDetailRequest: returnTargetFuelRequestId
+      ? { company_id: companyId, module_code: moduleCode, fuel_request_id: returnTargetFuelRequestId }
+      : undefined,
+  });
+
   const detailData = GetFuelRequestDetailQuery.data;
   const isDetailLoading =
     GetFuelRequestDetailQuery.isPending || GetFuelRequestDetailQuery.isFetching;
@@ -308,6 +317,17 @@ export const CombustibleRequests = function () {
                 label: "Ver detalle",
                 onClick: () => setSelectedFuelRequestId(item.fuel_request_id),
               },
+              ...((item.can_generate_return ?? item.outflow_status === "Approved")
+                ? [
+                    {
+                      label: "Generar devolución",
+                      onClick: () => {
+                        setReturnTargetFuelRequestId(item.fuel_request_id);
+                        setIsReturnModalOpen(true);
+                      },
+                    },
+                  ]
+                : []),
             ]}
             openUpOnMobile
           />
@@ -632,10 +652,39 @@ export const CombustibleRequests = function () {
                   className="rounded-md! h-11 px-6! border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 hover:border-emerald-400 dark:hover:border-emerald-500/60 hover:text-emerald-700 dark:hover:text-emerald-300 shadow-sm transition-all duration-200 text-[14px] font-semibold"
                 />
               </div>
+            ) : (detailData.can_generate_return ??
+                (detailData.outflow_status === "Approved" &&
+                  detailData.inventory_output_status === "Dispatched")) ? (
+              <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-neutral-700">
+                <Button
+                  label="Generar devolución"
+                  size="small"
+                  onClick={() => setIsReturnModalOpen(true)}
+                  className="rounded-md! h-10 px-5! border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/20 hover:border-amber-400 dark:hover:border-amber-500/60 shadow-sm transition-all duration-200 text-[14px] font-semibold"
+                />
+              </div>
             ) : null}
           </div>
         )}
       </Modal>
+
+      <CreateReturnModal
+        isOpen={isReturnModalOpen}
+        onClose={() => {
+          setIsReturnModalOpen(false);
+          setReturnTargetFuelRequestId(null);
+        }}
+        isLoadingDetail={
+          Boolean(returnTargetFuelRequestId) &&
+          (GetReturnFuelRequestDetailQuery.isPending ||
+            GetReturnFuelRequestDetailQuery.isFetching)
+        }
+        fuelRequestDetail={
+          returnTargetFuelRequestId ? GetReturnFuelRequestDetailQuery.data : detailData
+        }
+        onSuccess={(message) => handleRequestSuccess(message)}
+        onError={(err) => handleRequestError(err)}
+      />
 
       <ApproveRequestModal
       isOpen={isApproveModalOpen}

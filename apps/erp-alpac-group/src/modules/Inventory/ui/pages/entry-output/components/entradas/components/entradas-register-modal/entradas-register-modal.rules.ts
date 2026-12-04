@@ -17,6 +17,7 @@ export interface RegisterEntryValidationInput {
   invoiceDate?: DatePickerValue | null;
   observations?: string;
   hasEvidence: boolean;
+  isReturnEntry?: boolean;
   items: RegisterEntryValidationItem[];
 }
 
@@ -90,14 +91,16 @@ export const validateRegisterEntryForm = (
 ): RegisterEntryValidationResult => {
   const errors: string[] = [];
 
-  const invoiceNumberCheck = validateInvoiceNumber(input.invoiceNumber);
-  if (invoiceNumberCheck !== true) {
-    errors.push(invoiceNumberCheck);
-  }
+  if (!input.isReturnEntry) {
+    const invoiceNumberCheck = validateInvoiceNumber(input.invoiceNumber);
+    if (invoiceNumberCheck !== true) {
+      errors.push(invoiceNumberCheck);
+    }
 
-  const invoiceDateCheck = validateInvoiceDate(input.invoiceDate);
-  if (invoiceDateCheck !== true) {
-    errors.push(invoiceDateCheck);
+    const invoiceDateCheck = validateInvoiceDate(input.invoiceDate);
+    if (invoiceDateCheck !== true) {
+      errors.push(invoiceDateCheck);
+    }
   }
 
   if (input.observations !== undefined) {
@@ -116,8 +119,10 @@ export const validateRegisterEntryForm = (
     errors.push("La entrada no tiene ítems para registrar.");
   }
 
-  const hasItemWithoutAssociatedCostCenter = input.items.some(
-    (item) => !item.purchase_order_item_id || !resolveEntryItemCostCenterId(item),
+  const hasItemWithoutAssociatedCostCenter = input.items.some((item) =>
+    input.isReturnEntry
+      ? !resolveEntryItemCostCenterId(item)
+      : !item.purchase_order_item_id || !resolveEntryItemCostCenterId(item),
   );
 
   if (hasItemWithoutAssociatedCostCenter) {

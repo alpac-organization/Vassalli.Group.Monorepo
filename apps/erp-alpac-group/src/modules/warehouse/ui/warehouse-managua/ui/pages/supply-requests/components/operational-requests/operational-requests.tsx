@@ -33,6 +33,7 @@ import type { SupplyRequestDetailDto, SupplyRequestItemDetail } from "@app/modul
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { ApproveRequestModal } from "../approve-request-modal/approve-request-modal";
 import { DeclineRequestModal } from "../decline-request-modal/decline-request-modal";
+import { CreateReturnModal } from "@app/modules/Inventory/ui/pages/entry-output/components/returns/create-return-modal";
 import { SupplyRequestPDF } from "./reports/supply-request-pdf/supply-request-pdf";
 import { REQUEST_STATUS_TABS, getStatusBadgeClassName, getReasonBadgeClassName } from "../../utils/request-status";
 import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
@@ -75,8 +76,31 @@ const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
   },
   {
     key: "amount",
-    label: "Cantidad",
+    label: "Solicitado",
     render: (item) => <span className="font-medium">{item.amount}</span>,
+  },
+  {
+    key: "returned_quantity",
+    label: "Devuelto",
+    render: (item) => (
+      <span className="font-medium text-amber-700 dark:text-amber-300">
+        {item.returned_quantity ?? 0}
+      </span>
+    ),
+  },
+  {
+    key: "remaining_returnable_quantity",
+    label: "Usado (devolvible)",
+    render: (item) => {
+      const used =
+        item.remaining_returnable_quantity ??
+        Math.max(0, item.amount - (item.returned_quantity ?? 0));
+      return (
+        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+          {used}
+        </span>
+      );
+    },
   },
 ];
 
@@ -87,6 +111,8 @@ export const OperationalRequests = function () {
   const [selectedSupplyRequestId, setSelectedSupplyRequestId] = useState<string | null>(null);
   const [isReabastecimientoOpen, setIsReabastecimientoOpen] = useState(false);
   const [isGeneratingSupplyPdf, setIsGeneratingSupplyPdf] = useState(false);
+  const [isReturnModalOpen, setIsReturnModalOpen] = useState(false);
+  const [returnTargetSupplyRequestId, setReturnTargetSupplyRequestId] = useState<string | null>(null);
 
   const { RegisterSupplyRequestManual } = useRegisterSupplyRequestManual();
 
@@ -227,9 +253,17 @@ export const OperationalRequests = function () {
     setSelectedSupplyRequestId(item.supply_request_id);
   }, []);
 
+  const handleGenerateReturn = useCallback(
+    (item: { supply_request_id: string }) => {
+      setReturnTargetSupplyRequestId(item.supply_request_id);
+      setIsReturnModalOpen(true);
+    },
+    [],
+  );
+
   const columns = useMemo(
-    () => GetOperationalSupplyRequestColumnsToTable(handleViewDetail),
-    [handleViewDetail],
+    () => GetOperationalSupplyRequestColumnsToTable(handleViewDetail, handleGenerateReturn),
+    [handleViewDetail, handleGenerateReturn],
   );
 
   const memoizedRows = useMemo(
@@ -243,6 +277,16 @@ export const OperationalRequests = function () {
           company_id: companyId,
           module_code: moduleCode,
           supply_request_id: selectedSupplyRequestId,
+        }
+      : undefined,
+  });
+
+  const { GetSupplyRequestDetailQuery: GetReturnSupplyRequestDetailQuery } = useSupplyRequestDetail({
+    payloadGetSupplyRequestDetailRequest: returnTargetSupplyRequestId
+      ? {
+          company_id: companyId,
+          module_code: moduleCode,
+          supply_request_id: returnTargetSupplyRequestId,
         }
       : undefined,
   });
@@ -611,10 +655,39 @@ export const OperationalRequests = function () {
                   className="rounded-md! h-11 px-6! border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 hover:border-emerald-400 dark:hover:border-emerald-500/60 hover:text-emerald-700 dark:hover:text-emerald-300 shadow-sm transition-all duration-200 text-[14px] font-semibold"
                 />
               </div>
+            ) : (detailData.can_generate_return ??
+                (detailData.outflow_status === "Approved" &&
+                  detailData.inventory_output_status === "Dispatched")) ? (
+              <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-neutral-700">
+                <Button
+                  label="Generar devolución"
+                  size="small"
+                  onClick={() => setIsReturnModalOpen(true)}
+                  className="rounded-md! h-10 px-5! border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/20 hover:border-amber-400 dark:hover:border-amber-500/60 shadow-sm transition-all duration-200 text-[14px] font-semibold"
+                />
+              </div>
             ) : null}
           </div>
         )}
       </Modal>
+
+      <CreateReturnModal
+        isOpen={isReturnModalOpen}
+        onClose={() => {
+          setIsReturnModalOpen(false);
+          setReturnTargetSupplyRequestId(null);
+        }}
+        isLoadingDetail={
+          Boolean(returnTargetSupplyRequestId) &&
+          (GetReturnSupplyRequestDetailQuery.isPending ||
+            GetReturnSupplyRequestDetailQuery.isFetching)
+        }
+        supplyRequestDetail={
+          returnTargetSupplyRequestId ? GetReturnSupplyRequestDetailQuery.data : detailData
+        }
+        onSuccess={(message) => handleRequestSuccess(message)}
+        onError={(err) => handleRequestError(err)}
+      />
 
       <ApproveRequestModal
         isOpen={isApproveModalOpen}
