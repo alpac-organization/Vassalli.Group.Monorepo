@@ -72,7 +72,7 @@ export const EntryOutput = function () {
         <div className="flex flex-col justify-center gap-1 sm:gap-2 min-w-0 flex-1">
           <SectionHeader
             title="Entradas y salidas"
-            subtitle="Consulta las entradas y salidas de inventario."
+            subtitle="Consulta las entradas, salidas y devoluciones de inventario."
           />
         </div>
 

@@ -11,6 +11,11 @@ export interface InventoryOutputDto {
   work_area_name?: string | null;
   cost_center_name?: string | null;
   request_date?: string | null;
+  dispatched_at?: string | null;
+  last_returned_at?: string | null;
+  total_dispatched_quantity?: number | null;
+  total_returned_quantity?: number | null;
+  total_used_quantity?: number | null;
 }
 
 export interface PagedInventoryOutputsResponse {
@@ -26,6 +31,9 @@ export interface InventoryOutputDetailStockInformation {
   available_quantity: number;
   reserved_quantity?: number | null;
   real_available_quantity?: number | null;
+  dispatched_quantity?: number | null;
+  returned_quantity?: number | null;
+  used_quantity?: number | null;
   weighted_average_cost: number;
   status?: string | null;
   unit_measure_id: string;
@@ -148,12 +156,43 @@ export interface InventoryOutputKardexMovement {
   } | null;
 }
 
+export interface InventoryOutputReturnSummaryDto {
+  inventory_return_id: string;
+  code: string;
+  reason: "IncorrectOrWrongProduct" | "MaterialSurplus" | "OperationCancellation";
+  status:
+    | "PendingApproval"
+    | "Approved"
+    | "InTransit"
+    | "UnderSupplierClaim"
+    | "Completed"
+    | "Rejected"
+    | "Annulled";
+  resolution_type?:
+    | "ReturnToStock"
+    | "SupplierPhysicalReplacement"
+    | "SupplierCreditNoteOrCash"
+    | "AccountingAdjustmentWriteOff"
+    | null;
+  total_returned_quantity: number;
+  requested_by_user_name: string;
+  requested_by_user_email?: string | null;
+  approved_by_user_name?: string | null;
+  approved_by_user_email?: string | null;
+  approved_at?: string | null;
+  created_at: string;
+}
+
 export interface InventoryOutputDetailDto {
   supply_request_detail?: InventoryOutputSupplyRequestDetail | null;
   fuel_request_detail?: InventoryOutputFuelRequestDetail | null;
   inventory_stock_informations?: InventoryOutputDetailStockInformation[] | null;
   kardex_movements?: InventoryOutputKardexMovement[] | null;
+  returns?: InventoryOutputReturnSummaryDto[] | null;
+  requested_by_user_email?: string | null;
+  approved_by_user_email?: string | null;
   dispatched_by_user_name?: string | null;
+  dispatched_by_user_email?: string | null;
   dispatched_at?: string | null;
   dispatched_justification?: string | null;
 }

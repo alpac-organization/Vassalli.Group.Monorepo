@@ -3,7 +3,7 @@ import { ModalInfoField } from "@app/shared/components/modal-info-field/modal-in
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { Avatar, Badges, Button, DataTable, Modal, type TableColumn } from "@alpac/design-system";
 import { pdf } from "@react-pdf/renderer";
-import { Building2, CalendarDays, ClipboardList, FileText, Gauge, Package, Truck, UserCheck, Users, Wallet, Warehouse } from "lucide-react";
+import { Building2, CalendarDays, ClipboardList, FileText, Gauge, Package, Truck, Users, Wallet, Warehouse } from "lucide-react";
 import { InventoryOutputPDF } from "./reports/inventory-output-pdf/inventory-output-pdf";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
@@ -38,6 +38,11 @@ import type {
   InventoryOutputFuelRequestDetail,
 } from "@app/modules/Inventory/domain/api-contract/responses/inventory-outputs.response";
 import { useState } from "react";
+import {
+  RETURN_REASON_LABEL,
+  RETURN_STATUS_BADGE_CLASS,
+  RETURN_STATUS_LABEL,
+} from "../returns/returns.constants";
 import type { SalidasDetailModalProps } from "./salidas-detail-modal.types";
 
 const labelForStatus = (status?: string | null) => {
@@ -49,9 +54,13 @@ const labelForStatus = (status?: string | null) => {
 const SupplyRequestBlock = function ({
   detail,
   selectedOutput,
+  requestedByUserEmail,
+  approvedByUserEmail,
 }: {
   detail?: InventoryOutputSupplyRequestDetail | null;
   selectedOutput?: InventoryOutputDto | null;
+  requestedByUserEmail?: string | null;
+  approvedByUserEmail?: string | null;
 }) {
   if (!detail) {
     return (
@@ -89,8 +98,16 @@ const SupplyRequestBlock = function ({
         </div>
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white/60 p-3 dark:border-neutral-700 dark:bg-neutral-900/30 sm:flex-row sm:items-center sm:justify-between">
-        <Avatar label={detail.requested_by_user_name || "—"} />
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 dark:border-neutral-700 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Solicitado por
+          </span>
+          <Avatar
+            label={detail.requested_by_user_name || "—"}
+            description={requestedByUserEmail ?? undefined}
+          />
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DetailField
             compact
@@ -162,15 +179,18 @@ const SupplyRequestBlock = function ({
             value={detail.duca_or_transport_order}
           />
         ) : null}
-        <DetailField
-          compact
-          icon={<UserCheck size={16} />}
-          label="Aprobado por"
-          value={detail.approved_by_user_chief_name ?? "—"}
-        />
+        <div className="flex flex-col gap-1 rounded-lg border border-slate-200 px-3 py-2 dark:border-neutral-700">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Aprobado por
+          </span>
+          <Avatar
+            label={detail.approved_by_user_chief_name || "—"}
+            description={approvedByUserEmail ?? undefined}
+          />
+        </div>
       </div>
 
-      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md bg-slate-100 p-3 dark:bg-neutral-900/40 md:grid-cols-2">
+      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md border border-slate-200 p-3 dark:border-neutral-700 md:grid-cols-2">
         <div className="flex flex-col gap-2 md:pr-4 md:border-r md:border-slate-200 dark:md:border-neutral-700">
           <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
             JUSTIFICACIÓN DE SOLICITUD
@@ -195,9 +215,13 @@ const SupplyRequestBlock = function ({
 const FuelRequestBlock = function ({
   detail,
   selectedOutput,
+  requestedByUserEmail,
+  approvedByUserEmail,
 }: {
   detail?: InventoryOutputFuelRequestDetail | null;
   selectedOutput?: InventoryOutputDto | null;
+  requestedByUserEmail?: string | null;
+  approvedByUserEmail?: string | null;
 }) {
   const { branchCode } = useUserStore();
   const CORINTO_BRANCH_CODES = ["ALP-CTO"];
@@ -223,8 +247,16 @@ const FuelRequestBlock = function ({
         />
       </div>
 
-      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-white/60 p-3 dark:border-neutral-700 dark:bg-neutral-900/30 sm:flex-row sm:items-center sm:justify-between">
-        <Avatar label={detail.requested_by_user_name || "—"} />
+      <div className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 dark:border-neutral-700 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-1">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Solicitado por
+          </span>
+          <Avatar
+            label={detail.requested_by_user_name || "—"}
+            description={requestedByUserEmail ?? undefined}
+          />
+        </div>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <DetailField
             compact
@@ -345,15 +377,18 @@ const FuelRequestBlock = function ({
           label="Razón de salida"
           value={selectedOutput?.reasons_inventory_removal_description ?? "—"}
         />
-        <DetailField
-          compact
-          icon={<UserCheck size={16} />}
-          label="Aprobado por"
-          value={detail.approved_by_user_chief_name ?? "—"}
-        />
+        <div className="flex flex-col gap-1 rounded-lg border border-slate-200 px-3 py-2 dark:border-neutral-700">
+          <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+            Aprobado por
+          </span>
+          <Avatar
+            label={detail.approved_by_user_chief_name || "—"}
+            description={approvedByUserEmail ?? undefined}
+          />
+        </div>
       </div>
 
-      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md bg-slate-100 p-3 dark:bg-neutral-900/40 md:grid-cols-2">
+      <div className="mt-2 grid grid-cols-1 gap-4 rounded-md border border-slate-200 p-3 dark:border-neutral-700 md:grid-cols-2">
         <div className="flex flex-col gap-2 md:pr-4 md:border-r md:border-slate-200 dark:md:border-neutral-700">
           <p className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">
             JUSTIFICACIÓN DE SOLICITUD
@@ -485,6 +520,106 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
   const hasKardexMovements =
     selectedOutput?.status === "Dispatched" &&
     Boolean(detailData?.kardex_movements?.length);
+
+  const outputReturns = detailData?.returns ?? [];
+  const hasOutputReturns = outputReturns.length > 0;
+
+  type UsageBalanceRow = {
+    id: string;
+    name: string;
+    unitLabel: string;
+    dispatched: number;
+    returned: number;
+    used: number;
+  };
+
+  const stockInfoById = new Map(
+    (detailData?.inventory_stock_informations ?? []).map((s) => [s.inventory_stock_id, s]),
+  );
+
+  const usageBalanceRows: UsageBalanceRow[] = (() => {
+    if (resolvedRequestType === "Supply" && detailData?.supply_request_detail?.items?.length) {
+      return detailData.supply_request_detail.items
+        .filter((item): item is typeof item & { product_stock_id: string } =>
+          Boolean(item.product_stock_id),
+        )
+        .map((item) => {
+          const stock = stockInfoById.get(item.product_stock_id);
+          const dispatched = stock?.dispatched_quantity ?? item.amount;
+          const returned = stock?.returned_quantity ?? 0;
+          const used = Math.max(0, stock?.used_quantity ?? dispatched - returned);
+          return {
+            id: item.product_stock_id,
+            name: item.product_stock_name ?? "Insumo",
+            unitLabel: item.unit_measure_symbol || stock?.unit_measure_symbol || "",
+            dispatched,
+            returned,
+            used,
+          };
+        });
+    }
+
+    if (resolvedRequestType === "Fuel" && detailData?.fuel_request_detail) {
+      const fuel = detailData.fuel_request_detail;
+      const stock = detailData.inventory_stock_informations?.[0];
+      const id = fuel.product_stock_id || stock?.inventory_stock_id;
+      if (!id) return [];
+      const dispatched = stock?.dispatched_quantity ?? fuel.requested_quantity ?? 0;
+      const returned = stock?.returned_quantity ?? 0;
+      const used = Math.max(0, stock?.used_quantity ?? dispatched - returned);
+      return [
+        {
+          id,
+          name: fuel.product_stock_name ?? "Combustible",
+          unitLabel: fuel.unit_measure_symbol || stock?.unit_measure_symbol || "",
+          dispatched,
+          returned,
+          used,
+        },
+      ];
+    }
+
+    return [];
+  })();
+
+  const showUsageBalanceSection =
+    selectedOutput?.status === "Dispatched" && usageBalanceRows.length > 0;
+
+  const usageBalanceColumns: TableColumn<UsageBalanceRow>[] = [
+    {
+      key: "name",
+      label: "Artículo",
+      render: (row) => <span className="font-medium">{row.name}</span>,
+    },
+    {
+      key: "unitLabel",
+      label: "U/M",
+      render: (row) => row.unitLabel || "—",
+    },
+    {
+      key: "dispatched",
+      label: "Cant. solicitada / despachada",
+      render: (row) => `${row.dispatched} ${row.unitLabel}`.trim(),
+    },
+    {
+      key: "returned",
+      label: "Cant. devuelta",
+      render: (row) => (
+        <span className="font-medium text-amber-700 dark:text-amber-300">
+          {row.returned} {row.unitLabel}
+        </span>
+      ),
+    },
+    {
+      key: "used",
+      label: "Cant. usada (saldo devolvible)",
+      render: (row) => (
+        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
+          {row.used} {row.unitLabel}
+        </span>
+      ),
+    },
+  ];
 
   type KardexRow = InventoryOutputKardexMovement & { row_index: number };
 
@@ -623,6 +758,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
     : "—";
 
   return (
+    <>
     <Modal
       isOpen={isOpen}
       onClose={onClose}
@@ -683,7 +819,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
           </div>
 
           <div className="flex min-w-0 flex-col gap-4">
-            <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/50 p-4 dark:border-neutral-700 dark:bg-neutral-900/30">
+            <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-neutral-700">
               <h3 className="text-[13px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
                 Información de Solicitud
               </h3>
@@ -692,11 +828,15 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                   <SupplyRequestBlock
                     detail={detailData?.supply_request_detail}
                     selectedOutput={selectedOutput}
+                    requestedByUserEmail={detailData?.requested_by_user_email}
+                    approvedByUserEmail={detailData?.approved_by_user_email}
                   />
                 ) : resolvedRequestType === "Fuel" ? (
                   <FuelRequestBlock
                     detail={detailData?.fuel_request_detail}
                     selectedOutput={selectedOutput}
+                    requestedByUserEmail={detailData?.requested_by_user_email}
+                    approvedByUserEmail={detailData?.approved_by_user_email}
                   />
                 ) : (
                   <span className="text-sm text-slate-500 dark:text-slate-400">
@@ -735,16 +875,95 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
               )}
             </section>
 
+            {showUsageBalanceSection || hasOutputReturns ? (
+              <section className="flex min-w-0 flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-neutral-700">
+                <h3 className="text-[13px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
+                  Control de salida, devoluciones y uso real
+                </h3>
+
+                {usageBalanceRows.length > 0 ? (
+                  <div className="[&>div]:h-auto [&>div]:flex-none">
+                    <DataTable
+                      title="Despachado vs. Devuelto vs. Uso real"
+                      data={usageBalanceRows}
+                      columns={usageBalanceColumns}
+                    />
+                  </div>
+                ) : null}
+
+                {hasOutputReturns ? (
+                  <div className="flex flex-col gap-2">
+                    {outputReturns.map((ret) => (
+                      <div
+                        key={ret.inventory_return_id}
+                        className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 dark:border-neutral-700"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badges
+                              color="info"
+                              className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
+                              label={ret.code}
+                            />
+                            <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
+                              {RETURN_REASON_LABEL[ret.reason]}
+                            </span>
+                          </div>
+                          <Badges
+                            color="info"
+                            className={RETURN_STATUS_BADGE_CLASS[ret.status]}
+                            label={RETURN_STATUS_LABEL[ret.status]}
+                          />
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                          <div className="flex flex-col gap-1">
+                            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              Generado por
+                            </span>
+                            <Avatar
+                              label={ret.requested_by_user_name || "—"}
+                              description={ret.requested_by_user_email ?? undefined}
+                            />
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                              Aprobado por
+                            </span>
+                            <Avatar
+                              label={ret.approved_by_user_name || "Pendiente"}
+                              description={ret.approved_by_user_email ?? undefined}
+                            />
+                          </div>
+                          <DetailField
+                            compact
+                            icon={<Package size={16} />}
+                            label="Devuelto · Fecha"
+                            value={`${ret.total_returned_quantity} · ${new Date(ret.created_at).toLocaleString()}`}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+              </section>
+            ) : null}
+
             {hasDispatchData ? (
               <section className="flex min-w-0 flex-col gap-2 rounded-xl border border-slate-200 p-4 dark:border-neutral-700">
                 <h3 className="text-[13px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-300">
                   Despacho
                 </h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <ModalInfoField
-                      label="DESPACHADO POR"
-                      value={detailData?.dispatched_by_user_name ?? "—"}
-                    />
+                    <div className="flex flex-col gap-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                        DESPACHADO POR
+                      </span>
+                      <Avatar
+                        label={detailData?.dispatched_by_user_name || "—"}
+                        description={detailData?.dispatched_by_user_email ?? undefined}
+                      />
+                    </div>
                     <ModalInfoField
                       label="FECHA DE DESPACHO"
                       value={
@@ -788,5 +1007,6 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
         </div>
       )}
     </Modal>
+    </>
   );
 };

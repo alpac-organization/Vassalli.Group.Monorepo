@@ -23,6 +23,7 @@ export interface FuelRequestDto {
   justification: string | null;
   created_at: string;
   requested_quantity?: number;
+  can_generate_return?: boolean | null;
 }
 
 export interface FuelRequestDetailDto extends FuelRequestDto {
@@ -43,6 +44,12 @@ export interface FuelRequestDetailDto extends FuelRequestDto {
   previous_engine_hours: number | null;
   approved_by_user_chief_name: string | null;
   annulled_by_user_chief_name: string | null;
+  inventory_output_id?: string | null;
+  inventory_output_code?: string | null;
+  inventory_output_status?: string | null;
+  dispatched_at?: string | null;
+  returned_quantity?: number | null;
+  remaining_returnable_quantity?: number | null;
 }
 
 export type PagedFuelRequestsResponse = PaginateBaseResponse<FuelRequestDto>;
