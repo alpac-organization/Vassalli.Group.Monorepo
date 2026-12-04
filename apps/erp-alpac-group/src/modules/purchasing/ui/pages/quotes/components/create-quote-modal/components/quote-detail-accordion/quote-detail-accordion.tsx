@@ -1,7 +1,9 @@
-import { AccordionItem, Checkbox } from "@alpac/design-system";
+import { AccordionItem, Badges, Button, Checkbox } from "@alpac/design-system";
 import {
   CircleCheckBigIcon,
   CircleXIcon,
+  EyeIcon,
+  FileTextIcon,
   HashIcon,
   LayersIcon,
   NotebookTextIcon,
@@ -22,7 +24,9 @@ export function QuoteDetailAccordion({
   requestedProduct,
   isSelected = false,
   assignedSuppliersCount = 0,
+  draftQuotations = [],
   onSelectedChange,
+  onEditQuotation,
 }: QuoteDetailAccordionProps) {
   const productName =
     requestedProduct?.product_details?.product_name?.trim() || "Nuevo producto";
@@ -89,6 +93,18 @@ export function QuoteDetailAccordion({
             )}
           </div>
         }
+        actions={
+          !isSavedQuotation && assignedSuppliersCount > 0 && requestedProduct && onEditQuotation ? (
+            <Button
+              type="button"
+              size="small"
+              label="Ver / Editar cotización"
+              icon={<EyeIcon size={14} />}
+              onClick={() => onEditQuotation(requestedProduct)}
+              className="h-8 rounded-md! px-3! text-[12px]! font-semibold text-white! bg-alpac-primary-500! hover:bg-alpac-primary-600! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-800!"
+            />
+          ) : undefined
+        }
         title={
           <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 md:gap-3">
             {categoryName ? (
@@ -153,6 +169,38 @@ export function QuoteDetailAccordion({
             containerClass="sm:col-span-2"
           />
         </div>
+
+        {draftQuotations.length > 0 ? (
+          <div className="mt-3 flex flex-col gap-2 border-t border-slate-200 pt-3 dark:border-neutral-600">
+            <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+              Proveedores cotizados ({draftQuotations.length})
+            </span>
+            <div className="flex flex-wrap gap-2">
+              {draftQuotations.map((draft, idx) => (
+                <div
+                  key={`${draft.supplier_id}-${idx}`}
+                  className="flex items-center gap-2 rounded-md border border-slate-200 px-2.5 py-1.5 text-xs dark:border-neutral-600"
+                >
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">
+                    {draft.supplier_legal_name || `Proveedor ${idx + 1}`}
+                  </span>
+                  {draft.proforma_number ? (
+                    <Badges
+                      label={`PF: ${draft.proforma_number}`}
+                      color="bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                    />
+                  ) : null}
+                  {draft.attachments?.pdf_file_name ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                      <FileTextIcon size={12} />
+                      PDF
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
       </AccordionItem>
     </>
   );

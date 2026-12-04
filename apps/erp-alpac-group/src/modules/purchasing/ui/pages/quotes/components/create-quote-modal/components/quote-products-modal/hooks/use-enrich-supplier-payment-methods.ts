@@ -212,6 +212,19 @@ export const useEnrichSupplierPaymentMethods = ({
             return;
           }
 
+          const existingValidMethod =
+            currentItem.payment_method &&
+            activePaymentMethods.some(
+              (m) => m.payment_method_type === currentItem.payment_method,
+            )
+              ? currentItem.payment_method
+              : undefined;
+
+          if (existingValidMethod && activePaymentMethods.length > 1) {
+            clearErrors(`${fieldPath}.payment_method`);
+            return;
+          }
+
           if (!enriched.payment_method) return;
 
           setValue(`${fieldPath}.payment_method`, enriched.payment_method, {
