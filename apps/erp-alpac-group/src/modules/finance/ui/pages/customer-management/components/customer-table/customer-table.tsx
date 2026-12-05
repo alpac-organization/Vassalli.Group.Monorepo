@@ -11,7 +11,7 @@ type Props = {
   isFetching?: boolean;
   onPageChange: (page: number) => void;
   onView: (row: CustomerDto) => void;
-  onEdit: (row: CustomerDto) => void;
+  onManageRates: (row: CustomerDto) => void;
   onDelete: (row: CustomerDto) => void;
 };
 
@@ -19,7 +19,7 @@ const contextMenuTriggerClassName =
   "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
 
 export const CustomerTable = memo(function CustomerTable({
-  data, totalRecords, currentPage, pageSize, isFetching, onPageChange, onView, onEdit, onDelete,
+  data, totalRecords, currentPage, pageSize, isFetching, onPageChange, onView, onManageRates, onDelete,
 }: Props) {
   const columns = useMemo<TableColumn<CustomerDto>[]>(() => [
     {
@@ -45,13 +45,13 @@ export const CustomerTable = memo(function CustomerTable({
           triggerClassName={contextMenuTriggerClassName}
           items={[
             { label: "Ver detalle", onClick: () => onView(row) },
-            { label: "Editar", onClick: () => onEdit(row) },
+            { label: "Gestionar tarifas", onClick: () => onManageRates(row) },
             { label: "Eliminar", onClick: () => onDelete(row) },
           ]}
         />
       ),
     },
-  ], [onDelete, onEdit, onView]);
+  ], [onDelete, onManageRates, onView]);
 
   return (
     <div className="min-w-0 overflow-x-auto">
