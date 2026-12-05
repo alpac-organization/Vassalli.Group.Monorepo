@@ -199,15 +199,18 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
 
   const detail = GetInventoryEntryDetailQuery.data ?? null;
   const items = useMemo(() => detail?.items ?? [], [detail?.items]);
+  const isReturnEntry = (detail?.entry_type ?? entry?.entry_type) === "Return";
   const isLoadingDetail =
     GetInventoryEntryDetailQuery.isPending || GetInventoryEntryDetailQuery.isFetching;
 
   const hasUnassignedCostCenter = useMemo(
     () =>
-      items.some(
-        (item) => !item.purchase_order_item_id || !resolveEntryItemCostCenterId(item),
+      items.some((item) =>
+        isReturnEntry
+          ? !resolveEntryItemCostCenterId(item)
+          : !item.purchase_order_item_id || !resolveEntryItemCostCenterId(item),
       ),
-    [items],
+    [items, isReturnEntry],
   );
 
   const handleClose = () => {
@@ -223,6 +226,7 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
       invoiceDate: values.invoice_date,
       observations: values.observations,
       hasEvidence: values.evidence_images.length > 0,
+      isReturnEntry,
       items,
     });
 
@@ -238,13 +242,15 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
         company_id: companyId,
         module_code: moduleCode,
         inventory_entry_id: entry.inventory_entry_id,
-        invoice_number: values.invoice_number.trim(),
-        invoice_date: toApiDate(values.invoice_date),
+        invoice_number: isReturnEntry ? "" : values.invoice_number.trim(),
+        invoice_date: isReturnEntry ? null : toApiDate(values.invoice_date),
         observations: values.observations.trim() || null,
         evidence_images_base64: values.evidence_images.map((image) => image.base64),
-        items: items.map((item) => ({
-          purchase_order_item_id: item.purchase_order_item_id ?? "",
-        })),
+        items: isReturnEntry
+          ? []
+          : items.map((item) => ({
+              purchase_order_item_id: item.purchase_order_item_id ?? "",
+            })),
       });
 
       onRegistered(registered);
@@ -330,55 +336,57 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
             />
           )}
 
-          <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <InputText
-              label="Número de factura"
-              placeholder="FAC-0001"
-              maxLength={MAX_INVOICE_NUMBER_LENGTH}
-              isRequired
-              error={errors.invoice_number?.message}
-              errorVariant="text"
-              aria-invalid={Boolean(errors.invoice_number)}
-              disabled={isProcessed || RegisterInventoryEntry.isPending}
-              className={inputClassName}
-              labelClassName={labelClassName}
-              {...register("invoice_number", {
-                onChange: () => setFormError(null),
-                validate: validateInvoiceNumber,
-              })}
-            />
+          {!isReturnEntry ? (
+            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <InputText
+                label="Número de factura"
+                placeholder="FAC-0001"
+                maxLength={MAX_INVOICE_NUMBER_LENGTH}
+                isRequired
+                error={errors.invoice_number?.message}
+                errorVariant="text"
+                aria-invalid={Boolean(errors.invoice_number)}
+                disabled={isProcessed || RegisterInventoryEntry.isPending}
+                className={inputClassName}
+                labelClassName={labelClassName}
+                {...register("invoice_number", {
+                  onChange: () => setFormError(null),
+                  validate: validateInvoiceNumber,
+                })}
+              />
 
-            <Controller
-              name="invoice_date"
-              control={control}
-              rules={{
-                validate: validateInvoiceDate,
-              }}
-              render={({ field }) => (
-                <DatePicker
-                  label="Fecha de factura"
-                  labelAbove
-                  disableFuture
-                  format="DD/MM/YYYY"
-                  value={field.value}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    setFormError(null);
-                  }}
-                  error={errors.invoice_date?.message}
-                  errorVariant="text"
-                  disabled={isProcessed || RegisterInventoryEntry.isPending}
-                  className={inputClassName}
-                  slotProps={{
-                    popper: {
-                      disablePortal: false,
-                      sx: { zIndex: 2000 },
-                    },
-                  }}
-                />
-              )}
-            />
-          </section>
+              <Controller
+                name="invoice_date"
+                control={control}
+                rules={{
+                  validate: validateInvoiceDate,
+                }}
+                render={({ field }) => (
+                  <DatePicker
+                    label="Fecha de factura"
+                    labelAbove
+                    disableFuture
+                    format="DD/MM/YYYY"
+                    value={field.value}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      setFormError(null);
+                    }}
+                    error={errors.invoice_date?.message}
+                    errorVariant="text"
+                    disabled={isProcessed || RegisterInventoryEntry.isPending}
+                    className={inputClassName}
+                    slotProps={{
+                      popper: {
+                        disablePortal: false,
+                        sx: { zIndex: 2000 },
+                      },
+                    }}
+                  />
+                )}
+              />
+            </section>
+          ) : null}
 
           <Textarea
             label="Observaciones"
@@ -403,8 +411,12 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
             }}
             render={({ field }) => (
               <ImageUploader
-                label="Evidencia de la factura"
-                description="Adjunta al menos una imagen de la factura. Formatos permitidos: JPG, PNG, WEBP."
+                label={isReturnEntry ? "Evidencia de la devolución (Acta / producto)" : "Evidencia de la factura"}
+                description={
+                  isReturnEntry
+                    ? "Adjunta al menos una imagen de la recepción de la devolución. Formatos permitidos: JPG, PNG, WEBP."
+                    : "Adjunta al menos una imagen de la factura. Formatos permitidos: JPG, PNG, WEBP."
+                }
                 value={field.value}
                 onChange={(nextImages) => {
                   field.onChange(nextImages);

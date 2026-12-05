@@ -134,6 +134,43 @@ export const GetInventoryOutputsColumnsToTable = function (
       ),
     },
     {
+      key: "dispatched_at",
+      label: "Fecha de salida",
+      render: (item) => (
+        <span>
+          {item.dispatched_at ? new Date(item.dispatched_at).toLocaleDateString() : "—"}
+        </span>
+      ),
+    },
+    {
+      key: "usage_summary",
+      label: "Despachado / Devuelto / Usado",
+      render: (item) => {
+        if (item.status !== "Dispatched") return <span>—</span>;
+        const dispatched = item.total_dispatched_quantity ?? 0;
+        const returned = item.total_returned_quantity ?? 0;
+        const used = item.total_used_quantity ?? Math.max(0, dispatched - returned);
+        return (
+          <div className="flex flex-col text-xs leading-tight">
+            <span className="text-slate-700 dark:text-slate-200">
+              Salida: <strong>{dispatched}</strong> · Usado:{" "}
+              <strong className="text-emerald-700 dark:text-emerald-300">{used}</strong>
+            </span>
+            {returned > 0 ? (
+              <span className="text-amber-700 dark:text-amber-300">
+                Devuelto: <strong>{returned}</strong>
+                {item.last_returned_at
+                  ? ` (${new Date(item.last_returned_at).toLocaleDateString()})`
+                  : ""}
+              </span>
+            ) : (
+              <span className="text-slate-400 dark:text-slate-500">Sin devoluciones</span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       key: "actions",
       label: "Acciones",
       render: (item) => {
