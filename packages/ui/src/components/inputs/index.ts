@@ -22,3 +22,6 @@ export * from "./checkbox/checkbox.types"
 
 export * from "./switch/switch"
 export * from "./switch/switch.types"
+
+export * from "./selection-list/selection-list"
+export * from "./selection-list/selection-list.types"

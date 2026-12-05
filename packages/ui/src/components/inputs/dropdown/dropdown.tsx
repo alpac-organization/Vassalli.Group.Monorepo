@@ -239,6 +239,8 @@ function DropdownMenu({
   activeIndex,
   isDarkSurface,
   menuSurface,
+  menuClassName,
+  menuWidth,
   itemBase,
   itemSelected,
   checkIconClass,
@@ -263,10 +265,11 @@ function DropdownMenu({
             top: menuPosition.top,
             bottom: menuPosition.bottom,
             left: menuPosition.left,
-            width: menuPosition.width,
+            width: menuWidth ?? menuPosition.width,
+            minWidth: menuPosition.width,
             zIndex: 9999,
           }}
-          className={`rounded-xl overflow-hidden ${menuSurface}`}
+          className={`rounded-xl overflow-hidden ${menuSurface} ${menuClassName ?? ""}`}
         >
           <ul
             ref={listRef}
@@ -306,7 +309,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
     label, options, placeholder,
     error, errorVariant = "text", onChange, value, multiple = false, className,
     labelClassName, isRequired, disabled = false, optional = false, valueClassName,
-    appearance = "default", renderOptionAction, onEditOption, isLoading = false }, ref) => {
+    appearance = "default", menuClassName, menuWidth, renderOptionAction, onEditOption, isLoading = false }, ref) => {
 
     const [isOpen, setIsOpen] = useState(false);
     const [searchTerm, setSearchTerm] = useState("");
@@ -624,6 +627,8 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
           activeIndex={activeIndex}
           isDarkSurface={isDarkSurface}
           menuSurface={menuSurface}
+          menuClassName={menuClassName}
+          menuWidth={menuWidth}
           itemBase={itemBase}
           itemSelected={itemSelected}
           checkIconClass={checkIconClass}
