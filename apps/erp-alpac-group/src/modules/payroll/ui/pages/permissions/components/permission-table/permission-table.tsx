@@ -8,6 +8,7 @@ import {
 import { getPermissionStatusUiLabel } from "@app/modules/payroll/ui/pages/permissions/constants/vacation-status.constants";
 import { PERMISSION_TYPE_LABEL } from "@app/modules/payroll/ui/pages/permissions/constants/permission-filters.constants";
 import { formatDate } from "@app/shared/utils/string.utils";
+import { getRequestedDays } from "@app/modules/payroll/ui/pages/permissions/utils/permission-days.utils";
 import type { PermissionTableProps } from "@app/modules/payroll/ui/pages/permissions/components/permission-table/types/permission-table.type";
 import type { PermissionResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/permission-history-response";
 import { statusBadgeColor } from "@app/modules/payroll/ui/pages/permissions/components/permission-table/utils/statusBadgeColor";
@@ -38,13 +39,13 @@ export function PermissionTable({
       ),
     },
     {
-      key: "amount_days",
-      label: "Cantidad de días",
+      key: "requested_days",
+      label: "Días solicitados",
       render: (row: PermissionResponse) => {
         if (row.start_time && row.end_time) {
           return "—";
         }
-        return row.amount_days;
+        return getRequestedDays(row);
       },
     },
     {

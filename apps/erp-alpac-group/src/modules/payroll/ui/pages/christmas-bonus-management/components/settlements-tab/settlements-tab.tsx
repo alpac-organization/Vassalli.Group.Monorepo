@@ -2,9 +2,14 @@ import { Button, Checkbox, Pagination } from "@alpac/design-system";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GetSettlementsRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/get-settlements.request";
 import type { ChristmasBonusSettlementDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-settlement.response";
-import type { ChristmasBonusSettlementStatusEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-status.enum";
-import type { ChristmasBonusSettlementTypeEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-type.enum";
-import { useChristmasBonusSettlement } from "@app/modules/payroll/ui/hooks/christmas-bonus/useChristmasBonusSettlement";
+import { ChristmasBonusSettlementStatusEnum, type ChristmasBonusSettlementStatusEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-status.enum";
+import { ChristmasBonusSettlementTypeEnum, type ChristmasBonusSettlementTypeEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-type.enum";
+import {
+  fetchAllChristmasBonusSettlements,
+  useChristmasBonusSettlement,
+} from "@app/modules/payroll/ui/hooks/christmas-bonus/useChristmasBonusSettlement";
+import { exportChristmasBonusSettlementsExcel } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/export-christmas-bonus-excel";
+import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
 import { CalculateSettlementModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/calculate-settlement-modal/calculate-settlement-modal";
 import { SettlementDetailModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/settlement-detail-modal/settlement-detail-modal";
 import { PaySettlementModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/pay-settlement-modal/pay-settlement-modal";
@@ -23,6 +28,7 @@ import { useSettlementSelection } from "@app/modules/payroll/ui/pages/christmas-
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
+import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -34,6 +40,8 @@ export const SettlementsTab = ({
   onCalculateClose,
 }: SettlementsTabProps) => {
   const { companyId, moduleCode } = useUserStore();
+  const { urlImage } = useCompanyStore();
+  const { branchOptions } = useChristmasBonusFilterOptions();
   const { getMappedError } = useMappedError();
   const { AlertComponent, handleRequestSuccess, handleRequestError } =
     useAlertState();
@@ -41,6 +49,7 @@ export const SettlementsTab = ({
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] =
     useState<SettlementsFilterFormValues>(SETTLEMENTS_DEFAULT_FILTERS);
+  const [isExporting, setIsExporting] = useState(false);
 
   const [payTarget, setPayTarget] = useState<ChristmasBonusSettlementDto | null>(
     null,
@@ -54,11 +63,11 @@ export const SettlementsTab = ({
       module_code: moduleCode,
       page_number: pageNumber,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
+      ...(appliedFilters.full_name.trim() && {
+        full_name: appliedFilters.full_name.trim(),
+      }),
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
-      }),
-      ...(appliedFilters.branch_id !== "all" && {
-        branch_id: appliedFilters.branch_id,
       }),
       ...(appliedFilters.type !== "all" && {
         type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,
@@ -101,13 +110,94 @@ export const SettlementsTab = ({
     setPageNumber(page);
   }, []);
 
+  const handleExportExcel = useCallback(async () => {
+    if (!companyId || !moduleCode || isExporting) return;
+
+    setIsExporting(true);
+    try {
+      const allRows = await fetchAllChristmasBonusSettlements({
+        company_id: companyId,
+        module_code: moduleCode,
+        ...(appliedFilters.identification_number.trim() && {
+          identification_number: appliedFilters.identification_number.trim(),
+        }),
+        ...(appliedFilters.branch_id !== "all" && {
+          branch_id: appliedFilters.branch_id,
+        }),
+        ...(appliedFilters.type !== "all" && {
+          type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,
+        }),
+        ...(appliedFilters.status !== "all" && {
+          status: appliedFilters.status as ChristmasBonusSettlementStatusEnumMap,
+        }),
+      });
+
+      if (allRows.length === 0) {
+        handleRequestError("No hay registros de pago de aguinaldo para exportar.");
+        return;
+      }
+
+      const summaryParts: string[] = [];
+      if (appliedFilters.identification_number.trim()) {
+        summaryParts.push(`Identificación: ${appliedFilters.identification_number.trim()}`);
+      }
+      if (appliedFilters.branch_id !== "all") {
+        const branchLabel =
+          branchOptions.find((b) => b.value === appliedFilters.branch_id)?.label ??
+          appliedFilters.branch_id;
+        summaryParts.push(`Sucursal: ${branchLabel}`);
+      }
+      if (appliedFilters.type !== "all") {
+        summaryParts.push(
+          `Tipo: ${ChristmasBonusSettlementTypeEnum[appliedFilters.type]?.label ?? appliedFilters.type}`,
+        );
+      }
+      if (appliedFilters.status !== "all") {
+        summaryParts.push(
+          `Estado: ${ChristmasBonusSettlementStatusEnum[appliedFilters.status]?.label ?? appliedFilters.status}`,
+        );
+      }
+
+      await exportChristmasBonusSettlementsExcel({
+        data: allRows,
+        filtersSummary:
+          summaryParts.length > 0
+            ? summaryParts.join("  |  ")
+            : "Todas las liquidaciones consultadas",
+        logoUrl: urlImage,
+      });
+    } catch (error) {
+      const mapped = getMappedError(error as unknown as ApiErrorResponse);
+      handleRequestError(
+        mapped.description || "No se pudo exportar el archivo Excel de aguinaldo.",
+      );
+    } finally {
+      setIsExporting(false);
+    }
+  }, [
+    companyId,
+    moduleCode,
+    isExporting,
+    appliedFilters,
+    branchOptions,
+    urlImage,
+    handleRequestError,
+    getMappedError,
+  ]);
+
   return (
     <div className="flex flex-col gap-4">
       {(GetSettlements.isLoading || GetSettlements.isFetching) && (
         <Loader title="Cargando pagos de aguinaldo..." />
       )}
 
-      <SettlementsFilters onApply={handleApplyFilters} onClear={handleClearFilters} />
+      <SettlementsFilters
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+        onExport={handleExportExcel}
+        isExporting={isExporting}
+        canExport={(GetSettlements.data?.total ?? 0) > 0 && !GetSettlements.isFetching}
+      />
 
       {canPay && (
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 dark:border-neutral-700 lg:flex-row lg:items-center lg:justify-between">

@@ -35,8 +35,11 @@ const {
   administrationJobPositionsSection,
 } = getAdminRoutes();
 
-const { collaboratorProfileSection, permissionManagementSection } =
-  getWorkManagementRoutes();
+const {
+  collaboratorProfileSection,
+  permissionManagementSection,
+  christmasBonusAdvancesSection,
+} = getWorkManagementRoutes();
 
 const {
   warehouseReportSection,
@@ -104,7 +107,6 @@ export const routeConfig = {
     ],
     [RoleEnum.MANAGER]: [
       gestionDisciplinariaSection,
-      christmasBonusSection,
       personnelActionsSection,
     ],
     [RoleEnum.OPERATOR]: [
@@ -126,6 +128,7 @@ export const routeConfig = {
     ],
     [RoleEnum.MANAGER]: [
       collaboratorProfileSection,
+      christmasBonusAdvancesSection,
       permissionManagementSection,
     ],
   },

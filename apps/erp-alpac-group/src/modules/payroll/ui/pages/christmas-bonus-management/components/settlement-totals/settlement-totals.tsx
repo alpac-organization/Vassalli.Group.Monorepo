@@ -6,7 +6,6 @@ type SettlementTotalsProps = {
   totalAdvancesPaid: number;
   totalChildSupportWithholding: number;
   totalAmountToPay: number;
-  totalExcessAdvancesToRecover: number;
 };
 
 export const SettlementTotals = ({
@@ -14,7 +13,6 @@ export const SettlementTotals = ({
   totalAdvancesPaid,
   totalChildSupportWithholding,
   totalAmountToPay,
-  totalExcessAdvancesToRecover,
 }: SettlementTotalsProps) => (
   <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
     <SummaryItem
@@ -25,10 +23,6 @@ export const SettlementTotals = ({
     <SummaryItem
       label="Pensión alimenticia"
       value={formatCurrency(totalChildSupportWithholding)}
-    />
-    <SummaryItem
-      label="Exceso a recuperar"
-      value={formatCurrency(totalExcessAdvancesToRecover)}
     />
     <SummaryItem
       label="Total a pagar"

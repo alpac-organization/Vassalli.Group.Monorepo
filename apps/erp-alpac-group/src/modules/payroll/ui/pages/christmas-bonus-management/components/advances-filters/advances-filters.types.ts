@@ -1,6 +1,6 @@
 export type AdvancesFilterFormValues = {
+  full_name: string;
   identification_number: string;
-  branch_id: string;
   status: string;
 };
 
