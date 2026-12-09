@@ -20,6 +20,8 @@ import type { OutputLineEquipmentReport } from "@app/modules/Inventory/domain/ap
 import type { OutputDetailByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-detail-by-equipment-report.response";
 import type { OutputConsolidatedByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-consolidated-by-equipment-report.response";
 import type { PeriodInventoryReport } from "@app/modules/Inventory/domain/api-contract/responses/period-inventory-report.response";
+import type { InventoryMovementReport } from "@app/modules/Inventory/domain/api-contract/responses/inventory-movement-report.response";
+import type { InventoryTurnoverReportItem } from "@app/modules/Inventory/domain/api-contract/responses/inventory-turnover-report.response";
 import type {
    CreatePhysicalCountResponse,
    PhysicalCountListItem,
@@ -112,6 +114,17 @@ export class InventoryReportsServices implements IInventoryReportsServices {
       );
    }
 
+   async GetInventoryMovementReport(payload: InventoryMovementReportType): Promise<InventoryMovementReport> {
+      const { company_id, module_code, ...rest } = payload;
+
+      return this.httpClient.get<InventoryMovementReport>(
+         `/companies/${company_id}/modules/${module_code}/reports/inventory-movements`,
+         {
+            params: cleanParams(rest),
+         },
+      );
+   }
+
    async GetInventoryMovementReportPdf(payload: InventoryMovementReportType): Promise<Blob> {
       const { company_id, module_code, ...rest } = payload;
 
@@ -120,6 +133,17 @@ export class InventoryReportsServices implements IInventoryReportsServices {
          {
             params: cleanParams(rest),
             responseType: "blob",
+         },
+      );
+   }
+
+   async GetInventoryTurnoverReport(payload: InventoryMovementReportType): Promise<InventoryTurnoverReportItem[]> {
+      const { company_id, module_code, ...rest } = payload;
+
+      return this.httpClient.get<InventoryTurnoverReportItem[]>(
+         `/companies/${company_id}/modules/${module_code}/reports/inventory-turnover`,
+         {
+            params: cleanParams(rest),
          },
       );
    }

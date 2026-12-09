@@ -1,6 +1,8 @@
 import { Badges, ContextMenu } from "@alpac/design-system";
 import { EntryStatus } from "@app/core/enums/entry-status.enum";
 import { EntryTypeEnum } from "@app/core/enums/entry-type.enum";
+import { PriorityLevelEnum } from "@app/modules/purchasing/domain/enums/purchase-request-priority-level.enum";
+import { purchaseRequestPriorityBadgeVariants } from "@app/modules/purchasing/ui/pages/purchase-requests/purchase-request.variants";
 import { formatBranchDisplay } from "@app/shared/utils/branch-display.utils";
 import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
 
@@ -47,6 +49,28 @@ export const GetInventoryEntriesColumnsToTable = function (props: InventoryEntri
                label={EntryTypeEnum[item.entry_type ?? "Buy"]?.label ?? ""}
             />
          ),
+      },
+      {
+         key: "priority_level",
+         label: "Prioridad",
+         render: (item) => {
+            const level = item.priority_level;
+            if (!level || level === "None") {
+               return <span className="text-slate-400">—</span>;
+            }
+
+            const variant =
+               purchaseRequestPriorityBadgeVariants[
+                  level as keyof typeof purchaseRequestPriorityBadgeVariants
+               ] ?? purchaseRequestPriorityBadgeVariants.default;
+
+            const priorityLabel =
+               Object.values(PriorityLevelEnum).find(
+                  (priority) => priority.textValue === level,
+               )?.label ?? level;
+
+            return <Badges color={variant.badgeColor} label={priorityLabel} />;
+         },
       },
       {
          key: "branch_name",

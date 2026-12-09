@@ -12,6 +12,7 @@ export interface InventoryEntry {
   inventory_entry_id:     string;
   code:                   string | null;
   purchase_request_code:  string | null;
+  priority_level?:        string | null;
   created_at:             string;
   entry_type:             EntryType;
   entry_status:           EntryStatus;

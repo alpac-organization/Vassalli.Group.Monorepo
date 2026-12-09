@@ -13,6 +13,7 @@ import {
    MovementTurnoverReportFilters,
    type MovementTurnoverReportFiltersValues,
 } from "@app/modules/Inventory/ui/pages/reports/shared/movement-turnover/movement-turnover-report-filters";
+import { exportInventoryTurnoverReportExcel } from "@app/modules/Inventory/ui/pages/reports/inventory-turnover/excel/inventory-turnover-report.excel";
 
 const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandler);
 
@@ -33,6 +34,7 @@ const getInitialFilters = (
    branch_id: isAdministrator ? branchId : undefined,
    cost_center_id: undefined,
    product_code: "",
+   format: "pdf",
 });
 
 export const InventoryTurnoverReportModal = function ({
@@ -69,11 +71,19 @@ export const InventoryTurnoverReportModal = function ({
             product_code: values.product_code || undefined,
          };
 
-         const blob = await inventoryReportsServices.GetInventoryTurnoverReportPdf(payload);
-         const pdfBlob = new Blob([blob], { type: "application/pdf" });
-         const url = URL.createObjectURL(pdfBlob);
-         window.open(url, "_blank");
-         setTimeout(() => URL.revokeObjectURL(url), 60_000);
+         if (values.format === "excel") {
+            const items = await inventoryReportsServices.GetInventoryTurnoverReport(payload);
+            await exportInventoryTurnoverReportExcel(items, {
+               from: payload.from,
+               to: payload.to,
+            });
+         } else {
+            const blob = await inventoryReportsServices.GetInventoryTurnoverReportPdf(payload);
+            const pdfBlob = new Blob([blob], { type: "application/pdf" });
+            const url = URL.createObjectURL(pdfBlob);
+            window.open(url, "_blank");
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+         }
 
          handleRequestSuccess("Reporte de rotación de inventario generado correctamente.");
          onClose();
@@ -89,7 +99,7 @@ export const InventoryTurnoverReportModal = function ({
          isOpen={isOpen}
          onClose={onClose}
          title="Rotación de inventario"
-         description="Aplica los filtros y genera el reporte PDF por rotación de inventario."
+         description="Aplica los filtros y genera el reporte de rotación de inventario en PDF o Excel."
          size="3xl"
          variant="form"
       >

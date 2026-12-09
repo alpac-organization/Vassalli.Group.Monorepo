@@ -28,13 +28,17 @@ export const GetPhysicalCountsColumnsToTable = function ({
    onEdit,
    onDelete,
    onPrint,
+   onExportExcel,
    isPrintingId = null,
+   isExportingExcelId = null,
    canDelete = false,
 }: {
    onEdit?: (item: PhysicalCountListItem) => void;
    onDelete?: (item: PhysicalCountListItem) => void;
    onPrint?: (item: PhysicalCountListItem) => void;
+   onExportExcel?: (item: PhysicalCountListItem) => void;
    isPrintingId?: string | null;
+   isExportingExcelId?: string | null;
    canDelete?: boolean;
 } = {}): TableColumn<PhysicalCountListItem>[] {
    return [
@@ -135,6 +139,7 @@ export const GetPhysicalCountsColumnsToTable = function ({
             const isCompleted = statusEntry?.value === PhysicalCountStatus.Completed.value;
             const isCancelled = statusEntry?.value === PhysicalCountStatus.Cancelled.value;
             const isPrinting = isPrintingId === item.physical_count_id;
+            const isExportingExcel = isExportingExcelId === item.physical_count_id;
 
             const items: ContextMenuItem[] = [
                {
@@ -148,6 +153,15 @@ export const GetPhysicalCountsColumnsToTable = function ({
                   label: isPrinting ? "Generando PDF..." : "Imprimir PDF",
                   onClick: () => {
                      if (!isPrinting) onPrint(item);
+                  },
+               });
+            }
+
+            if (isCompleted && onExportExcel) {
+               items.push({
+                  label: isExportingExcel ? "Generando Excel..." : "Exportar Excel",
+                  onClick: () => {
+                     if (!isExportingExcel) onExportExcel(item);
                   },
                });
             }

@@ -13,6 +13,7 @@ import {
    MovementTurnoverReportFilters,
    type MovementTurnoverReportFiltersValues,
 } from "@app/modules/Inventory/ui/pages/reports/shared/movement-turnover/movement-turnover-report-filters";
+import { exportInventoryMovementReportExcel } from "@app/modules/Inventory/ui/pages/reports/inventory-movements/excel/inventory-movement-report.excel";
 
 const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandler);
 
@@ -33,6 +34,7 @@ const getInitialFilters = (
    branch_id: isAdministrator ? branchId : undefined,
    cost_center_id: undefined,
    product_code: "",
+   format: "pdf",
 });
 
 export const InventoryMovementReportModal = function ({
@@ -69,11 +71,16 @@ export const InventoryMovementReportModal = function ({
             product_code: values.product_code || undefined,
          };
 
-         const blob = await inventoryReportsServices.GetInventoryMovementReportPdf(payload);
-         const pdfBlob = new Blob([blob], { type: "application/pdf" });
-         const url = URL.createObjectURL(pdfBlob);
-         window.open(url, "_blank");
-         setTimeout(() => URL.revokeObjectURL(url), 60_000);
+         if (values.format === "excel") {
+            const report = await inventoryReportsServices.GetInventoryMovementReport(payload);
+            await exportInventoryMovementReportExcel(report);
+         } else {
+            const blob = await inventoryReportsServices.GetInventoryMovementReportPdf(payload);
+            const pdfBlob = new Blob([blob], { type: "application/pdf" });
+            const url = URL.createObjectURL(pdfBlob);
+            window.open(url, "_blank");
+            setTimeout(() => URL.revokeObjectURL(url), 60_000);
+         }
 
          handleRequestSuccess("Reporte de movimientos de inventario generado correctamente.");
          onClose();
@@ -89,7 +96,7 @@ export const InventoryMovementReportModal = function ({
          isOpen={isOpen}
          onClose={onClose}
          title="Movimientos de inventario"
-         description="Aplica los filtros y genera el reporte PDF de compras y salidas."
+         description="Aplica los filtros y genera el reporte de compras y salidas en PDF o Excel."
          size="3xl"
          variant="form"
       >

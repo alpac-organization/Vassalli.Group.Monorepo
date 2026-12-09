@@ -3,6 +3,8 @@ import type { OutputLineEquipmentReport } from "@app/modules/Inventory/domain/ap
 import type { OutputDetailByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-detail-by-equipment-report.response";
 import type { OutputConsolidatedByEquipmentReport } from "@app/modules/Inventory/domain/api-contract/responses/output-consolidated-by-equipment-report.response";
 import type { PeriodInventoryReport } from "@app/modules/Inventory/domain/api-contract/responses/period-inventory-report.response";
+import type { InventoryMovementReport } from "@app/modules/Inventory/domain/api-contract/responses/inventory-movement-report.response";
+import type { InventoryTurnoverReportItem } from "@app/modules/Inventory/domain/api-contract/responses/inventory-turnover-report.response";
 import type {
    CreatePhysicalCountResponse,
    PhysicalCountListItem,
@@ -129,7 +131,11 @@ export interface IInventoryReportsServices {
 
    UpdatePhysicalCountLines(payload: UpdatePhysicalCountLinesType): Promise<void>;
 
+   GetInventoryMovementReport(payload: InventoryMovementReportType): Promise<InventoryMovementReport>;
+
    GetInventoryMovementReportPdf(payload: InventoryMovementReportType): Promise<Blob>;
+
+   GetInventoryTurnoverReport(payload: InventoryMovementReportType): Promise<InventoryTurnoverReportItem[]>;
 
    GetInventoryTurnoverReportPdf(payload: InventoryMovementReportType): Promise<Blob>;
 

@@ -28,6 +28,7 @@ export type EquipmentReportModalProps<TReport> = {
    requireCategory?: boolean;
    fetchReport: (payload: EquipmentReportType) => Promise<TReport>;
    generatePdf: (params: { report: TReport; logoUrl?: string | null }) => Promise<Blob>;
+   exportExcel: (report: TReport) => Promise<void>;
 };
 
 export function EquipmentReportModal<TReport>({
@@ -40,6 +41,7 @@ export function EquipmentReportModal<TReport>({
    requireCategory,
    fetchReport,
    generatePdf,
+   exportExcel,
 }: EquipmentReportModalProps<TReport>) {
    const { companyId, moduleCode, branchId } = useUserStore();
    const { urlImage } = useCompanyStore();
@@ -52,6 +54,7 @@ export function EquipmentReportModal<TReport>({
       category_ids: [],
       equipment_ids: [],
       product_ids: [],
+      format: "pdf",
    });
    const [isGenerating, setIsGenerating] = useState(false);
 
@@ -71,12 +74,16 @@ export function EquipmentReportModal<TReport>({
             product_ids: values.product_ids,
          });
 
-         const blob = await generatePdf({
-            report,
-            logoUrl: urlImage,
-         });
+         if (values.format === "excel") {
+            await exportExcel(report);
+         } else {
+            const blob = await generatePdf({
+               report,
+               logoUrl: urlImage,
+            });
 
-         openEquipmentReportPdf(blob);
+            openEquipmentReportPdf(blob);
+         }
 
          handleRequestSuccess("Reporte generado correctamente.");
          onClose();
@@ -109,9 +116,10 @@ export function EquipmentReportModal<TReport>({
                   category_ids: [],
                   equipment_ids: [],
                   product_ids: [],
+                  format: "pdf",
                })
             }
-            applyLabel="Generar"
+            applyLabel="Exportar PDF"
             forceEnableApply
             requireCategory={requireCategory}
          />

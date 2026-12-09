@@ -5,6 +5,7 @@ import {
    CalendarIcon,
    CheckCircle2Icon,
    ClockIcon,
+   FileSpreadsheet,
    FileTextIcon,
    MapPinIcon,
    PackageIcon,
@@ -42,6 +43,7 @@ import {
    downloadPhysicalCountPdf,
    getPhysicalCountPdfFileName,
 } from "@app/modules/Inventory/ui/pages/reports/physical-count/download-physical-count-pdf";
+import { exportPhysicalCountReportExcel } from "@app/modules/Inventory/ui/pages/reports/physical-count/excel/physical-count-report.excel";
 
 import type { UpdatePhysicalCountLineItemType } from "@app/modules/Inventory/application/interfaces/services/IInventoryReportsServices";
 import type { TableColumn } from "@alpac/design-system";
@@ -294,6 +296,7 @@ export const PhysicalCountDetailPage = function () {
    const [isLoading, setIsLoading] = useState(false);
    const [isSaving, setIsSaving] = useState(false);
    const [isPrinting, setIsPrinting] = useState(false);
+   const [isExportingExcel, setIsExportingExcel] = useState(false);
    const [originalLines, setOriginalLines] = useState<Record<string, PhysicalCountLine>>({});
    const [lineDrafts, setLineDrafts] = useState<Record<string, PhysicalCountLineDraft>>({});
 
@@ -495,6 +498,24 @@ export const PhysicalCountDetailPage = function () {
       handleRequestError,
    ]);
 
+   const handleExportExcel = useCallback(async () => {
+      if (!companyId || !moduleCode || !physical_count_id || isExportingExcel) return;
+
+      setIsExportingExcel(true);
+      try {
+         await exportPhysicalCountReportExcel({
+            service: inventoryReportsServices,
+            company_id: companyId,
+            module_code: moduleCode,
+            physical_count_id,
+         });
+      } catch (error) {
+         handleRequestError(error, "Error al generar el reporte Excel de levantamiento físico.");
+      } finally {
+         setIsExportingExcel(false);
+      }
+   }, [companyId, moduleCode, physical_count_id, isExportingExcel, handleRequestError]);
+
    const columns = useMemo(
       () =>
          GetPhysicalCountLinesColumnsToTable({
@@ -516,6 +537,7 @@ export const PhysicalCountDetailPage = function () {
          className="flex flex-col gap-5"
       >
          {isPrinting ? <Loader title="Generando reporte PDF..." /> : null}
+         {isExportingExcel ? <Loader title="Generando reporte Excel..." /> : null}
 
          <div className="flex justify-start min-w-0 overflow-x-auto">
             <Breadcrumb
@@ -588,16 +610,28 @@ export const PhysicalCountDetailPage = function () {
                ) : null}
 
                {isCompleted ? (
-                  <Button
-                     type="button"
-                     icon={<Printer size={15} />}
-                     size="small"
-                     label="Imprimir PDF"
-                     onClick={() => void handlePrint()}
-                     isLoading={isPrinting}
-                     disabled={isPrinting}
-                     className="rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-                  />
+                  <>
+                     <Button
+                        type="button"
+                        icon={<Printer size={15} />}
+                        size="small"
+                        label="Imprimir PDF"
+                        onClick={() => void handlePrint()}
+                        isLoading={isPrinting}
+                        disabled={isPrinting || isExportingExcel}
+                        className="rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+                     />
+                     <Button
+                        type="button"
+                        icon={<FileSpreadsheet size={15} />}
+                        size="small"
+                        label="Exportar Excel"
+                        onClick={() => void handleExportExcel()}
+                        isLoading={isExportingExcel}
+                        disabled={isExportingExcel || isPrinting}
+                        className="rounded-md! text-white! bg-emerald-600! hover:bg-emerald-700! dark:bg-emerald-700! dark:hover:bg-emerald-600!"
+                     />
+                  </>
                ) : null}
             </div>
          </SectionHeader>
@@ -725,7 +759,7 @@ export const PhysicalCountDetailPage = function () {
             <Banner
                variant="success"
                title="Levantamiento completado"
-               description="Todas las líneas fueron registradas. Puedes descargar o imprimir el documento PDF oficial desde el botón «Imprimir PDF»."
+               description="Todas las líneas fueron registradas. Puedes descargar el documento oficial en PDF o Excel desde los botones superiores."
             />
          ) : null}
 

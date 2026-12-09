@@ -98,21 +98,21 @@ export const REPORT_CATALOG: ReportCatalogItem[] = [
     categoryId: "existences",
     title: "Levantamiento físico",
     description:
-      "Genera y gestiona levantamientos físicos de inventario, registra el conteo real por producto y descarga el acta en PDF.",
+      "Genera y gestiona levantamientos físicos de inventario, registra el conteo real por producto y descarga el acta en PDF o Excel.",
     actionLabel: "Abrir levantamientos",
     isAvailable: true,
     icon: ClipboardCheck,
     highlights: [
       "Creación de levantamientos con las existencias actuales",
       "Edición de conteos por línea y control de diferencias",
-      "Descarga del acta de levantamiento físico en PDF",
+      "Descarga del acta de levantamiento físico en PDF o Excel (.xlsx)",
     ],
     availableFilters: ["Sucursal", "Estado", "Fecha"],
   },
   {
     slug: "kardex",
     categoryId: "movements",
-    title: "Kardex valorizado (Excel / PDF)",
+    title: "Kardex valorizado",
     description:
       "Libro Kardex oficial en formato Excel (.xlsx) o PDF con saldo inicial, entradas, salidas, costo promedio ponderado y saldo final.",
     actionLabel: "Configurar reporte",
@@ -143,7 +143,7 @@ export const REPORT_CATALOG: ReportCatalogItem[] = [
     highlights: [
       "Unidades e importes de entradas y salidas dentro del rango",
       "Comparativa de costo mínimo, máximo y último costo registrado",
-      "Documento PDF oficial con identidad visual y logo de la empresa",
+      "Exportación en PDF oficial o libro Excel (.xlsx) con pestañas separadas",
     ],
     availableFilters: [
       "Sucursal",
