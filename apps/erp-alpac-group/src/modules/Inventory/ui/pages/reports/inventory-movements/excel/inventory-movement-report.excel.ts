@@ -10,6 +10,7 @@ import {
    EXCEL_NUM_FMT,
    formatExcelDate,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleTableHeaderRow,
@@ -18,6 +19,7 @@ import {
 
 export async function exportInventoryMovementReportExcel(
    report: InventoryMovementReport,
+   logoUrl?: string | null,
 ): Promise<void> {
    const workbook = createStyledWorkbook();
    const periodLabel = `${formatExcelDate(report.from)} al ${formatExcelDate(report.to)}`;
@@ -25,7 +27,9 @@ export async function exportInventoryMovementReportExcel(
 
    // Sheet 1: Resumen
    const summarySheet = workbook.addWorksheet("Resumen");
-   addReportHeader(summarySheet, {
+   await addReportHeader(summarySheet, {
+      workbook,
+      logoUrl,
       title: "REPORTE DE MOVIMIENTOS DE INVENTARIO",
       subtitle: "Resumen ejecutivo de entradas, salidas y balance del período",
       metadata: [
@@ -65,9 +69,7 @@ export async function exportInventoryMovementReportExcel(
    setColumnWidths(summarySheet, [26, 16, 18, 20]);
 
    // Sheet 2: Entradas
-   const entriesSheet = workbook.addWorksheet("Entradas", {
-      views: [{ state: "frozen", ySplit: 8 }],
-   });
+   const entriesSheet = workbook.addWorksheet("Entradas");
    const entryHeaders = [
       "Fecha",
       "Documento",
@@ -95,7 +97,9 @@ export async function exportInventoryMovementReportExcel(
       "right",
    ] as const;
 
-   addReportHeader(entriesSheet, {
+   await addReportHeader(entriesSheet, {
+      workbook,
+      logoUrl,
       title: "ENTRADAS DE INVENTARIO",
       subtitle: "Detalle de compras y devoluciones recibidas en el período",
       metadata: [
@@ -104,7 +108,9 @@ export async function exportInventoryMovementReportExcel(
       ],
       columnCount: entryHeaders.length,
    });
-   styleTableHeaderRow(entriesSheet.addRow(entryHeaders), [...entryAlignments]);
+   const entriesHeaderRow = entriesSheet.addRow(entryHeaders);
+   styleTableHeaderRow(entriesHeaderRow, [...entryAlignments]);
+   freezeHeaderRow(entriesSheet, entriesHeaderRow);
 
    (report.entradas ?? []).forEach((item, index) => {
       const row = entriesSheet.addRow([
@@ -153,9 +159,7 @@ export async function exportInventoryMovementReportExcel(
    setColumnWidths(entriesSheet, [14, 18, 20, 32, 22, 26, 14, 15, 16, 15, 15]);
 
    // Sheet 3: Salidas
-   const exitsSheet = workbook.addWorksheet("Salidas", {
-      views: [{ state: "frozen", ySplit: 8 }],
-   });
+   const exitsSheet = workbook.addWorksheet("Salidas");
    const exitHeaders = [
       "Fecha",
       "Documento",
@@ -181,7 +185,9 @@ export async function exportInventoryMovementReportExcel(
       "right",
    ] as const;
 
-   addReportHeader(exitsSheet, {
+   await addReportHeader(exitsSheet, {
+      workbook,
+      logoUrl,
       title: "SALIDAS DE INVENTARIO",
       subtitle: "Detalle de despachos realizados en el período",
       metadata: [
@@ -190,7 +196,9 @@ export async function exportInventoryMovementReportExcel(
       ],
       columnCount: exitHeaders.length,
    });
-   styleTableHeaderRow(exitsSheet.addRow(exitHeaders), [...exitAlignments]);
+   const exitsHeaderRow = exitsSheet.addRow(exitHeaders);
+   styleTableHeaderRow(exitsHeaderRow, [...exitAlignments]);
+   freezeHeaderRow(exitsSheet, exitsHeaderRow);
 
    (report.salidas ?? []).forEach((item, index) => {
       const row = exitsSheet.addRow([

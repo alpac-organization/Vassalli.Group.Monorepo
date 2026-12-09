@@ -24,7 +24,7 @@ export const OutputsByEquipmentReportModal = function ({
          description="Aplica los filtros y genera el reporte en PDF o Excel."
          loadingTitle="Generando reporte de salidas por equipo..."
          errorMessage="Error al generar el reporte de salidas por equipo."
-         requireCategory
+         requireCategory={false}
          fetchReport={(payload) => inventoryReportsServices.GetOutputsLineEquipmentReport(payload)}
          generatePdf={generateOutputsByEquipmentReportPdf}
          exportExcel={exportOutputsByEquipmentReportExcel}

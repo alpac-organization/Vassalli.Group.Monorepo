@@ -9,6 +9,7 @@ import {
    EXCEL_NUM_FMT,
    formatExcelDate,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleGroupRow,
@@ -18,11 +19,10 @@ import {
 
 export async function exportOutputsConsolidatedByEquipmentReportExcel(
    report: OutputConsolidatedByEquipmentReport,
+   logoUrl?: string | null,
 ): Promise<void> {
    const workbook = createStyledWorkbook();
-   const sheet = workbook.addWorksheet("Salidas Consolidadas", {
-      views: [{ state: "frozen", ySplit: 8 }],
-   });
+   const sheet = workbook.addWorksheet("Salidas Consolidadas");
 
    const headers = [
       "Categoría",
@@ -46,7 +46,9 @@ export async function exportOutputsConsolidatedByEquipmentReportExcel(
       "left",
    ] as const;
 
-   addReportHeader(sheet, {
+   await addReportHeader(sheet, {
+      workbook,
+      logoUrl,
       title: "REPORTE DE SALIDAS CONSOLIDADAS POR EQUIPO",
       subtitle: "Matriz consolidada del consumo de insumos por categoría y equipo",
       metadata: [
@@ -60,13 +62,21 @@ export async function exportOutputsConsolidatedByEquipmentReportExcel(
       columnCount: headers.length,
    });
 
-   styleTableHeaderRow(sheet.addRow(headers), [...alignments]);
+   const headerRow = sheet.addRow(headers);
+   styleTableHeaderRow(headerRow, [...alignments]);
+   freezeHeaderRow(sheet, headerRow);
 
    let grandQty = 0;
    let grandTotalCost = 0;
    let rowIndex = 0;
 
-   for (const category of report.categories ?? []) {
+   const sortedCategories = [...(report.categories ?? [])].sort((a, b) =>
+      (a.category_name || "Sin categoría").localeCompare(b.category_name || "Sin categoría", "es", {
+         sensitivity: "base",
+      }),
+   );
+
+   for (const category of sortedCategories) {
       const categoryName = category.category_name || "Sin categoría";
       styleGroupRow(sheet, categoryName, headers.length);
 

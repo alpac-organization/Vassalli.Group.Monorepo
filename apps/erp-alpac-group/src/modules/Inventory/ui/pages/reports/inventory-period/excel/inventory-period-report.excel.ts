@@ -9,6 +9,7 @@ import {
    EXCEL_NUM_FMT,
    formatExcelDate,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleTableHeaderRow,
@@ -17,11 +18,10 @@ import {
 
 export async function exportInventoryPeriodReportExcel(
    report: PeriodInventoryReport,
+   logoUrl?: string | null,
 ): Promise<void> {
    const workbook = createStyledWorkbook();
-   const sheet = workbook.addWorksheet("Inventario por Periodo", {
-      views: [{ state: "frozen", ySplit: 8 }],
-   });
+   const sheet = workbook.addWorksheet("Inventario por Periodo");
 
    const headers = [
       "Código",
@@ -66,7 +66,9 @@ export async function exportInventoryPeriodReportExcel(
       12: EXCEL_CURRENCY_FMT,
    };
 
-   addReportHeader(sheet, {
+   await addReportHeader(sheet, {
+      workbook,
+      logoUrl,
       title: "REPORTE DE INVENTARIO POR PERIODO",
       subtitle: "Balance valorizado de saldo inicial, entradas, salidas y saldo final",
       metadata: [
@@ -82,6 +84,7 @@ export async function exportInventoryPeriodReportExcel(
 
    const headerRow = sheet.addRow(headers);
    styleTableHeaderRow(headerRow, [...alignments]);
+   freezeHeaderRow(sheet, headerRow);
 
    let totalInitQty = 0;
    let totalEntryQty = 0;

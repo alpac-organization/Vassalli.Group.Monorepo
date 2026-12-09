@@ -135,6 +135,7 @@ export const PhysicalCountsPage = function () {
                company_id: companyId,
                module_code: moduleCode,
                physical_count_id: item.physical_count_id,
+               logoUrl: urlImage,
             });
          } catch (error) {
             handleRequestError(error, "Error al generar el reporte Excel de levantamiento físico.");
@@ -142,7 +143,7 @@ export const PhysicalCountsPage = function () {
             setIsExportingExcelId(null);
          }
       },
-      [companyId, moduleCode, isExportingExcelId, handleRequestError],
+      [companyId, moduleCode, isExportingExcelId, urlImage, handleRequestError],
    );
 
    const metrics = useMemo(() => {

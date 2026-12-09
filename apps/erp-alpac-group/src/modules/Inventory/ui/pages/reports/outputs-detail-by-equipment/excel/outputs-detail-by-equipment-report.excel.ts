@@ -9,6 +9,7 @@ import {
    EXCEL_NUM_FMT,
    formatExcelDate,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleTableHeaderRow,
@@ -17,11 +18,10 @@ import {
 
 export async function exportOutputsDetailByEquipmentReportExcel(
    report: OutputDetailByEquipmentReport,
+   logoUrl?: string | null,
 ): Promise<void> {
    const workbook = createStyledWorkbook();
-   const sheet = workbook.addWorksheet("Salidas a Detalle", {
-      views: [{ state: "frozen", ySplit: 8 }],
-   });
+   const sheet = workbook.addWorksheet("Salidas a Detalle");
 
    const headers = [
       "Código Salida",
@@ -55,7 +55,9 @@ export async function exportOutputsDetailByEquipmentReportExcel(
       "left",
    ] as const;
 
-   addReportHeader(sheet, {
+   await addReportHeader(sheet, {
+      workbook,
+      logoUrl,
       title: "REPORTE DE SALIDAS A DETALLE POR EQUIPO",
       subtitle: "Desglose ítem por ítem de cada despacho realizado a maquinaria",
       metadata: [
@@ -69,7 +71,9 @@ export async function exportOutputsDetailByEquipmentReportExcel(
       columnCount: headers.length,
    });
 
-   styleTableHeaderRow(sheet.addRow(headers), [...alignments]);
+   const headerRow = sheet.addRow(headers);
+   styleTableHeaderRow(headerRow, [...alignments]);
+   freezeHeaderRow(sheet, headerRow);
 
    (report.items ?? []).forEach((item, index) => {
       const row = sheet.addRow([

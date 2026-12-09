@@ -9,6 +9,7 @@ import {
    EXCEL_NUM_FMT,
    formatExcelDate,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleTableHeaderRow,
@@ -18,11 +19,10 @@ import {
 export async function exportInventoryTurnoverReportExcel(
    items: InventoryTurnoverReportItem[],
    range?: { from?: string; to?: string },
+   logoUrl?: string | null,
 ): Promise<void> {
    const workbook = createStyledWorkbook();
-   const sheet = workbook.addWorksheet("Rotación de Inventario", {
-      views: [{ state: "frozen", ySplit: 7 }],
-   });
+   const sheet = workbook.addWorksheet("Rotación de Inventario");
 
    const headers = [
       "Categoría",
@@ -93,7 +93,9 @@ export async function exportInventoryTurnoverReportExcel(
          ? `${formatExcelDate(range.from)} al ${formatExcelDate(range.to)}`
          : "Período consultado";
 
-   addReportHeader(sheet, {
+   await addReportHeader(sheet, {
+      workbook,
+      logoUrl,
       title: "REPORTE DE ROTACIÓN DE INVENTARIO",
       subtitle: "Indicadores de rotación, compras, despachos y costos históricos por producto",
       metadata: [
@@ -103,7 +105,9 @@ export async function exportInventoryTurnoverReportExcel(
       columnCount: headers.length,
    });
 
-   styleTableHeaderRow(sheet.addRow(headers), [...alignments]);
+   const headerRow = sheet.addRow(headers);
+   styleTableHeaderRow(headerRow, [...alignments]);
+   freezeHeaderRow(sheet, headerRow);
 
    let sumAvailable = 0;
    let sumTotal = 0;
