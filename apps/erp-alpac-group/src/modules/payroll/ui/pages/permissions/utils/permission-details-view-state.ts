@@ -10,6 +10,7 @@ import type {
   PermissionResponse,
 } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/permission-history-response";
 import { getPermissionStatusUiLabel } from "@app/modules/payroll/ui/pages/permissions/constants/vacation-status.constants";
+import { getRequestedDays } from "@app/modules/payroll/ui/pages/permissions/utils/permission-days.utils";
 import { PERMISSION_TYPE_LABEL } from "@app/modules/payroll/ui/pages/permissions/constants/permission-filters.constants";
 import { formatTimeOrDash } from "@app/modules/payroll/ui/pages/control-vacations/components/control-vacation-details/utils/validate.details-content";
 import type { ImagePayload } from "@app/shared/components/image-preview-gallery/image-preview-gallery";
@@ -109,6 +110,7 @@ export type PermissionRequestDetailsUiState = {
   endDateFormatted: string;
   showEndDate: boolean;
   requestedDays: number;
+  deductedDays: number;
   durationModeLabel: string | null;
   showTimeRange: boolean;
   startTimeFormatted: string;
@@ -149,7 +151,8 @@ export function derivePermissionRequestDetails(
     startDateFormatted: formatLongDate(item.start_date),
     endDateFormatted: formatLongDate(item.end_date),
     showEndDate: !isMedicalAppointment,
-    requestedDays: item.amount_days ?? 0,
+    requestedDays: getRequestedDays(item),
+    deductedDays: item.amount_days ?? 0,
     durationModeLabel,
     showTimeRange,
     startTimeFormatted: formatTimeOrDash(item.start_time),
