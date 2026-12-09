@@ -16,6 +16,7 @@ export interface PermissionResponse {
   second_step_status: StepStatus;
 
   amount_days?: number;
+  requested_days?: number;
   related_person_name?: string | null;
   family_relationship?: string | null;
 

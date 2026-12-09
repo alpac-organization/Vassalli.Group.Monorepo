@@ -64,7 +64,7 @@ export function PermissionRequestDetailsContent({
         )}
         <div className="min-w-0">
           <p className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
-            Cantidad solicitada
+            Días solicitados
           </p>
           <p
             className={`mt-1 text-2xl font-bold ${
