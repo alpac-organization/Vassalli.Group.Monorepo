@@ -1,6 +1,7 @@
 import type { TabItem } from "@alpac/design-system";
 import { Entradas } from "./components/entradas/entradas";
 import { Salidas } from "./components/salidas/salidas";
+import { Returns } from "./components/returns/returns";
 
 export const GetSectionViewsToEntryOutput = function (): TabItem<string>[] {
   return [
@@ -13,6 +14,11 @@ export const GetSectionViewsToEntryOutput = function (): TabItem<string>[] {
       id: "salidas",
       label: "Salidas",
       render: () => <Salidas />,
+    },
+    {
+      id: "returns",
+      label: "Devoluciones",
+      render: () => <Returns />,
     },
   ];
 };

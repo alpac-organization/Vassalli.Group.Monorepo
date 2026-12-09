@@ -158,10 +158,12 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
       return Array.from(seen.values());
    })();
 
-   const isCompletedEntry = current?.entry_status === "ApprovedEntry";
+   const canGeneratePdf =
+      current?.entry_status === "ApprovedEntry" ||
+      current?.entry_status === "CancelEntry";
 
    const handleGeneratePdf = async () => {
-      if (!detail || !isCompletedEntry) return;
+      if (!detail || !canGeneratePdf) return;
 
       try {
          setIsGeneratingPdf(true);
@@ -233,7 +235,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                         className="whitespace-nowrap"
                      />
                   )}
-                  {isCompletedEntry && detail && !isLoading ? (
+                  {canGeneratePdf && detail && !isLoading ? (
                      <Button
                         type="button"
                         size="small"

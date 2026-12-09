@@ -156,7 +156,6 @@ export function QuotationItemFields({
 	return (
 		<AccordionItem
 			value={accordionValue}
-			disabled={!isIncluded}
 			className={[
 				"rounded-md! border-slate-300! dark:border-slate-600! dark:bg-[#272b34]!",
 				!isIncluded ? "opacity-65" : "",

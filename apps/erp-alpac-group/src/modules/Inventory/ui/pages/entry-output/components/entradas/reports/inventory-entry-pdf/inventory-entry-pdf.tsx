@@ -84,7 +84,7 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
 
   const branchDisplay = formatBranchDisplay(detail.branch_information, EMPTY_VALUE);
   const companyTitle =
-    detail.branch_information?.company_name?.trim() || "ALPAC";
+    detail.branch_information?.company_alias?.trim() || "ALPAC";
   const workAreaName = displayText(detail.work_area_information?.work_area_name);
   const costCentersLabel = resolveDesignatedCostCenters(detail);
 
@@ -97,8 +97,10 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
   const requesterName = displayText(
     purchaseRequest?.creator_user_information?.fullname,
   );
+  const processedByName = displayText(
+    detail.processed_by_user_name ?? detail.approved_by_user_name,
+  );
   const registeredByName = displayText(detail.registered_by_user_name);
-  const approvedByName = displayText(detail.approved_by_user_name);
 
   const items = detail.items ?? [];
   const entryTotal = items.reduce((sum, item) => sum + getItemTotal(item), 0);
@@ -115,7 +117,7 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
 
           <View style={styles.headerCenter}>
             <Text style={styles.companyName}>{companyTitle}</Text>
-            <Text style={styles.title}>BOLETA DE ENTRADA DE INVENTARIO</Text>
+            <Text style={styles.title}>ENTRADA DE INVENTARIO</Text>
             <Text style={styles.codeBadge}>{entryCode}</Text>
           </View>
 
@@ -229,7 +231,6 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
         <Text style={styles.sectionTitle}>Artículos ingresados a inventario</Text>
         <View style={styles.table}>
           <View style={styles.tableHeader} wrap={false}>
-            <Text style={[styles.tableCell, styles.headerCell, styles.colIndex]}>N°</Text>
             <Text style={[styles.tableCell, styles.headerCell, styles.colCode]}>Código</Text>
             <Text style={[styles.tableCell, styles.headerCell, styles.colProduct]}>Producto</Text>
             <Text style={[styles.tableCell, styles.headerCell, styles.colCostCenter]}>
@@ -257,7 +258,6 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
                   style={index % 2 === 0 ? styles.tableRow : styles.tableRowAlt}
                   wrap={false}
                 >
-                  <Text style={[styles.tableCell, styles.colIndex]}>{index + 1}</Text>
                   <Text style={[styles.tableCell, styles.colCode]}>
                     {item.product_code?.toUpperCase() || EMPTY_VALUE}
                   </Text>
@@ -298,29 +298,34 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
         </View>
 
         <View style={styles.observationsBox} wrap={false}>
-          <Text style={styles.observationsLabel}>OBSERVACIONES DE RECEPCIÓN</Text>
+          <Text style={styles.observationsLabel}>
+            {detail.entry_status === "CancelEntry"
+              ? "MOTIVO DE ANULACIÓN / OBSERVACIONES"
+              : "OBSERVACIONES DE RECEPCIÓN"}
+          </Text>
           <Text style={styles.value}>
-            {detail.observations?.trim() || "Sin observaciones."}
+            {(detail.entry_status === "CancelEntry"
+              ? purchaseRequest?.annulment_reason?.trim() ||
+                detail.observations?.trim()
+              : detail.observations?.trim()) || "Sin observaciones."}
           </Text>
         </View>
 
         <View style={styles.signaturesRow} wrap={false}>
           <View style={styles.signatureBlock}>
             <View style={styles.signatureLine} />
-            <Text style={styles.signatureName}>{requesterName}</Text>
-            <Text style={styles.signatureLabel}>Solicitante</Text>
+            <Text style={styles.signatureName}>{processedByName}</Text>
+            <Text style={styles.signatureLabel}>
+              Solicitante: Gestión de Compra / Administrador.
+            </Text>
           </View>
 
           <View style={styles.signatureBlock}>
             <View style={styles.signatureLine} />
             <Text style={styles.signatureName}>{registeredByName}</Text>
-            <Text style={styles.signatureLabel}>Recibido en bodega</Text>
-          </View>
-
-          <View style={styles.signatureBlock}>
-            <View style={styles.signatureLine} />
-            <Text style={styles.signatureName}>{approvedByName}</Text>
-            <Text style={styles.signatureLabel}>Autorizado por</Text>
+            <Text style={styles.signatureLabel}>
+              Recibido en Bodega: Responsable de Inventario.
+            </Text>
           </View>
         </View>
 

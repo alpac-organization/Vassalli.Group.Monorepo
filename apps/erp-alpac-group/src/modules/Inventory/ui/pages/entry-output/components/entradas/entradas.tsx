@@ -93,7 +93,12 @@ export const Entradas = function () {
 
    const handleGenerateEntryPdf = useCallback(
       async (entry: InventoryEntry) => {
-         if (entry.entry_status !== "ApprovedEntry") return;
+         if (
+            entry.entry_status !== "ApprovedEntry" &&
+            entry.entry_status !== "CancelEntry"
+         ) {
+            return;
+         }
 
          try {
             setIsGeneratingPdf(true);

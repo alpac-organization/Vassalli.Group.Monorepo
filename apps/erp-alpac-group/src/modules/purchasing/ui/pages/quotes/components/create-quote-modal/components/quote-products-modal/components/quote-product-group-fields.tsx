@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
-import { AccordionGroup, Badges } from "@alpac/design-system";
-import { CircleAlert } from "lucide-react";
+import { AccordionGroup, Badges, Button } from "@alpac/design-system";
+import { CheckSquareIcon, ChevronsDownUpIcon, ChevronsUpDownIcon, CircleAlert, SquareIcon } from "lucide-react";
 import { MIN_SUPPLIERS_PER_PRODUCT } from "@app/modules/purchasing/ui/pages/quotes/components/create-quote-modal/components/quote-products-modal/quote-product-modal.types";
 import type {
   QuoteProductFormValues,
@@ -79,15 +79,15 @@ export function QuoteProductGroupFields({
     return ids.size;
   }, [fields, includedFlags, watchedItems]);
 
-  const [closedQuotationIds, setClosedQuotationIds] = useState<string[]>([]);
+  const [openQuotationIds, setOpenQuotationIds] = useState<string[]>([]);
 
   const openQuotations = useMemo(
     () =>
       fields
         .filter((_, idx) => includedFlags[idx])
         .map((field) => field.id)
-        .filter((id) => !closedQuotationIds.includes(id)),
-    [fields, includedFlags, closedQuotationIds],
+        .filter((id) => openQuotationIds.includes(id)),
+    [fields, includedFlags, openQuotationIds],
   );
 
   const handleToggleInclude = (itemIndex: number, nextIncluded: boolean) => {
@@ -102,13 +102,13 @@ export function QuoteProductGroupFields({
     if (!nextIncluded) {
       clearErrors(itemPath);
       if (fieldId) {
-        setClosedQuotationIds((prev) =>
-          prev.includes(fieldId) ? prev : [...prev, fieldId],
-        );
+        setOpenQuotationIds((prev) => prev.filter((id) => id !== fieldId));
       }
     } else {
       if (fieldId) {
-        setClosedQuotationIds((prev) => prev.filter((id) => id !== fieldId));
+        setOpenQuotationIds((prev) =>
+          prev.includes(fieldId) ? prev : [...prev, fieldId],
+        );
       }
       clearErrors(`products.${productIndex}.items`);
     }
@@ -128,13 +128,47 @@ export function QuoteProductGroupFields({
       void field;
     });
 
-    setClosedQuotationIds(
-      fields
-        .filter((_, idx) => idx !== targetIndex)
-        .map((field) => field.id),
-    );
+    const targetId = fields[targetIndex]?.id;
+    setOpenQuotationIds(targetId ? [targetId] : []);
     clearErrors(`products.${productIndex}.items`);
   };
+
+  const handleToggleAllInclude = (nextIncluded: boolean) => {
+    fields.forEach((_, idx) => {
+      const itemPath = `products.${productIndex}.items.${idx}` as const;
+      setValue(`${itemPath}.is_included`, nextIncluded, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+      if (!nextIncluded) {
+        clearErrors(itemPath);
+      }
+    });
+
+    if (nextIncluded) {
+      setOpenQuotationIds(fields.map((field) => field.id));
+      clearErrors(`products.${productIndex}.items`);
+    } else {
+      setOpenQuotationIds([]);
+    }
+  };
+
+  const handleToggleExpandAll = () => {
+    const includedIds = fields
+      .filter((_, idx) => includedFlags[idx])
+      .map((field) => field.id);
+
+    if (openQuotations.length >= includedIds.length && includedIds.length > 0) {
+      setOpenQuotationIds([]);
+    } else {
+      setOpenQuotationIds(includedIds);
+    }
+  };
+
+  const allIncluded = fields.length > 0 && includedSuppliersCount === fields.length;
+  const allIncludedExpanded =
+    includedSuppliersCount > 0 &&
+    openQuotations.length >= fields.filter((_, idx) => includedFlags[idx]).length;
 
   const groupError =
     errors.products?.[productIndex]?.items?.root?.message ??
@@ -193,6 +227,34 @@ export function QuoteProductGroupFields({
               label={`${includedSuppliersCount} de ${fields.length} seleccionado${includedSuppliersCount === 1 ? "" : "s"}`}
               color="bg-slate-200/80 text-slate-700 dark:bg-slate-700/60 dark:text-slate-200"
             />
+            {fields.length > 1 ? (
+              <>
+                <Button
+                  type="button"
+                  size="small"
+                  label={allIncluded ? "Quitar todos" : "Incluir todos"}
+                  icon={allIncluded ? <SquareIcon size={14} /> : <CheckSquareIcon size={14} />}
+                  onClick={() => handleToggleAllInclude(!allIncluded)}
+                  className="h-8 rounded-md! border border-slate-300 bg-transparent! px-2.5! text-[12px]! font-medium text-slate-700! hover:bg-slate-100! dark:border-neutral-600 dark:text-slate-200! dark:hover:bg-neutral-700!"
+                />
+                {includedSuppliersCount > 0 ? (
+                  <Button
+                    type="button"
+                    size="small"
+                    label={allIncludedExpanded ? "Contraer todos" : "Expandir todos"}
+                    icon={
+                      allIncludedExpanded ? (
+                        <ChevronsDownUpIcon size={14} />
+                      ) : (
+                        <ChevronsUpDownIcon size={14} />
+                      )
+                    }
+                    onClick={handleToggleExpandAll}
+                    className="h-8 rounded-md! border border-slate-300 bg-transparent! px-2.5! text-[12px]! font-medium text-slate-700! hover:bg-slate-100! dark:border-neutral-600 dark:text-slate-200! dark:hover:bg-neutral-700!"
+                  />
+                ) : null}
+              </>
+            ) : null}
           </div>
         ) : null}
       </div>
@@ -254,11 +316,21 @@ export function QuoteProductGroupFields({
             const nextOpen = new Set(
               Array.isArray(value) ? value : value ? [value] : [],
             );
-            setClosedQuotationIds(
+
+            fields.forEach((field, idx) => {
+              if (!includedFlags[idx] && nextOpen.has(field.id)) {
+                setValue(`products.${productIndex}.items.${idx}.is_included`, true, {
+                  shouldDirty: true,
+                  shouldValidate: false,
+                });
+                clearErrors(`products.${productIndex}.items`);
+              }
+            });
+
+            setOpenQuotationIds(
               fields
-                .filter((_, idx) => includedFlags[idx])
                 .map((field) => field.id)
-                .filter((id) => !nextOpen.has(id)),
+                .filter((id) => nextOpen.has(id)),
             );
           }}
           className="gap-3"
