@@ -8,4 +8,7 @@ export type SettlementsFilterFormValues = {
 export type SettlementsFiltersProps = {
   onApply: (values: SettlementsFilterFormValues) => void;
   onClear: () => void;
+  onExport?: () => void;
+  isExporting?: boolean;
+  canExport?: boolean;
 };

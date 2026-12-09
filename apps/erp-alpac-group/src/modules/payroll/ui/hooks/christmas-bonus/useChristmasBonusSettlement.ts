@@ -11,6 +11,7 @@ import type {
   ChristmasBonusSettlementDto,
 } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-settlement.response";
 import { ChristmasBonusServices } from "@app/modules/payroll/infrastructure/services/christmas-bonus-services/ChristmasBonusServices";
+import { fetchAllPaginatedItems } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/export-christmas-bonus-excel";
 import {
   useMutation,
   useQuery,
@@ -19,6 +20,17 @@ import {
 } from "@tanstack/react-query";
 
 const christmasBonusServices = new ChristmasBonusServices(httpHandler);
+
+export const fetchAllChristmasBonusSettlements = (
+  filters: Omit<GetSettlementsRequest, "page_number" | "page_size">,
+): Promise<ChristmasBonusSettlementDto[]> =>
+  fetchAllPaginatedItems((pageNumber, pageSize) =>
+    christmasBonusServices.getSettlements({
+      ...filters,
+      page_number: pageNumber,
+      page_size: pageSize,
+    }),
+  );
 
 const SETTLEMENTS_STALE_TIME = 1000 * 60 * 2;
 
