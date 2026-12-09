@@ -39,6 +39,8 @@ export type DropdownMenuProps = {
   activeIndex: number;
   isDarkSurface: boolean;
   menuSurface: string;
+  menuClassName?: string;
+  menuWidth?: number | string;
   itemBase: string;
   itemSelected: string;
   checkIconClass: string;
@@ -67,6 +69,8 @@ export interface DropdownProps {
   optional?: boolean;
   valueClassName?: string;
   appearance?: DropdownAppearance;
+  menuClassName?: string;
+  menuWidth?: number | string;
   disabled?: boolean;
   renderOptionAction?: (option: Option) => ReactNode;
   onEditOption?: (option: Option) => void;

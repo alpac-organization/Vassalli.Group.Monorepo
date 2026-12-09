@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { m } from "framer-motion";
 import { AnimatedAlertWrapper, Breadcrumb, Button } from "@alpac/design-system";
-import { Tags } from "lucide-react";
+import { DollarSign, Tags } from "lucide-react";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useModulePageHeader } from "@app/shared/hooks/useModulePageHeader";
@@ -22,6 +22,7 @@ import { ServicesCategoryBlock } from "@app/modules/finance/ui/pages/services-ma
 import { ServicesFormModal } from "@app/modules/finance/ui/pages/services-management/components/services-form-modal/services-form-modal";
 import { ServicesDetailModal } from "@app/modules/finance/ui/pages/services-management/components/services-detail-modal/services-detail-modal";
 import { ChargeItemFormModal } from "@app/modules/finance/ui/pages/services-management/components/charge-item-form-modal/charge-item-form-modal";
+import { GeneralRateModal } from "@app/modules/finance/ui/pages/services-management/components/general-rate-modal/general-rate-modal";
 
 const CHARGE_ITEMS_PAGE_SIZE = 10;
 const initialFilters: ServicesFiltersValues = { search: "" };
@@ -46,6 +47,7 @@ export const ServicesManagement = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [chargeFormOpen, setChargeFormOpen] = useState(false);
+  const [generalRateOpen, setGeneralRateOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteChargeOpen, setDeleteChargeOpen] = useState(false);
   const [selected, setSelected] = useState<ServicesCategoryDto | null>(null);
@@ -90,6 +92,8 @@ export const ServicesManagement = () => {
   const chargeItemsTotal = chargeItemsQuery.data?.total ?? 0;
 
   const openCreate = useCallback(() => { setFormOpen(true); }, []);
+  const openGeneralRate = useCallback(() => { setGeneralRateOpen(true); }, []);
+  const closeGeneralRate = useCallback(() => { setGeneralRateOpen(false); }, []);
   const openDetail = useCallback((row: ServicesCategoryDto) => {
     setSelected(row);
     setChargeItemsPage(1);
@@ -187,6 +191,8 @@ export const ServicesManagement = () => {
         subtitle="Administra las categorías de servicios y sus rubros."
         activeLogo={activeLogo}
       >
+        <Button type="button" size="giant" label="Tarifa general" icon={<DollarSign size={20} />} onClick={openGeneralRate}
+          className="w-full! sm:w-auto! text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-200! border! border-slate-300! dark:border-slate-600!" />
         <Button type="button" size="giant" label="Registrar servicio" icon={<Tags size={20} />} onClick={openCreate}
           className="w-full! sm:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!" />
       </ModulePageHeader>
@@ -239,6 +245,13 @@ export const ServicesManagement = () => {
         onClose={closeChargeCreate}
         onSubmit={handleSubmitChargeItem}
         isSubmitting={RegisterChargeItem.isPending}
+      />
+
+      <GeneralRateModal
+        isOpen={generalRateOpen}
+        onClose={closeGeneralRate}
+        onSuccess={handleRequestSuccess}
+        onError={handleRequestError}
       />
 
       <ConfirmModal isOpen={deleteOpen} type="DELETE" title={`¿Deseas eliminar el servicio "${selected?.name ?? ""}"?`}
