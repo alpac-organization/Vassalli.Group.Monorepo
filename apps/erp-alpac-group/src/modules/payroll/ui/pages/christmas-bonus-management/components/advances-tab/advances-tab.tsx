@@ -1,8 +1,12 @@
 import { Pagination } from "@alpac/design-system";
+import { RoleEnum } from "@app/core/enums/role.enum";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
+import type { ChristmasBonusAdvanceDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-advance.response";
 import type { GetAdvancesRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/get-advances.request";
 import type { ChristmasBonusAdvanceStatusEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-advance-status.enum";
 import { useChristmasBonusAdvance } from "@app/modules/payroll/ui/hooks/christmas-bonus/useChristmasBonusAdvance";
+import { AdvanceDetailModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advance-detail-modal/advance-detail-modal";
+import { PayAdvanceModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/pay-advance-modal/pay-advance-modal";
 import { AdvancesFilters } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-filters/advances-filters";
 import type { AdvancesFilterFormValues } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-filters/advances-filters.types";
 import type { AdvancesTabProps } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-tab/advances-tab.types";
@@ -10,8 +14,11 @@ import { AdvancesTable } from "@app/modules/payroll/ui/pages/christmas-bonus-man
 import { RequestAdvanceModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/request-advance-modal/request-advance-modal";
 import {
   ADVANCES_DEFAULT_FILTERS,
+  christmasBonusPrimaryButtonClassName,
+  christmasBonusSecondaryButtonClassName,
   CHRISTMAS_BONUS_PAGE_SIZE,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
+import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
@@ -19,13 +26,27 @@ import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 export const AdvancesTab = ({
-  isRequestOpen,
+  isRequestOpen = false,
   onRequestClose,
+  scopeToUser = false,
 }: AdvancesTabProps) => {
-  const { companyId, moduleCode } = useUserStore();
+  const { companyId, moduleCode, role, branchId, areaId } = useUserStore();
   const { getMappedError } = useMappedError();
   const { AlertComponent, handleRequestSuccess, handleRequestError } =
     useAlertState();
+
+  const isAdministrator = role === RoleEnum.ADMINISTRATOR;
+  const canManage = isAdministrator || role === RoleEnum.MANAGER;
+
+  // En la vista acotada solo se consulta cuando se conoce la sucursal y el área del usuario.
+  const isScopeReady = !scopeToUser || Boolean(branchId && areaId);
+
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [payTarget, setPayTarget] = useState<ChristmasBonusAdvanceDto | null>(null);
+  const [approveTarget, setApproveTarget] =
+    useState<ChristmasBonusAdvanceDto | null>(null);
+  const [cancelTarget, setCancelTarget] =
+    useState<ChristmasBonusAdvanceDto | null>(null);
 
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] =
@@ -35,22 +56,34 @@ export const AdvancesTab = ({
     () => ({
       company_id: companyId,
       module_code: moduleCode,
-      page_number: pageNumber,
+      page_number: isScopeReady ? pageNumber : undefined,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
+      ...(scopeToUser && { branch_id: branchId, area_id: areaId }),
+      ...(appliedFilters.full_name.trim() && {
+        full_name: appliedFilters.full_name.trim(),
+      }),
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
-      }),
-      ...(appliedFilters.branch_id !== "all" && {
-        branch_id: appliedFilters.branch_id,
       }),
       ...(appliedFilters.status !== "all" && {
         status: appliedFilters.status as ChristmasBonusAdvanceStatusEnumMap,
       }),
     }),
-    [companyId, moduleCode, pageNumber, appliedFilters],
+    [
+      companyId,
+      moduleCode,
+      pageNumber,
+      appliedFilters,
+      scopeToUser,
+      isScopeReady,
+      branchId,
+      areaId,
+    ],
   );
 
-  const { GetAdvances } = useChristmasBonusAdvance({ advancesFilters });
+  const { GetAdvances, ApproveAdvance, CancelAdvance } = useChristmasBonusAdvance({
+    advancesFilters,
+  });
 
   useEffect(() => {
     if (!GetAdvances.error) return;
@@ -60,6 +93,47 @@ export const AdvancesTab = ({
       mapped.description || "No se pudo cargar la lista de adelantos.",
     );
   }, [GetAdvances.error, getMappedError, handleRequestError]);
+
+  const handleApprove = async () => {
+    if (!approveTarget) return;
+
+    try {
+      await ApproveAdvance.mutateAsync({
+        company_id: companyId,
+        module_code: moduleCode,
+        advance_id: approveTarget.id,
+      });
+      handleRequestSuccess("Adelanto de aguinaldo aprobado exitosamente");
+    } catch (error) {
+      const mapped = getMappedError(error as ApiErrorResponse);
+      handleRequestError(
+        mapped.description || "No se pudo aprobar el adelanto. Intente de nuevo.",
+      );
+    } finally {
+      setApproveTarget(null);
+    }
+  };
+
+  const handleCancel = async (reason?: string) => {
+    if (!cancelTarget) return;
+
+    try {
+      await CancelAdvance.mutateAsync({
+        company_id: companyId,
+        module_code: moduleCode,
+        advance_id: cancelTarget.id,
+        cancellation_reason: (reason ?? "").trim(),
+      });
+      handleRequestSuccess("Adelanto de aguinaldo cancelado exitosamente");
+    } catch (error) {
+      const mapped = getMappedError(error as ApiErrorResponse);
+      handleRequestError(
+        mapped.description || "No se pudo cancelar el adelanto. Intente de nuevo.",
+      );
+    } finally {
+      setCancelTarget(null);
+    }
+  };
 
   const handleApplyFilters = useCallback((values: AdvancesFilterFormValues) => {
     setAppliedFilters(values);
@@ -85,6 +159,13 @@ export const AdvancesTab = ({
 
       <AdvancesTable
         data={GetAdvances.data?.data ?? []}
+        canApprove={isAdministrator}
+        canPay={isAdministrator}
+        canCancel={canManage}
+        onViewDetail={(advance) => setDetailId(advance.id)}
+        onApprove={setApproveTarget}
+        onPay={setPayTarget}
+        onCancel={setCancelTarget}
         pagination={
           <Pagination
             currentPage={GetAdvances.data?.page_number ?? pageNumber}
@@ -96,11 +177,67 @@ export const AdvancesTab = ({
         }
       />
 
-      <RequestAdvanceModal
-        isOpen={isRequestOpen}
-        onClose={onRequestClose}
-        onRequestSuccess={handleRequestSuccess}
-        onRequestError={handleRequestError}
+      {onRequestClose && (
+        <RequestAdvanceModal
+          isOpen={isRequestOpen}
+          onClose={onRequestClose}
+          onRequestSuccess={handleRequestSuccess}
+          onRequestError={handleRequestError}
+        />
+      )}
+
+      {detailId && (
+        <AdvanceDetailModal
+          key={detailId}
+          advanceId={detailId}
+          onClose={() => setDetailId(null)}
+          onRequestError={handleRequestError}
+        />
+      )}
+
+      {payTarget && (
+        <PayAdvanceModal
+          key={payTarget.id}
+          advance={payTarget}
+          onClose={() => setPayTarget(null)}
+          onRequestSuccess={handleRequestSuccess}
+          onRequestError={handleRequestError}
+        />
+      )}
+
+      <ConfirmModal
+        variant="warning"
+        type="APPROVE"
+        title="¿Está seguro de aprobar este adelanto de aguinaldo?"
+        buttonActionLabel="Aprobar adelanto"
+        buttonActionClass={christmasBonusPrimaryButtonClassName}
+        buttonCancelClass={christmasBonusSecondaryButtonClassName}
+        isOpen={Boolean(approveTarget)}
+        onClose={() => setApproveTarget(null)}
+        isLoading={ApproveAdvance.isPending}
+        disabled={ApproveAdvance.isPending}
+        handleFinalAction={() => {
+          void handleApprove();
+        }}
+      />
+
+      <ConfirmModal
+        variant="warning"
+        type="CANCEL"
+        title="¿Está seguro de cancelar este adelanto de aguinaldo?"
+        hasObservation
+        isObservationRequired
+        observationLabel="motivo de cancelación"
+        buttonActionLabel="Cancelar adelanto"
+        buttonActionClass={christmasBonusPrimaryButtonClassName}
+        buttonCancelClass={christmasBonusSecondaryButtonClassName}
+        isOpen={Boolean(cancelTarget)}
+        onClose={() => setCancelTarget(null)}
+        isLoading={CancelAdvance.isPending}
+        disabled={CancelAdvance.isPending}
+        handleFinalAction={(_, observation) => {
+          void handleCancel(observation);
+        }}
       />
 
       {AlertComponent}

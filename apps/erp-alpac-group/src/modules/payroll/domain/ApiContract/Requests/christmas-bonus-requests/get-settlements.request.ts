@@ -8,6 +8,7 @@ export interface GetSettlementsRequest extends BaseRequest {
   period_end_year?: number;
   branch_id?: string;
   identification_number?: string;
+  full_name?: string;
   type?: ChristmasBonusSettlementTypeEnumMap;
   status?: ChristmasBonusSettlementStatusEnumMap;
   page_number?: number;

@@ -12,7 +12,6 @@ import {
   christmasBonusPrimaryButtonClassName,
   christmasBonusSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
-import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
 import { IdentificationEnum } from "@app/core/enums/identification.enum";
 import {
   formatIdentificationNumber,
@@ -21,7 +20,6 @@ import {
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
 export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
-  const { branchOptions } = useChristmasBonusFilterOptions();
 
   const {
     register,
@@ -32,6 +30,19 @@ export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
   } = useForm<AdvancesFilterFormValues>({
     mode: "onChange",
     defaultValues: ADVANCES_DEFAULT_FILTERS,
+  });
+
+  const identificationField = register("identification_number", {
+    validate: (value?: string) =>
+      validateIdentificationNumber(
+        value ?? "",
+        IdentificationEnum.NATIONAL_ID.value,
+      ),
+    setValueAs: (value: string) =>
+      value ? value.toString().replace(/-/g, "").toUpperCase().trim() : "",
+    onChange: (event) => {
+      event.target.value = formatIdentificationNumber(event.target.value);
+    },
   });
 
   const onSubmit: SubmitHandler<AdvancesFilterFormValues> = (values) => {
@@ -48,49 +59,33 @@ export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
       <div className="flex flex-col justify-center">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra adelantos por identificación, sucursal o estado
+          Filtra adelantos por nombre, identificación o estado
         </small>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3">
+          <InputText
+            label="Nombre completo"
+            className={christmasBonusInputClassName}
+            labelClassName={christmasBonusLabelClassName}
+            type="text"
+            placeholder="Ingrese el nombre"
+            error={errors.full_name?.message}
+            {...register("full_name", {
+              required: false,
+              setValueAs: (value: string) =>
+                value ? value.toString().trim() : "",
+            })}
+          />
+
           <InputText
             label="Identificación"
             className={christmasBonusInputClassName}
             labelClassName={christmasBonusLabelClassName}
             placeholder="Ej. 001-010190-0001A"
-            errorVariant="tooltip"
             error={errors.identification_number?.message}
-            {...register("identification_number", {
-              validate: (value?: string) =>
-                validateIdentificationNumber(
-                  value ?? "",
-                  IdentificationEnum.NATIONAL_ID.value,
-                ),
-              setValueAs: (value: string) =>
-                value ? value.toString().replace(/-/g, "").toUpperCase().trim() : "",
-              onChange: (event) => {
-                event.target.value = formatIdentificationNumber(event.target.value);
-              },
-            })}
-          />
-
-          <Controller
-            name="branch_id"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Sucursal"
-                appearance="dark"
-                placeholder="Todas las sucursales"
-                value={field.value}
-                onChange={(value) => field.onChange(value)}
-                options={branchOptions}
-                labelClassName={christmasBonusLabelClassName}
-                valueClassName={christmasBonusLabelClassName}
-                className={christmasBonusDropdownClassName}
-              />
-            )}
+            {...identificationField}
           />
 
           <Controller
