@@ -9,11 +9,15 @@ import {
   formatDateToSpanishWords,
   formatTime,
 } from "@app/shared/utils/string.utils";
+import { RoleEnum } from "@app/core/enums/role.enum";
+import { useUserStore } from "@app/shared/stores/useUserStore";
 import type { LeavePanelProps } from "@app/modules/applications/ui/pages/applications-index/components/application-panels/leave-panel/leave-panel.types";
 
 export const LeavePanel = ({ application }: LeavePanelProps) => {
   const { start_date, end_date, start_time, end_time, amount_days } =
     application;
+  const { role } = useUserStore();
+  const isAdministrator = role === RoleEnum.ADMINISTRATOR;
   const requestedDays = getRequestedDays(application);
   const additional = parsePermissionAdditionalData(application.additional_data);
   const leaveImages = extractLeaveImages(additional);
@@ -93,7 +97,7 @@ export const LeavePanel = ({ application }: LeavePanelProps) => {
         </div>
       )}
 
-      {!!amount_days && (
+      {isAdministrator && !!amount_days && (
         <div className="flex flex-col gap-1">
           <span className="text-[10px]! font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest">
             Cantidad de Días

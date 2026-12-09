@@ -49,16 +49,6 @@ export function PermissionTable({
       },
     },
     {
-      key: "amount_days",
-      label: "Días a descontar",
-      render: (row: PermissionResponse) => {
-        if (row.start_time && row.end_time) {
-          return "—";
-        }
-        return row.amount_days;
-      },
-    },
-    {
       key: "description",
       label: "Descripción",
       render: (row: PermissionResponse) => row.description ?? "—",
