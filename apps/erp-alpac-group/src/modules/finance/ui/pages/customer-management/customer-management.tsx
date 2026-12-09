@@ -14,6 +14,7 @@ import { CustomerTable } from "@app/modules/finance/ui/pages/customer-management
 import { CustomerFormModal } from "@app/modules/finance/ui/pages/customer-management/components/customer-form-modal/customer-form-modal";
 import { CustomerDetailModal } from "@app/modules/finance/ui/pages/customer-management/components/customer-detail-modal/customer-detail-modal";
 import { CustomerFilters } from "@app/modules/finance/ui/pages/customer-management/components/customer-filters/customer-filters";
+import { RateModal } from "@app/modules/rates/ui/components/rate-modal/rate-modal";
 
 const PAGE_SIZE = 10;
 const initialFilters: CustomerFiltersValues = { legal_name: "", identification_number: "", customer_type: "" };
@@ -32,6 +33,7 @@ export const CustomerManagement = () => {
   const [formOpen, setFormOpen] = useState(false);
   const [detailOpen, setDetailOpen] = useState(false);
   const [detailEditing, setDetailEditing] = useState(false);
+  const [ratesOpen, setRatesOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [selected, setSelected] = useState<CustomerDto | null>(null);
 
@@ -57,9 +59,9 @@ export const CustomerManagement = () => {
   const agencies = agenciesQuery.data?.data ?? [];
 
   const openCreate = useCallback(() => { setSelected(null); setFormOpen(true); }, []);
-  const openEdit = useCallback((row: CustomerDto) => { setSelected(row); setDetailEditing(true); setDetailOpen(true); }, []);
   const openDetail = useCallback((row: CustomerDto) => { setSelected(row); setDetailEditing(false); setDetailOpen(true); }, []);
   const openDelete = useCallback((row: CustomerDto) => { setSelected(row); setDeleteOpen(true); }, []);
+  const openManageRates = useCallback((row: CustomerDto) => { setSelected(row); setRatesOpen(true); }, []);
 
   const closeForm = useCallback(() => { setFormOpen(false); setSelected(null); }, []);
   const closeDetail = useCallback(() => { setDetailOpen(false); setDetailEditing(false); setSelected(null); }, []);
@@ -143,7 +145,7 @@ export const CustomerManagement = () => {
       <CustomerTable
         data={customers} totalRecords={total} currentPage={pageNumber} pageSize={PAGE_SIZE}
         isFetching={customersQuery.isFetching} onPageChange={setPageNumber}
-        onView={openDetail} onEdit={openEdit} onDelete={openDelete}
+        onView={openDetail} onManageRates={openManageRates} onDelete={openDelete}
       />
 
       <CustomerFormModal isOpen={formOpen} onClose={closeForm} onSubmit={handleSubmit}
@@ -160,6 +162,14 @@ export const CustomerManagement = () => {
         isLoading={detailQuery.isPending}
         agencies={agencies}
         initialEditing={detailEditing}
+      />
+
+      <RateModal
+        isOpen={ratesOpen}
+        customerId={selected?.customer_id ?? null}
+        onClose={() => { setRatesOpen(false); setSelected(null); }}
+        onSuccess={handleRequestSuccess}
+        onError={handleRequestError}
       />
 
       <ConfirmModal isOpen={deleteOpen} type="DELETE" title={`¿Deseas eliminar al cliente "${selected?.legal_name ?? ""}"?`}
