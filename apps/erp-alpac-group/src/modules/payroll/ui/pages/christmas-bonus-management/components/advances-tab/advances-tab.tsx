@@ -36,7 +36,6 @@ export const AdvancesTab = ({
     useAlertState();
 
   const isAdministrator = role === RoleEnum.ADMINISTRATOR;
-  // Aprobar y cancelar: Administrador y Manager. Pagar: solo Administrador.
   const canManage = isAdministrator || role === RoleEnum.MANAGER;
 
   // En la vista acotada solo se consulta cuando se conoce la sucursal y el área del usuario.
@@ -165,7 +164,7 @@ export const AdvancesTab = ({
 
       <AdvancesTable
         data={GetAdvances.data?.data ?? []}
-        canApprove={canManage}
+        canApprove={isAdministrator}
         canPay={isAdministrator}
         canCancel={canManage}
         onViewDetail={(advance) => setDetailId(advance.id)}

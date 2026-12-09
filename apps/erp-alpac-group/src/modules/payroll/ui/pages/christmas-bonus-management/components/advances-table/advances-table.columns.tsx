@@ -88,15 +88,5 @@ export const advancesTableColumns = (
     label: "Solicitado",
     render: (row) => formatDate(row.requested_at) || "—",
   },
-  {
-    key: "approved_at",
-    label: "Aprobado",
-    render: (row) => formatDate(row.approved_at ?? "") || "—",
-  },
-  {
-    key: "paid_at",
-    label: "Pagado",
-    render: (row) => formatDate(row.paid_at ?? "") || "—",
-  },
   actionsColumn(actions),
 ];

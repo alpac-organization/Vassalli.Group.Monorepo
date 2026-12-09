@@ -1,14 +1,17 @@
-import { Breadcrumb, useTheme } from "@alpac/design-system";
+import { Breadcrumb, Button, useTheme } from "@alpac/design-system";
 import { AdvancesTab } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-tab/advances-tab";
+import { christmasBonusPrimaryButtonClassName } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { m } from "framer-motion";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 // Vista del Manager en Gestión de Trabajo: solo adelantos de aguinaldo,
 // acotados a la sucursal y al área del usuario en sesión.
 export const ChristmasBonusAdvancesManagerPage = () => {
   const navigate = useNavigate();
+  const [isRequestOpen, setIsRequestOpen] = useState(false);
   const { baseUrl } = useBaseUrl();
   const { theme } = useTheme();
   const { urlImage, neutralUrlImage } = useCompanyStore();
@@ -53,8 +56,23 @@ export const ChristmasBonusAdvancesManagerPage = () => {
         />
       </div>
 
+      <div className="flex justify-start">
+        <Button
+          type="button"
+          size="giant"
+          label="Solicitar adelanto"
+          styles={{ width: "max-content" }}
+          className={christmasBonusPrimaryButtonClassName}
+          onClick={() => setIsRequestOpen(true)}
+        />
+      </div>
+
       <div className="relative mx-auto w-full rounded-xl border border-slate-200 bg-white p-4 dark:border-neutral-700 dark:bg-[#272B34]">
-        <AdvancesTab scopeToUser />
+        <AdvancesTab
+          scopeToUser
+          isRequestOpen={isRequestOpen}
+          onRequestClose={() => setIsRequestOpen(false)}
+        />
       </div>
     </m.div>
   );
