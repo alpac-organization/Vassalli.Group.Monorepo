@@ -54,11 +54,11 @@ export const SettlementsTab = ({
       module_code: moduleCode,
       page_number: pageNumber,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
+      ...(appliedFilters.full_name.trim() && {
+        full_name: appliedFilters.full_name.trim(),
+      }),
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
-      }),
-      ...(appliedFilters.branch_id !== "all" && {
-        branch_id: appliedFilters.branch_id,
       }),
       ...(appliedFilters.type !== "all" && {
         type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,

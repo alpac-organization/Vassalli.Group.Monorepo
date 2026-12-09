@@ -8,6 +8,7 @@ export interface GetAdvancesRequest extends BaseRequest {
   branch_id?: string;
   area_id?: string;
   identification_number?: string;
+  full_name?: string;
   status?: ChristmasBonusAdvanceStatusEnumMap;
   page_number?: number;
   page_size?: number;

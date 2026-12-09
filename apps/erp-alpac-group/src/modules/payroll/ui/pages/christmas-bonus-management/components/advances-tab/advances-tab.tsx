@@ -59,13 +59,12 @@ export const AdvancesTab = ({
       page_number: isScopeReady ? pageNumber : undefined,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
       ...(scopeToUser && { branch_id: branchId, area_id: areaId }),
+      ...(appliedFilters.full_name.trim() && {
+        full_name: appliedFilters.full_name.trim(),
+      }),
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
       }),
-      ...(!scopeToUser &&
-        appliedFilters.branch_id !== "all" && {
-          branch_id: appliedFilters.branch_id,
-        }),
       ...(appliedFilters.status !== "all" && {
         status: appliedFilters.status as ChristmasBonusAdvanceStatusEnumMap,
       }),
@@ -156,11 +155,7 @@ export const AdvancesTab = ({
         <Loader title="Cargando adelantos de aguinaldo..." />
       )}
 
-      <AdvancesFilters
-        onApply={handleApplyFilters}
-        onClear={handleClearFilters}
-        hideBranch={scopeToUser}
-      />
+      <AdvancesFilters onApply={handleApplyFilters} onClear={handleClearFilters} />
 
       <AdvancesTable
         data={GetAdvances.data?.data ?? []}
