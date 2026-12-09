@@ -68,6 +68,11 @@ export const useApplications = (
         refetchType: "all",
       });
       if (variables.is_approved) {
+        // La lista de colaboradores muestra el saldo de vacaciones y no refresca al montar.
+        queryClient.invalidateQueries({
+          queryKey: ["collaboratorData"],
+          refetchType: "all",
+        });
         queryClient.invalidateQueries({
           queryKey: [
             "detailsPayroll",
