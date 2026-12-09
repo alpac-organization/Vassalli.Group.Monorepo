@@ -52,6 +52,7 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
     {
       company_id: companyId,
       module_code: moduleCode,
+      only_operational: true,
     },
     { enabled: canFilterByArea },
   );
@@ -68,13 +69,13 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
   );
 
   const areaOptions = useMemo<Option[]>(
-    () => [
-      { value: "", label: "Todas las áreas" },
-      ...(GetAreasByCompany.data ?? []).map((area) => ({
-        value: area.work_area_id,
-        label: area.work_area_name,
-      })),
-    ],
+    () =>
+      (GetAreasByCompany.data ?? [])
+        .filter((area) => area.is_operational !== false)
+        .map((area) => ({
+          value: area.work_area_id,
+          label: area.work_area_name,
+        })),
     [GetAreasByCompany.data],
   );
 

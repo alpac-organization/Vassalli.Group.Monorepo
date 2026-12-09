@@ -36,6 +36,7 @@ import {
    downloadPhysicalCountPdf,
    getPhysicalCountPdfFileName,
 } from "@app/modules/Inventory/ui/pages/reports/physical-count/download-physical-count-pdf";
+import { exportPhysicalCountReportExcel } from "@app/modules/Inventory/ui/pages/reports/physical-count/excel/physical-count-report.excel";
 
 import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
@@ -66,6 +67,7 @@ export const PhysicalCountsPage = function () {
    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
    const [physicalCountToDelete, setPhysicalCountToDelete] = useState<PhysicalCountListItem | null>(null);
    const [isPrintingId, setIsPrintingId] = useState<string | null>(null);
+   const [isExportingExcelId, setIsExportingExcelId] = useState<string | null>(null);
 
    const loadPhysicalCounts = useCallback(async () => {
       if (!companyId || !moduleCode) return;
@@ -122,6 +124,27 @@ export const PhysicalCountsPage = function () {
       [companyId, moduleCode, isPrintingId, handleRequestError],
    );
 
+   const handleExportExcel = useCallback(
+      async (item: PhysicalCountListItem) => {
+         if (!companyId || !moduleCode || isExportingExcelId) return;
+
+         setIsExportingExcelId(item.physical_count_id);
+         try {
+            await exportPhysicalCountReportExcel({
+               service: inventoryReportsServices,
+               company_id: companyId,
+               module_code: moduleCode,
+               physical_count_id: item.physical_count_id,
+            });
+         } catch (error) {
+            handleRequestError(error, "Error al generar el reporte Excel de levantamiento físico.");
+         } finally {
+            setIsExportingExcelId(null);
+         }
+      },
+      [companyId, moduleCode, isExportingExcelId, handleRequestError],
+   );
+
    const metrics = useMemo(() => {
       let openCount = 0;
       let completedCount = 0;
@@ -166,10 +189,12 @@ export const PhysicalCountsPage = function () {
             onEdit: (item) => goToDetail(item.physical_count_id),
             onDelete: setPhysicalCountToDelete,
             onPrint: (item) => void handlePrint(item),
+            onExportExcel: (item) => void handleExportExcel(item),
             isPrintingId,
+            isExportingExcelId,
             canDelete,
          }),
-      [canDelete, goToDetail, handlePrint, isPrintingId],
+      [canDelete, goToDetail, handleExportExcel, handlePrint, isExportingExcelId, isPrintingId],
    );
 
    return (
@@ -180,6 +205,7 @@ export const PhysicalCountsPage = function () {
          className="flex flex-col gap-5"
       >
          {isPrintingId ? <Loader title="Generando reporte PDF..." /> : null}
+         {isExportingExcelId ? <Loader title="Generando reporte Excel..." /> : null}
 
          <div className="flex justify-start min-w-0 overflow-x-auto">
             <Breadcrumb

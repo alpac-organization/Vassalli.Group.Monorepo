@@ -1,6 +1,10 @@
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Button, Dropdown, InputText } from "@alpac/design-system";
-import { Filter, FilterX } from "lucide-react";
+import { FileSpreadsheet, FileText, FilterX } from "lucide-react";
+import {
+   REPORT_FORMAT_OPTIONS,
+   type ReportOutputFormat,
+} from "@app/modules/Inventory/ui/pages/reports/shared/excel/report-excel.utils";
 
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
@@ -21,6 +25,7 @@ export interface StockDailyReportFiltersValues {
    usage_types?: string[];
    product_code?: string;
    product_name?: string;
+   format?: ReportOutputFormat;
 }
 
 export const StockDailyReportFilters = function (props: {
@@ -36,8 +41,11 @@ export const StockDailyReportFilters = function (props: {
       defaultValues: {
          ...props.filters,
          branch_ids: props.filters.branch_ids ?? (branchId ? [branchId] : []),
+         format: props.filters.format ?? "pdf",
       },
    });
+
+   const selectedFormat = useWatch({ control, name: "format" }) ?? "pdf";
 
    const { GetBranchesQuery } = useCompanies({ company_id: companyId });
    const branchesOptions = GetBranchesOptions(GetBranchesQuery.data ?? []);
@@ -79,6 +87,7 @@ export const StockDailyReportFilters = function (props: {
          cost_center_ids: [],
          category_ids: [],
          usage_types: [],
+         format: "pdf",
       });
       props.onClear();
    };
@@ -213,15 +222,50 @@ export const StockDailyReportFilters = function (props: {
                   {...register("product_name")}
                />
             </div>
+
+            <div className="w-full">
+               <Controller
+                  name="format"
+                  control={control}
+                  render={({ field }) => (
+                     <Dropdown
+                        label="Formato de salida"
+                        value={field.value ?? "pdf"}
+                        options={REPORT_FORMAT_OPTIONS}
+                        onChange={(value) =>
+                           field.onChange(value === "excel" ? "excel" : "pdf")
+                        }
+                        placeholder="Seleccionar formato"
+                        appearance="dark"
+                        labelClassName={labelClassName}
+                        className={dropdownClassName}
+                     />
+                  )}
+               />
+            </div>
          </div>
 
          <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-end sm:gap-5">
             <Button
-               icon={<Filter size={15} />}
+               icon={
+                  selectedFormat === "excel" ? (
+                     <FileSpreadsheet size={16} />
+                  ) : (
+                     <FileText size={16} />
+                  )
+               }
                type="submit"
                size="giant"
-               className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:w-auto!"
-               label={props.applyLabel ?? "Generar"}
+               className={
+                  selectedFormat === "excel"
+                     ? "w-full! text-[15px]! rounded-md! text-white! bg-emerald-600! hover:bg-emerald-700! dark:bg-emerald-700! dark:hover:bg-emerald-600! sm:w-auto!"
+                     : "w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:w-auto!"
+               }
+               label={
+                  selectedFormat === "excel"
+                     ? "Exportar Excel"
+                     : props.applyLabel ?? "Exportar PDF"
+               }
                disabled={props.forceEnableApply ? false : (!isDirty || !isValid)}
             />
             <Button

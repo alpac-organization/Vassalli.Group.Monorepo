@@ -14,6 +14,7 @@ import type { PeriodInventoryReport } from "@app/modules/Inventory/domain/api-co
 import { InventoryPeriodReportFilters } from "@app/modules/Inventory/ui/pages/reports/inventory-period/inventory-period-report-filters";
 import type { InventoryPeriodReportFiltersValues } from "@app/modules/Inventory/ui/pages/reports/inventory-period/inventory-period-report-filters";
 import { generateInventoryPeriodReportPdf } from "@app/modules/Inventory/ui/pages/reports/inventory-period/pdf/inventory-period-report.generate";
+import { exportInventoryPeriodReportExcel } from "@app/modules/Inventory/ui/pages/reports/inventory-period/excel/inventory-period-report.excel";
 
 const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandler);
 
@@ -27,6 +28,7 @@ const getInitialFilters = (branchId?: string): InventoryPeriodReportFiltersValue
    to: null,
    branch_id: branchId,
    cost_center_id: undefined,
+   format: "pdf",
 });
 
 export const InventoryPeriodReportModal = function ({
@@ -58,13 +60,17 @@ export const InventoryPeriodReportModal = function ({
          };
 
          const report: PeriodInventoryReport = await inventoryReportsServices.GetPeriodInventoryReport(payload);
-         const blob = await generateInventoryPeriodReportPdf({
-            report,
-            logoUrl: urlImage,
-         });
+         if (values.format === "excel") {
+            await exportInventoryPeriodReportExcel(report);
+         } else {
+            const blob = await generateInventoryPeriodReportPdf({
+               report,
+               logoUrl: urlImage,
+            });
 
-         const url = URL.createObjectURL(blob);
-         window.open(url, "_blank");
+            const url = URL.createObjectURL(blob);
+            window.open(url, "_blank");
+         }
 
          handleRequestSuccess("Reporte generado correctamente.");
          onClose();
@@ -80,7 +86,7 @@ export const InventoryPeriodReportModal = function ({
          isOpen={isOpen}
          onClose={onClose}
          title="Inventario por periodo"
-         description="Aplica los filtros y genera el reporte en PDF."
+         description="Aplica los filtros y genera el reporte en PDF o Excel."
          size="3xl"
          variant="form"
       >

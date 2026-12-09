@@ -13,6 +13,7 @@ import { StockDailyReportFilters } from "@app/modules/Inventory/ui/pages/reports
 import type { StockDailyReportFiltersValues } from "@app/modules/Inventory/ui/pages/reports/stock-daily/stock-daily-report-filters";
 
 import { generateStockDailyReportPdf } from "@app/modules/Inventory/ui/pages/reports/stock-daily/pdf/stock-daily-report.generate";
+import { exportStockDailyReportExcel } from "@app/modules/Inventory/ui/pages/reports/stock-daily/excel/stock-daily-report.excel";
 
 export const StockDailyReportModal = function ({
    isOpen,
@@ -33,6 +34,7 @@ export const StockDailyReportModal = function ({
       usage_types: [],
       product_code: "",
       product_name: "",
+      format: "pdf",
    });
    const [isGenerating, setIsGenerating] = useState(false);
 
@@ -54,13 +56,17 @@ export const StockDailyReportModal = function ({
             product_name: values.product_name,
          });
 
-         const blob = await generateStockDailyReportPdf({
-            report,
-            logoUrl: urlImage,
-         });
+         if (values.format === "excel") {
+            await exportStockDailyReportExcel(report);
+         } else {
+            const blob = await generateStockDailyReportPdf({
+               report,
+               logoUrl: urlImage,
+            });
 
-         const url = URL.createObjectURL(blob);
-         window.open(url, "_blank");
+            const url = URL.createObjectURL(blob);
+            window.open(url, "_blank");
+         }
 
          handleRequestSuccess("Reporte generado correctamente.");
          onClose();
@@ -76,7 +82,7 @@ export const StockDailyReportModal = function ({
          isOpen={isOpen}
          onClose={onClose}
          title="Stock diario"
-         description="Aplica los filtros y genera el reporte en PDF."
+         description="Aplica los filtros y genera el reporte en PDF o Excel."
          size="3xl"
          variant="form"
       >
@@ -93,8 +99,9 @@ export const StockDailyReportModal = function ({
                usage_types: [],
                product_code: "",
                product_name: "",
+               format: "pdf",
             })}
-            applyLabel="Generar"
+            applyLabel="Exportar PDF"
             forceEnableApply
          />
 

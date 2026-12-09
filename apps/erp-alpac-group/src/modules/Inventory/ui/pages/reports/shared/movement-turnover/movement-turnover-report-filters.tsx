@@ -1,9 +1,13 @@
 import { useState } from "react";
 import dayjs from "dayjs";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Button, DatePicker, Dropdown, InputText } from "@alpac/design-system";
 import type { DatePickerValue } from "@alpac/design-system";
-import { Filter, FilterX } from "lucide-react";
+import { FileSpreadsheet, FileText, FilterX } from "lucide-react";
+import {
+   REPORT_FORMAT_OPTIONS,
+   type ReportOutputFormat,
+} from "@app/modules/Inventory/ui/pages/reports/shared/excel/report-excel.utils";
 
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
@@ -25,6 +29,7 @@ export interface MovementTurnoverReportFiltersValues {
    branch_id?: string;
    cost_center_id?: string;
    product_code?: string;
+   format?: ReportOutputFormat;
 }
 
 export const MovementTurnoverReportFilters = function (props: {
@@ -46,8 +51,11 @@ export const MovementTurnoverReportFilters = function (props: {
             branch_id: isAdministrator
                ? (props.filters.branch_id ?? branchId)
                : undefined,
+            format: props.filters.format ?? "pdf",
          },
       });
+
+   const selectedFormat = useWatch({ control, name: "format" }) ?? "pdf";
 
    const { GetBranchesQuery } = useCompanies({
       company_id: isAdministrator ? companyId : "",
@@ -93,6 +101,7 @@ export const MovementTurnoverReportFilters = function (props: {
          branch_id: isAdministrator ? values.branch_id : undefined,
          cost_center_id: canFilterByCostCenter ? values.cost_center_id : undefined,
          product_code: values.product_code?.trim() || undefined,
+         format: values.format ?? "pdf",
       };
 
       setDateError(null);
@@ -108,6 +117,7 @@ export const MovementTurnoverReportFilters = function (props: {
          branch_id: isAdministrator ? branchId : undefined,
          cost_center_id: undefined,
          product_code: "",
+         format: "pdf",
       });
       props.onClear();
    };
@@ -229,6 +239,27 @@ export const MovementTurnoverReportFilters = function (props: {
                   {...register("product_code")}
                />
             </div>
+
+            <div className="w-full">
+               <Controller
+                  name="format"
+                  control={control}
+                  render={({ field }) => (
+                     <Dropdown
+                        label="Formato de salida"
+                        value={field.value ?? "pdf"}
+                        options={REPORT_FORMAT_OPTIONS}
+                        onChange={(value) =>
+                           field.onChange(value === "excel" ? "excel" : "pdf")
+                        }
+                        placeholder="Seleccionar formato"
+                        appearance="dark"
+                        labelClassName={labelClassName}
+                        className={dropdownClassName}
+                     />
+                  )}
+               />
+            </div>
          </div>
 
          {dateError && (
@@ -239,11 +270,21 @@ export const MovementTurnoverReportFilters = function (props: {
 
          <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-end sm:gap-5">
             <Button
-               icon={<Filter size={15} />}
+               icon={
+                  selectedFormat === "excel" ? (
+                     <FileSpreadsheet size={16} />
+                  ) : (
+                     <FileText size={16} />
+                  )
+               }
                type="submit"
                size="giant"
-               className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:w-auto!"
-               label="Generar PDF"
+               className={
+                  selectedFormat === "excel"
+                     ? "w-full! text-[15px]! rounded-md! text-white! bg-emerald-600! hover:bg-emerald-700! dark:bg-emerald-700! dark:hover:bg-emerald-600! sm:w-auto!"
+                     : "w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:w-auto!"
+               }
+               label={selectedFormat === "excel" ? "Exportar Excel" : "Exportar PDF"}
             />
             <Button
                icon={<FilterX size={15} />}
