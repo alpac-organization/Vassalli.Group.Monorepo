@@ -869,8 +869,10 @@ export const CreateProductModal = ({
 									<InputText
 										label="Stock mínimo"
 										type="number"
+										step="any"
+										inputMode="decimal"
 										min={0}
-										placeholder="Ej: 10"
+										placeholder="Ej: 37.85"
 										isRequired
 										error={errors.configuration_stock?.minimum_stock?.message}
 										className={inputClassName}
@@ -895,8 +897,10 @@ export const CreateProductModal = ({
 									<InputText
 										label="Stock máximo"
 										type="number"
+										step="any"
+										inputMode="decimal"
 										min={0}
-										placeholder="Ej: 100"
+										placeholder="Ej: 113.55"
 										isRequired
 										error={errors.configuration_stock?.maximum_stock?.message}
 										className={inputClassName}
@@ -928,8 +932,10 @@ export const CreateProductModal = ({
 									<InputText
 										label="Stock disponible (opcional)"
 										type="number"
+										step="any"
+										inputMode="decimal"
 										min={0}
-										placeholder="Ej: 10"
+										placeholder="Ej: 71.95"
 										error={errors.configuration_stock?.available_quantity?.message}
 										className={inputClassName}
 										labelClassName={labelClassName}
@@ -942,8 +948,10 @@ export const CreateProductModal = ({
 									<InputText
 										label="Costo promedio ponderado (opcional)"
 										type="number"
+										step="any"
+										inputMode="decimal"
 										min={0}
-										placeholder="Ej: 10.5"
+										placeholder="Ej: 168.40"
 										error={errors.configuration_stock?.weighted_average_cost?.message}
 										className={inputClassName}
 										labelClassName={labelClassName}

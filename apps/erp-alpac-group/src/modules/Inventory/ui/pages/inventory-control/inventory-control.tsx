@@ -14,9 +14,9 @@ import { BreadcrumbSection } from "./views/breadcrumb-section/breadcrumb-section
 export const InventoryControl = function () {
    const [productModal, setProductModal] = useState(false);
    const { role } = useUserStore();
-   const isSupervisor = role === RoleEnum.SUPERVISOR;
-   const canManageSuppliers =
+   const canManageOperationalProducts =
       role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER;
+   const canManageSuppliers = canManageOperationalProducts;
    
    const { 
       AlertComponent,
@@ -62,7 +62,7 @@ export const InventoryControl = function () {
                subtitle="Gestiona niveles de stock, solicitudes por área y movimientos de almacén"
             />
 
-            {!isSupervisor && (
+            {canManageOperationalProducts && (
                <div className="flex gap-5 flex-end">
                   <Button
                      icon={<PlusSquare size={15} />}
@@ -80,7 +80,7 @@ export const InventoryControl = function () {
             onTabChange={handleTabChange}
          />
 
-         {!isSupervisor && (
+         {canManageOperationalProducts && (
             <CreateProductModal
                typeProductToRegister="Operational"
                isOpen={productModal}
