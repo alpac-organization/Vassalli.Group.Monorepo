@@ -61,7 +61,7 @@ export const InventoryPeriodReportModal = function ({
 
          const report: PeriodInventoryReport = await inventoryReportsServices.GetPeriodInventoryReport(payload);
          if (values.format === "excel") {
-            await exportInventoryPeriodReportExcel(report);
+            await exportInventoryPeriodReportExcel(report, urlImage);
          } else {
             const blob = await generateInventoryPeriodReportPdf({
                report,

@@ -13,6 +13,7 @@ import {
    downloadWorkbookAsExcel,
    EXCEL_NUM_FMT,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleTableHeaderRow,
@@ -26,8 +27,9 @@ export async function exportPhysicalCountReportExcel(params: {
    company_id: string;
    module_code: string;
    physical_count_id: string;
+   logoUrl?: string | null;
 }): Promise<void> {
-   const { service, company_id, module_code, physical_count_id } = params;
+   const { service, company_id, module_code, physical_count_id, logoUrl } = params;
 
    const firstPage = await service.GetPhysicalCountLines({
       company_id,
@@ -53,9 +55,7 @@ export async function exportPhysicalCountReportExcel(params: {
    }
 
    const workbook = createStyledWorkbook();
-   const sheet = workbook.addWorksheet("Levantamiento Físico", {
-      views: [{ state: "frozen", ySplit: 9 }],
-   });
+   const sheet = workbook.addWorksheet("Levantamiento Físico");
 
    const headers = [
       "Código",
@@ -84,7 +84,9 @@ export async function exportPhysicalCountReportExcel(params: {
       ? (resolveEnumEntry(PhysicalCountStatus, summary.status)?.label ?? String(summary.status))
       : "—";
 
-   addReportHeader(sheet, {
+   await addReportHeader(sheet, {
+      workbook,
+      logoUrl,
       title: `ACTA DE LEVANTAMIENTO FÍSICO · ${shortId}`,
       subtitle: summary?.notes?.trim() || "Registro de existencias físicas contadas en bodega",
       metadata: [
@@ -104,7 +106,9 @@ export async function exportPhysicalCountReportExcel(params: {
       columnCount: headers.length,
    });
 
-   styleTableHeaderRow(sheet.addRow(headers), [...alignments]);
+   const headerRow = sheet.addRow(headers);
+   styleTableHeaderRow(headerRow, [...alignments]);
+   freezeHeaderRow(sheet, headerRow);
 
    let totalSystem = 0;
    let totalPhysical = 0;

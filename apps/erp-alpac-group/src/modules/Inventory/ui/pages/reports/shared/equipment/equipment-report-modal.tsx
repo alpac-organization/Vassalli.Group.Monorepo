@@ -28,7 +28,7 @@ export type EquipmentReportModalProps<TReport> = {
    requireCategory?: boolean;
    fetchReport: (payload: EquipmentReportType) => Promise<TReport>;
    generatePdf: (params: { report: TReport; logoUrl?: string | null }) => Promise<Blob>;
-   exportExcel: (report: TReport) => Promise<void>;
+   exportExcel: (report: TReport, logoUrl?: string | null) => Promise<void>;
 };
 
 export function EquipmentReportModal<TReport>({
@@ -75,7 +75,7 @@ export function EquipmentReportModal<TReport>({
          });
 
          if (values.format === "excel") {
-            await exportExcel(report);
+            await exportExcel(report, urlImage);
          } else {
             const blob = await generatePdf({
                report,

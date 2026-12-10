@@ -6,6 +6,7 @@ import { warehouseHttpHandler } from "@app/core/adapters";
 import { RoleEnum } from "@app/core/enums/role.enum";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
+import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
 import type { InventoryMovementReportType } from "@app/modules/Inventory/application/interfaces/services/IInventoryReportsServices";
@@ -45,6 +46,7 @@ export const InventoryTurnoverReportModal = function ({
    onClose: () => void;
 }) {
    const { companyId, moduleCode, branchId, role } = useUserStore();
+   const { urlImage } = useCompanyStore();
    const isAdministrator = role === RoleEnum.ADMINISTRATOR;
    const canFilterByCostCenter = isAdministrator || role === RoleEnum.MANAGER;
    const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
@@ -73,10 +75,14 @@ export const InventoryTurnoverReportModal = function ({
 
          if (values.format === "excel") {
             const items = await inventoryReportsServices.GetInventoryTurnoverReport(payload);
-            await exportInventoryTurnoverReportExcel(items, {
-               from: payload.from,
-               to: payload.to,
-            });
+            await exportInventoryTurnoverReportExcel(
+               items,
+               {
+                  from: payload.from,
+                  to: payload.to,
+               },
+               urlImage,
+            );
          } else {
             const blob = await inventoryReportsServices.GetInventoryTurnoverReportPdf(payload);
             const pdfBlob = new Blob([blob], { type: "application/pdf" });
