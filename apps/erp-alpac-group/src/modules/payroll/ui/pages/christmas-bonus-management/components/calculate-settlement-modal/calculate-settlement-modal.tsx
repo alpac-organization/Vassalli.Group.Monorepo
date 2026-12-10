@@ -1,4 +1,4 @@
-import { Button, Modal } from "@alpac/design-system";
+import { Button, Dropdown, Modal } from "@alpac/design-system";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { CalculateAnnualSettlementRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/calculate-annual-settlement.request";
 import type { ChristmasBonusAnnualBatchResultDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-settlement.response";
@@ -9,11 +9,13 @@ import { SettlementTotals } from "@app/modules/payroll/ui/pages/christmas-bonus-
 import { SkippedGroups } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/skipped-groups/skipped-groups";
 import { SummaryItem } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/summary-item/summary-item";
 import {
+  christmasBonusDropdownClassName,
+  christmasBonusLabelClassName,
   christmasBonusPrimaryButtonClassName,
   christmasBonusSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
 import { getLastClosedCycleYear } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
-import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
+import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { groupSkippedItems } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-settlement.utils";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
@@ -27,15 +29,23 @@ export const CalculateSettlementModal = ({
   onClose,
   onRequestError,
 }: CalculateSettlementModalProps) => {
-  const { companyId, moduleCode, branchId } = useUserStore();
+  const { companyId, moduleCode } = useUserStore();
   const { getMappedError } = useMappedError();
   const { CalculateAnnualSettlement } = useChristmasBonusSettlement();
-  const { branchOptions } = useChristmasBonusFilterOptions();
+  const { GetBranchesQuery } = useCompanies(
+    companyId ? { company_id: companyId } : undefined,
+  );
 
-  const branchName =
-    branchOptions.find((option) => option.value === branchId)?.label ?? "su sucursal";
+  const branchOptions = useMemo(
+    () =>
+      (GetBranchesQuery.data ?? []).map((branch) => ({
+        value: String(branch.branch_id),
+        label: branch.branch_name,
+      })),
+    [GetBranchesQuery.data],
+  );
+  const [selectedBranchId, setSelectedBranchId] = useState("");
 
-  // Solo se calcula el ciclo vigente (el que termina el 30/11 más reciente) y la sucursal del usuario.
   const endYear = getLastClosedCycleYear();
   const [result, setResult] = useState<ChristmasBonusAnnualBatchResultDto | null>(
     null,
@@ -55,15 +65,18 @@ export const CalculateSettlementModal = ({
 
   const handleClose = () => {
     setResult(null);
+    setSelectedBranchId("");
     onClose();
   };
 
   const handleCalculate = async () => {
+    if (!selectedBranchId) return;
+
     const payload: CalculateAnnualSettlementRequest = {
       company_id: companyId,
       module_code: moduleCode,
       end_year: endYear,
-      ...(branchId && { branch_id: branchId }),
+      branch_id: selectedBranchId,
     };
 
     try {
@@ -91,6 +104,7 @@ export const CalculateSettlementModal = ({
         buttonCancelClass={christmasBonusSecondaryButtonClassName}
         isLoading={CalculateAnnualSettlement.isPending}
         disabled={CalculateAnnualSettlement.isPending}
+        actionDisabled={!selectedBranchId}
         handleFinalAction={() => {
           void handleCalculate();
         }}
@@ -101,9 +115,26 @@ export const CalculateSettlementModal = ({
             {endYear - 1} al 30/11/{endYear}).
           </p>
           <p>
-            El cálculo se hará únicamente para los colaboradores de su sucursal:{" "}
-            <strong>{branchName}</strong>.
+            El cálculo se hará únicamente para los colaboradores de la sucursal
+            que seleccione.
           </p>
+          <div className="text-left">
+            <Dropdown
+              label="Sucursal"
+              appearance="dark"
+              placeholder={
+                GetBranchesQuery.isLoading
+                  ? "Cargando sucursales..."
+                  : "Seleccione una sucursal"
+              }
+              value={selectedBranchId}
+              onChange={(value) => setSelectedBranchId(String(value ?? ""))}
+              options={branchOptions}
+              labelClassName={christmasBonusLabelClassName}
+              valueClassName={christmasBonusLabelClassName}
+              className={christmasBonusDropdownClassName}
+            />
+          </div>
         </div>
       </ConfirmModal>
 
@@ -157,7 +188,6 @@ export const CalculateSettlementModal = ({
                 totalAdvancesPaid={result.total_advances_paid}
                 totalChildSupportWithholding={result.total_child_support_withholding}
                 totalAmountToPay={result.total_amount_to_pay}
-                totalExcessAdvancesToRecover={result.total_excess_advances_to_recover}
               />
 
               <SkippedGroups groups={skippedGroups} />

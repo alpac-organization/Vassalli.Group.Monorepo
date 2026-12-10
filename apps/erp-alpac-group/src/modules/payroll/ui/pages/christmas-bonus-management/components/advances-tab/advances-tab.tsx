@@ -58,6 +58,9 @@ export const AdvancesTab = ({
       module_code: moduleCode,
       page_number: isScopeReady ? pageNumber : undefined,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
+      ...(appliedFilters.branch_id !== "all" && {
+        branch_id: appliedFilters.branch_id,
+      }),
       ...(scopeToUser && { branch_id: branchId, area_id: areaId }),
       ...(appliedFilters.full_name.trim() && {
         full_name: appliedFilters.full_name.trim(),
@@ -155,7 +158,11 @@ export const AdvancesTab = ({
         <Loader title="Cargando adelantos de aguinaldo..." />
       )}
 
-      <AdvancesFilters onApply={handleApplyFilters} onClear={handleClearFilters} />
+      <AdvancesFilters
+        onApply={handleApplyFilters}
+        onClear={handleClearFilters}
+        showBranchFilter={isAdministrator && !scopeToUser}
+      />
 
       <AdvancesTable
         data={GetAdvances.data?.data ?? []}

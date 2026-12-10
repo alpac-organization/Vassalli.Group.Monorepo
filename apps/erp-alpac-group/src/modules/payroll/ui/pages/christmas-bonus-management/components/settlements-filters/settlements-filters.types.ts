@@ -1,6 +1,7 @@
 export type SettlementsFilterFormValues = {
   full_name: string;
   identification_number: string;
+  branch_id: string;
   type: string;
   status: string;
 };

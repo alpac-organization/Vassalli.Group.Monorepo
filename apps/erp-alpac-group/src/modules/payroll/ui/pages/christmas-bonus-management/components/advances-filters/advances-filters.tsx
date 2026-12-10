@@ -12,6 +12,7 @@ import {
   christmasBonusPrimaryButtonClassName,
   christmasBonusSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
+import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
 import { IdentificationEnum } from "@app/core/enums/identification.enum";
 import {
   formatIdentificationNumber,
@@ -19,7 +20,12 @@ import {
 } from "@app/shared/utils/string.utils";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
-export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
+export const AdvancesFilters = ({
+  onApply,
+  onClear,
+  showBranchFilter = false,
+}: AdvancesFiltersProps) => {
+  const { branchOptions } = useChristmasBonusFilterOptions();
 
   const {
     register,
@@ -59,12 +65,16 @@ export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
       <div className="flex flex-col justify-center">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra adelantos por nombre, identificación o estado
+          {showBranchFilter
+            ? "Filtra adelantos por nombre, identificación, sucursal o estado"
+            : "Filtra adelantos por nombre, identificación o estado"}
         </small>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-3">
+        <div
+          className={`grid grid-cols-1 items-start gap-4 sm:grid-cols-2 md:grid-cols-3 ${showBranchFilter ? "xl:grid-cols-4" : "xl:grid-cols-3"}`}
+        >
           <InputText
             label="Nombre completo"
             className={christmasBonusInputClassName}
@@ -87,6 +97,26 @@ export const AdvancesFilters = ({ onApply, onClear }: AdvancesFiltersProps) => {
             error={errors.identification_number?.message}
             {...identificationField}
           />
+
+          {showBranchFilter && (
+            <Controller
+              name="branch_id"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  label="Sucursal"
+                  appearance="dark"
+                  placeholder="Todas las sucursales"
+                  value={field.value}
+                  onChange={(value) => field.onChange(value)}
+                  options={branchOptions}
+                  labelClassName={christmasBonusLabelClassName}
+                  valueClassName={christmasBonusLabelClassName}
+                  className={christmasBonusDropdownClassName}
+                />
+              )}
+            />
+          )}
 
           <Controller
             name="status"

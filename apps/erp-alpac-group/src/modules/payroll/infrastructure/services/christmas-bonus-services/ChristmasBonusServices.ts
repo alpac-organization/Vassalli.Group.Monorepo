@@ -95,18 +95,18 @@ export class ChristmasBonusServices implements IChristmasBonusServices {
     return await this.httpHandler.get<ChristmasBonusAdvanceDto>(url);
   }
 
-  // ─── Liquidación anual ──────────────────────────────────────────────────────
 
   async calculateAnnualSettlement(
     payload: CalculateAnnualSettlementRequest,
   ): Promise<ChristmasBonusAnnualBatchResultDto> {
-    const { company_id, module_code, ...rest } = payload;
+    const { company_id, module_code, branch_id, ...rest } = payload;
     const url = `${this.getBaseUrl(company_id, module_code)}/settlements/annual`;
 
-    return await this.httpHandler.post<ChristmasBonusAnnualBatchResultDto>(url, {
-      ...rest,
-      cutoff_date: null,
-    });
+    return await this.httpHandler.post<ChristmasBonusAnnualBatchResultDto>(
+      url,
+      { ...rest, cutoff_date: null },
+      { params: { branch_id } },
+    );
   }
 
   async paySettlement(
@@ -120,9 +120,13 @@ export class ChristmasBonusServices implements IChristmasBonusServices {
   async paySettlementBatch(
     payload: PaySettlementBatchRequest,
   ): Promise<ChristmasBonusPayBatchResultDto> {
-    const { company_id, module_code, ...body } = payload;
+    const { company_id, module_code, branch_id, ...body } = payload;
     const url = `${this.getBaseUrl(company_id, module_code)}/settlements/pay-batch`;
-    return await this.httpHandler.post<ChristmasBonusPayBatchResultDto>(url, body);
+    return await this.httpHandler.post<ChristmasBonusPayBatchResultDto>(
+      url,
+      body,
+      { params: cleanParams({ branch_id }) },
+    );
   }
 
   async getSettlements(

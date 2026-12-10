@@ -1,4 +1,4 @@
-import { Button, DatePicker, Modal } from "@alpac/design-system";
+import { Button, DatePicker, Dropdown, Modal } from "@alpac/design-system";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { PaySettlementBatchRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/pay-settlement-batch.request";
 import type { ChristmasBonusPayBatchResultDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-settlement.response";
@@ -10,6 +10,7 @@ import { SettlementTotals } from "@app/modules/payroll/ui/pages/christmas-bonus-
 import { SkippedGroups } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/skipped-groups/skipped-groups";
 import { SummaryItem } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/summary-item/summary-item";
 import {
+  christmasBonusDropdownClassName,
   christmasBonusInputClassName,
   christmasBonusLabelClassName,
   christmasBonusPrimaryButtonClassName,
@@ -20,7 +21,7 @@ import {
   getTodayDateOnly,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import { groupSkippedItems } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-settlement.utils";
-import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
+import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -36,17 +37,26 @@ export const PaySettlementsBatchModal = ({
   onPaid,
   onRequestError,
 }: PaySettlementsBatchModalProps) => {
-  const { companyId, moduleCode, branchId } = useUserStore();
+  const { companyId, moduleCode } = useUserStore();
   const { getMappedError } = useMappedError();
-  const { branchOptions } = useChristmasBonusFilterOptions();
+  const { GetBranchesQuery } = useCompanies(
+    companyId ? { company_id: companyId } : undefined,
+  );
+
+  const branchOptions = useMemo(
+    () =>
+      (GetBranchesQuery.data ?? []).map((branch) => ({
+        value: String(branch.branch_id),
+        label: branch.branch_name,
+      })),
+    [GetBranchesQuery.data],
+  );
+  const [selectedBranchId, setSelectedBranchId] = useState("");
   const { PaySettlementBatch } = useChristmasBonusSettlement();
 
   const isSelectionMode = Boolean(settlementIds?.length);
 
-  // Pago por ciclo: siempre el ciclo vigente, la sucursal del usuario y la fecha de hoy.
   const endYear = getLastClosedCycleYear();
-  const branchName =
-    branchOptions.find((option) => option.value === branchId)?.label ?? "su sucursal";
   const [paidAt, setPaidAt] = useState(getTodayDateOnly());
   const [result, setResult] = useState<ChristmasBonusPayBatchResultDto | null>(null);
 
@@ -75,6 +85,7 @@ export const PaySettlementsBatchModal = ({
 
   const handlePay = async () => {
     if (paidAtError) return;
+    if (!isSelectionMode && !selectedBranchId) return;
 
     const payload: PaySettlementBatchRequest = {
       company_id: companyId,
@@ -85,7 +96,7 @@ export const PaySettlementsBatchModal = ({
         : {
             end_year: endYear,
             type: "Annual" as const,
-            ...(branchId && { branch_id: branchId }),
+            branch_id: selectedBranchId,
           }),
     };
 
@@ -120,6 +131,7 @@ export const PaySettlementsBatchModal = ({
         buttonCancelClass={christmasBonusSecondaryButtonClassName}
         isLoading={PaySettlementBatch.isPending}
         disabled={PaySettlementBatch.isPending}
+        actionDisabled={!selectedBranchId}
         handleFinalAction={() => {
           void handlePay();
         }}
@@ -130,8 +142,25 @@ export const PaySettlementsBatchModal = ({
             <strong>{endYear}</strong>.
           </p>
           <p>
-            Solo se pagarán las de su sucursal: <strong>{branchName}</strong>.
+            Solo se pagarán las de la sucursal que seleccione.
           </p>
+          <div className="text-left">
+            <Dropdown
+              label="Sucursal"
+              appearance="dark"
+              placeholder={
+                GetBranchesQuery.isLoading
+                  ? "Cargando sucursales..."
+                  : "Seleccione una sucursal"
+              }
+              value={selectedBranchId}
+              onChange={(value) => setSelectedBranchId(String(value ?? ""))}
+              options={branchOptions}
+              labelClassName={christmasBonusLabelClassName}
+              valueClassName={christmasBonusLabelClassName}
+              className={christmasBonusDropdownClassName}
+            />
+          </div>
           <p>
             La fecha de pago será la de hoy (<strong>{formatDate(today)}</strong>).
             Esta acción registra pagos reales y no se puede deshacer.
