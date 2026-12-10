@@ -9,6 +9,7 @@ import {
    EXCEL_NUM_FMT,
    formatExcelDate,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleGroupRow,
@@ -18,11 +19,10 @@ import {
 
 export async function exportOutputsByEquipmentReportExcel(
    report: OutputLineEquipmentReport,
+   logoUrl?: string | null,
 ): Promise<void> {
    const workbook = createStyledWorkbook();
-   const sheet = workbook.addWorksheet("Línea - Equipo", {
-      views: [{ state: "frozen", ySplit: 8 }],
-   });
+   const sheet = workbook.addWorksheet("Línea - Equipo");
 
    const headers = [
       "Línea / Categoría",
@@ -56,7 +56,9 @@ export async function exportOutputsByEquipmentReportExcel(
       "left",
    ] as const;
 
-   addReportHeader(sheet, {
+   await addReportHeader(sheet, {
+      workbook,
+      logoUrl,
       title: "REPORTE DE SALIDAS POR EQUIPO (LÍNEA - EQUIPO)",
       subtitle: "Desglose jerárquico de salidas agrupadas por línea operativa, equipo e insumo",
       metadata: [
@@ -70,22 +72,26 @@ export async function exportOutputsByEquipmentReportExcel(
       columnCount: headers.length,
    });
 
-   styleTableHeaderRow(sheet.addRow(headers), [...alignments]);
+   const headerRow = sheet.addRow(headers);
+   styleTableHeaderRow(headerRow, [...alignments]);
+   freezeHeaderRow(sheet, headerRow);
 
    let grandQty = 0;
    let grandTotalCost = 0;
    let rowIndex = 0;
 
-   for (const category of report.categories ?? []) {
+   const sortedCategories = [...(report.categories ?? [])].sort((a, b) =>
+      (a.category_name || "Sin categoría").localeCompare(b.category_name || "Sin categoría", "es", {
+         sensitivity: "base",
+      }),
+   );
+
+   for (const category of sortedCategories) {
       const categoryName = category.category_name || "Sin categoría";
 
       for (const equipment of category.equipments ?? []) {
          const info = equipment.equipment_information;
-         const equipmentLabel = [
-            info?.equipment_code,
-            info?.equipment_brand,
-            info?.equipment_model,
-         ]
+         const equipmentLabel = [info?.code, info?.brand, info?.model]
             .filter(Boolean)
             .join(" | ") || "Sin equipo";
 

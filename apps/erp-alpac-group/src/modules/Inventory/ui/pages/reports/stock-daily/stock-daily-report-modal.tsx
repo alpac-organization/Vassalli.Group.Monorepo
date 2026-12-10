@@ -57,7 +57,7 @@ export const StockDailyReportModal = function ({
          });
 
          if (values.format === "excel") {
-            await exportStockDailyReportExcel(report);
+            await exportStockDailyReportExcel(report, urlImage);
          } else {
             const blob = await generateStockDailyReportPdf({
                report,

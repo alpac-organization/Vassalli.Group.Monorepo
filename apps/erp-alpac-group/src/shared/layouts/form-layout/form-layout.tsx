@@ -10,15 +10,15 @@ export const FormLayout = ({
   children,
 }: FormLayoutProps) => {
   return (
-    <div className="flex min-h-dvh w-full items-stretch justify-center md:min-h-0 md:items-center md:p-6">
-      <div className="relative flex min-h-dvh w-full flex-col justify-between overflow-hidden bg-white px-6 py-8 transition-all duration-300 sm:px-10 md:min-h-0 md:w-full md:max-w-[29rem] md:rounded-[24px] md:bg-white/97 md:px-10 md:py-10 md:shadow-[0_30px_80px_-15px_rgba(0,0,0,0.65)] md:ring-1 md:ring-white/50 md:backdrop-blur-md">
+    <div className="flex h-full w-full items-stretch justify-center overflow-hidden md:items-center md:p-4 [@media(max-height:700px)]:md:p-3 [@media(max-height:600px)]:md:p-2">
+      <div className="relative flex h-full max-h-full w-full flex-col justify-between overflow-hidden bg-white px-6 py-5 transition-all duration-300 sm:px-8 md:h-auto md:w-full md:max-w-[26rem] md:rounded-[24px] md:bg-white/97 md:px-9 md:py-8 md:shadow-[0_30px_80px_-15px_rgba(0,0,0,0.65)] md:ring-1 md:ring-white/50 md:backdrop-blur-md [@media(max-width:1440px)]:md:max-w-[22rem] [@media(max-height:780px)]:md:max-w-[22rem] [@media(max-height:780px)]:md:px-6 [@media(max-height:780px)]:md:py-5 [@media(max-height:660px)]:md:max-w-[20.5rem] [@media(max-height:660px)]:md:px-5 [@media(max-height:660px)]:md:py-4 [@media(max-height:580px)]:px-4 [@media(max-height:580px)]:py-3 [@media(max-height:580px)]:md:max-w-[19.5rem]">
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.45),transparent)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-32 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:16px_16px] [mask-image:linear-gradient(to_bottom,rgba(0,0,0,0.45),transparent)] [@media(max-height:680px)]:h-24"
         />
 
-        <header className="relative z-10 flex flex-col items-center pt-2 text-center md:pt-0">
-          <div className="mb-4 flex h-16 w-36 items-center justify-center sm:h-20 sm:w-44">
+        <header className="relative z-10 flex shrink-0 flex-col items-center pt-1 text-center md:pt-0">
+          <div className="mb-3 flex h-[clamp(2.25rem,6.5dvh,4.25rem)] w-[clamp(6.75rem,17dvh,10rem)] items-center justify-center [@media(max-height:680px)]:mb-1.5">
             <div
               key={imageUrl}
               className="h-full w-full bg-contain bg-center bg-no-repeat transition-all duration-500 ease-out"
@@ -26,14 +26,14 @@ export const FormLayout = ({
             />
           </div>
 
-          <span className="mb-2 inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-3 py-0.5 text-[11px] font-medium tracking-wide text-neutral-500 uppercase">
+          <span className="mb-1.5 inline-flex items-center rounded-full border border-neutral-200 bg-neutral-50 px-3 py-0.5 text-[10.5px] font-medium tracking-wide text-neutral-500 uppercase [@media(max-height:660px)]:mb-1 [@media(max-height:660px)]:text-[9.5px]">
             Plataforma Corporativa
           </span>
 
-          <h1 className="m-0 text-[24px] font-bold tracking-tight text-neutral-900">
+          <h1 className="m-0 text-[clamp(1.1rem,2.4dvh,1.45rem)] font-bold tracking-tight text-neutral-900">
             {title}
           </h1>
-          <p className="m-0 mt-1 text-[13.5px] leading-relaxed text-neutral-500">
+          <p className="m-0 mt-0.5 text-[13px] leading-snug text-neutral-500 [@media(max-width:1440px)]:text-[11.5px] [@media(max-height:780px)]:text-[11.5px] [@media(max-height:660px)]:text-[10.5px]">
             Accede con tu cuenta a{" "}
             <span className="font-semibold text-neutral-800">
               {copyrightEntityName}
@@ -41,11 +41,11 @@ export const FormLayout = ({
           </p>
         </header>
 
-        <div className="relative z-10 my-auto flex w-full flex-col py-6 text-neutral-900 md:my-0 md:pt-7 md:pb-5">
+        <div className="relative z-10 my-auto flex w-full flex-col py-4 text-neutral-900 md:my-0 md:pt-5 md:pb-4 [@media(max-height:760px)]:md:pt-4 [@media(max-height:760px)]:md:pb-3 [@media(max-height:660px)]:py-2.5 [@media(max-height:580px)]:py-2">
           {children}
         </div>
 
-        <footer className="relative z-10 border-t border-neutral-100 pt-4">
+        <footer className="relative z-10 shrink-0 border-t border-neutral-100 pt-3 [@media(max-height:760px)]:pt-2 [@media(max-height:760px)]:[&_*]:text-[11px]! [@media(max-height:660px)]:[&_*]:text-[10px]!">
           <CopyRight />
         </footer>
       </div>

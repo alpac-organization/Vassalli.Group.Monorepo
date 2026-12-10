@@ -7,6 +7,7 @@ import {
    downloadWorkbookAsExcel,
    EXCEL_NUM_FMT,
    formatExcelDateTime,
+   freezeHeaderRow,
    setColumnWidths,
    styleDataRow,
    styleGroupRow,
@@ -25,11 +26,12 @@ const STOCK_STATUS_LABELS: Record<string, string> = {
    OverMaximum: "Sobre máximo",
 };
 
-export async function exportStockDailyReportExcel(report: StockDailyReport): Promise<void> {
+export async function exportStockDailyReportExcel(
+   report: StockDailyReport,
+   logoUrl?: string | null,
+): Promise<void> {
    const workbook = createStyledWorkbook();
-   const sheet = workbook.addWorksheet("Stock Diario", {
-      views: [{ state: "frozen", ySplit: 8 }],
-   });
+   const sheet = workbook.addWorksheet("Stock Diario");
 
    const headers = [
       "Sucursal",
@@ -61,7 +63,9 @@ export async function exportStockDailyReportExcel(report: StockDailyReport): Pro
       "center",
    ] as const;
 
-   addReportHeader(sheet, {
+   await addReportHeader(sheet, {
+      workbook,
+      logoUrl,
       title: "REPORTE DE STOCK DIARIO",
       subtitle: "Corte actual de existencias por sucursal, área y centro de costo",
       metadata: [
@@ -80,6 +84,7 @@ export async function exportStockDailyReportExcel(report: StockDailyReport): Pro
 
    const headerRow = sheet.addRow(headers);
    styleTableHeaderRow(headerRow, [...alignments]);
+   freezeHeaderRow(sheet, headerRow);
 
    let rowIndex = 0;
 

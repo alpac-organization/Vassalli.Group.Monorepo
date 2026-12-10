@@ -17,6 +17,15 @@ import defaultNeutralLogo from "@app/assets/logos/blanco/vasalli-logo.png";
 
 const DEFAULT_LOGIN_BRANDING = "Grupo Vassalli";
 
+const LOGIN_LABEL_CLASS =
+  "text-slate-600 [@media(max-height:780px)]:text-[12.5px]! [@media(max-height:660px)]:text-[11.5px]!";
+const LOGIN_INPUT_CLASS =
+  "[@media(max-height:780px)]:h-10! [@media(max-height:780px)]:py-1.5! [@media(max-height:780px)]:text-[13.5px]! [@media(max-height:660px)]:h-9! [@media(max-height:660px)]:py-1! [@media(max-height:660px)]:text-[12.5px]!";
+const LOGIN_DROPDOWN_VALUE_CLASS =
+  "text-zinc-900 [@media(max-height:780px)]:text-[13.5px]! [@media(max-height:660px)]:text-[12.5px]!";
+const LOGIN_DROPDOWN_MENU_CLASS =
+  "[@media(max-height:780px)]:text-[13px]! [@media(max-height:660px)]:text-[12px]!";
+
 function resolveGrupoVasalliCompanyId(
   companies: GetCompaniesResponse[] | undefined,
 ): string | null {
@@ -197,12 +206,12 @@ export const LoginPage = function () {
   return (
     <Fragment>
       <div
-        className="relative flex min-h-dvh w-full items-stretch justify-center overflow-x-hidden bg-cover bg-center md:items-center"
+        className="relative flex h-dvh w-full items-stretch justify-center overflow-hidden bg-cover bg-center md:items-center"
         style={{ backgroundImage: `url(${fondoLogin})` }}
       >
         <div className="absolute inset-0 z-0 bg-slate-950/35 backdrop-brightness-[0.62] backdrop-blur-[1.5px]"></div>
 
-        <div className="relative z-10 flex w-full items-stretch justify-center md:items-center">
+        <div className="relative z-10 flex h-full w-full items-stretch justify-center md:items-center">
           <FormLayout
             title="Bienvenido"
             imageUrl={companyLogos.color}
@@ -210,7 +219,7 @@ export const LoginPage = function () {
           >
             <form
               onSubmit={handleSubmit(handleLogin)}
-              className="flex h-full flex-col justify-center gap-4"
+              className="flex h-full flex-col justify-center gap-3 [@media(max-height:760px)]:gap-2.5 [@media(max-height:640px)]:gap-2"
             >
               <Controller
                 name="company_id"
@@ -222,6 +231,10 @@ export const LoginPage = function () {
                 render={({ field }) => (
                   <Dropdown
                     label="Empresas"
+                    labelClassName={LOGIN_LABEL_CLASS}
+                    className={LOGIN_INPUT_CLASS}
+                    valueClassName={LOGIN_DROPDOWN_VALUE_CLASS}
+                    menuClassName={LOGIN_DROPDOWN_MENU_CLASS}
                     options={companyOptions}
                     placeholder="Seleccione su empresa"
                     onChange={(value) => {
@@ -236,6 +249,8 @@ export const LoginPage = function () {
               <InputText
                 type="text"
                 label="Usuario / Correo"
+                labelClassName={LOGIN_LABEL_CLASS}
+                className={LOGIN_INPUT_CLASS}
                 placeholder="Ingrese su usuario o correo"
                 {...register("username", {
                   required: "El usuario o correo es requerido",
@@ -245,6 +260,8 @@ export const LoginPage = function () {
 
               <InputText
                 label="Contraseña"
+                labelClassName={LOGIN_LABEL_CLASS}
+                className={LOGIN_INPUT_CLASS}
                 type="password"
                 placeholder="Ingrese su contraseña"
                 isPassword
@@ -258,13 +275,13 @@ export const LoginPage = function () {
                 error={errors.password && errors.password.message}
               />
 
-              <div className="mt-2 flex w-full flex-col">
+              <div className="mt-1 flex w-full flex-col [@media(max-height:640px)]:mt-0.5">
                 <Button
                   disabled={!isDirty || !isValid || startLoginProcess.isPending}
                   label="Iniciar sesión"
                   isLoading={startLoginProcess.isPending}
                   size="giant"
-                  className="w-full! rounded-xl! font-semibold! shadow-sm! transition-all! duration-200! hover:shadow-md!"
+                  className="w-full! rounded-xl! font-semibold! shadow-sm! transition-all! duration-200! hover:shadow-md! [@media(max-height:760px)]:py-2.5! [@media(max-height:640px)]:py-2! [@media(max-height:640px)]:text-sm!"
                 />
               </div>
 
