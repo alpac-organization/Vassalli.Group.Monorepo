@@ -113,7 +113,6 @@ export const PaySettlementModal = ({
           totalAdvancesPaid={shown.advances_paid}
           totalChildSupportWithholding={shown.child_support_withholding}
           totalAmountToPay={shown.amount_to_pay}
-          totalExcessAdvancesToRecover={shown.excess_advances_to_recover}
         />
 
         {!paidSettlement && (

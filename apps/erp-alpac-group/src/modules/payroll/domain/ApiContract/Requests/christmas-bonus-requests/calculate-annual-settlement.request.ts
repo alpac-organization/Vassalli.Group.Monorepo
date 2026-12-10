@@ -3,6 +3,6 @@ import type { BaseRequest } from "@app/shared/interfaces/base-request/base-reque
 export interface CalculateAnnualSettlementRequest extends BaseRequest {
   end_year?: number;
   cutoff_date?: null;
-  branch_id?: string | null;
+  branch_id: string;
   collaborator_id?: string | null;
 }

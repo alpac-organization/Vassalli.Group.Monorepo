@@ -69,6 +69,9 @@ export const SettlementsTab = ({
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
       }),
+      ...(appliedFilters.branch_id !== "all" && {
+        branch_id: appliedFilters.branch_id,
+      }),
       ...(appliedFilters.type !== "all" && {
         type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,
       }),
@@ -149,12 +152,12 @@ export const SettlementsTab = ({
       }
       if (appliedFilters.type !== "all") {
         summaryParts.push(
-          `Tipo: ${ChristmasBonusSettlementTypeEnum[appliedFilters.type]?.label ?? appliedFilters.type}`,
+          `Tipo: ${ChristmasBonusSettlementTypeEnum[appliedFilters.type as ChristmasBonusSettlementTypeEnumMap]?.label ?? appliedFilters.type}`,
         );
       }
       if (appliedFilters.status !== "all") {
         summaryParts.push(
-          `Estado: ${ChristmasBonusSettlementStatusEnum[appliedFilters.status]?.label ?? appliedFilters.status}`,
+          `Estado: ${ChristmasBonusSettlementStatusEnum[appliedFilters.status as ChristmasBonusSettlementStatusEnumMap]?.label ?? appliedFilters.status}`,
         );
       }
 

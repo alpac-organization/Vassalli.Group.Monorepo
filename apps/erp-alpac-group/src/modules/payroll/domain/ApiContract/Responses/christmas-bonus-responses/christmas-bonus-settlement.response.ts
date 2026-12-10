@@ -24,7 +24,6 @@ export interface ChristmasBonusSettlementDto {
   advances_paid: number;
   child_support_withholding: number;
   amount_to_pay: number;
-  excess_advances_to_recover: number;
   paid_at: string | null;
   paid_by_id: string | null;
 }
@@ -51,7 +50,6 @@ export interface ChristmasBonusAnnualBatchResultDto {
   total_advances_paid: number;
   total_child_support_withholding: number;
   total_amount_to_pay: number;
-  total_excess_advances_to_recover: number;
   settlements: ChristmasBonusSettlementDto[];
   skipped_items: ChristmasBonusSkippedAnnualItemDto[];
 }
@@ -72,7 +70,6 @@ export interface ChristmasBonusPayBatchResultDto {
   total_advances_paid: number;
   total_child_support_withholding: number;
   total_amount_to_pay: number;
-  total_excess_advances_to_recover: number;
   paid_settlements: ChristmasBonusSettlementDto[];
   skipped_items: ChristmasBonusSkippedPayItemDto[];
 }
