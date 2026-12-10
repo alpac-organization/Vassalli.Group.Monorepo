@@ -13,6 +13,7 @@ import {
   christmasBonusPrimaryButtonClassName,
   christmasBonusSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
+import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
 import { IdentificationEnum } from "@app/core/enums/identification.enum";
 import {
   formatIdentificationNumber,
@@ -28,6 +29,7 @@ export const SettlementsFilters = ({
   isExporting = false,
   canExport = false,
 }: SettlementsFiltersProps) => {
+  const { branchOptions } = useChristmasBonusFilterOptions();
   const {
     register,
     handleSubmit,
@@ -66,7 +68,7 @@ export const SettlementsFilters = ({
       <div className="flex flex-col justify-center">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra liquidaciones por nombre, identificación, tipo o estado
+          Filtra liquidaciones por nombre, identificación, sucursal, tipo o estado
         </small>
       </div>
 
@@ -93,6 +95,24 @@ export const SettlementsFilters = ({
             placeholder="Ej. 001-010190-0001A"
             error={errors.identification_number?.message}
             {...identificationField}
+          />
+
+          <Controller
+            name="branch_id"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                label="Sucursal"
+                appearance="dark"
+                placeholder="Todas las sucursales"
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+                options={branchOptions}
+                labelClassName={christmasBonusLabelClassName}
+                valueClassName={christmasBonusLabelClassName}
+                className={christmasBonusDropdownClassName}
+              />
+            )}
           />
 
           <Controller

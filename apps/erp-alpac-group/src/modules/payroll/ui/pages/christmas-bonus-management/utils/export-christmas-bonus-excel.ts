@@ -60,7 +60,6 @@ const SETTLEMENT_COLUMNS: readonly ExcelColumnDef[] = [
   { key: "advances", label: "Adelantos", width: 16 },
   { key: "childSupport", label: "Pensión Alimenticia", width: 18 },
   { key: "amountToPay", label: "A Pagar", width: 18 },
-  { key: "excess", label: "Exceso a Recuperar", width: 18 },
   { key: "status", label: "Estado", width: 14 },
   { key: "cutoffDate", label: "Fecha de Corte", width: 15 },
   { key: "paidAt", label: "Fecha de Pago", width: 15 },
@@ -204,14 +203,12 @@ export async function exportChristmasBonusSettlementsExcel({
   let totalAdvances = 0;
   let totalChildSupport = 0;
   let totalToPay = 0;
-  let totalExcess = 0;
 
   data.forEach((item) => {
     totalGross += item.gross_entitlement ?? 0;
     totalAdvances += item.advances_paid ?? 0;
     totalChildSupport += item.child_support_withholding ?? 0;
     totalToPay += item.amount_to_pay ?? 0;
-    totalExcess += item.excess_advances_to_recover ?? 0;
 
     const row = ws.addRow([
       item.collaborator_fullname?.trim() || "—",
@@ -228,7 +225,6 @@ export async function exportChristmasBonusSettlementsExcel({
       item.advances_paid ?? 0,
       item.child_support_withholding ?? 0,
       item.amount_to_pay ?? 0,
-      item.excess_advances_to_recover ?? 0,
       ChristmasBonusSettlementStatusEnum[item.status]?.label ??
         String(item.status),
       formatDate(item.cutoff_date) || "—",
@@ -242,9 +238,9 @@ export async function exportChristmasBonusSettlementsExcel({
       cell.border = THIN_BORDER;
       cell.font = { size: 9 };
 
-      const isCurrencyCol = c === 7 || (c >= 10 && c <= 14);
+      const isCurrencyCol = c === 7 || (c >= 10 && c <= 13);
       const isCenteredCol =
-        c === 2 || c === 4 || c === 5 || c === 6 || c >= 15;
+        c === 2 || c === 4 || c === 5 || c === 6 || c >= 14;
 
       cell.alignment = {
         vertical: "middle",
@@ -280,7 +276,6 @@ export async function exportChristmasBonusSettlementsExcel({
     totalAdvances,
     totalChildSupport,
     totalToPay,
-    totalExcess,
     "",
     "",
     "",
@@ -296,7 +291,7 @@ export async function exportChristmasBonusSettlementsExcel({
       pattern: "solid",
       fgColor: { argb: C.globalBg },
     };
-    const isTotalCol = c >= 10 && c <= 14;
+    const isTotalCol = c >= 10 && c <= 13;
     cell.alignment = {
       vertical: "middle",
       horizontal: isTotalCol ? "right" : "center",
