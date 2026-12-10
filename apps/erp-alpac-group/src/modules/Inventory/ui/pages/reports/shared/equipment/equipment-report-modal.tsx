@@ -87,7 +87,8 @@ export function EquipmentReportModal<TReport>({
 
          handleRequestSuccess("Reporte generado correctamente.");
          onClose();
-      } catch {
+      } catch (error) {
+         console.error("[EquipmentReportModal] Error generando reporte:", error);
          handleRequestError(errorMessage);
       } finally {
          setIsGenerating(false);

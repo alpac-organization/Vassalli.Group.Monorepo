@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { Button, DatePicker, Dropdown } from "@alpac/design-system";
-import { FileSpreadsheet, FileText, FilterX } from "lucide-react";
+import { FileSpreadsheet, FileText, FilterX, Search, X } from "lucide-react";
 import { REPORT_FORMAT_OPTIONS } from "@app/modules/Inventory/ui/pages/reports/shared/excel/report-excel.utils";
+import { EquipmentSelectorModal } from "@app/shared/components/equipment-selector-modal/equipment-selector-modal";
 
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
@@ -68,10 +70,8 @@ export const EquipmentReportFilters = function (props: {
       company_id: companyId,
       module_code: moduleCode,
    });
-   const equipmentOptions = (GetEquipments.data?.data ?? []).map((equipment) => ({
-      label: `${equipment.equipment_code} | ${equipment.equipment_brand} | ${equipment.equipment_model}`,
-      value: equipment.equipment_id,
-   }));
+   const equipments = GetEquipments.data?.data ?? [];
+   const [isEquipmentModalOpen, setIsEquipmentModalOpen] = useState(false);
 
    const handleCategoryChange = (value: unknown) => {
       const nextCategoryIds: string[] = Array.isArray(value)
@@ -214,20 +214,66 @@ export const EquipmentReportFilters = function (props: {
                <Controller
                   name="equipment_ids"
                   control={control}
-                  render={({ field }) => (
-                     <Dropdown
-                        isLoading={GetEquipments.isPending || GetEquipments.isFetching}
-                        label="Equipo"
-                        multiple
-                        value={field.value ?? []}
-                        options={equipmentOptions}
-                        onChange={(e) => field.onChange(e)}
-                        placeholder="Seleccionar Equipo"
-                        appearance="dark"
-                        labelClassName={labelClassName}
-                        className={dropdownClassName}
-                     />
-                  )}
+                  render={({ field }) => {
+                     const selectedIds = field.value ?? [];
+                     const selectedEquipments = equipments.filter((eq) =>
+                        selectedIds.includes(eq.equipment_id),
+                     );
+                     const triggerSummary =
+                        selectedEquipments.length === 0
+                           ? "Seleccionar equipo(s)"
+                           : selectedEquipments.length === 1
+                              ? `${selectedEquipments[0].equipment_code} - ${selectedEquipments[0].equipment_brand}`
+                              : `${selectedEquipments.length} equipos seleccionados`;
+
+                     return (
+                        <div className="flex flex-col gap-1.5 w-full">
+                           <label className={`text-[14px] font-medium ml-0.5 ${labelClassName}`}>
+                              Equipo
+                           </label>
+                           <div className="flex items-center gap-1.5">
+                              <button
+                                 type="button"
+                                 onClick={() => setIsEquipmentModalOpen(true)}
+                                 className="flex h-12 w-full items-center justify-between gap-2 rounded-[10px] border border-slate-200 bg-white px-4 text-left text-sm text-slate-700 transition-colors hover:border-blue-400 dark:border-slate-600 dark:bg-[#272b34] dark:text-slate-200 dark:hover:border-blue-400"
+                              >
+                                 <span
+                                    className={`truncate ${
+                                       selectedIds.length === 0
+                                          ? "text-slate-400 dark:text-slate-400"
+                                          : "font-medium text-slate-800 dark:text-white"
+                                    }`}
+                                 >
+                                    {triggerSummary}
+                                 </span>
+                                 <Search size={16} className="shrink-0 text-slate-400" />
+                              </button>
+                              {selectedIds.length > 0 && (
+                                 <button
+                                    type="button"
+                                    title="Limpiar equipos seleccionados"
+                                    onClick={() => field.onChange([])}
+                                    className="flex h-12 w-10 shrink-0 items-center justify-center rounded-[10px] border border-slate-200 bg-white text-slate-500 transition-colors hover:border-rose-300 hover:text-rose-600 dark:border-slate-600 dark:bg-[#272b34] dark:text-slate-300 dark:hover:text-rose-400"
+                                 >
+                                    <X size={16} />
+                                 </button>
+                              )}
+                           </div>
+
+                           <EquipmentSelectorModal
+                              isOpen={isEquipmentModalOpen}
+                              onClose={() => setIsEquipmentModalOpen(false)}
+                              equipments={equipments}
+                              isLoading={GetEquipments.isPending || GetEquipments.isFetching}
+                              selectedIds={selectedIds}
+                              onConfirm={(ids) => field.onChange(ids)}
+                              multiple
+                              title="Seleccionar equipos"
+                              description="Busca y elige uno o varios equipos para filtrar el reporte."
+                           />
+                        </div>
+                     );
+                  }}
                />
             </div>
 

@@ -14,8 +14,7 @@ import { SelectProductModal } from "@app/modules/product/ui/views/select-product
 import { useInventoryStocks } from "@app/modules/Inventory/ui/hooks/useInventoryStocks";
 import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
 import {
-  formatAmount,
-  validateIntegerNumber,
+  validateDecimalNumber,
   validatePositiveNumber,
 } from "@app/shared/utils/number.utils";
 import type { PurchaseRequestDetailProps } from "./purchase-request-detail.types";
@@ -30,17 +29,6 @@ const addProductButtonClassName =
   "text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!";
 const removeProductButtonClassName =
   "h-8 w-8! shrink-0 rounded-md! bg-red-500! text-[13px]! text-white! hover:bg-red-800! dark:bg-red-900!";
-
-const parseIntegerInput = (value: string): number | "" => {
-  const formatted = formatAmount(value, 10, 0);
-  const raw = formatted.replace(/,/g, "");
-  return raw === "" ? "" : Number(raw);
-};
-
-const formatIntegerDisplay = (value: number | "" | undefined): string => {
-  if (value === "" || value === undefined || value === null) return "";
-  return formatAmount(String(value), 10, 0);
-};
 
 const formatProductUnitDisplay = (
   name?: string | null,
@@ -405,8 +393,8 @@ export const PurchaseRequestDetail = ({
                       rules={{
                         required: "La cantidad es requerida",
                         validate: {
-                          validateInteger: (value) =>
-                            validateIntegerNumber(value),
+                          validateDecimal: (value) =>
+                            validateDecimalNumber(value),
                           validatePositive: (value) =>
                             validatePositiveNumber(value),
                         },
@@ -414,15 +402,18 @@ export const PurchaseRequestDetail = ({
                       render={({ field }) => (
                         <InputText
                           label="Cantidad"
-                          type="text"
-                          inputMode="numeric"
-                          placeholder="0"
+                          type="number"
+                          step="any"
+                          inputMode="decimal"
+                          min={0}
+                          placeholder="0.00"
                           isRequired
                           className={inputClassName}
                           labelClassName={labelClassName}
-                          value={formatIntegerDisplay(field.value)}
+                          value={field.value ?? ""}
                           onChange={(e) => {
-                            field.onChange(parseIntegerInput(e.target.value));
+                            const raw = e.target.value;
+                            field.onChange(raw === "" ? "" : raw);
                             if (hasAttemptedSubmit) {
                               void trigger(
                                 `purchase_request_items.${index}.quantity`,

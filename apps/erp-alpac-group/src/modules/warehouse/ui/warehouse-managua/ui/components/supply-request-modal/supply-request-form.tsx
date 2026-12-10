@@ -464,7 +464,10 @@ export function SupplyRequestForm({
                     <InputText
                       label="Cantidad"
                       type="number"
-                      placeholder="0"
+                      step="any"
+                      inputMode="decimal"
+                      min={0}
+                      placeholder="0.00"
                       className={inputFieldClassName}
                       labelClassName={fieldLabelClassName}
                       {...register(`items.${index}.amount`, {

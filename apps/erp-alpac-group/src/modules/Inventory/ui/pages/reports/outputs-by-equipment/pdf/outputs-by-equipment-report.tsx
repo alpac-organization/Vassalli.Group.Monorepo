@@ -25,6 +25,8 @@ function sumEquipmentTotals(products: OutputLineEquipmentProduct[]) {
 }
 
 function OutputsByEquipmentReportPdfComponent({ report, logoUrl }: OutputsByEquipmentReportPdfProps) {
+   const categories = report?.categories ?? [];
+
    return (
       <Document>
          <Page size="A4" orientation="landscape" style={styles.page} wrap>
@@ -36,16 +38,19 @@ function OutputsByEquipmentReportPdfComponent({ report, logoUrl }: OutputsByEqui
 
             <View style={styles.divider} />
 
-            {report.categories.length === 0 ? (
+            {categories.length === 0 ? (
                <Text style={styles.empty}>No hay datos para los filtros seleccionados.</Text>
             ) : (
-               report.categories.map((category, ci) => (
+               categories.map((category, ci) => {
+                  const equipments = category.equipments ?? [];
+                  return (
                   <View key={`cat-${ci}`}>
                      <Text style={styles.categoryTitle} wrap={false}>
                         {category.category_name || "Sin categoria"}
                      </Text>
-                     {category.equipments.map((equipment, ei) => {
-                        const equipmentTotals = sumEquipmentTotals(equipment.products);
+                     {equipments.map((equipment, ei) => {
+                        const products = equipment.products ?? [];
+                        const equipmentTotals = sumEquipmentTotals(products);
 
                         return (
                            <View key={`eq-${ci}-${ei}`} style={styles.equipmentBlock}>
@@ -53,10 +58,12 @@ function OutputsByEquipmentReportPdfComponent({ report, logoUrl }: OutputsByEqui
                                  Equipo: {equipment.equipment_information?.code || "Sin equipo"} - {equipment.equipment_information?.brand || ""} {equipment.equipment_information?.model || ""} | Tipo: {getEquipmentTypeLabel(equipment.equipment_information?.type)}
                               </Text>
 
-                              {equipment.products.length === 0 ? (
+                              {products.length === 0 ? (
                                  <Text style={styles.empty}>No hay productos para este equipo.</Text>
                               ) : (
-                                 equipment.products.map((product, pi) => (
+                                 products.map((product, pi) => {
+                                    const items = product.items ?? [];
+                                    return (
                                     <View key={`product-${ci}-${ei}-${pi}`} style={styles.productBlock}>
                                        <Text style={styles.productTitle} wrap={false}>
                                           {product.supply || "—"} ({product.stock_code || "—"})
@@ -74,7 +81,7 @@ function OutputsByEquipmentReportPdfComponent({ report, logoUrl }: OutputsByEqui
                                              <Text style={[styles.cell, styles.headerCell, styles.colCustomer]}>Cliente</Text>
                                           </View>
 
-                                          {product.items.map((item, ii) => (
+                                          {items.map((item, ii) => (
                                              <View
                                                 key={`item-${ci}-${ei}-${pi}-${ii}`}
                                                 style={ii % 2 === 0 ? styles.tableRow : styles.tableRowAlt}
@@ -111,10 +118,11 @@ function OutputsByEquipmentReportPdfComponent({ report, logoUrl }: OutputsByEqui
                                           </View>
                                        </View>
                                     </View>
-                                 ))
+                                    );
+                                 })
                               )}
 
-                              {equipment.products.length > 0 ? (
+                              {products.length > 0 ? (
                                  <View style={[styles.totalsRow, styles.equipmentTotalsRow]} wrap={false}>
                                     <Text style={[styles.totalsLabel, styles.colLabel]}>
                                        Totales utilizados por el equipo
@@ -137,7 +145,8 @@ function OutputsByEquipmentReportPdfComponent({ report, logoUrl }: OutputsByEqui
                         );
                      })}
                   </View>
-               ))
+                  );
+               })
             )}
 
             <Text style={styles.footer}>Documento generado para impresión</Text>
