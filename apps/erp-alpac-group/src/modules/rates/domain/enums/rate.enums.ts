@@ -9,6 +9,7 @@ export const RateTypeEnum = {
   MetricTon: { value: 4, label: "Tonelada métrica", stringValue: "MetricTon" },
   SquareMeter: { value: 5, label: "Metro cuadrado", stringValue: "SquareMeter" },
   Warehouse: { value: 6, label: "Almacén", stringValue: "Warehouse" },
+  Container: { value: 7, label: "Contenedor", stringValue: "Container" },
 } as const;
 
 export type RateTypeEnum = (typeof RateTypeEnum)[keyof typeof RateTypeEnum];

@@ -9,11 +9,13 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { ModulePageHeader } from "@app/shared/components/module-page-header/module-page-header";
 import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
+import { useCostCenters } from "@app/modules/admin/ui/hooks/cost-centers/useCostCenters";
 import type { CustomerDto, CustomerFiltersValues, CustomerFormValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
 import { CustomerTable } from "@app/modules/finance/ui/pages/customer-management/components/customer-table/customer-table";
 import { CustomerFormModal } from "@app/modules/finance/ui/pages/customer-management/components/customer-form-modal/customer-form-modal";
 import { CustomerDetailModal } from "@app/modules/finance/ui/pages/customer-management/components/customer-detail-modal/customer-detail-modal";
 import { CustomerFilters } from "@app/modules/finance/ui/pages/customer-management/components/customer-filters/customer-filters";
+import { normalizeContacts } from "@app/modules/finance/ui/pages/customer-management/components/customer-contacts/customer-contacts";
 import { RateModal } from "@app/modules/rates/ui/components/rate-modal/rate-modal";
 
 const PAGE_SIZE = 10;
@@ -53,10 +55,23 @@ export const CustomerManagement = () => {
     { enabled: detailOpen && !!selected?.customer_id }
   );
   const agenciesQuery = GetAgencies({ company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }, { enabled: formOpen || detailOpen });
+  const { GetCostCentersByBranch } = useCostCenters({
+    getCostCentersByBranchPayload: { company_id: companyId, module_code: moduleCode },
+  });
 
   const customers = customersQuery.data?.data ?? [];
   const total = customersQuery.data?.total ?? 0;
   const agencies = agenciesQuery.data?.data ?? [];
+  const costCenters = useMemo(
+    () =>
+      (GetCostCentersByBranch.data ?? [])
+        .filter((costCenter) => costCenter.cost_center_id)
+        .map((costCenter) => ({
+          label: costCenter.cost_center_name,
+          value: costCenter.cost_center_id,
+        })),
+    [GetCostCentersByBranch.data],
+  );
 
   const openCreate = useCallback(() => { setSelected(null); setFormOpen(true); }, []);
   const openDetail = useCallback((row: CustomerDto) => { setSelected(row); setDetailEditing(false); setDetailOpen(true); }, []);
@@ -68,19 +83,33 @@ export const CustomerManagement = () => {
   const closeDelete = useCallback(() => { setDeleteOpen(false); setSelected(null); }, []);
 
   const handleSubmit = useCallback((values: CustomerFormValues) => {
+    const contacts = normalizeContacts(values.contacts ?? []).map((contact) => ({
+      contact_id: contact.contact_id || null,
+      name: contact.name.trim(),
+      position: contact.position?.trim() || null,
+      is_primary: contact.is_primary,
+      phones: contact.phones
+        .filter((phone) => phone.number.trim().length > 0)
+        .map((phone) => ({ number: phone.number.trim(), label: phone.label?.trim() || null })),
+      emails: contact.emails
+        .filter((email) => email.email.trim().length > 0)
+        .map((email) => ({ email: email.email.trim(), label: email.label?.trim() || null })),
+    }));
+
     const base = {
       company_id: companyId, module_code: moduleCode,
       legal_name: values.legal_name.trim(),
+      trade_name: values.trade_name?.trim() || null,
       identification_number: values.identification_number?.trim() || null,
       identification_type: values.identification_type || null,
       customer_type: values.customer_type,
+      tax_regime: values.tax_regime || null,
       agency_id: values.agency_id || null,
       credit_days: Number(values.credit_days || 0),
       grace_days: Number(values.grace_days || 0),
-      phone: values.phone?.trim() || null,
       address: values.address?.trim() || null,
-      contact_name: values.contact_name?.trim() || null,
-      contact_email: values.contact_email?.trim() || null,
+      contacts,
+      cost_center_ids: values.cost_center_ids ?? [],
     };
 
     if (selected?.customer_id) {
@@ -88,6 +117,7 @@ export const CustomerManagement = () => {
         PatchCustomer.mutate({
           ...base,
           customer_id: selected.customer_id,
+          clear_tax_regime: !values.tax_regime,
           clear_agency: !values.agency_id,
           new_attachments: values.attachments,
           attachment_ids_to_delete: values.attachment_ids_to_delete,
@@ -151,7 +181,9 @@ export const CustomerManagement = () => {
       <CustomerFormModal isOpen={formOpen} onClose={closeForm} onSubmit={handleSubmit}
         isSubmitting={RegisterCustomer.isPending || PatchCustomer.isPending}
         customer={formOpen && selected ? detailQuery.data ?? null : null}
-        agencies={agencies} />
+        agencies={agencies}
+        costCenters={costCenters}
+        isCostCentersLoading={GetCostCentersByBranch.isPending || GetCostCentersByBranch.isFetching} />
 
       <CustomerDetailModal
         isOpen={detailOpen}
@@ -161,6 +193,8 @@ export const CustomerManagement = () => {
         customer={detailQuery.data}
         isLoading={detailQuery.isPending}
         agencies={agencies}
+        costCenters={costCenters}
+        isCostCentersLoading={GetCostCentersByBranch.isPending || GetCostCentersByBranch.isFetching}
         initialEditing={detailEditing}
       />
 

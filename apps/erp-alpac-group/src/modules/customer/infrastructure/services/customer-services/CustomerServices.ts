@@ -33,13 +33,17 @@ export class CustomerServices implements ICustomerServices {
   async RegisterCustomer(payload: RegisterCustomerRequest): Promise<CustomerIdResult> {
     const { company_id, module_code, ...rest } = payload;
     const url = `/companies/${company_id}/modules/${module_code}/customers`;
-    return await this.apiHandler.post<CustomerIdResult>(url, cleanParams(rest));
+    // No se usa cleanParams: el contrato necesita conservar arrays vacíos (ej. contacts: []),
+    // ceros y booleanos. JSON ya omite las propiedades undefined.
+    return await this.apiHandler.post<CustomerIdResult>(url, rest);
   }
 
   async PatchCustomer(payload: PatchCustomerRequest): Promise<CustomerIdResult> {
     const { company_id, module_code, customer_id, ...rest } = payload;
     const url = `/companies/${company_id}/modules/${module_code}/customers/${customer_id}`;
-    return await this.apiHandler.patch<CustomerIdResult>(url, cleanParams(rest));
+    // No se usa cleanParams: `contacts: []` / `cost_center_ids: []` significan "reemplazar por vacío"
+    // y los valores 0/false también son válidos en el PATCH.
+    return await this.apiHandler.patch<CustomerIdResult>(url, rest);
   }
 
   async DeleteCustomer(payload: DeleteCustomerRequest): Promise<void> {

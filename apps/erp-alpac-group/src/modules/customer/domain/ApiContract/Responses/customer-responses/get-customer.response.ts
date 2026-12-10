@@ -2,13 +2,60 @@ import type { PaginateBaseResponse } from "@app/shared/interfaces/paginate-base/
 
 export type CustomerType = string;
 export type IdentificationType = string;
+export type TaxRegime = string;
 
 export interface CustomerDto {
   customer_id: string;
   cif_code: string | null;
   legal_name: string | null;
+  trade_name: string | null;
   identification_number: string | null;
   customer_type: CustomerType | null;
+  tax_regime: TaxRegime | null;
+}
+
+export interface CustomerContactPhoneDto {
+  number: string;
+  label: string | null;
+}
+
+export interface CustomerContactEmailDto {
+  email: string;
+  label: string | null;
+}
+
+export interface CustomerContactDto {
+  contact_id: string;
+  name: string;
+  position: string | null;
+  is_primary: boolean;
+  phones: CustomerContactPhoneDto[];
+  emails: CustomerContactEmailDto[];
+}
+
+export interface CustomerContactPhoneInput {
+  number: string;
+  label?: string | null;
+}
+
+export interface CustomerContactEmailInput {
+  email: string;
+  label?: string | null;
+}
+
+export interface CustomerContactInput {
+  contact_id?: string | null;
+  name: string;
+  position?: string | null;
+  is_primary: boolean;
+  phones: CustomerContactPhoneInput[];
+  emails: CustomerContactEmailInput[];
+}
+
+export interface CustomerCostCenterDto {
+  cost_center_id: string;
+  cost_center_code: string | null;
+  cost_center_name: string | null;
 }
 
 export interface CustomerAttachmentDto {
@@ -34,10 +81,9 @@ export interface CustomerDetailDto extends CustomerDto {
   agency_name: string | null;
   credit_days: number;
   grace_days: number;
-  phone: string | null;
   address: string | null;
-  contact_name: string | null;
-  contact_email: string | null;
+  contacts: CustomerContactDto[];
+  cost_centers: CustomerCostCenterDto[];
   attachments: CustomerAttachmentDto[];
 }
 

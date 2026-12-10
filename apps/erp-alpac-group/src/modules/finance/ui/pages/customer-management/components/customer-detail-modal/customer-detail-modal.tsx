@@ -1,14 +1,25 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Avatar, Badges, Button, Dropdown, InputText, Modal } from "@alpac/design-system";
-import { IdCard, MapPin, Phone, UserRound } from "lucide-react";
+import { Building2, IdCard, MapPin, UserRound } from "lucide-react";
 import { IdentificationEnum } from "@app/core/enums/identification.enum";
+import {
+  getTaxRegimeOptions,
+  isTaxRegimeEditable,
+  resolveTaxRegimeForType,
+  taxRegimeLabel,
+} from "@app/core/enums/tax-regime.enum";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { Loader } from "@app/shared/components/loaders/loader";
 import type { AgencyDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-agencies.response";
 import type { CustomerDetailDto, CustomerFormValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
 import { getCustomerTypeBadge } from "@app/modules/finance/ui/pages/customer-management/utils/customer-type-badge";
 import { CustomerAttachments } from "@app/modules/finance/ui/pages/customer-management/components/customer-attachments/customer-attachments";
+import {
+  CustomerContactsEditor,
+  CustomerContactsView,
+  toContactInputs,
+} from "@app/modules/finance/ui/pages/customer-management/components/customer-contacts/customer-contacts";
 
 type Props = {
   isOpen: boolean;
@@ -18,6 +29,8 @@ type Props = {
   customer?: CustomerDetailDto | null;
   isLoading?: boolean;
   agencies: AgencyDto[];
+  costCenters: { label: string; value: string }[];
+  isCostCentersLoading?: boolean;
   initialEditing?: boolean;
 };
 
@@ -26,22 +39,23 @@ const labelCls = "text-black! dark:text-white!";
 
 const toFormValues = (customer?: CustomerDetailDto | null): CustomerFormValues => ({
   legal_name: customer?.legal_name ?? "",
+  trade_name: customer?.trade_name ?? "",
   identification_number: customer?.identification_number ?? "",
   identification_type: customer?.identification_type ?? "",
   customer_type: customer?.customer_type ?? "",
+  tax_regime: resolveTaxRegimeForType(customer?.customer_type, customer?.tax_regime),
   agency_id: customer?.agency_id ?? "",
   credit_days: customer?.credit_days ?? 0,
   grace_days: customer?.grace_days ?? 0,
-  phone: customer?.phone ?? "",
   address: customer?.address ?? "",
-  contact_name: customer?.contact_name ?? "",
-  contact_email: customer?.contact_email ?? "",
+  contacts: toContactInputs(customer?.contacts),
+  cost_center_ids: (customer?.cost_centers ?? []).map((costCenter) => costCenter.cost_center_id),
   attachments: [],
   attachment_ids_to_delete: [],
 });
 
 export const CustomerDetailModal = ({
-  isOpen, onClose, onSubmit, isSubmitting, customer, isLoading, agencies, initialEditing = false,
+  isOpen, onClose, onSubmit, isSubmitting, customer, isLoading, agencies, costCenters, isCostCentersLoading, initialEditing = false,
 }: Props) => {
   const [isEditing, setIsEditing] = useState(initialEditing);
   const { register, control, handleSubmit, reset, watch, setValue, getValues } = useForm<CustomerFormValues>({
@@ -64,8 +78,12 @@ export const CustomerDetailModal = ({
   const hasCustomer = Boolean(customer);
   const idOptions = Object.values(IdentificationEnum).map((i) => ({ label: i.label, value: i.stringValue }));
   const agencyOptions = agencies.map((a) => ({ label: a.name, value: a.agency_id }));
+  const taxRegimeOptions = useMemo(() => getTaxRegimeOptions(customer?.customer_type), [customer?.customer_type]);
+  const isTaxRegimeEditableForType = isTaxRegimeEditable(customer?.customer_type);
+  const resolvedTaxRegime = resolveTaxRegimeForType(customer?.customer_type, customer?.tax_regime);
   const newAttachments = watch("attachments");
   const deletedIds = watch("attachment_ids_to_delete");
+  const contacts = watch("contacts");
 
   const closeModal = () => { setIsEditing(false); onClose(); };
 
@@ -97,6 +115,11 @@ export const CustomerDetailModal = ({
     );
   };
 
+  const selectedCostCenters = useMemo(
+    () => (customer?.cost_centers ?? []).filter((costCenter) => costCenter.cost_center_id),
+    [customer?.cost_centers],
+  );
+
   return (
     <Modal
       isOpen={isOpen}
@@ -115,6 +138,9 @@ export const CustomerDetailModal = ({
                 </span>
                 <Badges color="info" className={customerTypeBadge.color} label={customerTypeBadge.label} />
               </div>
+              {customer?.trade_name ? (
+                <span className="text-xs text-slate-500 dark:text-slate-400">{customer.trade_name}</span>
+              ) : null}
               <div>
                 <Badges
                   color="info"
@@ -146,6 +172,11 @@ export const CustomerDetailModal = ({
               <h3 className="m-0! text-[13px]! font-semibold! uppercase tracking-wide text-slate-500 dark:text-slate-300">Identificación</h3>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {isEditing ? (
+                  <InputText label="Nombre comercial" maxLength={200} className={inputCls} labelClassName={labelCls} {...register("trade_name")} />
+                ) : (
+                  <DetailField compact icon={<Building2 size={16} />} label="Nombre comercial" value={customer?.trade_name ?? "—"} />
+                )}
+                {isEditing ? (
                   <Controller name="identification_type" control={control} render={({ field }) => (
                     <Dropdown label="Tipo identificación" options={idOptions} value={field.value || null} onChange={(v) => field.onChange(v ?? "")} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
                   )} />
@@ -153,9 +184,16 @@ export const CustomerDetailModal = ({
                   <DetailField compact icon={<UserRound size={16} />} label="Tipo identificación" value={customer?.identification_type ?? "—"} />
                 )}
                 {isEditing ? (
-                  <InputText label="Número identificación" className={inputCls} labelClassName={labelCls} {...register("identification_number")} />
+                  <InputText label="Número identificación" maxLength={14} className={inputCls} labelClassName={labelCls} {...register("identification_number")} />
                 ) : (
                   <DetailField compact icon={<IdCard size={16} />} label="Número identificación" value={customer?.identification_number ?? "—"} />
+                )}
+                {isEditing ? (
+                  <Controller name="tax_regime" control={control} render={({ field }) => (
+                    <Dropdown label="Régimen fiscal" options={taxRegimeOptions} value={field.value || null} onChange={(v) => field.onChange(v ?? "")} disabled={!isTaxRegimeEditableForType} placeholder={isTaxRegimeEditableForType ? "Seleccionar régimen" : "Autoseleccionado por tipo de cliente"} appearance="dark" className={inputCls} labelClassName={labelCls} valueClassName="text-black! dark:text-white!" />
+                  )} />
+                ) : (
+                  <DetailField compact label="Régimen fiscal" value={taxRegimeLabel(resolvedTaxRegime)} />
                 )}
                 <DetailField compact label="Código" value={customer?.cif_code ?? "—"} />
               </div>
@@ -181,35 +219,65 @@ export const CustomerDetailModal = ({
                 ) : (
                   <DetailField compact label="Agencia" value={customer?.agency_name ?? "—"} />
                 )}
+                {isEditing ? (
+                  <div className="sm:col-span-2 lg:col-span-3">
+                    <Controller name="cost_center_ids" control={control} render={({ field }) => (
+                      <Dropdown
+                        label="Centros donde se atiende"
+                        multiple
+                        isLoading={isCostCentersLoading}
+                        options={costCenters}
+                        value={field.value ?? []}
+                        onChange={(v) => field.onChange(Array.isArray(v) ? v : [])}
+                        placeholder="Seleccionar centros"
+                        appearance="dark"
+                        className={inputCls}
+                        labelClassName={labelCls}
+                        valueClassName="text-black! dark:text-white!"
+                        menuClassName="w-auto! max-w-[360px]!"
+                        menuWidth={320}
+                      />
+                    )} />
+                  </div>
+                ) : (
+                  <DetailField
+                    compact
+                    label="Centros donde se atiende"
+                    containerClass="sm:col-span-2 lg:col-span-3"
+                    value={
+                      selectedCostCenters.length === 0 ? (
+                        "—"
+                      ) : (
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedCostCenters.map((costCenter) => (
+                            <span
+                              key={costCenter.cost_center_id}
+                              className="rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-neutral-800 dark:text-slate-200"
+                            >
+                              {costCenter.cost_center_name ?? costCenter.cost_center_code ?? costCenter.cost_center_id}
+                            </span>
+                          ))}
+                        </div>
+                      )
+                    }
+                  />
+                )}
               </div>
             </div>
 
             <div className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-neutral-700">
-              <h3 className="m-0! text-[13px]! font-semibold! uppercase tracking-wide text-slate-500 dark:text-slate-300">Contacto</h3>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {isEditing ? (
-                  <InputText label="Teléfono" className={inputCls} labelClassName={labelCls} {...register("phone")} />
-                ) : (
-                  <DetailField compact icon={<Phone size={16} />} label="Teléfono" value={customer?.phone ?? "—"} />
-                )}
-                {isEditing ? (
-                  <InputText label="Nombre de contacto" className={inputCls} labelClassName={labelCls} {...register("contact_name")} />
-                ) : (
-                  <DetailField compact label="Nombre de contacto" value={customer?.contact_name ?? "—"} />
-                )}
-                {isEditing ? (
-                  <InputText label="Correo de contacto" className={inputCls} labelClassName={labelCls} {...register("contact_email")} />
-                ) : (
-                  <DetailField compact label="Correo de contacto" value={customer?.contact_email ?? "—"} />
-                )}
-                {isEditing ? (
-                  <div className="sm:col-span-2 lg:col-span-3">
-                    <InputText label="Dirección" className={inputCls} labelClassName={labelCls} {...register("address")} />
-                  </div>
-                ) : (
-                  <DetailField compact icon={<MapPin size={16} />} label="Dirección" value={customer?.address ?? "—"} containerClass="sm:col-span-2 lg:col-span-3" />
-                )}
-              </div>
+              {isEditing ? (
+                <>
+                  <CustomerContactsEditor value={contacts ?? []} onChange={(next) => setValue("contacts", next)} />
+                  <InputText label="Dirección" className={inputCls} labelClassName={labelCls} {...register("address")} />
+                </>
+              ) : (
+                <>
+                  <h3 className="m-0! text-[13px]! font-semibold! uppercase tracking-wide text-slate-500 dark:text-slate-300">Contactos</h3>
+                  <CustomerContactsView contacts={contacts ?? []} />
+                  <DetailField compact icon={<MapPin size={16} />} label="Dirección" value={customer?.address ?? "—"} />
+                </>
+              )}
             </div>
 
             <div className="flex flex-col gap-4 border-t border-slate-200 pt-5 dark:border-neutral-700">
