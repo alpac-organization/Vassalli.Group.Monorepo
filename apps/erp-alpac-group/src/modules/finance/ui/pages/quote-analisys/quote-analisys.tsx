@@ -9,6 +9,8 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { QuotesPageHeader } from "@app/modules/purchasing/ui/pages/quotes/components/quotes-page-header/quotes-page-header";
 import { useQuoteAnalysisList } from "@app/modules/finance/ui/hooks/quotes-analysis/useQuoteAnalysisList";
 import type { accountingReviewStatusType } from "@app/modules/finance/domain/enum/analysis-quotation/accounting-review-status";
+import type { PriorityLevelType } from "@app/modules/purchasing/domain/enums/purchase-request-priority-level.enum";
+import type { PurchaseRequestType } from "@app/modules/purchasing/domain/enums/purchase-request.enum";
 import type { GetQuotesAnalysisRequest } from "@app/modules/finance/domain/ApiContract/requests/get-quote-analysis";
 import type { RequisitionAccountingReviewDto } from "@app/modules/finance/domain/ApiContract/responses/get-quotes-analysis";
 import type { QuoteAnalysisFiltersValues } from "@app/modules/finance/ui/pages/quote-analisys/components/quote-analysis-filters/types/quote-analysis-filters.types";
@@ -29,8 +31,12 @@ export function QuoteAnalisys() {
 	const { getMappedError } = useMappedError();
 	const { companyId, moduleCode } = useUserStore();
 	const [pageNumber, setPageNumber] = useState(DEFAULT_PAGE_NUMBER);
+	const [appliedCode, setAppliedCode] = useState("");
 	const [appliedStatus, setAppliedStatus] = useState<accountingReviewStatusType | "">("");
+	const [appliedPriorityLevel, setAppliedPriorityLevel] = useState<PriorityLevelType | "">("");
+	const [appliedRequestType, setAppliedRequestType] = useState<PurchaseRequestType | "">("");
 	const [appliedAreaId, setAppliedAreaId] = useState("");
+	const [appliedBranchId, setAppliedBranchId] = useState("");
 	const [pendingReview, setPendingReview] =
 		useState<RequisitionAccountingReviewDto | null>(null);
 	const [annulTarget, setAnnulTarget] =
@@ -43,10 +49,24 @@ export function QuoteAnalisys() {
 			company_id: companyId,
 			module_code: moduleCode,
 			page_number: pageNumber,
+			...(appliedCode && { code: appliedCode }),
 			...(appliedStatus && { status: appliedStatus }),
+			...(appliedPriorityLevel && { priority_level: appliedPriorityLevel }),
+			...(appliedRequestType && { request_type: appliedRequestType }),
 			...(appliedAreaId && { area_id: appliedAreaId }),
+			...(appliedBranchId && { branch_id: appliedBranchId }),
 		}),
-		[companyId, moduleCode, pageNumber, appliedStatus, appliedAreaId],
+		[
+			companyId,
+			moduleCode,
+			pageNumber,
+			appliedCode,
+			appliedStatus,
+			appliedPriorityLevel,
+			appliedRequestType,
+			appliedAreaId,
+			appliedBranchId,
+		],
 	);
 
 	const { GetQuoteAnalysis, SendReviewToManagement, AnnulQuoteAnalysis } =
@@ -62,16 +82,24 @@ export function QuoteAnalisys() {
 
 	const handleApplyFilters = useCallback(
 		(filters: QuoteAnalysisFiltersValues) => {
+			setAppliedCode(filters.code);
 			setAppliedStatus(filters.status);
+			setAppliedPriorityLevel(filters.priority_level);
+			setAppliedRequestType(filters.request_type);
 			setAppliedAreaId(filters.area_id);
+			setAppliedBranchId(filters.branch_id);
 			setPageNumber(DEFAULT_PAGE_NUMBER);
 		},
 		[],
 	);
 
 	const handleClearFilters = useCallback(() => {
+		setAppliedCode("");
 		setAppliedStatus("");
+		setAppliedPriorityLevel("");
+		setAppliedRequestType("");
 		setAppliedAreaId("");
+		setAppliedBranchId("");
 		setPageNumber(DEFAULT_PAGE_NUMBER);
 	}, []);
 

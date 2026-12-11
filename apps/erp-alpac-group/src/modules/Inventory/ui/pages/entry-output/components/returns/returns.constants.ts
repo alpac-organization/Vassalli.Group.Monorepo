@@ -6,6 +6,22 @@ import type {
 
 export const MAX_RETURN_EVIDENCE_IMAGES = 5;
 
+export interface ReturnsFiltersValues {
+  branch_id?: string;
+  work_area_id?: string;
+  code: string;
+  output_code: string;
+  reason: InventoryReturnReason | "";
+}
+
+export const DEFAULT_RETURNS_FILTERS: ReturnsFiltersValues = {
+  branch_id: undefined,
+  work_area_id: undefined,
+  code: "",
+  output_code: "",
+  reason: "",
+};
+
 export const RETURNS_STATUS_TABS = [
   { id: "", label: "Todos", color: "#94a3b8" },
   { id: "PendingApproval", label: "Pendiente aprobación", color: "#F97316" },
