@@ -21,9 +21,9 @@ export function mapGateEntryToCreateRequest(
 
   const general_information: GeneralInformationRequest = {
     custom_branch_id: data.customBranchId.trim(),
-    seal_number: data.sealNumber.trim(),
+    seal_number: data.sealNumber.trim() || null,
     country_origin: data.countryOfOrigin.trim(),
-    container_number: data.containerNumber.trim(),
+    container_number: data.containerNumber.trim() || null,
     document_type: Number(documentType.value),
     ducat_numbers: isCustomsDeclaration
       ? []
@@ -36,9 +36,11 @@ export function mapGateEntryToCreateRequest(
   const transport_information: TransportInformationRequest = {
     driver_name: data.driverName.trim(),
     driver_license: data.driverLicense.trim(),
-    transportista: data.transportista.trim(),
+    transport_company: data.transportCompany.trim() || null,
     vehicle_plate_number: data.plateNumber.trim().toUpperCase(),
-    vehicle_chassis_number: data.trailerChassis.trim(),
+    vehicle_chassis_number: data.trailerChassis.trim() || null,
+    container_plate_number: data.containerPlateNumber.trim() || null,
+    container_chassis_number: data.containerChassisNumber.trim() || null,
     transport_unit: Number(data.transportUnitId),
   };
 

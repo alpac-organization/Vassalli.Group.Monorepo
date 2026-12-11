@@ -34,7 +34,7 @@ const GENERAL_STEP_FIELDS: (keyof GateEntryFormValues)[] = [
   "containerNumber",
   "driverName",
   "driverLicense",
-  "transportista",
+  "transportCompany",
   "sealNumber",
 ];
 

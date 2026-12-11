@@ -50,7 +50,7 @@ export function TransportInformationSection({
 				/>
 				<DetailField
 					label="Transportista"
-					value={transportInfo.transportista || "—"}
+					value={transportInfo.transport_company || "—"}
 					icon={<Ship size={18} />}
 				/>
 			</div>

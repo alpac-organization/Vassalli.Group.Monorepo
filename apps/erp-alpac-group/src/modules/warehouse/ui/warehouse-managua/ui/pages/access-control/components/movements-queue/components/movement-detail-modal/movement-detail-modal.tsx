@@ -473,6 +473,28 @@ export function MovementDetailModal({
             className={editableFieldInputClasses}
           />
           <EditableField
+            name="container_plate_number"
+            label="Placa del contenedor"
+            formMethods={formMethods}
+            isEditing={Boolean(editingFields.container_plate_number)}
+            onEditStart={handleEditStart}
+            onEditEnd={handleEditEnd}
+            onConfirmUpdate={onFieldUpdate}
+            missingMessage="Placa de contenedor no registrada"
+            className={editableFieldInputClasses}
+          />
+          <EditableField
+            name="container_chassis_number"
+            label="Chasis del contenedor"
+            formMethods={formMethods}
+            isEditing={Boolean(editingFields.container_chassis_number)}
+            onEditStart={handleEditStart}
+            onEditEnd={handleEditEnd}
+            onConfirmUpdate={onFieldUpdate}
+            missingMessage="Chasis de contenedor no registrado"
+            className={editableFieldInputClasses}
+          />
+          <EditableField
             name="seal_number"
             label="Número de marchamo"
             formMethods={formMethods}
@@ -507,10 +529,10 @@ export function MovementDetailModal({
             className={editableFieldInputClasses}
           />
           <EditableField
-            name="transportista"
+            name="transport_company"
             label="Empresa Transportista"
             formMethods={formMethods}
-            isEditing={Boolean(editingFields.transportista)}
+            isEditing={Boolean(editingFields.transport_company)}
             onEditStart={handleEditStart}
             onEditEnd={handleEditEnd}
             onConfirmUpdate={onFieldUpdate}

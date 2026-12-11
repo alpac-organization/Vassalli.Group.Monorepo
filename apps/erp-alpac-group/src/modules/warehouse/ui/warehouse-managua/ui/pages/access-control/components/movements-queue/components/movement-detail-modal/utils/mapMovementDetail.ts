@@ -10,6 +10,7 @@ import {
   formatTimeWithSeconds,
 } from "@app/shared/utils/string.utils";
 import { formatSpanishDateTime } from "@app/shared/utils/date.utils";
+import { normalizeTransportUnitValue } from "@app/modules/warehouse/domain/enums/warehouse-managua/transport-unit";
 
 export function parseAdditionalData(
   additionalData: unknown,
@@ -57,6 +58,19 @@ export function mapDetailToFormValues(
       .join(":");
   };
 
+  // El BK persiste hora local de Nicaragua (sin offset). Se parte el ISO tal
+  // cual para no aplicar conversiones de zona horaria.
+  const splitLocalDateTime = (
+    value?: string | null,
+  ): { date: string; time: string } => {
+    if (!value?.trim()) return { date: "", time: "" };
+    const [datePart = "", timePart = ""] = value.trim().split("T");
+    return {
+      date: datePart,
+      time: timePart.replace("Z", "").slice(0, 8),
+    };
+  };
+
 
   const transport = detail.reception_transport_entrance_information;
   const customBranches = detail.custom_branches_information;
@@ -86,43 +100,44 @@ export function mapDetailToFormValues(
   const startDateRaw = detail.created_at ? detail.created_at.slice(0, 10) : "";
   const startTimeRaw = detail.created_at ? detail.created_at.slice(11, 19) : "";
 
+  const vehicleExit = splitLocalDateTime(
+    detail.vehicle_exit ?? transport?.vehicle_exit,
+  );
+  const containerExit = splitLocalDateTime(
+    detail.container_exit ?? transport?.container_exit,
+  );
+
   return {
     document_type: resolveDocumentTypeLabel(docTypeRaw),
     country_of_origin: detail.country_of_origin ?? "",
     start_date: formatDateToSpanishWords(startDateRaw) ?? "",
     start_time: formatTimeWithSeconds(startTimeRaw) ?? "",
     registration_date_time: formatSpanishDateTime(startDateRaw, startTimeRaw),
-    vehicle_exit_date: detail.vehicle_exit_date ?? transport?.vehicle_exit_date ?? "",
-    vehicle_exit_time: normalizeTime(detail.vehicle_exit_time ?? transport?.vehicle_exit_time ?? ""),
+    vehicle_exit_date: vehicleExit.date,
+    vehicle_exit_time: normalizeTime(vehicleExit.time),
     vehicle_exit_date_time: formatSpanishDateTime(
-      detail.vehicle_exit_date ?? transport?.vehicle_exit_date ?? "",
-      detail.vehicle_exit_time ?? transport?.vehicle_exit_time ?? "",
+      vehicleExit.date,
+      vehicleExit.time,
     ),
-    container_exit_date: detail.container_exit_date ?? transport?.container_exit_date ?? "",
-    container_exit_time: normalizeTime(detail.container_exit_time ?? transport?.container_exit_time ?? ""),
+    container_exit_date: containerExit.date,
+    container_exit_time: normalizeTime(containerExit.time),
     container_exit_date_time: formatSpanishDateTime(
-      detail.container_exit_date ?? transport?.container_exit_date ?? "",
-      detail.container_exit_time ?? transport?.container_exit_time ?? "",
+      containerExit.date,
+      containerExit.time,
     ),
     customs_decaration_number: customsDoc?.document_numbers ?? "",
     plate_number: transport?.vehicle_plate_number ?? detail.vehicle_plate_number ?? "",
     trailer_chassis: transport?.vehicle_chassis_number ?? "",
+    container_plate_number: transport?.container_plate_number ?? "",
+    container_chassis_number: transport?.container_chassis_number ?? "",
     container_number: detail.container_number ?? "",
     driver_name: transport?.driver_name ?? "",
     driver_license: transport?.driver_license ?? "",
-    transportista: transport?.transportista ?? "",
+    transport_company: transport?.transport_company ?? "",
     transport_unit:
-      transport?.transport_unit === "Container" ||
-      transport?.transport_unit === 1 ||
-      transport?.transport_unit === "1"
-        ? "1"
-        : transport?.transport_unit === "Van" ||
-            transport?.transport_unit === 2 ||
-            transport?.transport_unit === "2"
-          ? "2"
-          : transport?.transport_unit != null
-            ? String(transport.transport_unit)
-            : "",
+      normalizeTransportUnitValue(transport?.transport_unit) != null
+        ? String(normalizeTransportUnitValue(transport?.transport_unit))
+        : "",
     seal_number: detail.seal_number ?? "",
     custom_branch:
       customBranches?.customs_branch_name || customBranches?.code || "",

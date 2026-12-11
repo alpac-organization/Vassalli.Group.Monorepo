@@ -5,9 +5,11 @@ export type GateEntryFormValues = {
   customBranchId: string;
   plateNumber: string;
   trailerChassis: string;
+  containerPlateNumber: string;
+  containerChassisNumber: string;
   driverName: string;
   driverLicense: string;
-  transportista: string;
+  transportCompany: string;
   sealNumber: string;
   sealEvidence: { file: File | null; imageBase64: string; contentType: string }[];
   transportUnitId: string;
@@ -32,9 +34,11 @@ export const GATE_ENTRY_DEFAULT_VALUES: GateEntryFormValues = {
   customBranchId: "",
   plateNumber: "",
   trailerChassis: "",
+  containerPlateNumber: "",
+  containerChassisNumber: "",
   driverName: "",
   driverLicense: "",
-  transportista: "",
+  transportCompany: "",
   sealNumber: "",
   sealEvidence: [],
   transportUnitId: "",

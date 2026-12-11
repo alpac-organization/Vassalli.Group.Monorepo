@@ -1,24 +1,56 @@
 import { Dropdown, InputText, RadioButton } from "@alpac/design-system";
+import type { ReactNode } from "react";
 import {
   gateEntryInputClassName,
   gateEntryLabelClassName,
+  gateEntrySectionTitleClassName,
 } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/access-control/components/gate-entry-modal/utils/gate-entry-modal.styles";
 import type { VehicleDataStepProps } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/access-control/components/gate-entry-modal/components/vehicle-data/types/vehicle-data.props";
 import {
   validateOnlyLettersWithAccentsAndDiacritics,
   isAlfaNumericValue,
 } from "@app/shared/utils/string.utils";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DocumentEnum, type DocumentType } from "@app/core/enums/document.enum";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
-import { TransportUnitOptions } from "@app/modules/warehouse/domain/enums/warehouse-managua/transport-unit";
-import { ImageUploader } from "@app/shared/components/image-uploader/image-uploader";
+import { TransportUnitOptions, normalizeTransportUnitValue } from "@app/modules/warehouse/domain/enums/warehouse-managua/transport-unit";
+import { ImagePlus, X } from "lucide-react";
+import { fileToBase64 } from "@app/shared/utils/fileToBase64";
 import type { ImageOutput } from "@app/shared/components/image-uploader/image-uploader.types";
 import {
   extractCustomBranches,
   type CustomBranch,
 } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/custom-branches-response";
+
+type FormSectionProps = {
+  title: string;
+  description?: string;
+  headerExtra?: ReactNode;
+  children: ReactNode;
+};
+
+function FormSection({ title, description, headerExtra, children }: FormSectionProps) {
+  return (
+    <section className="min-w-0 rounded-xl border border-slate-200 dark:border-neutral-700 bg-slate-50/70 dark:bg-[#272b34]/40 p-3 sm:p-4">
+      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-0.5">
+          <h4 className={gateEntrySectionTitleClassName}>{title}</h4>
+          {description ? (
+            <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+              {description}
+            </p>
+          ) : null}
+        </div>
+        {headerExtra ? <div className="shrink-0">{headerExtra}</div> : null}
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-6 gap-y-4">
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export function VehicleDataStep({
   register,
   setValue,
@@ -31,6 +63,10 @@ export function VehicleDataStep({
     useState<DocumentType>(documentType);
   const transportUnitId = watch("transportUnitId");
   const customBranchId = watch("customBranchId");
+  const normalizedTransportUnit = normalizeTransportUnitValue(transportUnitId);
+  const isVehicleUnit = normalizedTransportUnit === 4;
+  const isContainerUnit =
+    normalizedTransportUnit === 1 || normalizedTransportUnit === 3;
 
   const { companyId, moduleCode } = useUserStore();
 
@@ -80,8 +116,8 @@ export function VehicleDataStep({
   const [sealEvidenceImages, setSealEvidenceImages] = useState<ImageOutput[]>(() => {
     if (!initialSealEvidence || !Array.isArray(initialSealEvidence)) return [];
     return initialSealEvidence.map((img) => ({
-      id: typeof crypto !== "undefined" && crypto.randomUUID 
-          ? crypto.randomUUID() 
+      id: typeof crypto !== "undefined" && crypto.randomUUID
+          ? crypto.randomUUID()
           : Date.now().toString(36) + Math.random().toString(36).substring(2),
       file: img.file ?? new File([""], "image.jpg", { type: img.contentType || "image/jpeg" }),
       base64: img.imageBase64,
@@ -90,9 +126,60 @@ export function VehicleDataStep({
     }));
   });
 
-  const handleSealEvidenceSelect = (images: ImageOutput[]) => {
-    setSealEvidenceImages(images);
-    const mappedImages = images.map((img) => ({
+  const nativeInputRef = useRef<HTMLInputElement>(null);
+
+  const handleNativeInputChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    if (!files.length) return;
+
+    const maxBytes = 5 * 1024 * 1024;
+    const tooBig = files.find((f) => f.size > maxBytes);
+    if (tooBig) {
+      // reuse errors? set a local? We'll just ignore oversized
+      return;
+    }
+
+    const remainingSlots = 5 - sealEvidenceImages.length;
+    if (remainingSlots <= 0) return;
+
+    const toProcess = files.slice(0, remainingSlots);
+
+    const newImages = await Promise.all(
+      toProcess.map(async (file) => {
+        const result = await fileToBase64(file);
+        const alignedFile = new File([file], result.file_name, {
+          type: result.content_type,
+          lastModified: file.lastModified,
+        });
+        return {
+          id: typeof crypto !== "undefined" && crypto.randomUUID
+            ? crypto.randomUUID()
+            : Date.now().toString(36) + Math.random().toString(36).substring(2),
+          file: alignedFile,
+          base64: result.image_base64,
+          preview: URL.createObjectURL(file),
+          contentType: result.content_type,
+        };
+      }),
+    );
+
+    const merged = [...sealEvidenceImages, ...newImages];
+    setSealEvidenceImages(merged);
+    const mappedImages = merged.map((img) => ({
+      file: img.file,
+      imageBase64: img.base64,
+      contentType: img.contentType,
+    }));
+    setValue("sealEvidence", mappedImages, { shouldValidate: true, shouldDirty: true });
+  };
+
+  const handleRemoveImage = (id: string) => {
+    const removed = sealEvidenceImages.find((item) => item.id === id);
+    if (removed) URL.revokeObjectURL(removed.preview);
+    const next = sealEvidenceImages.filter((item) => item.id !== id);
+    setSealEvidenceImages(next);
+    const mappedImages = next.map((img) => ({
       file: img.file,
       imageBase64: img.base64,
       contentType: img.contentType,
@@ -101,13 +188,12 @@ export function VehicleDataStep({
   };
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 sm:gap-x-8 gap-y-4 sm:gap-y-3 px-2">
-      <div className="sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 sm:gap-x-8 gap-y-4 sm:gap-y-3 items-start">
-        <div className="flex flex-col min-w-0 mb-2">
-          <span className={gateEntryLabelClassName}>
-            Seleccione Tipo de documento:
-          </span>
-          <div className="flex flex-row flex-wrap gap-3 sm:gap-4 items-center min-h-12">
+    <div className="flex flex-col gap-4 px-2">
+      <FormSection
+        title="Documento y aduana"
+        description="Tipo de documento y datos de la aduana de ingreso."
+        headerExtra={
+          <div className="flex flex-row flex-wrap gap-3 sm:gap-4 items-center">
             <RadioButton
               label="DUCA"
               value={DocumentEnum.DUCA.value}
@@ -117,7 +203,6 @@ export function VehicleDataStep({
                 onChangeDocumentType(DocumentEnum.DUCA);
               }}
             />
-
             <RadioButton
               label="Declaración Aduanera"
               disabled
@@ -129,203 +214,317 @@ export function VehicleDataStep({
               }}
             />
           </div>
+        }
+      >
+        <div className="min-w-0">
+          <Dropdown
+            label="Aduana de ingreso"
+            appearance="dark"
+            isRequired
+            disabled={
+              GetCustomBranches.isPending ||
+              customBranchesOptions.length === 0
+            }
+            placeholder={
+              GetCustomBranches.isPending
+                ? "Cargando aduanas..."
+                : "Seleccione una aduana"
+            }
+            options={customBranchesOptions}
+            value={customBranchId || undefined}
+            onChange={(value) => {
+              setValue("customBranchId", String(value), {
+                shouldValidate: true,
+                shouldDirty: true,
+              });
+            }}
+            error={errors.customBranchId?.message}
+            labelClassName={gateEntryLabelClassName}
+            className={`${gateEntryInputClassName} h-[42px]! sm:h-[46px]!`}
+          />
         </div>
-      </div>
 
-      <div className="sm:col-span-2 lg:col-span-1 min-w-0">
-        <Dropdown
-          label="Unidad de transporte"
-          appearance="dark"
-          isRequired
-          placeholder="Seleccione una unidad"
-          options={TransportUnitOptions}
-          value={Number(transportUnitId)}
-          onChange={handleTransportUnitChange}
-          error={errors.transportUnitId?.message}
+        <InputText
+          label="País de origen"
           labelClassName={gateEntryLabelClassName}
-          className={`${gateEntryInputClassName} h-[42px]! sm:h-[46px]!`}
-        />
-      </div>
-
-      <InputText
-        label="País de origen"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("countryOfOrigin", {
-          required: "El país de procedencia es obligatorio.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: {
-            onlyLetters: (value: string) =>
-              validateOnlyLettersWithAccentsAndDiacritics(value || "", true),
-          },
-        })}
-        error={errors.countryOfOrigin?.message}
-      />
-
-      <div className="min-w-0">
-        <Dropdown
-          label="Aduana de ingreso"
-          appearance="dark"
+          className={gateEntryInputClassName}
           isRequired
-          disabled={
-            GetCustomBranches.isPending ||
-            customBranchesOptions.length === 0
-          }
-          placeholder={
-            GetCustomBranches.isPending
-              ? "Cargando aduanas..."
-              : "Seleccione una aduana"
-          }
-          options={customBranchesOptions}
-          value={customBranchId || undefined}
-          onChange={(value) => {
-            setValue("customBranchId", String(value), {
-              shouldValidate: true,
-              shouldDirty: true,
-            });
-          }}
-          error={errors.customBranchId?.message}
+          {...register("countryOfOrigin", {
+            required: "El país de procedencia es obligatorio.",
+            setValueAs: (value: string) => value?.trim(),
+            validate: {
+              onlyLetters: (value: string) =>
+                validateOnlyLettersWithAccentsAndDiacritics(value || "", true),
+            },
+          })}
+          error={errors.countryOfOrigin?.message}
+        />
+      </FormSection>
+
+      <FormSection
+        title="Unidad y vehículo"
+        description="Datos del vehículo y, si aplica, del contenedor."
+      >
+        <div className="min-w-0">
+          <Dropdown
+            label="Unidad de transporte"
+            appearance="dark"
+            isRequired
+            placeholder="Seleccione una unidad"
+            options={TransportUnitOptions}
+            value={Number(transportUnitId)}
+            onChange={handleTransportUnitChange}
+            error={errors.transportUnitId?.message}
+            labelClassName={gateEntryLabelClassName}
+            className={`${gateEntryInputClassName} h-[42px]! sm:h-[46px]!`}
+          />
+        </div>
+
+        <InputText
+          label="Placa del vehículo"
           labelClassName={gateEntryLabelClassName}
-          className={`${gateEntryInputClassName} h-[42px]! sm:h-[46px]!`}
-        />
-      </div>
-
-      <InputText
-        label="Numero de placa"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("plateNumber", {
-          required: "El número de placa es obligatorio.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: (value: string) => {
-            if (!isAlfaNumericValue(value)) {
-              return "Digite un número de placa válido.";
-            }
-            return true;
-          },
-        })}
-        error={errors.plateNumber?.message}
-      />
-
-      <InputText
-        label="Chasis de remolque"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("trailerChassis", {
-          required: "El número de chasis/remolque es obligatorio.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: (value: string) => {
-            if (!isAlfaNumericValue(value)) {
-              return "Digite un número de chasis/remolque válido.";
-            }
-            return true;
-          },
-        })}
-        error={errors.trailerChassis?.message}
-      />
-
-      <InputText
-        label="Número de Contenedor"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("containerNumber", {
-          required: "El número de contenedor es obligatorio.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: (value: string) => {
-            if (!isAlfaNumericValue(value)) {
-              return "Digite un número de contenedor válido.";
-            }
-            return true;
-          },
-        })}
-        error={errors.containerNumber?.message}
-      />
-
-      <InputText
-        label="Nombre del conductor"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("driverName", {
-          required: "El nombre del conductor es obligatorio.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: {
-            onlyLetters: (value: string) =>
-              validateOnlyLettersWithAccentsAndDiacritics(value || "", true),
-          },
-        })}
-        error={errors.driverName?.message}
-      />
-
-      <InputText
-        label="Codigo de licencia"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("driverLicense", {
-          required: "La licencia del conductor es obligatoria.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: (value: string) => {
-            if (!isAlfaNumericValue(value)) {
-              return "Digite un número de licencia válido.";
-            }
-            return true;
-          },
-        })}
-        error={errors.driverLicense?.message}
-      />
-
-      <InputText
-        label="Agencia transportista"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("transportista", {
-          required: "La empresa transportista es requerida.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: {
-            onlyLetters: (value: string) =>
-              validateOnlyLettersWithAccentsAndDiacritics(value || "", true) ||
-              ".",
-          },
-        })}
-        error={errors.transportista?.message}
-      />
-
-      <InputText
-        label="Numero de marchamo"
-        labelClassName={gateEntryLabelClassName}
-        className={gateEntryInputClassName}
-        isRequired
-        {...register("sealNumber", {
-          required: "El número de marchamo es obligatorio.",
-          setValueAs: (value: string) => value?.trim(),
-          validate: (value: string) => {
-            if (!isAlfaNumericValue(value)) {
-              return "Digite un número de marchamo válido.";
-            }
-            return true;
-          },
-        })}
-        error={errors.sealNumber?.message}
-      />
-
-      <div className="sm:col-span-2 lg:col-span-3">
-        <ImageUploader
-          value={sealEvidenceImages}
-          label="Evidencia"
+          className={gateEntryInputClassName}
           isRequired
-          maxFiles={5}
-          maxSizeMB={5}
-          description="Arrastre, seleccione una imagen o tome una foto. Se permiten múltiples fotos."        
-          onChange={handleSealEvidenceSelect}
-          error={errors.sealEvidence?.message}
+          {...register("plateNumber", {
+            required: "El número de placa es obligatorio.",
+            setValueAs: (value: string) => value?.trim(),
+            validate: (value: string) => {
+              if (!isAlfaNumericValue(value)) {
+                return "Digite un número de placa válido.";
+              }
+              return true;
+            },
+          })}
+          error={errors.plateNumber?.message}
         />
-      </div>
+
+        <InputText
+          label="Chasis del vehículo"
+          labelClassName={gateEntryLabelClassName}
+          className={gateEntryInputClassName}
+          {...register("trailerChassis", {
+            setValueAs: (value: string) => value?.trim(),
+            validate: (value: string) => {
+              if (!value?.trim()) return true;
+              if (!isAlfaNumericValue(value)) {
+                return "Digite un número de chasis/remolque válido.";
+              }
+              return true;
+            },
+          })}
+          error={errors.trailerChassis?.message}
+        />
+
+        {isContainerUnit ? (
+          <>
+            <InputText
+              label="Número del contenedor"
+              labelClassName={gateEntryLabelClassName}
+              className={gateEntryInputClassName}
+              {...register("containerNumber", {
+                setValueAs: (value: string) => value?.trim(),
+                validate: (value: string) => {
+                  if (!value?.trim()) return true;
+                  if (!isAlfaNumericValue(value)) {
+                    return "Digite un número de contenedor válido.";
+                  }
+                  return true;
+                },
+              })}
+              error={errors.containerNumber?.message}
+            />
+
+            <InputText
+              label="Placa del contenedor"
+              labelClassName={gateEntryLabelClassName}
+              className={gateEntryInputClassName}
+              {...register("containerPlateNumber", {
+                setValueAs: (value: string) => value?.trim(),
+                validate: (value: string) => {
+                  if (!value?.trim()) return true;
+                  if (!isAlfaNumericValue(value)) {
+                    return "Digite una placa de contenedor válida.";
+                  }
+                  return true;
+                },
+              })}
+              error={errors.containerPlateNumber?.message}
+            />
+
+            <InputText
+              label="Chasis del contenedor"
+              labelClassName={gateEntryLabelClassName}
+              className={gateEntryInputClassName}
+              {...register("containerChassisNumber", {
+                setValueAs: (value: string) => value?.trim(),
+                validate: (value: string) => {
+                  if (!value?.trim()) return true;
+                  if (!isAlfaNumericValue(value)) {
+                    return "Digite un chasis de contenedor válido.";
+                  }
+                  return true;
+                },
+              })}
+              error={errors.containerChassisNumber?.message}
+            />
+          </>
+        ) : null}
+      </FormSection>
+
+      <FormSection
+        title="Conductor"
+        description="Identificación del conductor y de la empresa transportista."
+      >
+        <InputText
+          label="Nombre del conductor"
+          labelClassName={gateEntryLabelClassName}
+          className={gateEntryInputClassName}
+          isRequired
+          {...register("driverName", {
+            required: "El nombre del conductor es obligatorio.",
+            setValueAs: (value: string) => value?.trim(),
+            validate: {
+              onlyLetters: (value: string) =>
+                validateOnlyLettersWithAccentsAndDiacritics(value || "", true),
+            },
+          })}
+          error={errors.driverName?.message}
+        />
+
+        <InputText
+          label="Código de licencia"
+          labelClassName={gateEntryLabelClassName}
+          className={gateEntryInputClassName}
+          isRequired
+          {...register("driverLicense", {
+            required: "La licencia del conductor es obligatoria.",
+            setValueAs: (value: string) => value?.trim(),
+            validate: (value: string) => {
+              if (!isAlfaNumericValue(value)) {
+                return "Digite un número de licencia válido.";
+              }
+              return true;
+            },
+          })}
+          error={errors.driverLicense?.message}
+        />
+
+        <InputText
+          label="Empresa transportista"
+          labelClassName={gateEntryLabelClassName}
+          className={gateEntryInputClassName}
+          isRequired={!isVehicleUnit}
+          {...register("transportCompany", {
+            setValueAs: (value: string) => value?.trim(),
+            validate: {
+              requiredForUnit: (value: string) => {
+                if (
+                  normalizeTransportUnitValue(watch("transportUnitId")) !== 4 &&
+                  !value?.trim()
+                ) {
+                  return "La empresa transportista es requerida.";
+                }
+                return true;
+              },
+              onlyLetters: (value: string) => {
+                if (!value?.trim()) return true;
+                return validateOnlyLettersWithAccentsAndDiacritics(value, true);
+              },
+            },
+          })}
+          error={errors.transportCompany?.message}
+        />
+      </FormSection>
+
+      <FormSection
+        title="Precinto y evidencia"
+        description="Número de marchamo y fotos de respaldo."
+      >
+        <div className="min-w-0">
+          <InputText
+            label="Numero de marchamo"
+            labelClassName={gateEntryLabelClassName}
+            className={gateEntryInputClassName}
+            isRequired={!isVehicleUnit}
+            {...register("sealNumber", {
+              setValueAs: (value: string) => value?.trim(),
+              validate: {
+                requiredForUnit: (value: string) => {
+                  if (
+                    normalizeTransportUnitValue(watch("transportUnitId")) !== 4 &&
+                    !value?.trim()
+                  ) {
+                    return "El número de marchamo es obligatorio.";
+                  }
+                  return true;
+                },
+                alfaNumeric: (value: string) => {
+                  if (!value?.trim()) return true;
+                  if (!isAlfaNumericValue(value)) {
+                    return "Digite un número de marchamo válido.";
+                  }
+                  return true;
+                },
+              },
+            })}
+            error={errors.sealNumber?.message}
+          />
+        </div>
+
+        <div className="min-w-0 flex flex-col gap-2">
+          <span className={gateEntryLabelClassName}>Evidencia</span>
+          <button
+            type="button"
+            onClick={() => nativeInputRef.current?.click()}
+            className="inline-flex h-[42px] sm:h-[46px] items-center justify-center gap-2 rounded-md border-2 border-dashed border-slate-300 px-3 text-sm text-slate-600 transition-colors hover:border-alpac-primary-400 hover:bg-slate-50 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-800/50"
+          >
+            <ImagePlus size={18} />
+            Agregar imagen
+          </button>
+          {errors.sealEvidence?.message ? (
+            <p className="text-[13px] text-red-500 dark:text-red-400" role="alert">
+              {errors.sealEvidence?.message}
+            </p>
+          ) : null}
+        </div>
+
+        <input
+          ref={nativeInputRef}
+          type="file"
+          accept="image/*"
+          multiple
+          onChange={handleNativeInputChange}
+          className="hidden"
+          aria-label="Seleccionar imágenes"
+        />
+      </FormSection>
+
+      {sealEvidenceImages.length > 0 ? (
+        <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+          <div className="grid grid-cols-3 gap-3">
+            {sealEvidenceImages.map((item) => (
+              <div
+                key={item.id}
+                className="relative overflow-hidden rounded-md border border-slate-200 dark:border-slate-600 group cursor-pointer"
+              >
+                <img
+                  src={item.preview}
+                  alt="Adjunto"
+                  className="h-24 w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                />
+                <button
+                  type="button"
+                  onClick={() => handleRemoveImage(item.id)}
+                  className="absolute top-1 right-1 rounded-full bg-black/60 p-1 text-white transition-colors hover:bg-black/80"
+                  aria-label="Eliminar imagen"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
