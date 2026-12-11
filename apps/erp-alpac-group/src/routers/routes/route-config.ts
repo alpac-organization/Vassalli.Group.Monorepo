@@ -43,6 +43,7 @@ const {
 
 const {
   warehouseReportSection,
+  driversUploadSection: corintoDriversUploadSection,
   supplyRequestsSection: corintoSupplyRequestsSection,
 } = getCorintoWarehouseRoutes();
 
@@ -81,7 +82,10 @@ const inventoryAllowedSections = [
   reportsSection
 ];
 
-const warehouseCorintoSections = [corintoSupplyRequestsSection];
+const warehouseCorintoSections = [
+  corintoDriversUploadSection,
+  corintoSupplyRequestsSection,
+];
 
 const { supplyRequestsSection: agencySupplyRequestsSection } =
   getAgencyCorintoRoutes();

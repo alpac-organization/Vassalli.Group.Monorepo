@@ -1,5 +1,5 @@
 import type { SidebarLink } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
-import { FileCheckIcon, FilePenIcon, InboxIcon, ShieldCheckIcon, TruckIcon, WarehouseIcon, WeightTildeIcon } from "lucide-react";
+import { FileCheckIcon, FilePenIcon, InboxIcon, ShieldCheckIcon, TruckIcon, UploadCloudIcon, WarehouseIcon, WeightTildeIcon } from "lucide-react";
 
 export const getCorintoWarehouseRoutes = () => {
 
@@ -45,6 +45,13 @@ export const getCorintoWarehouseRoutes = () => {
       icon: FilePenIcon
    };
 
+   const driversUploadSection: SidebarLink = {
+      id: "drivers-upload",
+      label: "Subir lista de conductores",
+      path: "drivers-upload",
+      icon: UploadCloudIcon,
+   };
+
    const supplyRequestsSection: SidebarLink = {
       id: "supply-requests",
       label: "Solicitudes de Materiales",
@@ -59,6 +66,7 @@ export const getCorintoWarehouseRoutes = () => {
       scaleSection,
       inboundSection,
       warehouseReportSection,
+      driversUploadSection,
       supplyRequestsSection
    }
 }
