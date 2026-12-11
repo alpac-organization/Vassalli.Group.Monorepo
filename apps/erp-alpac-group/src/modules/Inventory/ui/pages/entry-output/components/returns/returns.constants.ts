@@ -12,6 +12,7 @@ export interface ReturnsFiltersValues {
   code: string;
   output_code: string;
   reason: InventoryReturnReason | "";
+  status: InventoryReturnStatus | "";
 }
 
 export const DEFAULT_RETURNS_FILTERS: ReturnsFiltersValues = {
@@ -20,6 +21,7 @@ export const DEFAULT_RETURNS_FILTERS: ReturnsFiltersValues = {
   code: "",
   output_code: "",
   reason: "",
+  status: "",
 };
 
 export const RETURNS_STATUS_TABS = [

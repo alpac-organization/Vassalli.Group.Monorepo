@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DataTable, Pagination } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
-import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { InventoryReturnsServices } from "@app/modules/Inventory/infrastructure/services/inventory-returns-services";
@@ -13,17 +12,13 @@ import {
 } from "@app/modules/Inventory/ui/hooks/useInventoryReturns";
 import {
   DEFAULT_RETURNS_FILTERS,
-  RETURNS_STATUS_TABS,
   type ReturnsFiltersValues,
 } from "./returns.constants";
 import { GetInventoryReturnsColumnsToTable } from "./returns.variants";
 import { ReturnDetailModal } from "./return-detail-modal";
 import { ReturnsSectionFilters } from "./returns-section-filters";
 
-import type {
-  InventoryReturnResolutionType,
-  InventoryReturnStatus,
-} from "@app/modules/Inventory/domain/api-contract/requests/inventory-returns.request";
+import type { InventoryReturnResolutionType } from "@app/modules/Inventory/domain/api-contract/requests/inventory-returns.request";
 
 const inventoryReturnsServices = new InventoryReturnsServices(warehouseHttpHandler);
 
@@ -36,7 +31,6 @@ export const Returns = function ({ mode = "warehouse" }: ReturnsProps) {
   const { AlertComponent, handleRequestSuccess, handleRequestError } = useAlertState();
   const queryClient = useQueryClient();
 
-  const [statusFilter, setStatusFilter] = useState<InventoryReturnStatus | "">("");
   const [filters, setFilters] = useState<ReturnsFiltersValues>(DEFAULT_RETURNS_FILTERS);
   const [pageNumber, setPageNumber] = useState(1);
   const [selectedReturnId, setSelectedReturnId] = useState<string | null>(null);
@@ -49,7 +43,7 @@ export const Returns = function ({ mode = "warehouse" }: ReturnsProps) {
     code: filters.code || undefined,
     output_code: filters.output_code || undefined,
     reason: filters.reason || undefined,
-    status: statusFilter || undefined,
+    status: filters.status || undefined,
     page_number: pageNumber,
     page_size: 10,
   });
@@ -178,35 +172,24 @@ export const Returns = function ({ mode = "warehouse" }: ReturnsProps) {
         }}
         onClear={() => {
           setFilters(DEFAULT_RETURNS_FILTERS);
-          setStatusFilter("");
           setPageNumber(1);
         }}
       />
 
-      <div className="relative">
-        <DataTable
-          isLoading={isPending || isFetching}
-          title="Devoluciones de inventario"
-          data={data?.data ?? []}
-          columns={columns}
-          pagination={
-            <Pagination
-              pageSize={data?.page_size ?? 10}
-              totalRecords={data?.total ?? 0}
-              currentPage={data?.page_number ?? pageNumber}
-              onPageChange={setPageNumber}
-            />
-          }
-        />
-        <StatusTabsOverlay
-          tabs={RETURNS_STATUS_TABS}
-          activeTab={statusFilter}
-          onChange={(tabId) => {
-            setStatusFilter(tabId as InventoryReturnStatus | "");
-            setPageNumber(1);
-          }}
-        />
-      </div>
+      <DataTable
+        isLoading={isPending || isFetching}
+        title="Devoluciones de inventario"
+        data={data?.data ?? []}
+        columns={columns}
+        pagination={
+          <Pagination
+            pageSize={data?.page_size ?? 10}
+            totalRecords={data?.total ?? 0}
+            currentPage={data?.page_number ?? pageNumber}
+            onPageChange={setPageNumber}
+          />
+        }
+      />
 
       <ReturnDetailModal
         mode={mode}

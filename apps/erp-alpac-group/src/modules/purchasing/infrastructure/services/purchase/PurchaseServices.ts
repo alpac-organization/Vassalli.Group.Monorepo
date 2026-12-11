@@ -3,6 +3,7 @@ import type { IPurchaseServices } from "@app/modules/purchasing/application/inte
 import type { PurchaseRequestMainPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/create-purchase-request-payload";
 import type { DeletePurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/delete-purchase-request-payload";
 import type { GetMonthlyPurchaseReportPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-monthly-purchase-report-payload";
+import type { GetPurchaseRequestTimingsReportPdfPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-request-timings-report-payload";
 import type { GetPurchaseOrderDetailsPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-order-details-payload";
 import type { PurchaseOrderDocumentRequest } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-order-request";
 import type { GetPurchaseOrdersPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-orders-payload";
@@ -190,5 +191,16 @@ export class PurchaseServices implements IPurchaseServices {
 		const { company_id, module_code, purchase_request_id, reason } = payload;
 		const url = `/companies/${company_id}/modules/${module_code}/purchase-requests/${purchase_request_id}/annul`;
 		await this.apiHandler.post<void>(url, { reason });
+	}
+
+	async GetPurchaseRequestTimingsReportPdf(
+		payload: GetPurchaseRequestTimingsReportPdfPayload,
+	): Promise<Blob> {
+		const { company_id, module_code, ...rest } = payload;
+		const url = `/companies/${company_id}/modules/${module_code}/purchase-requests/timings-report/pdf`;
+		return this.apiHandler.get<Blob>(url, {
+			params: cleanParams(rest),
+			responseType: "blob",
+		});
 	}
 }

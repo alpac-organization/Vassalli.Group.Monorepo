@@ -16,10 +16,19 @@ import {
 import {
   DEFAULT_RETURNS_FILTERS,
   RETURN_REASON_OPTIONS,
+  RETURNS_STATUS_TABS,
   type ReturnsFiltersValues,
 } from "./returns.constants";
 
-import type { InventoryReturnReason } from "@app/modules/Inventory/domain/api-contract/requests/inventory-returns.request";
+import type {
+  InventoryReturnReason,
+  InventoryReturnStatus,
+} from "@app/modules/Inventory/domain/api-contract/requests/inventory-returns.request";
+
+const STATUS_FILTER_OPTIONS: Option[] = RETURNS_STATUS_TABS.map((item) => ({
+  value: item.id,
+  label: item.label,
+}));
 
 const REASON_FILTER_OPTIONS: Option[] = [
   { value: "", label: "Todos" },
@@ -95,6 +104,7 @@ export const ReturnsSectionFilters = function ({
       code: values.code.trim(),
       output_code: values.output_code.trim(),
       reason: values.reason || "",
+      status: values.status || "",
     };
     onApply(sanitized);
     reset(sanitized);
@@ -109,7 +119,7 @@ export const ReturnsSectionFilters = function ({
     <div className="flex flex-col gap-4">
       <SectionHeader
         title="Filtros de búsqueda"
-        subtitle="Filtra las devoluciones por código, salida de origen, motivo, área o sucursal."
+        subtitle="Filtra las devoluciones por código, salida de origen, motivo, estado, área o sucursal."
       />
 
       <form
@@ -192,6 +202,27 @@ export const ReturnsSectionFilters = function ({
                   options={REASON_FILTER_OPTIONS}
                   onChange={(value) =>
                     field.onChange((value ? String(value) : "") as InventoryReturnReason | "")
+                  }
+                  placeholder="Todos"
+                  appearance="dark"
+                  labelClassName={labelClassName}
+                  className={dropdownClassName}
+                />
+              )}
+            />
+          </div>
+
+          <div className="w-full sm:w-56">
+            <Controller
+              name="status"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  label="Estado"
+                  value={field.value ?? ""}
+                  options={STATUS_FILTER_OPTIONS}
+                  onChange={(value) =>
+                    field.onChange((value ? String(value) : "") as InventoryReturnStatus | "")
                   }
                   placeholder="Todos"
                   appearance="dark"

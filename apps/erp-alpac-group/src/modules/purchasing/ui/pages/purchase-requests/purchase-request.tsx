@@ -17,6 +17,7 @@ import { OccasionalMaterialTab } from "@app/modules/purchasing/ui/pages/purchase
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { MONTHLY_TAB_ID, shouldShowMonthlyNote, dismissMonthlyNote } from "@app/modules/purchasing/ui/pages/purchase-requests/utils/get-notification-req-mensual";
+import { PurchaseRequestTimingsReportModal } from "@app/modules/purchasing/ui/pages/purchase-requests/components/reports/timings-report-modal/purchase-request-timings-report-modal";
 
 
 export const PurchaseRequest = () => {
@@ -37,6 +38,7 @@ export const PurchaseRequest = () => {
 
 	const [activeTab, setActiveTab] = useState("requisitions");
 	const [isMonthlyNoteVisible, setIsMonthlyNoteVisible] = useState(false);
+	const [isTimingsReportOpen, setIsTimingsReportOpen] = useState(false);
 
 	useEffect(() => {
 		if (activeTab !== MONTHLY_TAB_ID) {
@@ -61,6 +63,7 @@ export const PurchaseRequest = () => {
 					currentBranchId={branchId ?? ""}
 					onRequestError={handleRequestError}
 					onRequestSuccess={handleRequestSuccess}
+					onOpenTimingsReport={() => setIsTimingsReportOpen(true)}
 				/>
 			),
 		},
@@ -177,6 +180,13 @@ export const PurchaseRequest = () => {
 					</m.div>
 				) : null}
 			</AnimatePresence>
+
+			<PurchaseRequestTimingsReportModal
+				isOpen={isTimingsReportOpen}
+				onClose={() => setIsTimingsReportOpen(false)}
+				onRequestSuccess={handleRequestSuccess}
+				onRequestError={handleRequestError}
+			/>
 
 			{AlertComponent}
 		</m.div>
