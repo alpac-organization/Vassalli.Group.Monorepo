@@ -21,35 +21,58 @@ function displayText(value?: string | null) {
   return value?.trim() || emptyCell;
 }
 
-export function canProcessPurchaseOrderInventoryEntry(
+export function isOperationalRequisitionOrder(
+  order?: GetPurchaseOrdersResponse | null,
+): boolean {
+  if (!order) return false;
+  return (
+    order.purchase_request?.request_type ===
+      PurchaseRequestEnum.Requisition.textValue &&
+    order.purchase_request?.destination ===
+      PurchaseRequestDestinationEnum.ServiceOrder.textValue
+  );
+}
+
+export function canProcessPurchaseOrder(
   order?: GetPurchaseOrdersResponse | null,
 ): boolean {
   if (!order) return false;
   if (order.status !== PurchaseOrderStatusEnum.Pending.textValue) return false;
-  if (
-    order.purchase_request?.request_type !==
-    PurchaseRequestEnum.Requisition.textValue
-  ) {
-    return false;
-  }
-  if (
-    order.purchase_request?.destination !==
-    PurchaseRequestDestinationEnum.ServiceOrder.textValue
-  ) {
-    return false;
-  }
+  return isOperationalRequisitionOrder(order) && order.requires_inventory_entry === true;
+}
+
+export function canGeneratePurchaseOrderDocument(
+  order?: GetPurchaseOrdersResponse | null,
+): boolean {
+  if (!order) return false;
+  if (!isOperationalRequisitionOrder(order)) return true;
+
+  return (
+    order.status === PurchaseOrderStatusEnum.Processed.textValue ||
+    order.status === PurchaseOrderStatusEnum.Generated.textValue
+  );
+}
+
+export function canProcessPurchaseOrderInventoryEntry(
+  order?: GetPurchaseOrdersResponse | null,
+): boolean {
+  if (!order) return false;
+  if (order.status !== PurchaseOrderStatusEnum.Processed.textValue) return false;
+  if (!isOperationalRequisitionOrder(order)) return false;
 
   return order.requires_inventory_entry === true;
 }
 
 export type PurchaseOrderTableColumnHandlers = {
   onViewDetail?: (row: GetPurchaseOrdersResponse) => void;
+  onProcessPurchaseOrder?: (row: GetPurchaseOrdersResponse) => void;
   onGeneratePurchaseOrderPdf?: (row: GetPurchaseOrdersResponse) => void;
   onProcessInventoryEntry?: (row: GetPurchaseOrdersResponse) => void;
 };
 
 export function getPurchaseOrderTableColumns({
   onViewDetail,
+  onProcessPurchaseOrder,
   onGeneratePurchaseOrderPdf,
   onProcessInventoryEntry,
 }: PurchaseOrderTableColumnHandlers = {}): TableColumn<GetPurchaseOrdersResponse>[] {
@@ -139,11 +162,21 @@ export function getPurchaseOrderTableColumns({
             label: "Ver detalle",
             onClick: () => onViewDetail?.(row),
           },
-          {
+        ];
+
+        if (canProcessPurchaseOrder(row)) {
+          items.push({
+            label: "Procesar orden de compra",
+            onClick: () => onProcessPurchaseOrder?.(row),
+          });
+        }
+
+        if (canGeneratePurchaseOrderDocument(row)) {
+          items.push({
             label: "Generar orden de compra",
             onClick: () => onGeneratePurchaseOrderPdf?.(row),
-          },
-        ];
+          });
+        }
 
         if (canProcessPurchaseOrderInventoryEntry(row)) {
           items.push({

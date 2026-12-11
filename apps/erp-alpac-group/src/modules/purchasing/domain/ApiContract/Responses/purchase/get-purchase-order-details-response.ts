@@ -30,6 +30,8 @@ export interface PurchaseOrderDetailItem {
 	product_id: string;
 	product_name: string | null;
 	product_code: string | null;
+	unit_measure_name?: string | null;
+	unit_measure_symbol?: string | null;
 	cost_center_information: CostCenterInformation | null;
 	quantity: number;
 	unit_price: number;
