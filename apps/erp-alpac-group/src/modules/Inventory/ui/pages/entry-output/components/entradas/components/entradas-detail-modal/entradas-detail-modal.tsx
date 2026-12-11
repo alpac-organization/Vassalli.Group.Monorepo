@@ -132,12 +132,12 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
 
       for (const item of sourceItems) {
          const info = item.cost_center_information;
-         const name = info?.cost_center_name ?? item.cost_center_name ?? null;
+         const name = info?.cost_center_name ?? null;
          const code =
             info?.cost_center_code !== null && info?.cost_center_code !== undefined
                ? String(info.cost_center_code)
-               : (item.cost_center_code ?? null);
-         const key = info?.cost_center_id ?? item.cost_center_id ?? name ?? code;
+               : null;
+         const key = info?.cost_center_id ?? name ?? code;
 
          if (key && (name || code) && !seen.has(key)) {
             seen.set(key, { name: name ?? code!, code: name ? code : null });

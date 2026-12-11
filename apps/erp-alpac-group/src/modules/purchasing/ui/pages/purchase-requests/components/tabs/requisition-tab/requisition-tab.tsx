@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button, DataTable, Pagination, type TableColumn } from "@alpac/design-system";
-import { PackagePlusIcon } from "lucide-react";
+import { FileBarChart2, PackagePlusIcon } from "lucide-react";
 import { PurchaseRequestModal } from "@app/modules/purchasing/ui/pages/purchase-requests/components/purchase-request-modal/purchase-request-modal";
 import { PurchaseRequestEnum } from "@app/modules/purchasing/domain/enums/purchase-request.enum";
 import { PurchaseRequestStatusEnum } from "@app/modules/purchasing/domain/enums/purchase-request-status.enum";
@@ -36,6 +36,7 @@ export const RequisitionTab = ({
 	currentBranchId,
 	onRequestError,
 	onRequestSuccess,
+	onOpenTimingsReport,
 }: RequisitionTabProps) => {
 
 	const { companyId, moduleCode, role, companyAlias } = useUserStore();
@@ -259,6 +260,16 @@ export const RequisitionTab = ({
 						setIsRequisitionModalOpen(true);
 					}}
 				/>
+				{onOpenTimingsReport && (
+					<Button
+						type="button"
+						size="giant"
+						label="Generar reporte"
+						icon={<FileBarChart2 size={20} />}
+						className="w-full! md:w-auto! text-[15px]! rounded-md! text-white! bg-emerald-600! hover:bg-emerald-700! dark:bg-emerald-700! dark:hover:bg-emerald-600!"
+						onClick={onOpenTimingsReport}
+					/>
+				)}
 			</div>
 
 			<PurchaseRequestFilters

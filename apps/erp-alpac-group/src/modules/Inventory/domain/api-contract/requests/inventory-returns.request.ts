@@ -21,6 +21,8 @@ export type InventoryReturnResolutionType =
 export interface GetInventoryReturnsRequest {
   company_id: string;
   module_code: string;
+  branch_id?: string;
+  work_area_id?: string;
   code?: string;
   output_code?: string;
   status?: InventoryReturnStatus | "";

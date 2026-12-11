@@ -11,7 +11,9 @@ const buildValidInput = () => ({
   items: [
     {
       purchase_order_item_id: "order-item-1",
-      cost_center_id: "cost-center-1",
+      cost_center_information: {
+        cost_center_id: "cost-center-1",
+      },
     },
   ],
 });
@@ -56,7 +58,7 @@ describe("register_inventory_entry_form_rules", () => {
   it("rejects items when a product lacks an associated cost center", () => {
     const result = validateRegisterEntryForm({
       ...buildValidInput(),
-      items: [{ purchase_order_item_id: "order-item-1", cost_center_id: null }],
+      items: [{ purchase_order_item_id: "order-item-1", cost_center_information: null }],
     });
 
     expect(result.isValid).toBe(false);

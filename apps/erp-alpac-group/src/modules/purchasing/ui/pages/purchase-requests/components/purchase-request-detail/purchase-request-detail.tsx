@@ -41,7 +41,16 @@ const formatProductUnitDisplay = (
 };
 
 const formatStockQuantity = (value: number): string =>
-  value.toLocaleString(undefined, { maximumFractionDigits: 2 });
+  value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+
+const sanitizeDecimalInput = (raw: string): string => {
+  const normalized = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
+  const dotIndex = normalized.indexOf(".");
+  if (dotIndex === -1) return normalized;
+  const intPart = normalized.slice(0, dotIndex);
+  const decPart = normalized.slice(dotIndex + 1).replace(/\./g, "").slice(0, 2);
+  return `${intPart}.${decPart}`;
+};
 
 type StockAlert = {
   type: "success" | "error" | "warning" | "info";
@@ -402,18 +411,16 @@ export const PurchaseRequestDetail = ({
                       render={({ field }) => (
                         <InputText
                           label="Cantidad"
-                          type="number"
-                          step="any"
+                          type="text"
                           inputMode="decimal"
-                          min={0}
                           placeholder="0.00"
                           isRequired
                           className={inputClassName}
                           labelClassName={labelClassName}
-                          value={field.value ?? ""}
+                          value={field.value === 0 ? "" : (field.value ?? "")}
                           onChange={(e) => {
-                            const raw = e.target.value;
-                            field.onChange(raw === "" ? "" : raw);
+                            const sanitized = sanitizeDecimalInput(e.target.value);
+                            field.onChange(sanitized);
                             if (hasAttemptedSubmit) {
                               void trigger(
                                 `purchase_request_items.${index}.quantity`,

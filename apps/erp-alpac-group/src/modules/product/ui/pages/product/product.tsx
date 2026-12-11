@@ -28,11 +28,14 @@ import type { GetProductResponse } from "@app/modules/product/domain/ApiContract
 import type { GetProductCategoryResponse } from "@app/modules/product/domain/ApiContract/Responses/product-category/get-product-category.response";
 import { ProductUsageType } from "@app/core/enums/product-usage-type.enum";
 import { ProductStatus } from "@app/core/enums/product-status.enum";
+import { RoleEnum } from "@app/core/enums/role.enum";
 
 const PAGE_SIZE = 5;
 
 export const Product = () => {
-   const { companyId, moduleCode } = useUserStore();
+   const { companyId, moduleCode, role } = useUserStore();
+   const canCreateProduct =
+      role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER;
    const {
       alertState,
       handleCloseAlert,
@@ -236,16 +239,18 @@ export const Product = () => {
             isLoadingProducts && <Loader title="Cargando productos..." />
          }
 
-         <div className="w-full flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-start">
-            <Button
-               type="button"
-               size="giant"
-               label="Registrar Producto"
-               icon={<BlocksIcon size={20} />}
-               className="w-full! md:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-               onClick={onOpenCreateProduct}
-            />
-         </div>
+         {canCreateProduct && (
+            <div className="w-full flex flex-col gap-4 md:flex-row md:flex-wrap md:items-center md:justify-start">
+               <Button
+                  type="button"
+                  size="giant"
+                  label="Registrar Producto"
+                  icon={<BlocksIcon size={20} />}
+                  className="w-full! md:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+                  onClick={onOpenCreateProduct}
+               />
+            </div>
+         )}
 
          <div className="flex justify-between items-center pt-4 border-t border-t-slate-600 dark:border-t-neutral-600">
          <div className="flex flex-col justify-center">
