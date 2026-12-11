@@ -372,7 +372,11 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
                       field.onChange(value);
                       setFormError(null);
                     }}
-                    error={errors.invoice_date?.message}
+                    error={
+                      typeof errors.invoice_date?.message === "string"
+                        ? errors.invoice_date.message
+                        : undefined
+                    }
                     errorVariant="text"
                     disabled={isProcessed || RegisterInventoryEntry.isPending}
                     className={inputClassName}
