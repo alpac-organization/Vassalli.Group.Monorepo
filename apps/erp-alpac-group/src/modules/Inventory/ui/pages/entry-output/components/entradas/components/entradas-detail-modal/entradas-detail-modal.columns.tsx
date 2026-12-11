@@ -30,20 +30,12 @@ const renderBadgeCell = (label: string | null, color: string) =>
     renderEmptyCell()
   );
 
-const renderCostCenterCell = ({
-  name,
-  code,
-  costCenterInfo,
-}: {
-  name?: string | null;
-  code?: string | null;
-  costCenterInfo?: CostCenterInformation | null;
-}) => {
-  const resolvedName = costCenterInfo?.cost_center_name ?? name ?? null;
+const renderCostCenterCell = (costCenterInfo?: CostCenterInformation | null) => {
+  const resolvedName = costCenterInfo?.cost_center_name ?? null;
   const resolvedCode =
     costCenterInfo?.cost_center_code !== null && costCenterInfo?.cost_center_code !== undefined
       ? String(costCenterInfo.cost_center_code)
-      : (code ?? null);
+      : null;
   const label = resolvedName ?? resolvedCode;
 
   if (!label) {
@@ -122,12 +114,7 @@ export const ORDER_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
   {
     key: "cost_center_name",
     label: "Centro de costo destino",
-    render: (item) =>
-      renderCostCenterCell({
-        name: item.cost_center_name,
-        code: item.cost_center_code,
-        costCenterInfo: item.cost_center_information,
-      }),
+    render: (item) => renderCostCenterCell(item.cost_center_information),
   },
   {
     key: "supplier_name",
@@ -166,12 +153,7 @@ export const REQUEST_ITEMS_COLUMNS: TableColumn<InventoryEntryPurchaseRequestIte
   {
     key: "cost_center_name",
     label: "Centro de costo destino",
-    render: (item) =>
-      renderCostCenterCell({
-        name: item.cost_center_name,
-        code: item.cost_center_code,
-        costCenterInfo: item.cost_center_information,
-      }),
+    render: (item) => renderCostCenterCell(item.cost_center_information),
   },
   {
     key: "description",

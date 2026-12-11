@@ -37,11 +37,11 @@ const resolveItemCostCenter = (
   fallbackName?: string | null,
 ): string => {
   const info = item.cost_center_information;
-  const name = info?.cost_center_name ?? item.cost_center_name ?? fallbackName ?? null;
+  const name = info?.cost_center_name ?? fallbackName ?? null;
   const code =
     info?.cost_center_code !== null && info?.cost_center_code !== undefined
       ? String(info.cost_center_code)
-      : (item.cost_center_code ?? null);
+      : null;
 
   return name?.trim() || code?.trim() || EMPTY_VALUE;
 };
@@ -52,11 +52,11 @@ const resolveDesignatedCostCenters = (detail: InventoryEntryDetail): string => {
 
   for (const item of detail.items ?? []) {
     const info = item.cost_center_information;
-    const name = info?.cost_center_name ?? item.cost_center_name ?? null;
+    const name = info?.cost_center_name ?? null;
     const code =
       info?.cost_center_code !== null && info?.cost_center_code !== undefined
         ? String(info.cost_center_code)
-        : (item.cost_center_code ?? null);
+        : null;
     const label = name?.trim() || code?.trim();
 
     if (label && !seen.has(label)) {

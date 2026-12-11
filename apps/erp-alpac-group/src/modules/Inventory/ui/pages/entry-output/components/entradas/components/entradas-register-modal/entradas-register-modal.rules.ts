@@ -6,7 +6,6 @@ export const MAX_OBSERVATIONS_LENGTH = 500;
 
 export interface RegisterEntryValidationItem {
   purchase_order_item_id: string | null;
-  cost_center_id?: string | null;
   cost_center_information?: {
     cost_center_id?: string | null;
   } | null;
@@ -30,10 +29,7 @@ export const resolveEntryItemCostCenterId = (
   item: RegisterEntryValidationItem,
 ): string | null => {
   const fromInfo = item.cost_center_information?.cost_center_id?.trim();
-  if (fromInfo) return fromInfo;
-
-  const fromFlat = item.cost_center_id?.trim();
-  return fromFlat || null;
+  return fromInfo || null;
 };
 
 export const validateInvoiceNumber = (value: string): true | string => {
