@@ -1,6 +1,7 @@
 import type { PurchaseRequestMainPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/create-purchase-request-payload";
 import type { DeletePurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/delete-purchase-request-payload";
 import type { GetMonthlyPurchaseReportPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-monthly-purchase-report-payload";
+import type { GetPurchaseRequestTimingsReportPdfPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-request-timings-report-payload";
 import type { GetPurchaseOrderDetailsPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-order-details-payload";
 import type { PurchaseOrderDocumentRequest } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-order-request";
 import type { GetPurchaseOrdersPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-orders-payload";
@@ -47,6 +48,10 @@ export interface IPurchaseServices {
 	GetMonthlyPurchaseReport(
 		payload: GetMonthlyPurchaseReportPayload,
 	): Promise<GetMonthlyPurchaseReportResponse>;
+
+	GetPurchaseRequestTimingsReportPdf(
+		payload: GetPurchaseRequestTimingsReportPdfPayload,
+	): Promise<Blob>;
 
 	CreatePurchaseRequest(payload: PurchaseRequestMainPayload): Promise<void>;
 

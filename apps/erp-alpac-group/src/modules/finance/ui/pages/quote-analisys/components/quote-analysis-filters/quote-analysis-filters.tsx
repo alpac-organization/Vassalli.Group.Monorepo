@@ -1,34 +1,54 @@
-import { Button, Dropdown } from "@alpac/design-system";
+import { Button, Dropdown, InputText, SectionHeader } from "@alpac/design-system";
 import { useMemo, useState } from "react";
 import {
   AccountingReviewStatus,
   AccountingTypeOptions,
   type accountingReviewStatusType,
 } from "@app/modules/finance/domain/enum/analysis-quotation/accounting-review-status";
+import {
+  PriorityLevelOptions,
+  type PriorityLevelType,
+} from "@app/modules/purchasing/domain/enums/purchase-request-priority-level.enum";
+import {
+  PurchaseRequestTypeOptions,
+  type PurchaseRequestType,
+} from "@app/modules/purchasing/domain/enums/purchase-request.enum";
 import type { QuoteAnalysisFiltersProps } from "@app/modules/finance/ui/pages/quote-analisys/components/quote-analysis-filters/types/quote-analysis-filters.types";
 import {
   dropdownClassName,
+  inputClassName,
   labelClassName,
 } from "@app/modules/finance/ui/pages/quote-analisys/components/quote-analysis-filters/utils/styles";
 import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
+import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 
-const resolveStatus = (value: string | number): accountingReviewStatusType =>
-  AccountingTypeOptions.find((option) => option.value === value)?.value ??
-  AccountingReviewStatus.Pending.textValue;
+const resolveOptionValue = <T extends string>(
+  options: ReadonlyArray<{ value: T }>,
+  value: string | number,
+  fallback: T,
+): T | "" => {
+  if (value === "" || value == null) return "";
+  return options.find((option) => option.value === value)?.value ?? fallback;
+};
 
 export function QuoteAnalysisFilters({
   onApply,
   onClear,
 }: QuoteAnalysisFiltersProps) {
   const { companyId, moduleCode } = useUserStore();
+  const [selectedCode, setSelectedCode] = useState<string>("");
   const [selectedStatus, setSelectedStatus] = useState<string>("");
+  const [selectedPriorityLevel, setSelectedPriorityLevel] = useState<string>("");
+  const [selectedRequestType, setSelectedRequestType] = useState<string>("");
   const [selectedAreaId, setSelectedAreaId] = useState<string>("");
+  const [selectedBranchId, setSelectedBranchId] = useState<string>("");
 
   const { GetAreasByCompany } = useAreas({
-    company_id: companyId,
-    module_code: moduleCode,
+    company_id: companyId ?? "",
+    module_code: moduleCode ?? "",
   });
+  const { GetBranchesQuery } = useCompanies({ company_id: companyId });
 
   const areaOptions = useMemo(
     () =>
@@ -39,76 +59,171 @@ export function QuoteAnalysisFilters({
     [GetAreasByCompany.data],
   );
 
+  const branchOptions = useMemo(
+    () =>
+      (GetBranchesQuery.data ?? []).map((branch) => ({
+        label: branch.branch_name,
+        value: branch.branch_id,
+      })),
+    [GetBranchesQuery.data],
+  );
+
+  const priorityLevelOptions = useMemo(
+    () =>
+      PriorityLevelOptions.map((priority) => ({
+        label: priority.label,
+        value: priority.textValue,
+      })),
+    [],
+  );
+
+  const requestTypeOptions = useMemo(
+    () =>
+      PurchaseRequestTypeOptions.map((requestType) => ({
+        label: requestType.label,
+        value: requestType.textValue,
+      })),
+    [],
+  );
+
   const handleClear = () => {
+    setSelectedCode("");
     setSelectedStatus("");
+    setSelectedPriorityLevel("");
+    setSelectedRequestType("");
     setSelectedAreaId("");
+    setSelectedBranchId("");
     onClear();
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex justify-between items-center">
-        <div className="flex flex-col justify-center gap-2">
-          <h3 className="p-0! m-0!">Filtros</h3>
-          <small className="text-gray-500 dark:text-gray-300 text-[12px] sm:text-sm leading-snug">
-            Filtra las solicitudes de revisión contable por estado y área.
-          </small>
-        </div>
-      </div>
+    <div className="flex flex-col gap-4 pt-2 border-t border-slate-200 dark:border-neutral-700">
+      <SectionHeader
+        title="Filtros"
+        subtitle="Filtra las solicitudes de revisión contable por código de solicitud, estado de revisión, nivel de prioridad, tipo de solicitud, área y sucursal."
+      />
 
       <form
         onSubmit={(event) => {
           event.preventDefault();
           onApply({
+            code: selectedCode.trim(),
             status: (selectedStatus || "") as accountingReviewStatusType | "",
+            priority_level: (selectedPriorityLevel || "") as PriorityLevelType | "",
+            request_type: (selectedRequestType || "") as PurchaseRequestType | "",
             area_id: selectedAreaId,
+            branch_id: selectedBranchId,
           });
         }}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-end"
+        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 items-end"
       >
-        <div className="flex flex-col min-w-0">
-          <Dropdown
-            appearance="dark"
-            label="Estado"
-            placeholder="Seleccione un estado"
-            options={AccountingTypeOptions}
-            value={selectedStatus}
-            onChange={(value) => setSelectedStatus(resolveStatus(value))}
-            labelClassName={labelClassName}
-            valueClassName={labelClassName}
-            className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
-          />
-        </div>
+        <InputText
+          label="Código de solicitud"
+          placeholder="Ej. REQ-2026-00142"
+          value={selectedCode}
+          onChange={(event) => setSelectedCode(event.target.value)}
+          labelClassName={labelClassName}
+          className={`${inputClassName} h-[42px]! sm:h-[46px]!`}
+        />
 
-        <div className="flex flex-col min-w-0">
-          <Dropdown
-            appearance="dark"
-            label="Área"
-            placeholder="Seleccione un área"
-            options={areaOptions}
-            value={selectedAreaId}
-            onChange={(value) => setSelectedAreaId(String(value))}
-            labelClassName={labelClassName}
-            valueClassName={labelClassName}
-            className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
-          />
-        </div>
+        <Dropdown
+          appearance="dark"
+          label="Estado de la revisión"
+          placeholder="Seleccione un estado de revisión"
+          options={AccountingTypeOptions}
+          value={selectedStatus}
+          onChange={(value) =>
+            setSelectedStatus(
+              resolveOptionValue(
+                AccountingTypeOptions,
+                value,
+                AccountingReviewStatus.Pending.textValue,
+              ),
+            )
+          }
+          labelClassName={labelClassName}
+          valueClassName={labelClassName}
+          className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
+        />
 
-        <div className="flex flex-row gap-3 min-w-0 w-full items-end self-end">
-          <Button
-            type="submit"
-            size="giant"
-            className="flex-1! sm:flex-none! w-full! sm:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-            label="Aplicar filtros"
-          />
-          <Button
-            type="button"
-            size="giant"
-            className="flex-1! sm:flex-none! w-full! sm:w-auto! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-            label="Limpiar filtros"
-            onClick={handleClear}
-          />
-        </div>
+        <Dropdown
+          appearance="dark"
+          label="Nivel de prioridad"
+          placeholder="Seleccione una prioridad"
+          options={priorityLevelOptions}
+          value={selectedPriorityLevel}
+          onChange={(value) =>
+            setSelectedPriorityLevel(
+              resolveOptionValue(
+                priorityLevelOptions,
+                value,
+                priorityLevelOptions[0].value,
+              ),
+            )
+          }
+          labelClassName={labelClassName}
+          valueClassName={labelClassName}
+          className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
+        />
+
+        <Dropdown
+          appearance="dark"
+          label="Tipo de solicitud"
+          placeholder="Seleccione un tipo"
+          options={requestTypeOptions}
+          value={selectedRequestType}
+          onChange={(value) =>
+            setSelectedRequestType(
+              resolveOptionValue(
+                requestTypeOptions,
+                value,
+                requestTypeOptions[0].value,
+              ),
+            )
+          }
+          labelClassName={labelClassName}
+          valueClassName={labelClassName}
+          className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
+        />
+
+        <Dropdown
+          appearance="dark"
+          label="Área"
+          placeholder="Seleccione un área"
+          options={areaOptions}
+          value={selectedAreaId}
+          onChange={(value) => setSelectedAreaId(String(value ?? ""))}
+          labelClassName={labelClassName}
+          valueClassName={labelClassName}
+          className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
+        />
+
+        <Dropdown
+          appearance="dark"
+          label="Sucursal"
+          placeholder="Seleccione una sucursal"
+          options={branchOptions}
+          value={selectedBranchId}
+          onChange={(value) => setSelectedBranchId(String(value ?? ""))}
+          labelClassName={labelClassName}
+          valueClassName={labelClassName}
+          className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
+        />
+
+        <Button
+          type="submit"
+          size="giant"
+          className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+          label="Aplicar filtros"
+        />
+
+        <Button
+          type="button"
+          size="giant"
+          className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
+          label="Limpiar filtros"
+          onClick={handleClear}
+        />
       </form>
     </div>
   );
