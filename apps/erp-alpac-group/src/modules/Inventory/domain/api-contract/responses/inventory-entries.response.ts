@@ -22,7 +22,7 @@ export interface InventoryEntry {
 
 export interface InventoryEntryPurchaseRequestItem {
   purchase_request_item_id: string;
-  quantity: number;
+  quantity: number; 
   quantity_unit: number | null;
   description: string | null;
   justification: string | null;
@@ -30,9 +30,6 @@ export interface InventoryEntryPurchaseRequestItem {
   product_code: string | null;
   unit_measure_name: string | null;
   unit_measure_symbol: string | null;
-  cost_center_id?: string | null;
-  cost_center_name?: string | null;
-  cost_center_code?: string | null;
   cost_center_information?: CostCenterInformation | null;
 }
 
@@ -53,9 +50,6 @@ export interface InventoryEntryItemDetail {
   unit_measure_symbol: string | null;
   supplier_id: string | null;
   supplier_name: string | null;
-  cost_center_id: string | null;
-  cost_center_name: string | null;
-  cost_center_code?: string | null;
   cost_center_information?: CostCenterInformation | null;
 }
 

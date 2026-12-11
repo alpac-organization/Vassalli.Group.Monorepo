@@ -119,11 +119,11 @@ const REGISTER_ENTRY_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
     label: "Centro de costo",
     render: (item) => {
       const info = item.cost_center_information;
-      const name = info?.cost_center_name ?? item.cost_center_name ?? null;
+      const name = info?.cost_center_name ?? null;
       const code =
         info?.cost_center_code !== null && info?.cost_center_code !== undefined
           ? String(info.cost_center_code)
-          : (item.cost_center_code ?? null);
+          : null;
       const label = name ?? code;
 
       if (!label) {
