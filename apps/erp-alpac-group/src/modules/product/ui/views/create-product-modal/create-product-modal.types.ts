@@ -27,7 +27,8 @@ export type CreateProductDraftSource = {
 	productDetails?: GetProductDetailsResponse;
 	companyId: string;
 	moduleCode: string;
-   	usageType: ProductUsageType;
+	usageType: ProductUsageType;
+	defaultCostCenterId?: string | null;
 };
 
 export type CreateProductDraft = {

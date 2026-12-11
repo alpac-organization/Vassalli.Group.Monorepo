@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
 import type { FormEvent } from "react";
 import {
 	Alert,
@@ -69,6 +69,7 @@ const emptyFormValues = (
 	companyId: string,
 	moduleCode: string,
 	usageType: ProductUsageType,
+	defaultCostCenterId: string | null = null,
 ): CreateProductRequest => ({
 	company_id: companyId,
 	module_code: moduleCode,
@@ -77,7 +78,7 @@ const emptyFormValues = (
 	category_id: "",
 	unit_measure_id: "",
 	area_id: null,
-	cost_center_id: null,
+	cost_center_id: defaultCostCenterId,
 	product_usage_type: usageType,
 	is_tax_exempt: false,
 	suppliers: [],
@@ -93,6 +94,7 @@ const resolveCreateProductDraft = (
 				source.companyId,
 				source.moduleCode,
 				source.usageType,
+				source.defaultCostCenterId ?? null,
 			),
 			supplierLinks: [],
 			categoryName: "",
@@ -175,7 +177,7 @@ export const CreateProductModal = ({
 }: CreateProductModalProps) => {
 
 	const { getMappedError } = useMappedError();
-	const { companyId, moduleCode, role, branchId, costCenterId, costCenterName } =
+	const { companyId, moduleCode, role, costCenterId } =
 		useUserStore();
 	const isEditMode = Boolean(selectedProduct?.product_id);
 	const isOperational = typeProductToRegister === "Operational";
@@ -183,12 +185,14 @@ export const CreateProductModal = ({
 	const isManager = role === RoleEnum.MANAGER;
 	const isOperator = role === RoleEnum.OPERATOR;
 	const isSupervisor = role === RoleEnum.SUPERVISOR;
-	const needsOperationalAreaSelection = isOperational && !isEditMode && isAdministrator;
+	const needsOperationalAreaSelection =
+		isOperational && !isEditMode && (isAdministrator || isManager);
 	const canChooseOperationalCostCenter =
 		isOperational && !isEditMode && (isAdministrator || isManager);
 	const isOperationalEdit = isEditMode && isOperational;
 	const isReadOnly =
-		selectedProduct?.product_status === "Inactive" || (isSupervisor && !isEditMode);
+		selectedProduct?.product_status === "Inactive" ||
+		((isSupervisor || isOperator) && !isEditMode);
 
 	const debugLog = (...args: unknown[]) => {
 		if (isOperationalEdit) console.log(...args);
@@ -242,12 +246,10 @@ export const CreateProductModal = ({
 					module_code: moduleCode,
 					area_id: selectedAreaId,
 					only_operational: true,
-					branch_id: branchId || undefined,
-					only_user_branch: true,
 				}
 				: undefined,
 		getCostCentersByBranchPayload:
-			isOpen && isOperational && (isManager || isEditMode)
+			isOpen && isOperational && isEditMode
 				? {
 					company_id: companyId,
 					module_code: moduleCode,
@@ -292,7 +294,8 @@ export const CreateProductModal = ({
 		syncedDraftSource.productDetails !== draftSource.productDetails ||
 		syncedDraftSource.companyId !== draftSource.companyId ||
 		syncedDraftSource.moduleCode !== draftSource.moduleCode ||
-		syncedDraftSource.usageType !== draftSource.usageType
+		syncedDraftSource.usageType !== draftSource.usageType ||
+		syncedDraftSource.defaultCostCenterId !== draftSource.defaultCostCenterId
 	) {
 		// Solo cambió la referencia del detalle (por ejemplo, un refetch en segundo plano)
 		const onlyDetailsRefreshed =
@@ -396,6 +399,32 @@ export const CreateProductModal = ({
 		? GetCostCenters.isPending || GetCostCenters.isFetching
 		: GetCostCentersByBranch.isPending || GetCostCentersByBranch.isFetching;
 
+	useEffect(() => {
+		if (
+			!isOpen ||
+			!needsOperationalAreaSelection ||
+			!selectedAreaId ||
+			isLoadingCostCenters
+		) {
+			return;
+		}
+
+		if (costCenterOptions.length === 1) {
+			setValue("cost_center_id", costCenterOptions[0].value, {
+				shouldValidate: true,
+			});
+			clearErrors("cost_center_id");
+		}
+	}, [
+		isOpen,
+		needsOperationalAreaSelection,
+		selectedAreaId,
+		isLoadingCostCenters,
+		costCenterOptions,
+		setValue,
+		clearErrors,
+	]);
+
 	const assignedSupplierIds = useMemo(
 		() => supplierLinks.map((link) => link.entity_id).filter(Boolean),
 		[supplierLinks],
@@ -475,7 +504,7 @@ export const CreateProductModal = ({
 	};
 
 	const handleCreateProduct = (values: CreateProductRequest) => {
-		if (isSupervisor) return;
+		if (isSupervisor || isOperator) return;
 		if (!validateSupplierLinks()) return;
 
 		const baseValues: CreateProductRequest = { ...values };
@@ -810,17 +839,6 @@ export const CreateProductModal = ({
 										}}
 									/>
 								)}
-							/>
-						)}
-
-						{isOperational && !isEditMode && isOperator && (
-							<InputText
-								label="Centro de costo (perfil)"
-								value={costCenterName || "Asignado por tu perfil"}
-								disabled
-								readOnly
-								labelClassName={labelClassName}
-								className={inputClassName}
 							/>
 						)}
 					</div>
