@@ -20,11 +20,14 @@ import { m } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import type { GetPurchaseOrdersPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-orders-payload";
 import {
+	canProcessPurchaseOrder,
 	canProcessPurchaseOrderInventoryEntry,
 	getPurchaseOrderTableColumns,
 } from "@app/modules/purchasing/ui/pages/purchase-order/utils/purchase-order-table-columns";
+import type { ConfirmPurchaseOrderItemPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/confirm-purchase-order-payload";
 import type { GetPurchaseOrdersResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-orders-response";
 import { PurchaseOrderDetailsModal } from "@app/modules/purchasing/ui/pages/purchase-order/components/purchase-order-details-modal/purchase-order-details-modal";
+import { ProcessPurchaseOrderModal } from "@app/modules/purchasing/ui/pages/purchase-order/components/process-purchase-order-modal/process-purchase-order-modal";
 import { ProcessInventoryEntryModal } from "@app/modules/purchasing/ui/pages/purchase-order/components/process-inventory-entry-modal/process-inventory-entry-modal";
 
 const dropdownClassName = "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
@@ -50,6 +53,10 @@ export const PurchaseOrder = () => {
 
 	const [isPurchaseOrderDetailsOpen, setIsPurchaseOrderDetailsOpen] = useState(false);
 	const [selectedPurchaseOrder, setSelectedPurchaseOrder] = useState<GetPurchaseOrdersResponse | null>(null);
+
+	const [isProcessOrderModalOpen, setIsProcessOrderModalOpen] = useState(false);
+	const [orderToProcess, setOrderToProcess] =
+		useState<GetPurchaseOrdersResponse | null>(null);
 
 	const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
 	const [entryOrder, setEntryOrder] = useState<GetPurchaseOrdersResponse | null>(null);
@@ -81,9 +88,10 @@ export const PurchaseOrder = () => {
 	});
 	
 	const { GetBranchesQuery } = useCompanies({ company_id: companyId });
-	const { GetPurchaseOrders, ProcessPurchaseOrderEntry } = usePurchaseOrders({
-		getPurchaseOrdersPayload: purchaseOrdersPayload,
-	});
+	const { GetPurchaseOrders, ConfirmPurchaseOrder, ProcessPurchaseOrderEntry } =
+		usePurchaseOrders({
+			getPurchaseOrdersPayload: purchaseOrdersPayload,
+		});
 
 	const purchaseOrders = GetPurchaseOrders.data?.data ?? [];
 	const totalRecords = GetPurchaseOrders.data?.total ?? 0;
@@ -146,6 +154,57 @@ export const PurchaseOrder = () => {
 		[generatePurchaseOrderPdf, handleRequestError],
 	);
 
+	const onProcessPurchaseOrder = useCallback(
+		(row: GetPurchaseOrdersResponse) => {
+			if (!canProcessPurchaseOrder(row)) return;
+			setOrderToProcess(row);
+			setIsProcessOrderModalOpen(true);
+		},
+		[],
+	);
+
+	const handleCloseProcessOrderModal = useCallback(() => {
+		setIsProcessOrderModalOpen(false);
+		setOrderToProcess(null);
+	}, []);
+
+	const handleConfirmProcessOrder = useCallback(
+		async (items: ConfirmPurchaseOrderItemPayload[]) => {
+			if (!orderToProcess || !canProcessPurchaseOrder(orderToProcess)) return;
+
+			try {
+				const result = await ConfirmPurchaseOrder.mutateAsync({
+					company_id: companyId,
+					module_code: moduleCode,
+					purchase_order_id: orderToProcess.purchase_order_id,
+					items,
+				});
+
+				const message =
+					result.is_partial && result.sub_purchase_request_code
+						? `Orden de compra ${result.purchase_order_code ?? ""} procesada parcialmente. Se generó la sub-requisición ${result.sub_purchase_request_code} por el saldo pendiente.`.trim()
+						: `Orden de compra ${result.purchase_order_code ?? ""} procesada correctamente.`.trim();
+
+				handleRequestSuccess(message);
+				handleCloseProcessOrderModal();
+			} catch (error) {
+				handleRequestError(
+					error,
+					"No se pudo procesar la orden de compra.",
+				);
+			}
+		},
+		[
+			ConfirmPurchaseOrder,
+			companyId,
+			handleCloseProcessOrderModal,
+			handleRequestError,
+			handleRequestSuccess,
+			moduleCode,
+			orderToProcess,
+		],
+	);
+
 	const onProcessInventoryEntry = useCallback(
 		(row: GetPurchaseOrdersResponse) => {
 			if (!canProcessPurchaseOrderInventoryEntry(row)) return;
@@ -196,10 +255,16 @@ export const PurchaseOrder = () => {
 		() =>
 			getPurchaseOrderTableColumns({
 				onViewDetail,
+				onProcessPurchaseOrder,
 				onGeneratePurchaseOrderPdf,
 				onProcessInventoryEntry,
 			}),
-		[onViewDetail, onGeneratePurchaseOrderPdf, onProcessInventoryEntry],
+		[
+			onViewDetail,
+			onProcessPurchaseOrder,
+			onGeneratePurchaseOrderPdf,
+			onProcessInventoryEntry,
+		],
 	);
 
 	const showLoader = GetPurchaseOrders.isLoading || isGenerating;
@@ -326,6 +391,14 @@ export const PurchaseOrder = () => {
 				isOpen={isPurchaseOrderDetailsOpen}
 				onClose={() => setIsPurchaseOrderDetailsOpen(false)}
 				purchaseOrder={selectedPurchaseOrder}
+			/>
+
+			<ProcessPurchaseOrderModal
+				isOpen={isProcessOrderModalOpen}
+				order={orderToProcess}
+				isLoading={ConfirmPurchaseOrder.isPending}
+				onClose={handleCloseProcessOrderModal}
+				onConfirm={(items) => void handleConfirmProcessOrder(items)}
 			/>
 
 			<ProcessInventoryEntryModal

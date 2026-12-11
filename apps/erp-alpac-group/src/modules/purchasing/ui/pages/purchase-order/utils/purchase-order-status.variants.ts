@@ -7,6 +7,11 @@ export const purchaseOrderStatusBadgeVariants = {
     badgeColor: "bg-amber-500/15 text-amber-300 border border-amber-400/40",
   },
 
+  [PurchaseOrderStatusEnum.Processed.textValue]: {
+    label: PurchaseOrderStatusEnum.Processed.label,
+    badgeColor: "bg-blue-500/15 text-blue-300 border border-blue-400/40",
+  },
+
   [PurchaseOrderStatusEnum.Generated.textValue]: {
     label: PurchaseOrderStatusEnum.Generated.label,
     badgeColor:
