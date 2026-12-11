@@ -17,18 +17,18 @@ export function usePayrollReports({
   GetPayrollReportsPayloadResponse,
   Error
 > {
-  const { companie_id, report_type, payroll_id, identification_number } =
+  const { company_id, report_type, payroll_id, identification_number } =
     payload;
   return useQuery<GetPayrollReportsPayloadResponse, Error>({
     queryKey: [
       "payrollReports",
-      companie_id,
+      company_id,
       report_type,
       payroll_id,
       identification_number,
     ],
     queryFn: () => payrollServices.generateReportsPayroll(payload),
-    enabled: enabled && Boolean(companie_id && report_type && payroll_id),
+    enabled: enabled && Boolean(company_id && report_type && payroll_id),
     staleTime: 1000 * 60 * 5,
     retry: 1,
     refetchOnWindowFocus: false,

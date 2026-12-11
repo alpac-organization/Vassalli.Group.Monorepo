@@ -16,7 +16,7 @@ export async function buildEmployeeReceivablesReportData({
   deductionsService,
 }: BuildEmployeeReceivablesDataParams): Promise<EmployeeReceivableItem[]> {
   const deductionsResponse = await deductionsService.GetDeductionsByAsync({
-    companie_id: companyId,
+    company_id: companyId,
     module_code: moduleCode,
     type: 1,
     page_number: 1,
@@ -34,7 +34,7 @@ export async function buildEmployeeReceivablesReportData({
 
   for (const deduction of relevantDeductions) {
     const details = await deductionsService.GetDeductionDetailsAsync({
-      companie_id: companyId,
+      company_id: companyId,
       module_code: moduleCode,
       deduction_id: deduction.deduction_id,
       identification_number: deduction.identification_number,
