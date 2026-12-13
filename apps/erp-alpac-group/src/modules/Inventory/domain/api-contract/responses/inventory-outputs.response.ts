@@ -148,10 +148,14 @@ export interface InventoryOutputReturnSummaryDto {
     | "AccountingAdjustmentWriteOff"
     | null;
   total_returned_quantity: number;
+  unit_measure_name?: string | null;
+  unit_measure_symbol?: string | null;
   requested_by_user_name: string;
   requested_by_user_email?: string | null;
+  requested_by_user_picture_url?: string | null;
   approved_by_user_name?: string | null;
   approved_by_user_email?: string | null;
+  approved_by_user_picture_url?: string | null;
   approved_at?: string | null;
   created_at: string;
 }
