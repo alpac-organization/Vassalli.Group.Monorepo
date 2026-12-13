@@ -145,7 +145,7 @@ export const MonthlyMaterialTab = ({
 		setFilters({
 			company_id: companyId,
 			module_code: moduleCode,
-			...(isAdministrator ? {} : { branch_id: currentBranchId }),
+			branch_id: isAdministrator ? data.branch_id || undefined : currentBranchId,
 			request_type: PurchaseRequestEnum.Monthly.textValue,
 			code: data.code?.trim() || undefined,
 			status: data.status ?? undefined,

@@ -1,6 +1,9 @@
-import { Button, DatePicker, InputText } from "@alpac/design-system";
+import { Button, DatePicker, Dropdown, InputText } from "@alpac/design-system";
 import { Controller, useForm } from "react-hook-form";
 import { CompanyMatadata, type CompanyType } from "@app/core/enums/company.enum";
+import { RoleEnum } from "@app/core/enums/role.enum";
+import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
+import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import type {
    QuoteFilterForm,
@@ -9,11 +12,15 @@ import type {
 
 const inputClassName =
    "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
+const dropdownClassName =
+   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[16px]! sm:text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 const labelClassName = "text-black! dark:text-white!";
 
 export const defaultQuoteFilterForm: QuoteFilterForm = {
    code: "",
-   date: null
+   date: null,
+   area_id: null,
+   branch_id: null,
 };
 
 export const QuoteFilters = ({
@@ -25,7 +32,27 @@ export const QuoteFilters = ({
    onClear,
 }: QuoteFiltersProps) => {
 
-   const { companyAlias } = useUserStore();
+   const { companyAlias, companyId, moduleCode, role } = useUserStore();
+   const isAdministrator = role === RoleEnum.ADMINISTRATOR;
+
+   const { GetAreasByCompany } = useAreas({
+      company_id: isAdministrator ? companyId : "",
+      module_code: moduleCode ?? "",
+   });
+
+   const { GetBranchesQuery } = useCompanies({
+      company_id: isAdministrator ? companyId : "",
+   });
+
+   const areaOptions = (GetAreasByCompany.data ?? []).map((area) => ({
+      label: area.work_area_name,
+      value: area.work_area_id,
+   }));
+
+   const branchOptions = (GetBranchesQuery.data ?? []).map((branch) => ({
+      label: branch.branch_name,
+      value: branch.branch_id,
+   }));
 
    const companyAcronym =
       CompanyMatadata[companyAlias.toUpperCase() as CompanyType]?.acronym ??
@@ -38,7 +65,9 @@ export const QuoteFilters = ({
    const handleApplyFilters = (data: QuoteFilterForm) => {
       onApply({
          code: data?.code?.trim() || undefined,
-         date: data?.date
+         date: data?.date,
+         area_id: isAdministrator ? data?.area_id || undefined : undefined,
+         branch_id: isAdministrator ? data?.branch_id || undefined : undefined,
       });
    };
 
@@ -89,6 +118,46 @@ export const QuoteFilters = ({
 						/>
 					)}
 				/>
+
+            {isAdministrator ? (
+               <Controller
+                  control={control}
+                  name="area_id"
+                  render={({ field }) => (
+                     <Dropdown
+                        label="Área"
+                        placeholder="Todas las áreas"
+                        appearance="dark"
+                        options={areaOptions}
+                        value={field.value ?? ""}
+                        onChange={(value) => field.onChange(value || null)}
+                        className={dropdownClassName}
+                        labelClassName={labelClassName}
+                        valueClassName={labelClassName}
+                     />
+                  )}
+               />
+            ) : null}
+
+            {isAdministrator ? (
+               <Controller
+                  control={control}
+                  name="branch_id"
+                  render={({ field }) => (
+                     <Dropdown
+                        label="Sucursal"
+                        placeholder="Todas las sucursales"
+                        appearance="dark"
+                        options={branchOptions}
+                        value={field.value ?? ""}
+                        onChange={(value) => field.onChange(value || null)}
+                        className={dropdownClassName}
+                        labelClassName={labelClassName}
+                        valueClassName={labelClassName}
+                     />
+                  )}
+               />
+            ) : null}
 
             <Button
                type="submit"
