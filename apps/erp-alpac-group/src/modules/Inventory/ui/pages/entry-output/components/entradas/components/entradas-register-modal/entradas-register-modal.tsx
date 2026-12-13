@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Alert,
@@ -8,7 +8,7 @@ import {
   DatePicker,
   InputText,
   Modal,
-  SectionHeader,
+  ScrollArea,
   Textarea,
 } from "@alpac/design-system";
 
@@ -63,7 +63,7 @@ interface RegisterEntryFormValues {
 const REGISTER_ENTRY_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
   {
     key: "product_code",
-    label: "Código",
+    label: "Código de producto",
     render: (item) =>
       item.product_code ? (
         <Badges
@@ -85,13 +85,29 @@ const REGISTER_ENTRY_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
     ),
   },
   {
+    key: "category_name",
+    label: "Categoría",
+    render: (item) => {
+      const categoryLabel = item.category_name?.trim() || item.category?.name?.trim() || null;
+      return categoryLabel ? (
+        <Badges
+          label={categoryLabel}
+          color={BADGE_COLORS.request}
+          className={COMPACT_BADGE_CLASS}
+        />
+      ) : (
+        <span className="text-sm text-slate-400 dark:text-slate-500">—</span>
+      );
+    },
+  },
+  {
     key: "quantity",
     label: "Cantidad",
     render: (item) => (
       <span className="inline-block whitespace-nowrap text-left text-sm font-medium tabular-nums text-slate-700 dark:text-slate-200">
         {formatQuantity(
           item.quantity,
-          item.unit_measure_symbol ?? item.unit_measure_name,
+          item.unit_measure_name ?? item.unit_measure_symbol,
         )}
       </span>
     ),
@@ -138,7 +154,7 @@ const REGISTER_ENTRY_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
 
       return (
         <span
-          className="inline-flex flex-col gap-0.5 whitespace-nowrap"
+          className="inline-flex whitespace-nowrap"
           title={info?.description ?? label}
         >
           <Badges
@@ -146,11 +162,6 @@ const REGISTER_ENTRY_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
             color={BADGE_COLORS.costCenter}
             className={COMPACT_BADGE_CLASS}
           />
-          {code && name && (
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">
-              Código: {code}
-            </span>
-          )}
         </span>
       );
     },
@@ -218,7 +229,7 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
     onClose();
   };
 
-  const onSubmit = async (values: RegisterEntryFormValues) => {
+  const onSubmit = useCallback(async (values: RegisterEntryFormValues) => {
     if (!entry) return;
 
     const validation = validateRegisterEntryForm({
@@ -257,17 +268,54 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
     } catch (error) {
       onError(error);
     }
-  };
+  }, [
+    entry,
+    isReturnEntry,
+    items,
+    RegisterInventoryEntry,
+    companyId,
+    moduleCode,
+    onRegistered,
+    onError,
+  ]);
 
   const isProcessed = entry
     ? EntryStatus[entry.entry_status]?.value !== EntryStatus.PendingReview.value
     : false;
 
-  const statusVariant = detail ? EntryStatus[detail.entry_status] : undefined;
+  const isSubmitDisabled =
+    !detail ||
+    isProcessed ||
+    hasUnassignedCostCenter ||
+    RegisterInventoryEntry.isPending ||
+    isLoadingDetail;
+
+  useEffect(() => {
+    if (!isOpen || isSubmitDisabled) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "enter") {
+        event.preventDefault();
+        void handleSubmit(onSubmit)();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isSubmitDisabled, handleSubmit, onSubmit]);
+
+  const entryCode = (detail?.code ?? entry?.code)?.toUpperCase();
+  const supplierName = detail?.supplier_name?.trim();
+  const modalTitle = entryCode
+    ? `Registrar entrada de inventario · ${entryCode}`
+    : "Registrar entrada de inventario";
+  const modalDescription = supplierName
+    ? `${supplierName} — Completa los datos de la factura y adjunta la evidencia para procesar la entrada y actualizar el costo promedio ponderado en Kardex.`
+    : "Completa los datos de la factura y adjunta la evidencia para procesar la entrada y actualizar el costo promedio ponderado en Kardex.";
 
   const itemsCountBadge = (
     <Badges
-      label={`${items.length} ${items.length === 1 ? "ítem" : "ítems"}`}
+      label={`${items.length} ${items.length === 1 ? "producto" : "productos"}`}
       color={BADGE_COLORS.neutral}
       className={COMPACT_BADGE_CLASS}
     />
@@ -277,48 +325,32 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
-      title="Registrar entrada de inventario"
-      description="Completa los datos de la factura y adjunta la evidencia para procesar la entrada y actualizar el costo promedio ponderado en Kardex."
-      variant="form"
+      title={modalTitle}
+      description={modalDescription}
       size="5xl"
-      panelClassName="flex max-h-[min(calc(100dvh-2rem),58rem)] flex-col rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
-      contentClassName="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+      panelClassName="flex h-[min(calc(100dvh-2rem),58rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+      contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      {isLoadingDetail ? (
-        <div className="py-8">
-          <Loader title="Cargando información de la entrada..." />
-        </div>
-      ) : !detail ? (
-        <Alert
-          type="info"
-          title="Sin información"
-          message="No se encontró información de la entrada de inventario."
-        />
-      ) : (
-        <form
-          noValidate
-          onSubmit={handleSubmit(onSubmit)}
-          className="flex flex-col gap-5"
-        >
-          <SectionHeader
-            title={detail.code?.toUpperCase() ?? "Entrada de inventario"}
-            subtitle={detail.supplier_name ?? undefined}
+      <div className="-mx-6 mb-4 shrink-0 border-t border-slate-200 dark:border-neutral-600" />
+
+      <ScrollArea contentClassName="pb-4">
+        {isLoadingDetail ? (
+          <div className="py-8">
+            <Loader title="Cargando información de la entrada..." />
+          </div>
+        ) : !detail ? (
+          <Alert
+            type="info"
+            title="Sin información"
+            message="No se encontró información de la entrada de inventario."
+          />
+        ) : (
+          <form
+            id="register-inventory-entry-form"
+            noValidate
+            onSubmit={handleSubmit(onSubmit)}
+            className="flex flex-col gap-5"
           >
-            {statusVariant && (
-              <Badges
-                label={statusVariant.label}
-                color={statusVariant.badgeColor}
-                className="whitespace-nowrap"
-              />
-            )}
-            {detail.purchase_request_code && (
-              <Badges
-                label={`Solicitud: ${detail.purchase_request_code.toUpperCase()}`}
-                color={BADGE_COLORS.request}
-                className="whitespace-nowrap"
-              />
-            )}
-          </SectionHeader>
 
           {isProcessed && (
             <Alert
@@ -437,7 +469,7 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
 
           <div className={ITEMS_TABLE_WRAPPER_CLASS}>
             <DataTable<InventoryEntryItemDetail>
-              title="Ítems de la entrada"
+              title="Productos para dar entrada"
               data={items}
               columns={REGISTER_ENTRY_ITEMS_COLUMNS}
               getRowKey={(item) => item.purchase_order_item_id ?? item.product_id}
@@ -446,12 +478,6 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
             />
           </div>
 
-          <Alert
-            type="info"
-            title="Actualización de existencias y Kardex"
-            message="Al registrar la entrada se cargarán las unidades al centro de costo asociado a cada producto, recalculando automáticamente el costo promedio ponderado en stock y Kardex."
-          />
-
           {formError && (
             <Alert
               type="error"
@@ -459,43 +485,40 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
               message={formError}
             />
           )}
-
-          <div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-600">
-            <div>
-              {!isProcessed && canAnnul && entry && onRequestAnnul && (
-                <Button
-                  type="button"
-                  label="Anular entrada"
-                  onClick={() => onRequestAnnul(entry)}
-                  disabled={RegisterInventoryEntry.isPending || isLoadingDetail}
-                  className="h-11! w-full! rounded-md! bg-red-600! px-5! text-[15px]! text-white! hover:bg-red-700! sm:w-auto! dark:bg-red-600! dark:hover:bg-red-700!"
-                />
-              )}
-            </div>
-            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-              <Button
-                type="button"
-                label="Cancelar"
-                onClick={handleClose}
-                disabled={RegisterInventoryEntry.isPending}
-                className={buttonCancelClass}
-              />
-              <Button
-                type="submit"
-                label="Registrar entrada"
-                isLoading={RegisterInventoryEntry.isPending}
-                disabled={
-                  isProcessed ||
-                  hasUnassignedCostCenter ||
-                  RegisterInventoryEntry.isPending ||
-                  isLoadingDetail
-                }
-                className={buttonActionClass}
-              />
-            </div>
-          </div>
         </form>
-      )}
+        )}
+      </ScrollArea>
+
+      <div className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-600">
+        <div>
+          {!isProcessed && canAnnul && entry && onRequestAnnul && (
+            <Button
+              type="button"
+              label="Anular entrada"
+              onClick={() => onRequestAnnul(entry)}
+              disabled={RegisterInventoryEntry.isPending || isLoadingDetail || !detail}
+              className="h-11! w-full! rounded-md! bg-rose-500/85! px-5! text-[15px]! text-white! hover:bg-rose-500! sm:w-auto! dark:bg-rose-500/75! dark:hover:bg-rose-500!"
+            />
+          )}
+        </div>
+        <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+          <Button
+            type="button"
+            label="Cancelar"
+            onClick={handleClose}
+            disabled={RegisterInventoryEntry.isPending}
+            className={buttonCancelClass}
+          />
+          <Button
+            type="submit"
+            form="register-inventory-entry-form"
+            label="Registrar entrada · Ctrl+Enter"
+            isLoading={RegisterInventoryEntry.isPending}
+            disabled={isSubmitDisabled}
+            className={buttonActionClass}
+          />
+        </div>
+      </div>
     </Modal>
   );
 };

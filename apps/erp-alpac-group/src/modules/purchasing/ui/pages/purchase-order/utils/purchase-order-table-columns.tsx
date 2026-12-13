@@ -37,15 +37,23 @@ export function canProcessPurchaseOrder(
   order?: GetPurchaseOrdersResponse | null,
 ): boolean {
   if (!order) return false;
-  if (order.status !== PurchaseOrderStatusEnum.Pending.textValue) return false;
-  return isOperationalRequisitionOrder(order) && order.requires_inventory_entry === true;
+  return order.status === PurchaseOrderStatusEnum.Pending.textValue;
+}
+
+export function canViewPurchaseOrderDetail(
+  order?: GetPurchaseOrdersResponse | null,
+): boolean {
+  if (!order) return false;
+  return (
+    order.status === PurchaseOrderStatusEnum.Processed.textValue ||
+    order.status === PurchaseOrderStatusEnum.Generated.textValue
+  );
 }
 
 export function canGeneratePurchaseOrderDocument(
   order?: GetPurchaseOrdersResponse | null,
 ): boolean {
   if (!order) return false;
-  if (!isOperationalRequisitionOrder(order)) return true;
 
   return (
     order.status === PurchaseOrderStatusEnum.Processed.textValue ||
@@ -53,28 +61,16 @@ export function canGeneratePurchaseOrderDocument(
   );
 }
 
-export function canProcessPurchaseOrderInventoryEntry(
-  order?: GetPurchaseOrdersResponse | null,
-): boolean {
-  if (!order) return false;
-  if (order.status !== PurchaseOrderStatusEnum.Processed.textValue) return false;
-  if (!isOperationalRequisitionOrder(order)) return false;
-
-  return order.requires_inventory_entry === true;
-}
-
 export type PurchaseOrderTableColumnHandlers = {
   onViewDetail?: (row: GetPurchaseOrdersResponse) => void;
   onProcessPurchaseOrder?: (row: GetPurchaseOrdersResponse) => void;
   onGeneratePurchaseOrderPdf?: (row: GetPurchaseOrdersResponse) => void;
-  onProcessInventoryEntry?: (row: GetPurchaseOrdersResponse) => void;
 };
 
 export function getPurchaseOrderTableColumns({
   onViewDetail,
   onProcessPurchaseOrder,
   onGeneratePurchaseOrderPdf,
-  onProcessInventoryEntry,
 }: PurchaseOrderTableColumnHandlers = {}): TableColumn<GetPurchaseOrdersResponse>[] {
   return [
     {
@@ -157,12 +153,14 @@ export function getPurchaseOrderTableColumns({
       key: "actions",
       label: "Acciones",
       render: (row) => {
-        const items: ContextMenuItem[] = [
-          {
+        const items: ContextMenuItem[] = [];
+
+        if (canViewPurchaseOrderDetail(row)) {
+          items.push({
             label: "Ver detalle",
             onClick: () => onViewDetail?.(row),
-          },
-        ];
+          });
+        }
 
         if (canProcessPurchaseOrder(row)) {
           items.push({
@@ -175,13 +173,6 @@ export function getPurchaseOrderTableColumns({
           items.push({
             label: "Generar orden de compra",
             onClick: () => onGeneratePurchaseOrderPdf?.(row),
-          });
-        }
-
-        if (canProcessPurchaseOrderInventoryEntry(row)) {
-          items.push({
-            label: "Procesar entrada de inventario",
-            onClick: () => onProcessInventoryEntry?.(row),
           });
         }
 

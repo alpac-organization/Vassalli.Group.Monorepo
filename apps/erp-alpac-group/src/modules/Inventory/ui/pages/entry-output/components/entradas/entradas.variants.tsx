@@ -9,7 +9,7 @@ import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/u
 import type { ContextMenuItem, TableColumn } from "@alpac/design-system";
 import type { InventoryEntry } from "@app/modules/Inventory/domain/api-contract/responses/inventory-entries.response";
 import type { ContextMenuItemsProps, InventoryEntriesColumnsToTableProps } from "./entradas.types";
-import { formatSpanishDateTime } from "@app/shared/utils/date.utils";
+import { formatDateTime } from "./components/entradas-detail-modal/entradas-detail-modal.utils";
 
 export const GetInventoryEntriesColumnsToTable = function (props: InventoryEntriesColumnsToTableProps = {}): TableColumn<InventoryEntry>[] {
   
@@ -101,11 +101,7 @@ export const GetInventoryEntriesColumnsToTable = function (props: InventoryEntri
       {
          key: "created_at",
          label: "Fecha",
-         render: (item) => {
-            const datePart = item.created_at ? item.created_at.slice(0, 10)  : "";
-            const timePart = item.created_at ? item.created_at.slice(11, 19) : "";
-            return <span>{formatSpanishDateTime(datePart, timePart)}</span>;
-         }
+         render: (item) => <span>{formatDateTime(item.created_at)}</span>,
       },
       {
          key: "options",

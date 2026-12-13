@@ -57,8 +57,6 @@ export function InventoryOutputPDF({ data }: { data: any }) {
         "—"
       : "—";
 
-  const kardexMovements = detail?.kardex_movements ?? [];
-
   const items =
     resolvedRequestType === "Supply"
       ? (supplyDetail?.items ?? []).map((item: any) => {
@@ -400,44 +398,8 @@ export function InventoryOutputPDF({ data }: { data: any }) {
         ) : null}
 
         <View style={styles.divider} />
-        <Text style={styles.sectionTitle}>
-          {isApproved && kardexMovements.length ? "Movimiento de Kardex" : "Artículos"}
-        </Text>
-        {isApproved && kardexMovements.length ? (
-          <View style={styles.table}>
-            <View style={styles.tableHeader}>
-              <Text style={[styles.tableCell, styles.colProduct]}>N°Item</Text>
-              <Text style={[styles.tableCell, styles.colProduct]}>Código de inventario</Text>
-              <Text style={[styles.tableCell, styles.colProduct]}>Nombre de producto</Text>
-              <Text style={[styles.tableCell, styles.colQty]}>Cantidad Solicitada</Text>
-              <Text style={[styles.tableCell, styles.colQty]}>Costo</Text>
-              <Text style={[styles.tableCell, styles.colQty]}>Costo Total</Text>
-            </View>
-            {kardexMovements.map((movement: any, index: number) => (
-              <View key={movement.kardex_id ?? index} style={styles.tableRow}>
-                <Text style={[styles.tableCell, styles.colProduct]}>{index + 1}</Text>
-                <Text style={[styles.tableCell, styles.colProduct]}>
-                  {movement.product_information?.product_code ?? "—"}
-                </Text>
-                <Text style={[styles.tableCell, styles.colProduct]}>
-                  {movement.product_information?.product_name ?? "—"}
-                </Text>
-                <Text style={[styles.tableCell, styles.colQty]}>
-                  {movement.units != null
-                    ? `${movement.units} ${movement.unit_measure_information?.symbol ?? ""}`.trim()
-                    : "—"}
-                </Text>
-                <Text style={[styles.tableCell, styles.colQty]}>
-                  {movement.unit_cost != null ? formatCurrency(movement.unit_cost) : "—"}
-                </Text>
-                <Text style={[styles.tableCell, styles.colQty]}>
-                  {movement.total_output != null ? formatCurrency(movement.total_output) : "—"}
-                </Text>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <View style={styles.table}>
+        <Text style={styles.sectionTitle}>Artículos</Text>
+        <View style={styles.table}>
             <View style={styles.tableHeader}>
               <Text style={[styles.tableCell, isPendingOutput ? styles.colProduct : styles.colProductWide]}>Insumo</Text>
               <Text style={[styles.tableCell, styles.colQty]}>U/M</Text>
@@ -470,7 +432,6 @@ export function InventoryOutputPDF({ data }: { data: any }) {
               </View>
             ) : null}
           </View>
-        )}
 
         <View style={styles.justificationRow}>
           <View style={styles.justificationColumn}>

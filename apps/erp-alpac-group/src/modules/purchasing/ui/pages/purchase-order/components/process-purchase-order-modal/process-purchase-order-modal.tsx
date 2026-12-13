@@ -1,13 +1,25 @@
-import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ChevronDown, ClipboardCheck, InfoIcon } from "lucide-react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import {
+	BuildingIcon,
+	ClipboardCheck,
+	FileTextIcon,
+	InfoIcon,
+	LayersIcon,
+	TruckIcon,
+	UserIcon,
+} from "lucide-react";
 import {
 	Alert,
 	Badges,
 	Button,
 	DataTable,
 	Modal,
+	ScrollArea,
+	SectionHeader,
 	type TableColumn,
 } from "@alpac/design-system";
+
+import { DetailField } from "@app/shared/components/detail-field/detail-field";
 
 import { ModalSection } from "@app/modules/purchasing/ui/pages/purchase-order/components/process-inventory-entry-modal/components/modal-section/modal-section";
 import { OrderProductsState } from "@app/modules/purchasing/ui/pages/purchase-order/components/process-inventory-entry-modal/components/order-products-state/order-products-state";
@@ -63,6 +75,8 @@ const formatMoney = (value: number): string =>
 
 const round2 = (value: number): number => Math.round(value * 100) / 100;
 
+const ICON_CLASS = "text-slate-500 dark:text-slate-300";
+
 export const ProcessPurchaseOrderModal = ({
 	isOpen,
 	order,
@@ -73,30 +87,11 @@ export const ProcessPurchaseOrderModal = ({
 	const [quantitiesByItemId, setQuantitiesByItemId] = useState<
 		Record<string, string>
 	>({});
-	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
-	const [canScrollDown, setCanScrollDown] = useState(false);
-
-	const updateScrollIndicator = useCallback(() => {
-		const el = scrollContainerRef.current;
-		if (!el) {
-			setCanScrollDown(false);
-			return;
-		}
-		const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
-		setCanScrollDown(remaining > 8);
-	}, []);
-
-	const handleScrollDownClick = () => {
-		const el = scrollContainerRef.current;
-		if (!el) return;
-		el.scrollBy({ top: 240, behavior: "smooth" });
-	};
 
 	const {
 		detail,
 		items,
 		products,
-		documentBadges,
 		summary,
 		isLoading: isDetailLoading,
 		isError,
@@ -126,21 +121,6 @@ export const ProcessPurchaseOrderModal = ({
 		setQuantitiesByItemId(initial);
 	}, [isOpen, detail?.purchase_order_id, detail?.items]);
 
-	useEffect(() => {
-		if (!isOpen) return;
-		const frame = window.requestAnimationFrame(updateScrollIndicator);
-		const el = scrollContainerRef.current;
-		if (!el || typeof ResizeObserver === "undefined") {
-			return () => window.cancelAnimationFrame(frame);
-		}
-		const observer = new ResizeObserver(updateScrollIndicator);
-		observer.observe(el);
-		return () => {
-			window.cancelAnimationFrame(frame);
-			observer.disconnect();
-		};
-	}, [isOpen, products.rows.length, isDetailLoading, updateScrollIndicator]);
-
 	const statusVariant = resolvePurchaseOrderStatusBadge(order?.status);
 	const priorityBadge = getPriorityLevelBadge(
 		order?.purchase_request?.priority_level,
@@ -151,26 +131,60 @@ export const ProcessPurchaseOrderModal = ({
 			requestTypeKey as keyof typeof purchaseRequestTypeBadgeVariants
 		] ?? purchaseRequestTypeBadgeVariants.default;
 	const destinationLabel =
-		Object.values(PurchaseRequestDestinationEnum).find(
-			(d) => d.textValue === order?.purchase_request?.destination,
-		)?.label ??
-		order?.purchase_request?.destination ??
-		"—";
+		order?.purchase_request?.destination ===
+		PurchaseRequestDestinationEnum.ServiceOrder.textValue
+			? "Inventario de operaciones"
+			: (Object.values(PurchaseRequestDestinationEnum).find(
+					(d) => d.textValue === order?.purchase_request?.destination,
+				)?.label ??
+				order?.purchase_request?.destination ??
+				"—");
 	const requestDateLabel = order?.purchase_request?.request_date
 		? formatDateToSpanishWords(order.purchase_request.request_date)
 		: "—";
 	const revisionDateLabel = order?.purchase_request?.revision_date
 		? formatDateToSpanishWords(order.purchase_request.revision_date)
 		: "—";
-	const sentByName =
-		summary.sentBy?.fullname?.trim() ||
-		order?.sent_by_user_information?.fullname?.trim() ||
-		"—";
+	const sentByUser = summary.sentBy ?? order?.sent_by_user_information;
+	const sentByName = sentByUser?.fullname?.trim() || "";
+	const sentByEmail = sentByUser?.email?.trim() || "";
+	const sentByAvatar = sentByUser?.picture_url?.trim() || undefined;
 	const sentByArea = summary.senderWorkArea?.trim();
-	const sentToReviewLabel = summary.sentToReviewAt
-		? formatDateToSpanishWords(summary.sentToReviewAt)
+
+	const requestedByUser = detail?.requested_by_user_information;
+	const requestedByName = requestedByUser?.fullname?.trim() || "";
+	const requestedByAvatar = requestedByUser?.picture_url?.trim() || undefined;
+
+	const approvedByUser = detail?.approved_by_user_information;
+	const approvedByName = approvedByUser?.fullname?.trim() || "";
+	const approvedByAvatar = approvedByUser?.picture_url?.trim() || undefined;
+
+	const accountingReviewer = detail?.accounting_reviewer_user_information;
+	const accountingReviewerName = accountingReviewer?.fullname?.trim() || "";
+	const accountingReviewerAvatar =
+		accountingReviewer?.picture_url?.trim() || undefined;
+	const accountingReviewedAtLabel = detail?.accounting_reviewed_at
+		? formatDateToSpanishWords(detail.accounting_reviewed_at)
+		: "—";
+
+	const managementReviewer =
+		detail?.management_reviewer_user_information ??
+		detail?.reviewer_user_information;
+	const managementReviewerName = managementReviewer?.fullname?.trim() || "";
+	const managementReviewerAvatar =
+		managementReviewer?.picture_url?.trim() || undefined;
+	const managementReviewedAtLabel = detail?.management_reviewed_at
+		? formatDateToSpanishWords(detail.management_reviewed_at)
+		: "—";
+
+	const processedByUser = detail?.processed_by_user_information;
+	const processedByName = processedByUser?.fullname?.trim() || "";
+	const processedByAvatar = processedByUser?.picture_url?.trim() || undefined;
+	const processedAtLabel = detail?.processed_at
+		? formatDateToSpanishWords(detail.processed_at)
 		: "—";
 	const orderComments = detail?.comments?.trim() || order?.comments?.trim();
+	const purchaseRequestConcept = detail?.purchase_request_concept?.trim() || "";
 	const hasProducts = products.rows.length > 0;
 
 	const evaluation = useMemo(() => {
@@ -301,17 +315,8 @@ export const ProcessPurchaseOrderModal = ({
 				key: "productName",
 				label: "Producto",
 				render: (row) => (
-					<span className="block min-w-[12rem] max-w-[22rem] whitespace-normal [overflow-wrap:anywhere] text-sm font-medium text-slate-800 dark:text-slate-100">
+					<span className="block min-w-[9rem] max-w-[16rem] whitespace-normal break-words text-sm font-medium text-slate-800 dark:text-slate-100">
 						{row.productName}
-					</span>
-				),
-			},
-			{
-				key: "unitMeasureLabel",
-				label: "Unidad de medida",
-				render: (row) => (
-					<span className="flex w-full justify-center whitespace-nowrap text-sm text-slate-700 dark:text-slate-200">
-						{row.unitMeasureLabel}
 					</span>
 				),
 			},
@@ -319,8 +324,13 @@ export const ProcessPurchaseOrderModal = ({
 				key: "requestedQty",
 				label: "Solicitado",
 				render: (row) => (
-					<span className="flex w-full justify-center text-sm tabular-nums text-slate-700 dark:text-slate-200">
-						{formatQuantity(row.requestedQty)}
+					<span className="inline-flex items-baseline gap-1 whitespace-nowrap text-sm tabular-nums text-slate-700 dark:text-slate-200">
+						<span className="font-medium">{formatQuantity(row.requestedQty)}</span>
+						{row.unitMeasureLabel && row.unitMeasureLabel !== "—" ? (
+							<span className="text-xs text-slate-500 dark:text-slate-400">
+								{row.unitMeasureLabel}
+							</span>
+						) : null}
 					</span>
 				),
 			},
@@ -387,7 +397,7 @@ export const ProcessPurchaseOrderModal = ({
 				label: "Centro de costo",
 				render: (row) => (
 					<span
-						className="inline-flex flex-col gap-0.5 whitespace-nowrap"
+						className="inline-flex whitespace-nowrap"
 						title={row.costCenter?.description ?? undefined}
 					>
 						<Badges
@@ -395,11 +405,6 @@ export const ProcessPurchaseOrderModal = ({
 							color="bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800"
 							className="text-[12px]! px-2.5! py-1! font-semibold! tracking-wide"
 						/>
-						{row.costCenter?.code ? (
-							<span className="text-[11px] text-slate-500 dark:text-slate-400">
-								Código: {row.costCenter.code}
-							</span>
-						) : null}
 					</span>
 				),
 			},
@@ -423,137 +428,273 @@ export const ProcessPurchaseOrderModal = ({
 			onClose={handleClose}
 			size="6xl"
 			variant="default"
-			title="Procesar orden de compra"
-			description="Defina las cantidades a procesar en esta orden de compra (total o parcial)."
-			panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-5"
-			contentClassName="flex min-h-0 flex-1 flex-col"
+			panelClassName="flex h-[min(calc(100dvh-2rem),56rem)] max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+			contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
 		>
-			<div
-				className="flex min-h-0 flex-1 flex-col gap-3.5"
-				aria-busy={isLoading || isDetailLoading}
-			>
-				<header className="shrink-0 rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-sm dark:border-neutral-700 dark:bg-[#303846]">
-					<div className="flex flex-wrap items-center justify-between gap-3">
-						<div className="flex min-w-0 items-center gap-3">
-							<span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-alpac-primary-50 text-alpac-primary-600 ring-1 ring-alpac-primary-100 dark:bg-alpac-primary-500/15 dark:text-alpac-primary-300 dark:ring-alpac-primary-500/30">
-								<ClipboardCheck size={18} aria-hidden />
+			<ScrollArea contentClassName="pb-4">
+				<div
+					className="flex flex-col gap-5"
+					aria-busy={isLoading || isDetailLoading}
+				>
+					<div className="pr-10">
+						<SectionHeader
+							title={
+								summary.orderCode && summary.orderCode !== "—"
+									? `Orden de compra: ${summary.orderCode.toUpperCase()}`
+									: "Procesar orden de compra"
+							}
+							subtitle="Defina las cantidades a procesar en esta orden de compra (total o parcial)."
+						>
+							<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+								<span>Estado:</span>
+								<Badges
+									label={statusVariant.label || "—"}
+									color={statusVariant.badgeColor}
+									className="whitespace-nowrap"
+								/>
 							</span>
 
-							<div className="min-w-0">
-								<div className="flex flex-wrap items-center gap-2">
-									<h3 className="m-0! mt-0! text-sm font-semibold leading-tight text-slate-900 dark:text-white">
-										{summary.supplierName}
-									</h3>
-									<Badges
-										label={statusVariant.label || "—"}
-										color={statusVariant.badgeColor}
-										className="text-xs! px-2.5! py-0.5! font-semibold!"
-									/>
-									<Badges
-										label={`Prioridad: ${priorityBadge.label}`}
-										color={priorityBadge.color}
-										className="text-xs! px-2.5! py-0.5! font-semibold!"
-									/>
-								</div>
-								<p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-300">
-									Enviado por <strong className="font-medium text-slate-700 dark:text-slate-200">{sentByName}</strong>
-									{sentByArea ? ` (${sentByArea})` : ""} · {sentToReviewLabel}
-								</p>
-							</div>
-						</div>
+							<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+								<span>Prioridad:</span>
+								<Badges
+									label={priorityBadge.label}
+									color={priorityBadge.color}
+									className="whitespace-nowrap"
+								/>
+							</span>
 
-						<div className="flex flex-wrap items-center gap-2">
-							{documentBadges.map((badge) => (
-								<div
-									key={badge.label}
-									className="inline-flex items-center gap-1.5"
-								>
-									<span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-										{badge.label}:
-									</span>
+							<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+								<span>Tipo de solicitud:</span>
+								<Badges
+									label={requestTypeVariant.label || requestTypeKey || "—"}
+									color={requestTypeVariant.badgeColor}
+									className="whitespace-nowrap"
+								/>
+							</span>
+
+							{summary.requestCode && summary.requestCode !== "—" ? (
+								<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+									<span>Solicitud de compra:</span>
 									<Badges
-										label={badge.value}
-										color={badge.color}
-										className="text-xs! px-2.5! py-1! font-semibold! tracking-wide"
+										label={summary.requestCode.toUpperCase()}
+										color={DOCUMENT_CODE_BADGE_COLORS.request}
+										className="whitespace-nowrap"
 									/>
-								</div>
-							))}
-						</div>
+								</span>
+							) : null}
+						</SectionHeader>
 					</div>
-				</header>
 
-				<div className="relative flex min-h-0 flex-1 flex-col">
-					<div
-						ref={scrollContainerRef}
-						onScroll={updateScrollIndicator}
-						className="flex min-h-0 flex-1 flex-col gap-3.5 overflow-y-auto overflow-x-hidden overscroll-contain scrollbar-dashboard pr-1"
-					>
-						{isDetailLoading ? (
-							<OrderProductsState variant="loading" />
-						) : isError ? (
-							<OrderProductsState
-								variant="error"
-								message={errorMessage ?? undefined}
-								onRetry={() => void refetch()}
-							/>
-						) : (
-							<Fragment>
-								<section className="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-3 dark:border-neutral-700 dark:bg-[#272b34]">
-									<div className="grid grid-cols-2 gap-x-4 gap-y-2.5 sm:grid-cols-4">
-										<div className="flex flex-col gap-0.5">
-											<span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-												Tipo de solicitud
-											</span>
-											<div>
-												<Badges
-													label={
-														requestTypeVariant.label || requestTypeKey || "—"
-													}
-													color={requestTypeVariant.badgeColor}
-													className="text-xs! px-2! py-0.5! font-semibold!"
-												/>
-											</div>
-										</div>
+					{isDetailLoading ? (
+						<OrderProductsState variant="loading" />
+					) : isError ? (
+						<OrderProductsState
+							variant="error"
+							message={errorMessage ?? undefined}
+							onRetry={() => void refetch()}
+						/>
+					) : (
+						<Fragment>
+							<div className="flex flex-col gap-3">
+								<SectionHeader
+									title="Información general"
+									subtitle="Datos del proveedor, destino, remitente y observaciones de la orden de compra."
+								/>
 
-										<div className="flex flex-col gap-0.5">
-											<span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-												Destino
-											</span>
-											<span className="text-xs font-medium text-slate-800 dark:text-slate-100">
-												{destinationLabel}
-											</span>
-										</div>
+								<div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
+									<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+										<DetailField
+											label="Proveedor"
+											value={summary.supplierName || "—"}
+											icon={<TruckIcon size={18} className={ICON_CLASS} aria-hidden />}
+										/>
 
-										<div className="flex flex-col gap-0.5">
-											<span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-												Fecha de solicitud
-											</span>
-											<span className="text-xs font-medium text-slate-800 dark:text-slate-100">
-												{requestDateLabel}
-											</span>
-										</div>
+										<DetailField
+											label="Destino"
+											value={destinationLabel}
+											icon={<LayersIcon size={18} className={ICON_CLASS} aria-hidden />}
+										/>
 
-										<div className="flex flex-col gap-0.5">
-											<span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-												Fecha de revisión
-											</span>
-											<span className="text-xs font-medium text-slate-800 dark:text-slate-100">
-												{revisionDateLabel}
-											</span>
-										</div>
+										<DetailField
+											label="Área del remitente"
+											value={sentByArea || "—"}
+											icon={<BuildingIcon size={18} className={ICON_CLASS} aria-hidden />}
+										/>
+
+										<DetailField
+											label="Enviado por"
+											value={sentByName || "—"}
+											description={sentByEmail || undefined}
+											avatar={
+												sentByName
+													? {
+															label: sentByName,
+															pictureUrl: sentByAvatar,
+														}
+													: undefined
+											}
+											icon={
+												sentByName ? undefined : (
+													<UserIcon size={18} className={ICON_CLASS} aria-hidden />
+												)
+											}
+										/>
+
+										{orderComments ? (
+											<DetailField
+												label="Comentarios"
+												value={<span className="whitespace-pre-line">{orderComments}</span>}
+												icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+												containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+											/>
+										) : null}
 									</div>
+								</div>
+							</div>
 
-									{orderComments ? (
-										<div className="mt-2.5 border-t border-slate-200 pt-2 dark:border-neutral-700">
-											<span className="text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-												Comentarios:{" "}
-											</span>
-											<span className="text-xs text-slate-700 dark:text-slate-200">
-												{orderComments}
-											</span>
-										</div>
-									) : null}
-								</section>
+							<div className="flex flex-col gap-3">
+								<SectionHeader
+									title="Información de la requisición"
+									subtitle="Responsables y fechas del flujo de la solicitud de compra y procesamiento de la orden."
+								/>
+
+								<div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
+									<div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+										<DetailField
+											label="Solicitado por"
+											value={requestedByName || "—"}
+											description={
+												requestDateLabel !== "—"
+													? `Solicitada: ${requestDateLabel}`
+													: undefined
+											}
+											avatar={
+												requestedByName
+													? {
+															label: requestedByName,
+															pictureUrl: requestedByAvatar,
+														}
+													: undefined
+											}
+											icon={
+												requestedByName ? undefined : (
+													<UserIcon size={18} className={ICON_CLASS} aria-hidden />
+												)
+											}
+										/>
+
+										<DetailField
+											label="Aprobado por (Jefe)"
+											value={approvedByName || "—"}
+											description={
+												revisionDateLabel !== "—"
+													? `Aprobada: ${revisionDateLabel}`
+													: undefined
+											}
+											avatar={
+												approvedByName
+													? {
+															label: approvedByName,
+															pictureUrl: approvedByAvatar,
+														}
+													: undefined
+											}
+											icon={
+												approvedByName ? undefined : (
+													<UserIcon size={18} className={ICON_CLASS} aria-hidden />
+												)
+											}
+										/>
+
+										<DetailField
+											label="Revisado en Finanzas"
+											value={accountingReviewerName || "—"}
+											description={
+												accountingReviewedAtLabel !== "—"
+													? `Revisada: ${accountingReviewedAtLabel}`
+													: undefined
+											}
+											avatar={
+												accountingReviewerName
+													? {
+															label: accountingReviewerName,
+															pictureUrl: accountingReviewerAvatar,
+														}
+													: undefined
+											}
+											icon={
+												accountingReviewerName ? undefined : (
+													<UserIcon size={18} className={ICON_CLASS} aria-hidden />
+												)
+											}
+										/>
+
+										<DetailField
+											label="Revisado en Gerencia"
+											value={managementReviewerName || "—"}
+											description={
+												managementReviewedAtLabel !== "—"
+													? `Aprobada: ${managementReviewedAtLabel}`
+													: undefined
+											}
+											avatar={
+												managementReviewerName
+													? {
+															label: managementReviewerName,
+															pictureUrl: managementReviewerAvatar,
+														}
+													: undefined
+											}
+											icon={
+												managementReviewerName ? undefined : (
+													<UserIcon size={18} className={ICON_CLASS} aria-hidden />
+												)
+											}
+										/>
+
+										<DetailField
+											label="Concepto de la requisición"
+											value={
+												purchaseRequestConcept ? (
+													<span className="whitespace-pre-line">
+														{purchaseRequestConcept}
+													</span>
+												) : (
+													"—"
+												)
+											}
+											icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+											containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+										/>
+
+										{processedByName || processedAtLabel !== "—" ? (
+											<DetailField
+												label="Orden procesada por"
+												value={processedByName || "—"}
+												description={
+													processedAtLabel !== "—"
+														? `Procesada: ${processedAtLabel}`
+														: undefined
+												}
+												avatar={
+													processedByName
+														? {
+																label: processedByName,
+																pictureUrl: processedByAvatar,
+															}
+														: undefined
+												}
+												icon={
+													processedByName ? undefined : (
+														<UserIcon size={18} className={ICON_CLASS} aria-hidden />
+													)
+												}
+												containerClass="col-span-full border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+											/>
+										) : null}
+									</div>
+								</div>
+							</div>
 
 								{evaluation.totalProcessedQty <= 0 ? (
 									<Alert
@@ -571,13 +712,21 @@ export const ProcessPurchaseOrderModal = ({
 												: "productos tienen"
 										} cantidad pendiente (${formatQuantity(
 											evaluation.totalRemainingQty,
-										)} unid.). Se actualizará esta orden y la requisición original con lo procesado, y se generará automáticamente una nueva sub-requisición (${parentCode}-01) en estado Pendiente por el saldo restante.`}
+										)} unid.). Se actualizará esta orden y la requisición original con lo procesado, se generará automáticamente una nueva sub-requisición (${parentCode}-01) en estado Pendiente por el saldo restante${
+											order?.requires_inventory_entry
+												? " y se registrará la entrada de inventario pendiente de revisión."
+												: " (sin generar entrada de inventario por ser administrativa)."
+										}`}
 									/>
 								) : (
 									<Alert
 										type="info"
 										title="Procesamiento total"
-										message="Se procesará el 100% de la orden de compra. Una vez procesada podrá generar el documento PDF y proceder con la entrada de inventario."
+										message={
+											order?.requires_inventory_entry
+												? "Se procesará el 100% de la orden de compra y se generará automáticamente la entrada de inventario pendiente de revisión."
+												: "Se procesará el 100% de la orden de compra administrativa (no genera entrada de inventario). Una vez procesada podrá generar el documento PDF."
+										}
 									/>
 								)}
 
@@ -632,61 +781,48 @@ export const ProcessPurchaseOrderModal = ({
 										/>
 									</ModalSection>
 								)}
-							</Fragment>
-						)}
-					</div>
-
-					{canScrollDown ? (
-						<button
-							type="button"
-							onClick={handleScrollDownClick}
-							aria-label="Desplazar hacia abajo para ver más contenido"
-							className="absolute bottom-2 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full border border-slate-300/80 bg-white/95 px-3 py-1 text-xs font-medium text-slate-700 shadow-md backdrop-blur-xs transition hover:bg-slate-50 dark:border-neutral-600 dark:bg-[#272b34]/95 dark:text-slate-200 dark:hover:bg-[#303846]"
-						>
-							<ChevronDown size={15} className="animate-bounce" aria-hidden />
-							<span>Más contenido</span>
-						</button>
-					) : null}
+						</Fragment>
+					)}
 				</div>
+			</ScrollArea>
 
-				<footer className="flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700">
-					<p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-						Total a procesar:{" "}
-						<strong className="text-slate-700 dark:text-slate-200">
-							{formatQuantity(evaluation.totalProcessedQty)} unid.
-						</strong>{" "}
-						· Monto estimado:{" "}
-						<strong className="text-slate-700 dark:text-slate-200">
-							{formatMoney(evaluation.totalAmount)}
-						</strong>
-					</p>
+			<footer className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-3 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700">
+				<p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+					Total a procesar:{" "}
+					<strong className="text-slate-700 dark:text-slate-200">
+						{formatQuantity(evaluation.totalProcessedQty)} unid.
+					</strong>{" "}
+					· Monto estimado:{" "}
+					<strong className="text-slate-700 dark:text-slate-200">
+						{formatMoney(evaluation.totalAmount)}
+					</strong>
+				</p>
 
-					<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-						<Button
-							type="button"
-							label="Cancelar"
-							size="giant"
-							onClick={handleClose}
-							disabled={isLoading}
-							className="w-full! rounded-md! border! border-slate-300! bg-white! text-slate-700! hover:bg-slate-50! sm:w-auto! dark:border-neutral-600! dark:bg-neutral-800! dark:text-slate-200! dark:hover:bg-neutral-700!"
-						/>
+				<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+					<Button
+						type="button"
+						label="Cancelar"
+						size="giant"
+						onClick={handleClose}
+						disabled={isLoading}
+						className="w-full! rounded-md! border! border-slate-300! bg-white! text-slate-700! hover:bg-slate-50! sm:w-auto! dark:border-neutral-600! dark:bg-neutral-800! dark:text-slate-200! dark:hover:bg-neutral-700!"
+					/>
 
-						<Button
-							type="button"
-							label={
-								evaluation.isPartial
-									? "Procesar parcial"
-									: "Procesar orden"
-							}
-							size="giant"
-							onClick={handleSubmit}
-							isLoading={isLoading}
-							disabled={isConfirmDisabled}
-							className="w-full! rounded-md! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
-						/>
-					</div>
-				</footer>
-			</div>
+					<Button
+						type="button"
+						label={
+							evaluation.isPartial
+								? "Procesar parcial"
+								: "Procesar orden"
+						}
+						size="giant"
+						onClick={handleSubmit}
+						isLoading={isLoading}
+						disabled={isConfirmDisabled}
+						className="w-full! rounded-md! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
+					/>
+				</div>
+			</footer>
 		</Modal>
 	);
 };

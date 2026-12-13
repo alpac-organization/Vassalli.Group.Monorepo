@@ -84,12 +84,15 @@ export const buildOrderProducts = (
 
   const rows = computed.map(({ item, currency, total }) => {
     const costCenter = buildCostCenter(item);
+    const formattedQty = QUANTITY_FORMATTER.format(item.quantity ?? 0);
+    const unitMeasure =
+      item.unit_measure_name?.trim() || item.unit_measure_symbol?.trim() || "";
 
     return {
       purchaseOrderItemId: item.purchase_order_item_id,
       productName: item.product_name ?? EMPTY,
       productCode: item.product_code ?? EMPTY,
-      quantityLabel: QUANTITY_FORMATTER.format(item.quantity ?? 0),
+      quantityLabel: unitMeasure ? `${formattedQty} ${unitMeasure}` : formattedQty,
       unitPriceLabel: formatPurchaseOrderReportMoney(
         resolveItemUnitPrice(item),
         currency,
