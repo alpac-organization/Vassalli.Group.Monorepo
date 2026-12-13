@@ -156,13 +156,19 @@ export const PurchaseOrderDocumentModal = ({
       setIsGenerating(true);
       setErrorMessage(null);
 
-      const report = await purchaseServices.GetTransferRequestReport({
+      const documentType = resolveDocumentType();
+      const report = await purchaseServices.GetPurchaseOrderDocument<
+        import("@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-transfer-request-report-response").TransferRequestReportDto
+      >({
         company_id: companyId,
         module_code: moduleCode,
         purchase_order_id: purchaseOrderId,
+        document_type:
+          documentType === DocumentPaymentMethodEnum.Check.textValue
+            ? "CheckRequest"
+            : "TransferRequest",
       });
 
-      const documentType = resolveDocumentType();
       const pdfData = mapTransferRequestReportToPdf({
         report,
         documentType,

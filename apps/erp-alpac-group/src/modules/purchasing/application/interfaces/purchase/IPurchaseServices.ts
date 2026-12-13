@@ -25,12 +25,6 @@ import type {
 	PurchaseRequestProductInformationList,
 } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-request-details-response";
 import type { GetPurchaseRequestResponseList } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-request-response";
-import type {
-	GetPurchaseOrderReportPayload,
-	GetTransferRequestReportPayload,
-} from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-order-report-payload";
-import type { PurchaseOrderTemplateDto } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-report-response";
-import type { TransferRequestReportDto } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-transfer-request-report-response";
 
 export interface IPurchaseServices {
 	GetPurchaseRequests(
@@ -79,21 +73,13 @@ export interface IPurchaseServices {
 		payload: GetPurchaseOrderDetailsPayload,
 	): Promise<GetPurchaseOrderDetailsResponse>;
 
-	GetPurchaseOrderDocument(
+	GetPurchaseOrderDocument<TResponse = PurchaseOrderDocumentResponse>(
 		payload: PurchaseOrderDocumentRequest,
-	): Promise<PurchaseOrderDocumentResponse>;
+	): Promise<TResponse>;
 
 	ConfirmPurchaseOrder(
 		payload: ConfirmPurchaseOrderPayload,
 	): Promise<ConfirmPurchaseOrderResponse>;
-
-	GetPurchaseOrderReport(
-		payload: GetPurchaseOrderReportPayload,
-	): Promise<PurchaseOrderTemplateDto>;
-
-	GetTransferRequestReport(
-		payload: GetTransferRequestReportPayload,
-	): Promise<TransferRequestReportDto>;
 
 	AnnulPurchaseRequest(payload: AnnulPurchaseRequestPayload): Promise<void>;
 }
