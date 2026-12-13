@@ -2,6 +2,7 @@ import { Fragment, useEffect, useState } from "react";
 import { pdf } from "@react-pdf/renderer";
 import {
   Alert,
+  Avatar,
   Badges,
   Button,
   DataTable,
@@ -17,6 +18,7 @@ import {
   ClipboardList,
   FileText,
   Gauge,
+  History,
   ImageIcon,
   Package,
   Truck,
@@ -86,6 +88,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
   const [evidenceError, setEvidenceError] = useState<string | null>(null);
   const [isEvidenceUploadModalOpen, setIsEvidenceUploadModalOpen] = useState(false);
   const [isEvidenceGalleryOpen, setIsEvidenceGalleryOpen] = useState(false);
+  const [isReturnsHistoryOpen, setIsReturnsHistoryOpen] = useState(false);
 
   const isMutating = Boolean(
     isStartingDispatch || isConfirmingDispatch || isRejectingDispatch || isGeneratingPdf,
@@ -97,6 +100,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
       setEvidenceError(null);
       setIsEvidenceUploadModalOpen(false);
       setIsEvidenceGalleryOpen(false);
+      setIsReturnsHistoryOpen(false);
     }
   }, [isOpen, selectedOutput?.inventory_output_id]);
 
@@ -109,7 +113,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
   }, [selectedOutput?.status]);
 
   useEffect(() => {
-    if (!isOpen || isLoading || isMutating || isEvidenceGalleryOpen) return;
+    if (!isOpen || isLoading || isMutating || isEvidenceGalleryOpen || isReturnsHistoryOpen) return;
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.altKey || event.shiftKey) return;
@@ -141,6 +145,7 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
     isLoading,
     isMutating,
     isEvidenceGalleryOpen,
+    isReturnsHistoryOpen,
     isEvidenceUploadModalOpen,
     selectedOutput?.status,
     onStartDispatch,
@@ -422,6 +427,103 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
         <span className="font-semibold text-emerald-700 dark:text-emerald-300">
           {row.used} {row.unitLabel}
         </span>
+      ),
+    },
+  ];
+
+  type OutputReturnRow = (typeof outputReturns)[number];
+
+  const returnsHistoryColumns: TableColumn<OutputReturnRow>[] = [
+    {
+      key: "code",
+      label: "Código",
+      render: (ret) => (
+        <Badges
+          color="info"
+          className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 font-mono! whitespace-nowrap"
+          label={ret.code}
+        />
+      ),
+    },
+    {
+      key: "reason",
+      label: "Motivo",
+      render: (ret) => <span>{RETURN_REASON_LABEL[ret.reason]}</span>,
+    },
+    {
+      key: "status",
+      label: "Estado",
+      render: (ret) => (
+        <Badges
+          color="info"
+          className={`${RETURN_STATUS_BADGE_CLASS[ret.status]} whitespace-nowrap`}
+          label={RETURN_STATUS_LABEL[ret.status]}
+        />
+      ),
+    },
+    {
+      key: "requested_by_user_name",
+      label: "Generado por",
+      render: (ret) =>
+        ret.requested_by_user_name ? (
+          <div className="flex items-center gap-2.5">
+            <Avatar
+              hasLabel={false}
+              label={ret.requested_by_user_name}
+              pictureUrl={ret.requested_by_user_picture_url ?? undefined}
+            />
+            <span className="font-medium text-slate-800 dark:text-slate-100">
+              {ret.requested_by_user_name}
+            </span>
+          </div>
+        ) : (
+          "—"
+        ),
+    },
+    {
+      key: "approved_by_user_name",
+      label: "Aprobado / Rechazado por",
+      render: (ret) =>
+        ret.approved_by_user_name ? (
+          <div className="flex items-center gap-2.5">
+            <Avatar
+              hasLabel={false}
+              label={ret.approved_by_user_name}
+              pictureUrl={ret.approved_by_user_picture_url ?? undefined}
+            />
+            <div className="flex flex-col leading-tight">
+              <span className="font-medium text-slate-800 dark:text-slate-100">
+                {ret.approved_by_user_name}
+              </span>
+              {ret.approved_at ? (
+                <span className="text-xs text-slate-500 dark:text-slate-400">
+                  {ret.status === "Rejected" ? "Rechazada" : "Aprobada"}:{" "}
+                  {formatDateTime(ret.approved_at)}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        ) : (
+          <span className="text-slate-500 dark:text-slate-400">Pendiente</span>
+        ),
+    },
+    {
+      key: "total_returned_quantity",
+      label: "Cant. devuelta",
+      render: (ret) => {
+        const unit = ret.unit_measure_name || ret.unit_measure_symbol || "";
+        return (
+          <span className="font-semibold tabular-nums text-blue-700 dark:text-blue-300">
+            {unit ? `${ret.total_returned_quantity} ${unit}` : ret.total_returned_quantity}
+          </span>
+        );
+      },
+    },
+    {
+      key: "created_at",
+      label: "Fecha",
+      render: (ret) => (
+        <span className="whitespace-nowrap">{formatDateTime(ret.created_at)}</span>
       ),
     },
   ];
@@ -894,10 +996,23 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
 
               {showUsageBalanceSection || hasOutputReturns ? (
                 <div className="flex flex-col gap-3">
-                  <SectionHeader
-                    title="Control de salida, devoluciones y uso real"
-                    subtitle="Detalle de cantidades despachadas, devueltas y saldo utilizado."
-                  />
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <SectionHeader
+                      title="Control de salida, devoluciones y uso real"
+                      subtitle="Detalle de cantidades despachadas, devueltas y saldo utilizado."
+                    />
+
+                    {hasOutputReturns ? (
+                      <Button
+                        type="button"
+                        size="giant"
+                        icon={<History size={16} />}
+                        label={`Ver historial de devoluciones (${outputReturns.length})`}
+                        onClick={() => setIsReturnsHistoryOpen(true)}
+                        className="h-10! shrink-0 rounded-md! border! border-slate-300! bg-white! px-4! text-[14px]! text-slate-700! hover:bg-slate-50! dark:border-neutral-600! dark:bg-neutral-800! dark:text-slate-200! dark:hover:bg-neutral-700!"
+                      />
+                    ) : null}
+                  </div>
 
                   {usageBalanceRows.length > 0 ? (
                     <div className="[&>div]:h-auto [&>div]:flex-none">
@@ -907,66 +1022,6 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                         data={usageBalanceRows}
                         columns={usageBalanceColumns}
                       />
-                    </div>
-                  ) : null}
-
-                  {hasOutputReturns ? (
-                    <div className="flex flex-col gap-3">
-                      {outputReturns.map((ret) => (
-                        <div
-                          key={ret.inventory_return_id}
-                          className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 dark:border-neutral-600"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badges
-                                color="info"
-                                className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700"
-                                label={ret.code}
-                              />
-                              <span className="text-xs font-medium text-slate-600 dark:text-slate-300">
-                                {RETURN_REASON_LABEL[ret.reason]}
-                              </span>
-                            </div>
-                            <Badges
-                              color="info"
-                              className={RETURN_STATUS_BADGE_CLASS[ret.status]}
-                              label={RETURN_STATUS_LABEL[ret.status]}
-                            />
-                          </div>
-
-                          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                            <DetailField
-                              label="Generado por"
-                              value={ret.requested_by_user_name || "—"}
-                              description={ret.requested_by_user_email ?? undefined}
-                              avatar={
-                                ret.requested_by_user_name
-                                  ? { label: ret.requested_by_user_name }
-                                  : undefined
-                              }
-                            />
-
-                            <DetailField
-                              label="Aprobado por"
-                              value={ret.approved_by_user_name || "Pendiente"}
-                              description={ret.approved_by_user_email ?? undefined}
-                              avatar={
-                                ret.approved_by_user_name
-                                  ? { label: ret.approved_by_user_name }
-                                  : undefined
-                              }
-                            />
-
-                            <DetailField
-                              label="Devuelto y fecha"
-                              value={String(ret.total_returned_quantity)}
-                              description={formatDateTime(ret.created_at)}
-                              icon={<Building2 size={18} className={ICON_CLASS} aria-hidden />}
-                            />
-                          </div>
-                        </div>
-                      ))}
                     </div>
                   ) : null}
                 </div>
@@ -1123,6 +1178,30 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                 />
               </a>
             ))}
+          </div>
+        </ScrollArea>
+      </Modal>
+
+      <Modal
+        isOpen={isReturnsHistoryOpen}
+        onClose={() => setIsReturnsHistoryOpen(false)}
+        title="Historial de solicitudes de devolución"
+        description={`${outputReturns.length} ${outputReturns.length === 1 ? "solicitud registrada" : "solicitudes registradas"}`}
+        size="5xl"
+        panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
+        contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <ScrollArea
+          className="min-h-0 flex-1"
+          contentClassName="max-h-[calc(100dvh-10rem)] pb-4"
+        >
+          <div className="min-w-0 [&>div]:h-auto [&>div]:flex-none">
+            <DataTable
+              title="Solicitudes de devolución"
+              maxHeight="none"
+              data={outputReturns}
+              columns={returnsHistoryColumns}
+            />
           </div>
         </ScrollArea>
       </Modal>
