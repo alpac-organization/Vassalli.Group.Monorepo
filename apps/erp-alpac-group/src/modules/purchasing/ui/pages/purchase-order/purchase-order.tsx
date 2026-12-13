@@ -49,8 +49,7 @@ export const PurchaseOrder = () => {
 	const { isGenerating, generatePurchaseOrderPdf } = usePurchaseOrderPdf();
 
 	const isAdministrator = role === RoleEnum.ADMINISTRATOR;
-	const isManager = role === RoleEnum.MANAGER;
-	const canFilterByArea = isAdministrator || isManager;
+	const canFilterByArea = isAdministrator;
 
 	const [selectedPurchaseRequestCode, setSelectedPurchaseRequestCode] = useState("");
 	const [selectedStatus, setSelectedStatus] = useState("");
@@ -105,11 +104,13 @@ export const PurchaseOrder = () => {
 	);
 
 	const { GetAreasByCompany } = useAreas({
-		company_id: companyId,
+		company_id: isAdministrator ? companyId : "",
 		module_code: moduleCode,
 	});
-	
-	const { GetBranchesQuery } = useCompanies({ company_id: companyId });
+
+	const { GetBranchesQuery } = useCompanies({
+		company_id: isAdministrator ? companyId : "",
+	});
 	const { GetPurchaseOrders, ConfirmPurchaseOrder } =
 		usePurchaseOrders({
 			getPurchaseOrdersPayload: purchaseOrdersPayload,
