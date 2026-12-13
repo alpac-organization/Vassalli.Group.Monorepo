@@ -4,4 +4,7 @@ export interface EntradasDetailModalProps {
   isOpen: boolean;
   onClose: () => void;
   entry: InventoryEntry | null;
+  canAnnul?: boolean;
+  onProcessEntry?: (entry: InventoryEntry) => void;
+  onAnnulEntry?: (entry: InventoryEntry) => void;
 }

@@ -4,6 +4,7 @@ import { Controller, useForm } from "react-hook-form";
 import { useEffect } from "react";
 
 import { inputClassName, labelClassName } from "@app/modules/purchasing/ui/pages/supplier/utils/style";
+import { REQUEST_STATUS_OPTIONS } from "../../utils/request-status";
 
 
 import type { OperationalRequestsFilters } from "./operational-requests.types";
@@ -92,23 +93,17 @@ export const OperationalRequestsSectionFilters = function (
           />
         </div>
 
-        <div className="block md:hidden w-full md:w-44 md:shrink-0">
+        <div className="w-full md:w-44 md:shrink-0">
           <Controller
             name="status"
             control={control}
             render={({ field }) => (
               <Dropdown
                 label="Estado"
-                value={field.value}
-                options={[
-                  { value: "PendingReview", label: "Pendiente revisión" },
-                  { value: "Approved", label: "Aprobado" },
-                  { value: "Annuled", label: "Anulado" },
-                  { value: "PendingDispatch", label: "Pendiente despacho" },
-                  { value: "DispatchCancelled", label: "Despacho cancelado" },
-                ]}
+                value={field.value ?? ""}
+                options={REQUEST_STATUS_OPTIONS}
                 onChange={(e) => {
-                  field.onChange(e);
+                  field.onChange(e ? e : undefined);
                 }}
                 placeholder="Todos"
                 appearance="dark"

@@ -13,7 +13,6 @@ import type { GetPurchaseRequestProductPayload } from "@app/modules/purchasing/d
 import type { GetPurchaseRequestDocumentRequest } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-request-document-request";
 import type { ProcessPurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/process-purchase-request-payload";
 import type { ConfirmPurchaseOrderPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/confirm-purchase-order-payload";
-import type { ProcessPurchaseOrderEntryPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/process-purchase-order-entry-payload";
 import type { SendPurchaseRequestToReviewPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/send-purchase-request-review-payload";
 import type { UpdatePurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/update-purchase-request-payload";
 import type { AnnulPurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/annul-purchase-request-payload";
@@ -24,7 +23,6 @@ import type {
 import type { ConfirmPurchaseOrderResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/confirm-purchase-order-response";
 import type { GetMonthlyPurchaseReportResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-monthly-purchase-report-response";
 import type { GetPurchaseOrderDetailsResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-details-response";
-import type { InventoryEntry } from "@app/modules/Inventory/domain/api-contract/responses/inventory-entries.response";
 import type { PurchaseRequestDocumentResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-request-document-response";
 import type { PurchaseOrderDocumentResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-document-response";
 import type { PurchaseOrderTemplateDto } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-report-response";
@@ -168,16 +166,6 @@ export class PurchaseServices implements IPurchaseServices {
 		const url = `/companies/${company_id}/modules/${module_code}/purchase-orders/${purchase_order_id}/process-order`;
 		return this.apiHandler.post<ConfirmPurchaseOrderResponse>(url, {
 			items,
-		});
-	}
-
-	async ProcessPurchaseOrderEntry(
-		payload: ProcessPurchaseOrderEntryPayload,
-	): Promise<InventoryEntry> {
-		const { company_id, module_code, purchase_order_id, comments } = payload;
-		const url = `/companies/${company_id}/modules/${module_code}/purchase-orders/${purchase_order_id}/process-entry`;
-		return this.apiHandler.post<InventoryEntry>(url, {
-			comments,
 		});
 	}
 

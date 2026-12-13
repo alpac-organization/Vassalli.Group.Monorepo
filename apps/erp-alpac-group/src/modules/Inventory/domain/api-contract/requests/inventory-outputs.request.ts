@@ -23,6 +23,7 @@ export interface StartInventoryOutputRequest extends BaseRequest {
 
 export interface ConfirmInventoryOutputRequest extends BaseRequest {
   inventory_output_id: string;
+  evidence_images_base64: string[];
 }
 
 export interface RejectInventoryOutputRequest extends BaseRequest {

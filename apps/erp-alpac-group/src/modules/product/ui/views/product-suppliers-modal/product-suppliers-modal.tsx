@@ -7,9 +7,12 @@ import {
 	InputText,
 	Modal,
 	Pagination,
+	ScrollArea,
+	SectionHeader,
 	type TableColumn,
 } from "@alpac/design-system";
 import { PlusIcon } from "lucide-react";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useProduct } from "@app/modules/product/ui/hooks/useProduct";
 import { Loader } from "@app/shared/components/loaders/loader";
@@ -348,111 +351,115 @@ export const ProductSuppliersModal = ({
 			<Modal
 				isOpen={isOpen}
 				onClose={handleClose}
-				title="Proveedores del producto"
-				variant="form"
+				variant="default"
 				size="5xl"
-				description={`Catálogo vinculado a ${productName}`}
+				panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+				contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
 			>
-				<div className="flex flex-col gap-4">
-					<form
-						className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
-						onSubmit={(event) => {
-							event.preventDefault();
-							handleApplyFilters();
-						}}
-					>
-						<InputText
-							label="Número de identificación"
-							placeholder="Ej. J0310000000000"
-							className={inputClassName}
-							labelClassName={labelClassName}
-							value={draftFilters.identification_number}
-							onChange={(event) =>
-								setDraftFilters((prev) => ({
-									...prev,
-									identification_number: event.target.value,
-								}))
-							}
-						/>
-
-						<InputText
-							label="Nombre o razón social"
-							placeholder="Ej. DIMAC o Proveedor ABC"
-							className={inputClassName}
-							labelClassName={labelClassName}
-							value={draftFilters.commercial_name}
-							onChange={(event) =>
-								setDraftFilters((prev) => ({
-									...prev,
-									commercial_name: event.target.value,
-								}))
-							}
-						/>
-
-						<Dropdown
-							label="Estado de exclusividad"
-							placeholder="Seleccione..."
-							appearance="dark"
-							options={SupplierExclusiveStatusOptions}
-							value={draftFilters.exclusive_status}
-							onChange={(value) =>
-								setDraftFilters((prev) => ({
-									...prev,
-									exclusive_status:
-										value === null || value === undefined || value === ""
-											? null
-											: (String(value) as SupplierExclusiveStatus),
-								}))
-							}
-							className={dropdownClassName}
-							labelClassName={labelClassName}
-							valueClassName={labelClassName}
-						/>
-
-						<Button
-							type="submit"
-							size="giant"
-							label="Aplicar filtros"
-							className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-						/>
-
-						<Button
-							type="button"
-							size="giant"
-							label="Limpiar filtros"
-							onClick={handleClearFilters}
-							className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-						/>
-					</form>
-
-					{canAssociate && (
-						<div className="flex justify-end">
-							<Button
-								type="button"
-								size="medium"
-								label="Agregar proveedor"
-								icon={<PlusIcon size={16} />}
-								className="text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-								onClick={() => setIsSelectSupplierOpen(true)}
+				<ScrollArea contentClassName="max-h-[calc(100dvh-5rem)] pb-4">
+					<div className="flex flex-col gap-5">
+						<div className="flex flex-col gap-3 border-b border-slate-200 pb-4 pr-10 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700">
+							<SectionHeader
+								title="Proveedores del producto"
+								subtitle={`Catálogo vinculado a ${productName}`}
 							/>
+
+							{canAssociate && (
+								<Button
+									type="button"
+									size="giant"
+									label="Agregar proveedor"
+									icon={<PlusIcon size={16} />}
+									className="w-full! shrink-0 text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:w-auto!"
+									onClick={() => setIsSelectSupplierOpen(true)}
+								/>
+							)}
 						</div>
-					)}
 
-					<DataTable
-						title="Proveedores vinculados"
-						data={suppliers}
-						columns={supplierColumns}
-						pagination={
-							<Pagination
-								currentPage={appliedFilters.page_number}
-								pageSize={PAGE_SIZE}
-								totalRecords={totalRecords}
-								onPageChange={handlePageChange}
-								disabled={isFetching}
+						<form
+							className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 items-end"
+							onSubmit={(event) => {
+								event.preventDefault();
+								handleApplyFilters();
+							}}
+						>
+							<InputText
+								label="Número de identificación"
+								placeholder="Ej. J0310000000000"
+								className={inputClassName}
+								labelClassName={labelClassName}
+								value={draftFilters.identification_number}
+								onChange={(event) =>
+									setDraftFilters((prev) => ({
+										...prev,
+										identification_number: event.target.value,
+									}))
+								}
 							/>
-						}
-					/>
-				</div>
+
+							<InputText
+								label="Nombre o razón social"
+								placeholder="Ej. DIMAC o Proveedor ABC"
+								className={inputClassName}
+								labelClassName={labelClassName}
+								value={draftFilters.commercial_name}
+								onChange={(event) =>
+									setDraftFilters((prev) => ({
+										...prev,
+										commercial_name: event.target.value,
+									}))
+								}
+							/>
+
+							<Dropdown
+								label="Estado de exclusividad"
+								placeholder="Seleccione..."
+								appearance="dark"
+								options={SupplierExclusiveStatusOptions}
+								value={draftFilters.exclusive_status}
+								onChange={(value) =>
+									setDraftFilters((prev) => ({
+										...prev,
+										exclusive_status:
+											value === null || value === undefined || value === ""
+												? null
+												: (String(value) as SupplierExclusiveStatus),
+									}))
+								}
+								className={dropdownClassName}
+								labelClassName={labelClassName}
+								valueClassName={labelClassName}
+							/>
+
+							<FilterActions
+								onClear={handleClearFilters}
+								onApply={handleApplyFilters}
+								shortcutsDisabled={
+									!isOpen ||
+									isPriceEditOpen ||
+									isPriceHistoryOpen ||
+									isSelectSupplierOpen ||
+									Boolean(pendingUnlink)
+								}
+							/>
+						</form>
+
+						<DataTable
+							title="Proveedores vinculados"
+							data={suppliers}
+							columns={supplierColumns}
+							pagination={
+								<Pagination
+									currentPage={appliedFilters.page_number}
+									pageSize={PAGE_SIZE}
+									totalRecords={totalRecords}
+									onPageChange={handlePageChange}
+									disabled={isFetching}
+								/>
+							}
+						/>
+					</div>
+				</ScrollArea>
 			</Modal>
 
 			<ProductPriceEditModal

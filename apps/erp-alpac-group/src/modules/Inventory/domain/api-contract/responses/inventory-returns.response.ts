@@ -76,14 +76,18 @@ export interface InventoryReturnDetailDto {
   purchase_order_id: string | null;
   requested_by_user_name: string;
   requested_by_user_email?: string | null;
+  requested_by_user_picture_url?: string | null;
   approved_by_user_name: string | null;
   approved_by_user_email?: string | null;
+  approved_by_user_picture_url?: string | null;
   approved_at: string | null;
   received_by_user_name: string | null;
   received_by_user_email?: string | null;
+  received_by_user_picture_url?: string | null;
   received_at: string | null;
   resolved_by_user_name: string | null;
   resolved_by_user_email?: string | null;
+  resolved_by_user_picture_url?: string | null;
   resolved_at: string | null;
   created_at: string;
   items: InventoryReturnItemDto[];

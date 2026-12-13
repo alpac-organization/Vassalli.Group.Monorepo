@@ -40,6 +40,7 @@ export const useInventoryStocks = function(props: useInventoryStocksProps) {
       mutationFn: (payload) => inventoryStocksServices.PatchInventoryStock(payload),
       onSuccess() {
          queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+         queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
       },
       retry: 0,
    });

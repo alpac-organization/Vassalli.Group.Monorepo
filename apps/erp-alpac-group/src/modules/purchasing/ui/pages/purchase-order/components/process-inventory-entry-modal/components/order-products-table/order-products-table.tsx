@@ -32,7 +32,7 @@ const PRODUCT_TABLE_COLUMNS: TableColumn<OrderProductRowModel>[] = [
     key: "productName",
     label: "Producto",
     render: (row) => (
-      <span className="block min-w-[14rem] max-w-[28rem] whitespace-normal [overflow-wrap:anywhere] text-sm font-medium text-slate-800 dark:text-slate-100">
+      <span className="block max-w-[16rem] whitespace-normal [overflow-wrap:anywhere] text-sm font-medium text-slate-800 dark:text-slate-100">
         {row.productName}
       </span>
     ),
@@ -41,7 +41,7 @@ const PRODUCT_TABLE_COLUMNS: TableColumn<OrderProductRowModel>[] = [
     key: "quantityLabel",
     label: "Cantidad",
     render: (row) => (
-      <span className="flex w-full justify-center text-sm tabular-nums text-slate-700 dark:text-slate-200">
+      <span className="inline-block whitespace-nowrap text-left text-sm tabular-nums text-slate-700 dark:text-slate-200">
         {row.quantityLabel}
       </span>
     ),
@@ -50,7 +50,7 @@ const PRODUCT_TABLE_COLUMNS: TableColumn<OrderProductRowModel>[] = [
     key: "unitPriceLabel",
     label: "Precio unitario",
     render: (row) => (
-      <span className="flex w-full justify-center whitespace-nowrap text-sm tabular-nums text-slate-700 dark:text-slate-200">
+      <span className="inline-block whitespace-nowrap text-left text-sm tabular-nums text-slate-700 dark:text-slate-200">
         {row.unitPriceLabel}
       </span>
     ),
@@ -59,7 +59,7 @@ const PRODUCT_TABLE_COLUMNS: TableColumn<OrderProductRowModel>[] = [
     key: "totalLabel",
     label: "Total",
     render: (row) => (
-      <span className="flex w-full justify-center whitespace-nowrap text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
+      <span className="inline-block whitespace-nowrap text-left text-sm font-semibold tabular-nums text-slate-900 dark:text-slate-100">
         {row.totalLabel}
       </span>
     ),
@@ -69,7 +69,7 @@ const PRODUCT_TABLE_COLUMNS: TableColumn<OrderProductRowModel>[] = [
     label: "Centro de costo",
     render: (row) => (
       <span
-        className="inline-flex flex-col gap-0.5 whitespace-nowrap"
+        className="inline-flex whitespace-nowrap"
         title={row.costCenter?.description ?? undefined}
       >
         <Badges
@@ -77,12 +77,6 @@ const PRODUCT_TABLE_COLUMNS: TableColumn<OrderProductRowModel>[] = [
           color="bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800"
           className="text-[12px]! px-2.5! py-1! font-semibold! tracking-wide"
         />
-
-        {row.costCenter?.code && (
-          <span className="text-[11px] text-slate-500 dark:text-slate-400">
-            Código: {row.costCenter.code}
-          </span>
-        )}
       </span>
     ),
   },
@@ -111,7 +105,7 @@ export const OrderProductsTable = function ({
       {hasMixedCurrency && (
         <p className="m-0 flex items-start gap-2 text-xs text-slate-500 dark:text-slate-400">
           <InfoIcon size={14} className="mt-0.5 shrink-0" aria-hidden />
-          Los ítems tienen monedas distintas; cada precio se muestra con su
+          Los productos tienen monedas distintas; cada precio se muestra con su
           moneda.
         </p>
       )}

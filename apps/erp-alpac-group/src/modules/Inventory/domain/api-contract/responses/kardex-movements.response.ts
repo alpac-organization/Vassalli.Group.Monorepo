@@ -76,13 +76,46 @@ export interface KardexMovementDetail extends KardexMovementsData {
    previous_units: number;
    previous_kardex: number;
    movement_by_user_information?: KardexUserInformation | null;
+
+   // Entrada de inventario + Orden de compra + Solicitud de compra origen
    invoice_date?: string | null;
    inventory_entry_status?: string | null;
+   inventory_entry_created_at?: string | null;
    entry_observations?: string | null;
+   entry_processed_by_user_information?: KardexUserInformation | null;
+
    purchase_order_code?: string | null;
+   purchase_order_status?: string | null;
+   purchase_order_created_at?: string | null;
    supplier_name?: string | null;
+   purchase_order_processed_by_user_information?: KardexUserInformation | null;
+
+   purchase_request_status?: string | null;
+   purchase_request_type?: string | null;
+   purchase_request_concept?: string | null;
+   purchase_request_date?: string | null;
+   purchase_request_revision_date?: string | null;
+   purchase_request_requested_by_user_information?: KardexUserInformation | null;
+   purchase_request_approved_by_user_information?: KardexUserInformation | null;
+   purchase_request_accounting_reviewer_user_information?: KardexUserInformation | null;
+   purchase_request_management_reviewer_user_information?: KardexUserInformation | null;
+
+   // Salida de inventario + Solicitud de salida origen
    inventory_output_status?: InventoryOutputsStatus | null;
+   inventory_output_created_at?: string | null;
+   inventory_output_observations?: string | null;
    reason_removal_description?: string | null;
+   output_dispatched_by_user_information?: KardexUserInformation | null;
+   output_dispatched_at?: string | null;
+   dispatched_justification?: string | null;
+
+   output_request_status?: string | null;
+   output_request_created_at?: string | null;
+   output_request_justification?: string | null;
+   output_request_work_area_name?: string | null;
+   output_request_cost_center_name?: string | null;
+   output_request_requested_by_user_information?: KardexUserInformation | null;
+   output_request_approved_by_user_information?: KardexUserInformation | null;
 }
 
 export interface KardexProductInformation {

@@ -28,6 +28,7 @@ export interface PagedInventoryOutputsResponse {
 export interface InventoryOutputDetailStockInformation {
   inventory_stock_id: string;
   product_id: string;
+  product_code?: string | null;
   available_quantity: number;
   reserved_quantity?: number | null;
   real_available_quantity?: number | null;
@@ -128,34 +129,6 @@ export interface InventoryOutputFuelRequestDetail {
   work_area_information?: { work_area_name?: string | null } | null;
 }
 
-export interface InventoryOutputKardexMovement {
-  kardex_id?: string | null;
-  kardex_type?: string | null;
-  movement_type?: string | null;
-  reference_type?: string | null;
-  output_request_type?: string | null;
-  document_number?: string | null;
-  output_request_code?: string | null;
-  inventory_output_code?: string | null;
-  units?: number | null;
-  total_units?: number | null;
-  unit_cost?: number | null;
-  total_input?: number | null;
-  total_output?: number | null;
-  average_cost?: number | null;
-  total_kardex?: number | null;
-  product_information?: {
-    product_id?: string | null;
-    product_code?: string | null;
-    product_name?: string | null;
-    description?: string | null;
-  } | null;
-  unit_measure_information?: {
-    name?: string | null;
-    symbol?: string | null;
-  } | null;
-}
-
 export interface InventoryOutputReturnSummaryDto {
   inventory_return_id: string;
   code: string;
@@ -187,12 +160,20 @@ export interface InventoryOutputDetailDto {
   supply_request_detail?: InventoryOutputSupplyRequestDetail | null;
   fuel_request_detail?: InventoryOutputFuelRequestDetail | null;
   inventory_stock_informations?: InventoryOutputDetailStockInformation[] | null;
-  kardex_movements?: InventoryOutputKardexMovement[] | null;
   returns?: InventoryOutputReturnSummaryDto[] | null;
+  evidence_images?: Array<{
+    image_id: string;
+    image_url: string | null;
+  }> | null;
+  observations?: string | null;
   requested_by_user_email?: string | null;
+  requested_by_user_picture_url?: string | null;
   approved_by_user_email?: string | null;
+  approved_by_user_picture_url?: string | null;
+  approved_at?: string | null;
   dispatched_by_user_name?: string | null;
   dispatched_by_user_email?: string | null;
+  dispatched_by_user_picture_url?: string | null;
   dispatched_at?: string | null;
   dispatched_justification?: string | null;
 }

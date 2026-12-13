@@ -15,7 +15,7 @@ export const mapStockToDeleteProductData = (stock: InventoryStockData): DeletePr
       unit_measure_information: unit,
    } = stock;
 
-   const format   = (value: number) => `${numberFormatter.format(value)} ${unit.symbol}`;
+   const format   = (value: number) => `${numberFormatter.format(value)} ${unit.name || unit.symbol}`;
    const hasStock = stock.available_quantity > 0;
 
    return {
