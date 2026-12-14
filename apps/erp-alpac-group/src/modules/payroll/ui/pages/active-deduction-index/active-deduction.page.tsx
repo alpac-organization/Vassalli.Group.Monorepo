@@ -44,6 +44,7 @@ const PAGE_SIZE = 5;
 type DeductionTypeFilterValue = "all" | keyof typeof DeductionTypeEnum;
 
 type ActiveDeductionFilterForm = {
+  full_name: string;
   identification_number: string;
   type: DeductionTypeFilterValue;
 };
@@ -69,6 +70,7 @@ export const ActiveDeductionsPage = () => {
   } = useForm<ActiveDeductionFilterForm>({
     mode: "onChange",
     defaultValues: {
+      full_name: "",
       identification_number: "",
       type: "all",
     },
@@ -79,6 +81,7 @@ export const ActiveDeductionsPage = () => {
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedType, setAppliedType] =
     useState<DeductionTypeFilterValue>("all");
+  const [appliedFullName, setAppliedFullName] = useState("");
   const [appliedIdentification, setAppliedIdentification] = useState("");
 
   const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -93,11 +96,14 @@ export const ActiveDeductionsPage = () => {
       page_number: pageNumber,
       page_size: PAGE_SIZE,
       ...(appliedType !== "all" && { type: appliedType }),
+      ...(appliedFullName.trim() && {
+        full_name: appliedFullName.trim(),
+      }),
       ...(appliedIdentification.trim() && {
         identification_number: appliedIdentification.trim(),
       }),
     }),
-    [companyId, moduleCode, pageNumber, appliedType, appliedIdentification],
+    [companyId, moduleCode, pageNumber, appliedType, appliedFullName, appliedIdentification],
   );
 
   const detailFilters = {
@@ -145,6 +151,7 @@ export const ActiveDeductionsPage = () => {
   const onSubmit: SubmitHandler<ActiveDeductionFilterForm> = useCallback(
     (data) => {
       setAppliedType(data.type);
+      setAppliedFullName(data.full_name?.trim() ?? "");
       setAppliedIdentification(
         data.identification_number?.replace(/-/g, "").trim().toUpperCase() ??
           "",
@@ -156,10 +163,12 @@ export const ActiveDeductionsPage = () => {
 
   const handleClearFilters = useCallback(() => {
     reset({
+      full_name: "",
       identification_number: "",
       type: "all",
     });
     setAppliedType("all");
+    setAppliedFullName("");
     setAppliedIdentification("");
     setPageNumber(1);
   }, [reset]);
@@ -230,15 +239,31 @@ export const ActiveDeductionsPage = () => {
           <div className="flex flex-col justify-center">
             <h3 className="m-0! p-0!">Filtros</h3>
             <small className="text-gray-500 dark:text-gray-300">
-              Filtra por identificación o tipo de deducción
+              Filtra por nombre, identificación o tipo de deducción
             </small>
           </div>
         </div>
 
         <form
           onSubmit={handleSubmit(onSubmit)}
-          className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"
         >
+          <div className="flex flex-col">
+            <InputText
+              label="Nombre completo"
+              className={deductionInputClassName}
+              labelClassName={deductionLabelClassName}
+              type="text"
+              placeholder="Ingrese el nombre"
+              {...register("full_name", {
+                required: false,
+                setValueAs: (value: string) =>
+                  value ? value.toString().trim() : "",
+              })}
+              error={errors.full_name?.message}
+            />
+          </div>
+
           <div className="flex flex-col">
             <InputText
               label="Identificación"
