@@ -7,6 +7,7 @@ import { buildBacReportPeriodLabel } from "./utils/bac-report.utils";
 
 export function BacReportPdfDocument({
   data,
+  total,
   startDate,
   endDate,
   branchName,
@@ -14,11 +15,6 @@ export function BacReportPdfDocument({
   const { urlImage } = useCompanyStore();
 
   const periodLabel = buildBacReportPeriodLabel(startDate, endDate);
-  const totalSalary = data.reduce(
-    (acc, item) => acc + (item.biweekly_salary ?? 0),
-    0,
-  );
-
   return (
     <Document>
       <Page size="A4" orientation="portrait" style={styles.page}>
@@ -99,7 +95,7 @@ export function BacReportPdfDocument({
             </View>
             <View style={styles.cellSalary}>
               <Text style={[styles.totalsText, styles.cellTextRight]}>
-                {formatCurrency(totalSalary)}
+                {formatCurrency(total)}
               </Text>
             </View>
           </View>

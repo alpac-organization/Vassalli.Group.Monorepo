@@ -7,7 +7,6 @@ import type {
   ConsolidatedAreaRow,
   ExportConsolidatedAreaExcelParams,
 } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/types/consolidated-area-report.types";
-import { buildConsolidatedAreaRows } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/utils/build-consolidated-area-rows";
 import {
   C,
   LOGO_MAX_HEIGHT,
@@ -182,8 +181,7 @@ function writeTwoRowHeaders(ws: Worksheet) {
 }
 
 export async function exportConsolidatedAreaExcel({
-  data,
-  inssInformation,
+  report,
   branchName,
   companyName: _companyName,
   startDate,
@@ -191,7 +189,7 @@ export async function exportConsolidatedAreaExcel({
   logoUrl,
 }: ExportConsolidatedAreaExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
-  const { rows, grandTotal } = buildConsolidatedAreaRows(data, inssInformation);
+  const { rows, grandTotal } = report;
   const colCount = getConsolidatedColumnCount();
 
   const wb = new Workbook();

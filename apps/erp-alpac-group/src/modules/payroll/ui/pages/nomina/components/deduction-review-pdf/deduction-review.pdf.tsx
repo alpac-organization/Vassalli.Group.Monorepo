@@ -13,6 +13,7 @@ import {
 } from "./constants/deduction-concepts";
 export type DeductionSummaryPdfProps = {
   data: PayrollItemResponse[];
+  totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -111,17 +112,16 @@ function DataRow({
 function ConceptSection({
   concept,
   items,
+  totals,
   periodCode,
 }: {
   concept: DeductionConcept;
   items: PayrollItemResponse[];
+  totals: PayrollItemResponse;
   periodCode: string;
 }) {
   const grouped = groupByWorkArea(items);
-  const conceptTotal = items.reduce(
-    (sum, item) => sum + concept.getValue(item),
-    0,
-  );
+  const conceptTotal = concept.getValue(totals);
 
   return (
     <View>
@@ -190,6 +190,7 @@ function ConceptSection({
 
 export function DeductionSummaryPdfDocument({
   data,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -197,9 +198,10 @@ export function DeductionSummaryPdfDocument({
 }: DeductionSummaryPdfProps) {
   const { urlImage } = useCompanyStore();
 
-  const grandTotal = DEDUCTION_CONCEPTS.reduce((sum, concept) => {
-    return sum + data.reduce((s, item) => s + concept.getValue(item), 0);
-  }, 0);
+  const grandTotal = DEDUCTION_CONCEPTS.reduce(
+    (sum, concept) => sum + concept.getValue(totals),
+    0,
+  );
 
   const periodLabel =
     startDate && endDate
@@ -236,6 +238,7 @@ export function DeductionSummaryPdfDocument({
               key={concept.key}
               concept={concept}
               items={conceptItems}
+              totals={totals}
               periodCode={formatDate(periodCode)}
             />
           );

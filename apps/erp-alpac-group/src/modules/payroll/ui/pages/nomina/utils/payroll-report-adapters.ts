@@ -5,15 +5,19 @@ import type {
   EmployeeReceivablesReport,
   GetPayrollReportsAccumulatedResponse,
   PayrollRow,
+  PayrollRowDeductions,
+  PayrollRowTotals,
   PayrollRowsReport,
   ReceivableAmountsApi,
   VacationControlByAreaReport,
   VacationControlCollaboratorApi,
   VacationControlReport,
+  VacationControlTotalsApi,
   VacationLeaveSummaryReport,
   VacationPermitApi,
 } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
-import type { PermissionResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/permission-history-response";
+import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
+import type { PayrollReportData } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/types/payroll-pdf-types";
 import type { BacReportRow } from "@app/modules/payroll/ui/pages/nomina/components/bac-report-pdf/types/bac-report.types";
 import type {
   ConsolidatedAreaReportData,
@@ -25,12 +29,38 @@ import type {
   VacationPermissionsSummaryHeader,
   VacationPermissionsSummaryRow,
 } from "@app/modules/payroll/ui/pages/nomina/components/vacation-permissions-summary/types/vacation-permissions-summary.types";
-import type { VacationControlAreaRow } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control-area.types";
-import type { VacationControlCollaboratorPage } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control.types";
+import type {
+  VacationControlAreaData,
+  VacationControlAreaRow,
+  VacationControlAreaTotals,
+} from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control-area.types";
+import type {
+  ReportPermission,
+  VacationControlCollaboratorPage,
+} from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control.types";
+import { formatBalanceValue } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-control.utils";
 import { formatDate } from "@app/shared/utils/string.utils";
 
 const DASH = "—";
 
+
+const toDeductionKeys = (deductions: PayrollRowDeductions): string =>
+  JSON.stringify({
+    Loans: deductions.loans,
+    Purisima: deductions.purisima,
+    Absences: deductions.absences,
+    Sanction: deductions.sanction,
+    SanctionDays: deductions.sanction_days,
+    CashShortage: deductions.cash_shortage,
+    LateArrivals: deductions.late_arrivals,
+    LateArrivalsInMinutes: deductions.late_arrivals_in_minutes,
+    SalaryAdvance: deductions.salary_advance,
+    OtherDeductions: deductions.other_deductions,
+    JudicialSeizures: deductions.judicial_seizures,
+    UniformDeduction: deductions.uniform_deduction,
+    DeductionForLossesBulk: deductions.deduction_for_losses_bulk,
+    ChildSupportGarnishment: deductions.child_support_garnishment,
+  });
 
 function toPayrollItem({
   deductions,
@@ -42,6 +72,7 @@ function toPayrollItem({
 }: PayrollRow): PaymentReceiptItem {
   return {
     ...row,
+    deductions_additional_data: toDeductionKeys(deductions),
     inssPatronal: inss_patronal,
     aguinaldo: christmas_bonus,
     DAEM: daem,
@@ -78,6 +109,33 @@ export const toPayrollItems = (
 ): PaymentReceiptItem[] =>
   report.areas.flatMap((area) => area.rows.map(toPayrollItem));
 
+
+const toTotalsItem = ({
+  deductions,
+  inss_patronal,
+  christmas_bonus,
+  ...amounts
+}: PayrollRowTotals): PayrollItemResponse => ({
+  ...amounts,
+  ordinary_payroll_id: "",
+  collaborator: null,
+  inssPatronal: inss_patronal,
+  aguinaldo: christmas_bonus,
+  deductions_additional_data: toDeductionKeys(deductions),
+});
+
+export const toPayrollReportData = (
+  report: PayrollRowsReport,
+): PayrollReportData => ({
+  areas: report.areas.map((area) => ({
+    areaName: area.area_name,
+    items: area.rows.map(toPayrollItem),
+    totals: toTotalsItem(area.totals),
+    rows: area.totals.rows,
+  })),
+  totals: toTotalsItem(report.totals),
+  totalRows: report.totals.rows,
+});
 
 export const toBacRows = (report: PayrollRowsReport): BacReportRow[] =>
   report.areas.flatMap((area) =>
@@ -166,20 +224,15 @@ const toReceivableAmounts = (amounts: ReceivableAmountsApi) => ({
   cuotasPendientes: amounts.balance,
 });
 
-export type EmployeeReceivableReportItem = Omit<
-  EmployeeReceivableItem,
-  "dolares"
-> & { dolares: EmployeeReceivableItem["dolares"] | null };
-
 export const toEmployeeReceivableItems = (
   report: EmployeeReceivablesReport,
-): EmployeeReceivableReportItem[] =>
+): EmployeeReceivableItem[] =>
   report.rows.map((row) => ({
     codigo: row.collaborator_code ?? "",
     nombre: row.full_name,
     cargo: row.job_position ?? "",
     monto: row.total_amount,
-    monedaOriginal: row.currency,
+    monedaOriginal: row.currency === "USD" ? "US$" : "C$",
     noCuotasQuincenal: row.number_fortnights,
     cuotasPagadas: row.installments_paid,
     cuotasPendientes: row.installments_pending,
@@ -187,8 +240,6 @@ export const toEmployeeReceivableItems = (
     dolares: row.dollars ? toReceivableAmounts(row.dollars) : null,
   }));
 
-
-export type ReportPermission = PermissionResponse & { is_hourly: boolean };
 
 const toPermission = (
   permit: VacationPermitApi,
@@ -226,23 +277,45 @@ export const toVacationControlPages = (
   report: VacationControlReport,
 ): VacationControlCollaboratorPage[] => report.collaborators.map(toControlPage);
 
-export const toVacationControlAreaRows = (
-  report: VacationControlByAreaReport,
-): VacationControlAreaRow[] =>
-  report.areas.flatMap((area) =>
-    area.collaborators.flatMap((collaborator) => {
-      const page = toControlPage(collaborator);
-      const permissions = page.permissions.length ? page.permissions : [null];
 
-      return permissions.map((permission, index) => ({
-        rowId: `${collaborator.collaborator_id}-${permission?.permit_apllication_id ?? "none"}`,
-        work_area: area.area_name,
-        collaborator_code: page.collaborator_code,
-        collaborator_fullname: page.collaborator_fullname,
-        beginning_balance: page.beginning_balance,
-        final_balance: page.final_balance,
-        show_balances: index === 0,
-        permission,
-      }));
-    }),
-  );
+const toControlAreaRows = (
+  collaborator: VacationControlCollaboratorApi,
+  areaName: string,
+): VacationControlAreaRow[] => {
+  const page = toControlPage(collaborator);
+  const permissions = page.permissions.length ? page.permissions : [null];
+
+  return permissions.map((permission, index) => ({
+    rowId: `${collaborator.collaborator_id}-${permission?.permit_apllication_id ?? "none"}`,
+    work_area: areaName,
+    collaborator_code: page.collaborator_code,
+    collaborator_fullname: page.collaborator_fullname,
+    beginning_balance: page.beginning_balance,
+    final_balance: page.final_balance,
+    show_balances: index === 0,
+    permission,
+  }));
+};
+
+const toControlTotals = (
+  totals: VacationControlTotalsApi,
+): VacationControlAreaTotals => ({
+  beginning_balance: formatBalanceValue(totals.beginning_balance),
+  final_balance: formatBalanceValue(totals.final_balance),
+  days: String(totals.days),
+});
+
+export const toVacationControlAreaData = (
+  report: VacationControlByAreaReport,
+): VacationControlAreaData => ({
+  areas: report.areas.map((area) => ({
+    areaName: area.area_name,
+    rows: area.collaborators.flatMap((collaborator) =>
+      toControlAreaRows(collaborator, area.area_name),
+    ),
+    totals: toControlTotals(area.totals),
+    collaborators: area.totals.collaborators,
+  })),
+  totals: toControlTotals(report.totals),
+  collaborators: report.totals.collaborators,
+});

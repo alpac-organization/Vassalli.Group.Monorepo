@@ -1,8 +1,7 @@
 import type { ExportVacationAccrualAreaExcelParams } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-accrual-area.types";
 import {
   VACATION_ACCRUAL_AREA_COLUMNS,
-  calcVacationAccrualAreaTotalsRaw,
-  groupVacationAccrualAreaByWorkArea,
+  rawVacationAccrualAreaTotals,
 } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-accrual-area.utils";
 import { formatDate } from "@app/shared/utils/string.utils";
 import {
@@ -30,7 +29,7 @@ function buildPeriodLabel(startDate?: string, endDate?: string): string {
 }
 
 export async function exportVacationAccrualAreaExcel({
-  rows,
+  report,
   branchName,
   startDate,
   endDate,
@@ -103,9 +102,7 @@ export async function exportVacationAccrualAreaExcel({
     }
   }
 
-  const grouped = groupVacationAccrualAreaByWorkArea(rows);
-
-  for (const [areaName, areaRows] of grouped) {
+  for (const { area_name: areaName, rows: areaRows, totals: areaTotals } of report.areas) {
     {
       const row = ws.addRow([areaName.toUpperCase()]);
       const rn = row.number;
@@ -137,8 +134,8 @@ export async function exportVacationAccrualAreaExcel({
     }
 
     {
-      const totals = calcVacationAccrualAreaTotalsRaw(areaRows, columns);
-      const label = `Total ${areaName} (${areaRows.length} colab.)`;
+      const totals = rawVacationAccrualAreaTotals(areaTotals, columns);
+      const label = `Total ${areaName} (${areaTotals.collaborators} colab.)`;
       const rowData = columns.map((col, i) =>
         i === 0 ? label : (totals[col.key] ?? ""),
       );
@@ -159,8 +156,8 @@ export async function exportVacationAccrualAreaExcel({
   }
 
   {
-    const totals = calcVacationAccrualAreaTotalsRaw(rows, columns);
-    const label = `TOTAL GENERAL (${rows.length} colaboradores)`;
+    const totals = rawVacationAccrualAreaTotals(report.totals, columns);
+    const label = `TOTAL GENERAL (${report.totals.collaborators} colaboradores)`;
     const rowData = columns.map((col, i) =>
       i === 0 ? label : (totals[col.key] ?? ""),
     );

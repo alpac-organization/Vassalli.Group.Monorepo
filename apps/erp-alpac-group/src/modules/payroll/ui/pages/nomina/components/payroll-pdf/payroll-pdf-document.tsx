@@ -6,10 +6,7 @@ import {
   colStyle,
   withSoftLineBreaks,
 } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/utils/payroll-utils";
-import {
-  groupByWorkArea,
-  calcAreaTotals,
-} from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
+import { calcAreaTotals } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
 import { PAYROLL_TYPE_LABELS } from "@app/modules/payroll/domain/enums/payroll-enums/payroll-enum";
 import { getPayrollColumns } from "@app/modules/payroll/ui/pages/nomina/components/payroll-table/utils/payroll-columns";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
@@ -76,7 +73,7 @@ function DataRow({
 }
 
 export function PayrollPdfDocument({
-  data,
+  report,
   branchName,
   companyName,
   startDate,
@@ -95,7 +92,6 @@ export function PayrollPdfDocument({
     visibleKeys.includes(col.key as string),
   );
 
-  const grouped = groupByWorkArea(data);
   const showSignatures = !!(
     preparedBy ||
     reviewedBy ||
@@ -107,8 +103,8 @@ export function PayrollPdfDocument({
   const reviewedName = reviewedBy?.name ?? signatures.revisado.name;
   const reviewedRole = reviewedBy?.role ?? signatures.revisado.role;
 
-  const globalTotals = calcAreaTotals(data, activeColumns);
-  const totalCollaborators = data.length;
+  const globalTotals = calcAreaTotals([report.totals], activeColumns);
+  const totalCollaborators = report.totalRows;
   const totalsLabelColumnIndex = getTotalsLabelColumnIndex(activeColumns);
 
   return (
@@ -139,8 +135,8 @@ export function PayrollPdfDocument({
           ))}
         </View>
 
-        {[...grouped.entries()].map(([areaName, areaItems]) => {
-          const totals = calcAreaTotals(areaItems, activeColumns);
+        {report.areas.map(({ areaName, items: areaItems, totals: areaTotals, rows }) => {
+          const totals = calcAreaTotals([areaTotals], activeColumns);
           const [firstItem, ...restItems] = areaItems;
 
           return (
@@ -171,7 +167,7 @@ export function PayrollPdfDocument({
                 {activeColumns.map((col, colIndex) => {
                   const rawTotal =
                     colIndex === totalsLabelColumnIndex
-                      ? `Total ${areaName} (${areaItems.length} colab.)`
+                      ? `Total ${areaName} (${rows} colab.)`
                       : colIndex < totalsLabelColumnIndex
                         ? ""
                         : (totals[col.key] ?? "");

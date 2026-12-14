@@ -9,6 +9,7 @@ import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatDate } from "@app/shared/utils/string.utils";
 export type IncomeSummaryPdfProps = {
   data: PayrollItemResponse[];
+  totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -118,7 +119,6 @@ function ColumnHeaders() {
 function DataRow({
   item,
   periodCode,
-  conceptLabel,
   getValue,
 }: {
   item: PayrollItemResponse;
@@ -127,13 +127,6 @@ function DataRow({
   getValue: (item: PayrollItemResponse) => number;
 }) {
   const total = getValue(item);
-  console.log("[Incomes]", {
-    concepto: conceptLabel,
-    codigo: item.collaborator?.collaborator_code ?? "—",
-    nombre: item.collaborator?.full_name ?? "—",
-    area: item.collaborator?.work_area ?? "—",
-    valor: total,
-  });
   return (
     <View style={styles.tableRow} wrap={false}>
       <View style={styles.colCodEmp}>
@@ -176,17 +169,16 @@ function DataRow({
 function ConceptSection({
   concept,
   items,
+  totals,
   periodCode,
 }: {
   concept: IncomeConcept;
   items: PayrollItemResponse[];
+  totals: PayrollItemResponse;
   periodCode: string;
 }) {
   const grouped = groupByWorkArea(items);
-  const conceptTotal = items.reduce(
-    (sum, item) => sum + concept.getValue(item),
-    0,
-  );
+  const conceptTotal = concept.getValue(totals);
 
   return (
     <View>
@@ -257,6 +249,7 @@ function ConceptSection({
 
 export function IncomeSummaryPdfDocument({
   data,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -264,32 +257,15 @@ export function IncomeSummaryPdfDocument({
 }: IncomeSummaryPdfProps) {
   const { urlImage } = useCompanyStore();
 
-  const grandTotal = INCOME_CONCEPTS.reduce((sum, concept) => {
-    return sum + data.reduce((s, item) => s + concept.getValue(item), 0);
-  }, 0);
+  const grandTotal = INCOME_CONCEPTS.reduce(
+    (sum, concept) => sum + concept.getValue(totals),
+    0,
+  );
 
   const periodLabel =
     startDate && endDate
       ? `Período: ${formatDateToSpanishWords(startDate.trim())} al ${formatDateToSpanishWords(endDate.trim())}`
       : undefined;
-
-  INCOME_CONCEPTS.forEach((concept) => {
-    const rows = data
-      .map((item) => ({
-        concepto: concept.label,
-        codigo: item.collaborator?.collaborator_code ?? "—",
-        nombre: item.collaborator?.full_name ?? "—",
-        area: item.collaborator?.work_area ?? "—",
-        valor: concept.getValue(item),
-      }))
-      .filter((row) => row.valor > 0);
-
-    if (rows.length > 0) {
-      console.group(`[Income Summary] ${concept.label}`);
-      console.table(rows);
-      console.groupEnd();
-    }
-  });
 
   return (
     <Document>
@@ -321,6 +297,7 @@ export function IncomeSummaryPdfDocument({
               key={concept.key}
               concept={concept}
               items={conceptItems}
+              totals={totals}
               periodCode={formatDate(periodCode)}
             />
           );

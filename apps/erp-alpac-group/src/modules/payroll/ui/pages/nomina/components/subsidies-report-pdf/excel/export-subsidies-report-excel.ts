@@ -1,4 +1,4 @@
-import type { SubsidyHistoryDto } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import type { SubsidiesTotals, SubsidyHistoryDto } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import {
   C,
   LOGO_MAX_HEIGHT,
@@ -14,6 +14,7 @@ import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 export type ExportSubsidiesReportExcelParams = {
   data: SubsidyHistoryDto[];
+  totals: SubsidiesTotals;
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -38,6 +39,7 @@ const LOGO_COLUMN_INDEX = COL_COUNT;
 
 export async function exportSubsidiesReportExcel({
   data,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -45,14 +47,7 @@ export async function exportSubsidiesReportExcel({
 }: ExportSubsidiesReportExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
 
-  const totalCompanyAssumed = data.reduce(
-    (acc, item) => acc + (item.company_assumed_amount ?? 0),
-    0,
-  );
-  const totalInssReimbursement = data.reduce(
-    (acc, item) => acc + (item.inss_reimbursement_amount ?? 0),
-    0,
-  );
+  const { total_company_assumed, total_inss_reimbursement } = totals;
 
   const reportTitle = "Empleados de Subsidio";
 
@@ -159,8 +154,8 @@ export async function exportSubsidiesReportExcel({
       "",
       "",
       "",
-      totalCompanyAssumed,
-      totalInssReimbursement,
+      total_company_assumed,
+      total_inss_reimbursement,
     ]);
     row.height = 22;
 

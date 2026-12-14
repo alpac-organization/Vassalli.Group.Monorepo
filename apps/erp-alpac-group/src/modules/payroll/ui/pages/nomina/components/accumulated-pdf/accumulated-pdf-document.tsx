@@ -9,6 +9,7 @@ import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/compone
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 export function AccumulatedPdfDocument({
   data,
+  totals,
   reviewedBy,
   reviewedSignatureImageSrc,
   startDate,
@@ -25,14 +26,6 @@ export function AccumulatedPdfDocument({
     startDate && endDate
       ? `Fecha de: ${startDate} al ${formatDateToSpanishWords(endDate.trim())}`
       : undefined;
-  const totalAccumulatedIr = data.reduce(
-    (acc, item) => acc + (item.accumulated_ir ?? 0),
-    0,
-  );
-  const totalSalaryEarned = data.reduce(
-    (acc, item) => acc + (item.salary_earned ?? 0),
-    0,
-  );
   return (
     <Document>
       <Page size="A4" style={styles.page}>
@@ -109,12 +102,12 @@ export function AccumulatedPdfDocument({
             </View>
             <View style={styles.cellAmount}>
               <Text style={[styles.cellTextRight, styles.totalCell]} wrap>
-                {formatCurrency(totalAccumulatedIr)}
+                {formatCurrency(totals.accumulated_ir)}
               </Text>
             </View>
             <View style={styles.cellAmount}>
               <Text style={[styles.cellTextRight, styles.totalCell]} wrap>
-                {formatCurrency(totalSalaryEarned)}
+                {formatCurrency(totals.salary_earned)}
               </Text>
             </View>
           </View>

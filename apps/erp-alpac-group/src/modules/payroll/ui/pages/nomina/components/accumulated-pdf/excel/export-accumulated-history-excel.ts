@@ -1,4 +1,4 @@
-import type { GetPayrollReportsAccumulatedResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import type { AccumulatedHistoryReport, GetPayrollReportsAccumulatedResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import {
   C,
   LOGO_MAX_HEIGHT,
@@ -14,6 +14,7 @@ import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 export type ExportAccumulatedHistoryExcelParams = {
   data: GetPayrollReportsAccumulatedResponse[];
+  totals: AccumulatedHistoryReport["totals"];
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -33,6 +34,7 @@ const LOGO_COLUMN_INDEX = COL_COUNT;
 
 export async function exportAccumulatedHistoryExcel({
   data,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -40,10 +42,6 @@ export async function exportAccumulatedHistoryExcel({
 }: ExportAccumulatedHistoryExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
 
-  const totalAccumulatedIr = data.reduce(
-    (acc, item) => acc + (item.accumulated_ir ?? 0),
-    0,
-  );
   const totalSalaryEarned = data.reduce(
     (acc, item) => acc + (item.salary_earned ?? 0),
     0,
@@ -130,7 +128,7 @@ export async function exportAccumulatedHistoryExcel({
   }
 
   if (data.length > 0) {
-    const row = ws.addRow(["", "TOTAL", totalAccumulatedIr, totalSalaryEarned]);
+    const row = ws.addRow(["", "TOTAL", totals.accumulated_ir, totals.salary_earned]);
     row.height = 16;
     for (let c = 1; c <= COL_COUNT; c += 1) {
       const cell = row.getCell(c);

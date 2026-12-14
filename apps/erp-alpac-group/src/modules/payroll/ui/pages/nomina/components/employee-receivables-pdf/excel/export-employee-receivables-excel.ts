@@ -1,3 +1,5 @@
+import type { EmployeeReceivablesReport } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import { formatDate } from "@app/shared/utils/string.utils";
 import type { EmployeeReceivableItem } from "@app/modules/payroll/ui/pages/nomina/components/employee-receivables-pdf/employee-receivables-pdf-document";
 import {
   C,
@@ -14,6 +16,9 @@ import type { Worksheet } from "exceljs";
 
 export type ExportEmployeeReceivablesExcelParams = {
   data: EmployeeReceivableItem[];
+  totals: EmployeeReceivablesReport["totals"];
+  exchangeRate?: number | null;
+  exchangeRateDate?: string | null;
   companyName: string;
   branchName?: string | null;
   logoUrl?: string | null;
@@ -168,9 +173,9 @@ function buildRowValues(item: EmployeeReceivableItem): (string | number)[] {
     item.noCuotasQuincenal,
     item.cuotasPagadas,
     item.cuotasPendientes,
-    item.dolares.cuotasPagadas,
-    item.dolares.montoCuotas,
-    item.dolares.cuotasPendientes,
+    item.dolares?.cuotasPagadas ?? "—",
+    item.dolares?.montoCuotas ?? "—",
+    item.dolares?.cuotasPendientes ?? "—",
     item.cordobas.cuotasPagadas,
     item.cordobas.montoCuotas,
     item.cordobas.cuotasPendientes,
@@ -203,43 +208,16 @@ function writeDataRow(ws: Worksheet, item: EmployeeReceivableItem) {
   }
 }
 
-function computeTotals(data: EmployeeReceivableItem[]) {
-  return {
-    dolaresCuotasPagadas: data.reduce(
-      (sum, item) => sum + (item.dolares.cuotasPagadas || 0),
-      0,
-    ),
-    dolaresMontoCuotas: data.reduce(
-      (sum, item) => sum + (item.dolares.montoCuotas || 0),
-      0,
-    ),
-    dolaresCuotasPendientes: data.reduce(
-      (sum, item) => sum + (item.dolares.cuotasPendientes || 0),
-      0,
-    ),
-    cordobasCuotasPagadas: data.reduce(
-      (sum, item) => sum + (item.cordobas.cuotasPagadas || 0),
-      0,
-    ),
-    cordobasMontoCuotas: data.reduce(
-      (sum, item) => sum + (item.cordobas.montoCuotas || 0),
-      0,
-    ),
-    cordobasCuotasPendientes: data.reduce(
-      (sum, item) => sum + (item.cordobas.cuotasPendientes || 0),
-      0,
-    ),
-  };
-}
-
 export async function exportEmployeeReceivablesExcel({
   data,
+  totals,
+  exchangeRate,
+  exchangeRateDate,
   companyName,
   branchName,
   logoUrl,
 }: ExportEmployeeReceivablesExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
-  const totals = computeTotals(data);
 
   const wb = new Workbook();
   wb.creator = "ALPAC ERP";
@@ -268,8 +246,17 @@ export async function exportEmployeeReceivablesExcel({
     cell.alignment = { horizontal: "center", vertical: "middle" };
   }
 
-  if (branchName?.trim()) {
-    const row = ws.addRow([branchName.trim()]);
+  const subtitle = [
+    branchName?.trim(),
+    exchangeRate != null
+      ? `Tasa de cambio: C$ ${exchangeRate}${exchangeRateDate ? ` (${formatDate(exchangeRateDate)})` : ""}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("  |  ");
+
+  if (subtitle) {
+    const row = ws.addRow([subtitle]);
     ws.mergeCells(2, 1, 2, COL_COUNT);
     row.height = 18;
     const cell = row.getCell(1);
@@ -293,12 +280,12 @@ export async function exportEmployeeReceivablesExcel({
       "",
       "",
       "",
-      totals.dolaresCuotasPagadas,
-      totals.dolaresMontoCuotas,
-      totals.dolaresCuotasPendientes,
-      totals.cordobasCuotasPagadas,
-      totals.cordobasMontoCuotas,
-      totals.cordobasCuotasPendientes,
+      totals.dollars.amount_paid,
+      totals.dollars.installment,
+      totals.dollars.balance,
+      totals.cordobas.amount_paid,
+      totals.cordobas.installment,
+      totals.cordobas.balance,
     ];
     const row = ws.addRow(totalRowValues);
     row.height = 16;

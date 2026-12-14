@@ -1,5 +1,3 @@
-import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
-import type { GetPayrollReportsInssInformationResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import type { PdfSignatory } from "@app/modules/payroll/ui/pages/nomina/types/payroll.types";
 
 export type ConsolidatedAreaRow = {
@@ -34,8 +32,7 @@ export type ConsolidatedAreaReportData = {
 };
 
 export type ExportConsolidatedAreaExcelParams = {
-  data: PayrollItemResponse[];
-  inssInformation?: GetPayrollReportsInssInformationResponse[];
+  report: ConsolidatedAreaReportData;
   branchName?: string | null;
   companyName?: string | null;
   startDate?: string | null;
@@ -44,8 +41,7 @@ export type ExportConsolidatedAreaExcelParams = {
 };
 
 export type ConsolidatedAreaPdfProps = {
-  data: PayrollItemResponse[];
-  inssInformation?: GetPayrollReportsInssInformationResponse[];
+  report: ConsolidatedAreaReportData;
   branchName: string;
   companyName?: string | null;
   startDate?: string;

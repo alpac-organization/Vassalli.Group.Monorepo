@@ -4,6 +4,7 @@ import { exportConceptSummaryExcel } from "@app/modules/payroll/ui/pages/nomina/
 
 export type ExportIncomeSummaryExcelParams = {
   data: PayrollItemResponse[];
+  totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
   endDate?: string;

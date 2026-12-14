@@ -2,10 +2,7 @@ import { getPayrollColumns } from "@app/modules/payroll/ui/pages/nomina/componen
 import { PAYROLL_TYPE_LABELS } from "@app/modules/payroll/domain/enums/payroll-enums/payroll-enum";
 import type { ExportPayrollExcelParams } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/types/export-payroll.types";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
-import {
-  calcAreaTotalsRaw,
-  groupByWorkArea,
-} from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
+import { calcAreaTotalsRaw } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
 import {
   fitImageInBox,
   getImageNaturalSize,
@@ -22,7 +19,7 @@ import {
 } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
 
 export async function exportPayrollExcel({
-  data,
+  report,
   visibleKeys,
   companyName,
   branchName,
@@ -98,9 +95,7 @@ export async function exportPayrollExcel({
     }
   }
 
-  const grouped = groupByWorkArea(data);
-
-  for (const [areaName, areaItems] of grouped) {
+  for (const { areaName, items: areaItems, totals: areaTotals, rows: areaCount } of report.areas) {
     {
       const row = ws.addRow([areaName.toUpperCase()]);
       const rn = row.number;
@@ -132,8 +127,8 @@ export async function exportPayrollExcel({
     }
 
     {
-      const totals = calcAreaTotalsRaw(areaItems, activeColumns);
-      const label = `Total ${areaName} (${areaItems.length} colab.)`;
+      const totals = calcAreaTotalsRaw([areaTotals], activeColumns);
+      const label = `Total ${areaName} (${areaCount} colab.)`;
       const rowData = activeColumns.map((col, i) =>
         i === 0 ? label : (totals[col.key] ?? ""),
       );
@@ -154,8 +149,8 @@ export async function exportPayrollExcel({
   }
 
   {
-    const totals = calcAreaTotalsRaw(data, activeColumns);
-    const label = `TOTAL GENERAL (${data.length} colaboradores)`;
+    const totals = calcAreaTotalsRaw([report.totals], activeColumns);
+    const label = `TOTAL GENERAL (${report.totalRows} colaboradores)`;
     const rowData = activeColumns.map((col, i) =>
       i === 0 ? label : (totals[col.key] ?? ""),
     );

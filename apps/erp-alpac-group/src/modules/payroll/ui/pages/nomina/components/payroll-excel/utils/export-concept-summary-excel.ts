@@ -24,6 +24,7 @@ export type ExportConceptSummaryExcelParams = {
   fileNamePrefix: string;
   concepts: ConceptSummaryItem[];
   data: PayrollItemResponse[];
+  totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -200,6 +201,7 @@ export async function exportConceptSummaryExcel({
   fileNamePrefix,
   concepts,
   data,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -212,8 +214,7 @@ export async function exportConceptSummaryExcel({
     : "—";
 
   const grandTotal = concepts.reduce(
-    (sum, concept) =>
-      sum + data.reduce((s, item) => s + concept.getValue(item), 0),
+    (sum, concept) => sum + concept.getValue(totals),
     0,
   );
 
@@ -272,10 +273,7 @@ export async function exportConceptSummaryExcel({
       }
     }
 
-    const conceptTotal = conceptItems.reduce(
-      (sum, item) => sum + concept.getValue(item),
-      0,
-    );
+    const conceptTotal = concept.getValue(totals);
     writeConceptTotalRow(ws, concept.label, conceptItems.length, conceptTotal);
   }
 
