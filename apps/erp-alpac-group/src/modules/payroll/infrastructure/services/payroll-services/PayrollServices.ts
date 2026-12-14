@@ -97,27 +97,13 @@ export class PayrollServices implements IPayrollServices {
   public async generateReportsPayroll(
     payload: GenerateReportPayrollRequest,
   ): Promise<GetPayrollReportsPayloadResponse> {
-    const {
-      company_id,
-      report_type,
-      payroll_id,
-      payroll_type,
-      module_code,
-      identification_number,
-      area_id,
-    } = payload;
+    const { company_id, module_code, ...queryParams } = payload;
     try {
       const response =
         await this.apiHandler.get<GetPayrollReportsPayloadResponse>(
           `companies/${company_id}/modules/${module_code}/reports`,
           {
-            params: cleanParams({
-              report_type,
-              payroll_id,
-              payroll_type,
-              identification_number,
-              area_id,
-            }),
+            params: cleanParams(queryParams),
           },
         );
       return response;

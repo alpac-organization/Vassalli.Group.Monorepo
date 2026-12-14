@@ -16,6 +16,7 @@ type DownloadBackendPayrollPdfParams = {
   >;
   companyId: string;
   moduleCode: string;
+  branchId?: string;
   payrollId?: string;
   identificationNumber?: string;
   areaId?: string;
@@ -27,6 +28,7 @@ export async function downloadBackendPayrollPdf({
   action,
   companyId,
   moduleCode,
+  branchId,
   payrollId,
   identificationNumber,
   areaId,
@@ -37,6 +39,7 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadIndemnificationPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
@@ -52,6 +55,7 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadPurisimaPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
@@ -67,6 +71,7 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadJudicialSeizuresPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
@@ -82,6 +87,7 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadChildSupportGarnishmentsPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
@@ -97,6 +103,7 @@ export async function downloadBackendPayrollPdf({
   const blob = await reportsServices.downloadTravelExpensesTimelinePdf({
     company_id: companyId,
     module_code: moduleCode,
+    branch_id: branchId,
     start_date: startDate,
     end_date: endDate,
     identification_number: identificationNumber,

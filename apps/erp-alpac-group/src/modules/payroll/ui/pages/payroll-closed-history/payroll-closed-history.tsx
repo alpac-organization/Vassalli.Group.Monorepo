@@ -1906,6 +1906,7 @@ export function PayrollClosedHistoryPage() {
           action,
           companyId,
           moduleCode,
+          branchId: branch_id,
           payrollId: payroll_id,
           identificationNumber: identificationFilter || undefined,
           areaId: workAreaFilter || undefined,
@@ -1922,6 +1923,7 @@ export function PayrollClosedHistoryPage() {
     },
     [
       companyId,
+      branch_id,
       moduleCode,
       payroll_id,
       identificationFilter,

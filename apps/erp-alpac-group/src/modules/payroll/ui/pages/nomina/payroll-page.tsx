@@ -2814,6 +2814,7 @@ export function PayrollPage() {
           action,
           companyId,
           moduleCode,
+          branchId: selectedBranch ?? undefined,
           payrollId: payrollDetailsQuery.data?.payroll_id,
           identificationNumber: identificationFilter || undefined,
           areaId: workAreaFilter || undefined,
@@ -2830,6 +2831,7 @@ export function PayrollPage() {
     },
     [
       companyId,
+      selectedBranch,
       moduleCode,
       payrollDetailsQuery.data?.payroll_id,
       identificationFilter,
