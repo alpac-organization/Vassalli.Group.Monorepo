@@ -123,7 +123,6 @@ function DataRow({
 }: {
   item: PayrollItemResponse;
   periodCode: string;
-  conceptLabel: string;
   getValue: (item: PayrollItemResponse) => number;
 }) {
   const total = getValue(item);
@@ -198,7 +197,6 @@ function ConceptSection({
                 <DataRow
                   item={firstItem}
                   periodCode={periodCode}
-                  conceptLabel={concept.label}
                   getValue={concept.getValue}
                 />
               )}
@@ -208,7 +206,6 @@ function ConceptSection({
                 key={item.ordinary_payroll_id || i}
                 item={item}
                 periodCode={periodCode}
-                conceptLabel={concept.label}
                 getValue={concept.getValue}
               />
             ))}

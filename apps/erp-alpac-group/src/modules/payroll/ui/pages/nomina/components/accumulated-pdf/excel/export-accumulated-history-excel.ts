@@ -42,10 +42,6 @@ export async function exportAccumulatedHistoryExcel({
 }: ExportAccumulatedHistoryExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
 
-  const totalSalaryEarned = data.reduce(
-    (acc, item) => acc + (item.salary_earned ?? 0),
-    0,
-  );
 
   const wb = new Workbook();
   wb.creator = "ALPAC ERP";

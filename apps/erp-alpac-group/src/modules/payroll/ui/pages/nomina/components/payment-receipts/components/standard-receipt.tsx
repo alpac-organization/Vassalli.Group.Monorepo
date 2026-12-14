@@ -54,10 +54,6 @@ export function StandardPage({
     },
     { label: "Otras deducciones", value: deductions?.OtherDeductions ?? 0 },
     { label: "Adelanto de salario", value: deductions?.SalaryAdvance ?? 0 },
-    {
-      label: "Adelanto de aguinaldo",
-      value: deductions?.ChristmasBonusAdvance ?? 0,
-    },
   ].filter((l) => {
     return l.value > 0;
   });
