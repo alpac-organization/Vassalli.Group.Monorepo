@@ -12,4 +12,5 @@ export type SettlementsFiltersProps = {
   onExport?: () => void;
   isExporting?: boolean;
   canExport?: boolean;
+  showBranchFilter?: boolean;
 };

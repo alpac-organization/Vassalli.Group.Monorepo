@@ -65,7 +65,7 @@ const SETTLEMENT_COLUMNS: readonly ExcelColumnDef[] = [
   { key: "paidAt", label: "Fecha de Pago", width: 15 },
 ];
 
-async function appendCompanyLogo(
+export async function appendCompanyLogo(
   wb: Workbook,
   ws: Worksheet,
   logoUrl: string | null | undefined,
@@ -106,7 +106,7 @@ async function appendCompanyLogo(
   }
 }
 
-function setupSheetHeader(
+export function setupSheetHeader(
   ws: Worksheet,
   columns: readonly ExcelColumnDef[],
   title: string,
@@ -149,7 +149,7 @@ function setupSheetHeader(
   }
 }
 
-function downloadWorkbook(wb: Workbook, fileName: string): Promise<void> {
+export function downloadWorkbook(wb: Workbook, fileName: string): Promise<void> {
   return wb.xlsx.writeBuffer().then((buf) => {
     const blob = new Blob([buf], {
       type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

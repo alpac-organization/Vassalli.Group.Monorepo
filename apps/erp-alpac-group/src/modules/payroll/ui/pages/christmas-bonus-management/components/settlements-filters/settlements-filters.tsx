@@ -28,6 +28,7 @@ export const SettlementsFilters = ({
   onExport,
   isExporting = false,
   canExport = false,
+  showBranchFilter = false,
 }: SettlementsFiltersProps) => {
   const { branchOptions } = useChristmasBonusFilterOptions();
   const {
@@ -68,7 +69,9 @@ export const SettlementsFilters = ({
       <div className="flex flex-col justify-center">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra liquidaciones por nombre, identificación, sucursal, tipo o estado
+          {showBranchFilter
+            ? "Filtra liquidaciones por nombre, identificación, sucursal, tipo o estado"
+            : "Filtra liquidaciones por nombre, identificación, tipo o estado"}
         </small>
       </div>
 
@@ -97,23 +100,25 @@ export const SettlementsFilters = ({
             {...identificationField}
           />
 
-          <Controller
-            name="branch_id"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Sucursal"
-                appearance="dark"
-                placeholder="Todas las sucursales"
-                value={field.value}
-                onChange={(value) => field.onChange(value)}
-                options={branchOptions}
-                labelClassName={christmasBonusLabelClassName}
-                valueClassName={christmasBonusLabelClassName}
-                className={christmasBonusDropdownClassName}
-              />
-            )}
-          />
+          {showBranchFilter && (
+            <Controller
+              name="branch_id"
+              control={control}
+              render={({ field }) => (
+                <Dropdown
+                  label="Sucursal"
+                  appearance="dark"
+                  placeholder="Todas las sucursales"
+                  value={field.value}
+                  onChange={(value) => field.onChange(value)}
+                  options={branchOptions}
+                  labelClassName={christmasBonusLabelClassName}
+                  valueClassName={christmasBonusLabelClassName}
+                  className={christmasBonusDropdownClassName}
+                />
+              )}
+            />
+          )}
 
           <Controller
             name="type"
