@@ -76,7 +76,7 @@ export default defineConfig({
         navigateFallback: "index.html",
       },
       injectManifest: {
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
       },
     }),
   ],
@@ -129,6 +129,10 @@ export default defineConfig({
             }
 
             // 2. Agrupar librerías pesadas o específicas
+            if (id.includes("exceljs")) return "vendor-excel";
+            if (id.includes("@react-pdf") || id.includes("pdfkit") || id.includes("fontkit")) {
+              return "vendor-pdf";
+            }
             if (id.includes("@tanstack")) return "vendor-query";
             if (id.includes("framer-motion")) return "vendor-motion";
             if (id.includes("lucide-react")) return "vendor-ui";

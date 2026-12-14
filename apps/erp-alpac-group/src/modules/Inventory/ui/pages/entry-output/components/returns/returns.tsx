@@ -174,6 +174,7 @@ export const Returns = function ({ mode = "warehouse" }: ReturnsProps) {
           setFilters(DEFAULT_RETURNS_FILTERS);
           setPageNumber(1);
         }}
+        shortcutsDisabled={Boolean(selectedReturnId)}
       />
 
       <DataTable

@@ -50,11 +50,13 @@ export class InventoryOutputsServices implements IInventoryOutputsServices {
   }
 
   async ConfirmInventoryOutput(payload: ConfirmInventoryOutputRequest): Promise<void> {
-    const { company_id, module_code, inventory_output_id } = payload;
+    const { company_id, module_code, inventory_output_id, evidence_images_base64 } = payload;
 
     return this.httpClient.post<void>(
       `/companies/${company_id}/modules/${module_code}/inventory/inventory-outputs/${inventory_output_id}/confirm-dispatch`,
-      {},
+      {
+        evidence_images_base64,
+      },
     );
   }
 

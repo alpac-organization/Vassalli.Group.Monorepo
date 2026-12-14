@@ -354,8 +354,11 @@ export const CreatePersonnelActionModal = ({
         currentCollaborator.personal_information?.identification_number,
       current_salary: currentCollaborator.salary_information?.salary,
       current_currency: currentCollaborator.salary_information?.currency,
-      current_job_position: currentCollaborator.work_position,
-      current_cost_center: currentCollaborator.cost_centers?.[0]?.cost_center_name,
+      current_job_position:
+        currentCollaborator.work_position ||
+        currentCollaborator.working_information?.job_position,
+      current_cost_center:
+        currentCollaborator.working_information?.cost_center ?? undefined,
       proposed_salary: hasSalary ? salaryNum : null,
       proposed_currency: hasSalary ? parseInt(propCurrency, 10) : null,
       proposed_job_position_id: propJobPositionId || null,
@@ -795,13 +798,15 @@ export const CreatePersonnelActionModal = ({
                       <div>
                         <span className="text-slate-400 block">Cargo Actual:</span>
                         <span className="font-semibold text-slate-800 dark:text-white">
-                          {currentCollaborator.work_position || "—"}
+                          {currentCollaborator.work_position ||
+                            currentCollaborator.working_information?.job_position ||
+                            "—"}
                         </span>
                       </div>
                       <div>
                         <span className="text-slate-400 block">Centro de Costo Actual:</span>
                         <span className="font-semibold text-slate-800 dark:text-white">
-                          {currentCollaborator.cost_centers?.[0]?.cost_center_name || "—"}
+                          {currentCollaborator.working_information?.cost_center || "—"}
                         </span>
                       </div>
                     </div>

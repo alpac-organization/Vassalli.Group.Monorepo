@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal } from "@alpac/design-system";
+import { Modal, ScrollArea } from "@alpac/design-system";
 import dayjs from "dayjs";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
@@ -88,17 +88,24 @@ export const InventoryPeriodReportModal = function ({
          title="Inventario por periodo"
          description="Aplica los filtros y genera el reporte en PDF o Excel."
          size="3xl"
-         variant="form"
+         variant="default"
+         panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+         contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-         {isGenerating && <Loader title="Generando reporte de inventario por periodo..." />}
+         <ScrollArea
+            className="min-h-0 flex-1"
+            contentClassName="max-h-[calc(100dvh-10rem)] pb-2"
+         >
+            {isGenerating && <Loader title="Generando reporte de inventario por periodo..." />}
 
-         <InventoryPeriodReportFilters
-            filters={filters}
-            onApply={handleGenerate}
-            onClear={() => setFilters(getInitialFilters(branchId))}
-         />
+            <InventoryPeriodReportFilters
+               filters={filters}
+               onApply={handleGenerate}
+               onClear={() => setFilters(getInitialFilters(branchId))}
+            />
 
-         {AlertComponent}
+            {AlertComponent}
+         </ScrollArea>
       </Modal>
    );
 };

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
-import { Filter, FilterX } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { Button, Dropdown, InputText } from "@alpac/design-system";
+import { Dropdown, InputText } from "@alpac/design-system";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import { EntryStatus } from "@app/core/enums/entry-status.enum";
 import { RoleEnum } from "@app/core/enums/role.enum";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -39,7 +39,6 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
     reset,
     setValue,
     register,
-    formState: { isDirty },
   } = useForm<EntradasFilters>({
     defaultValues: props.filters,
   });
@@ -106,107 +105,26 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
 
   return (
     <form
-      className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-5"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
       onSubmit={handleSubmit(onSubmit)}
     >
-      <div className="flex w-full flex-wrap items-start gap-4 lg:flex-1 lg:gap-6">
-        {isAdministrator && (
-          <div className="w-full sm:w-64">
-            <Controller
-              name="branch_id"
-              control={control}
-              render={({ field }) => (
-                <Dropdown
-                  isLoading={
-                    GetBranchesQuery.isPending || GetBranchesQuery.isFetching
-                  }
-                  label="Sucursal"
-                  value={field.value ?? ""}
-                  options={branchOptions}
-                  onChange={(value) =>
-                    field.onChange(value ? String(value) : undefined)
-                  }
-                  placeholder="Todas"
-                  appearance="dark"
-                  labelClassName={labelClassName}
-                  className={dropdownClassName}
-                />
-              )}
-            />
-          </div>
-        )}
-
-        {canFilterByArea && (
-          <div className="w-full sm:w-64">
-            <Controller
-              name="work_area_id"
-              control={control}
-              render={({ field }) => (
-                <Dropdown
-                  isLoading={
-                    GetAreasByCompany.isPending || GetAreasByCompany.isFetching
-                  }
-                  label="Área de trabajo"
-                  value={field.value ?? ""}
-                  options={areaOptions}
-                  onChange={(value) =>
-                    field.onChange(value ? String(value) : undefined)
-                  }
-                  placeholder="Todas las áreas"
-                  appearance="dark"
-                  labelClassName={labelClassName}
-                  className={dropdownClassName}
-                />
-              )}
-            />
-          </div>
-        )}
-
-        <div className="w-full sm:w-64">
-          <InputText
-            label="Código de entrada"
-            placeholder="IE-ALP-MGA-001"
-            className={inputClassName}
-            labelClassName={labelClassName}
-            {...register("entry_code", {
-              setValueAs: (value: string) => value?.toUpperCase() ?? "",
-              onChange: (event) => {
-                event.target.value = event.target.value.toUpperCase();
-              },
-            })}
-          />
-        </div>
-
-        <div className="w-full sm:w-64">
-          <InputText
-            label="Código de solicitud de compra"
-            placeholder="PR-ALP-MGA-001"
-            className={inputClassName}
-            labelClassName={labelClassName}
-            {...register("purchase_request_code", {
-              setValueAs: (value: string) => value?.toUpperCase() ?? "",
-              onChange: (event) => {
-                event.target.value = event.target.value.toUpperCase();
-              },
-            })}
-          />
-        </div>
-
-        <div className="w-full sm:w-64">
+      {isAdministrator && (
+        <div className="flex flex-col min-w-0">
           <Controller
-            name="entry_status"
+            name="branch_id"
             control={control}
             render={({ field }) => (
               <Dropdown
-                label="Estado de la entrada"
-                value={field.value ?? ""}
-                options={ENTRY_STATUS_OPTIONS}
-                onChange={(value) =>
-                  field.onChange(
-                    value ? (String(value) as EntryStatusEnum) : null,
-                  )
+                isLoading={
+                  GetBranchesQuery.isPending || GetBranchesQuery.isFetching
                 }
-                placeholder="Todos"
+                label="Sucursal"
+                value={field.value ?? ""}
+                options={branchOptions}
+                onChange={(value) =>
+                  field.onChange(value ? String(value) : undefined)
+                }
+                placeholder="Todas"
                 appearance="dark"
                 labelClassName={labelClassName}
                 className={dropdownClassName}
@@ -214,31 +132,91 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
             )}
           />
         </div>
+      )}
+
+      {canFilterByArea && (
+        <div className="flex flex-col min-w-0">
+          <Controller
+            name="work_area_id"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                isLoading={
+                  GetAreasByCompany.isPending || GetAreasByCompany.isFetching
+                }
+                label="Área de trabajo"
+                value={field.value ?? ""}
+                options={areaOptions}
+                onChange={(value) =>
+                  field.onChange(value ? String(value) : undefined)
+                }
+                placeholder="Todas las áreas"
+                appearance="dark"
+                labelClassName={labelClassName}
+                className={dropdownClassName}
+              />
+            )}
+          />
+        </div>
+      )}
+
+      <div className="flex flex-col min-w-0">
+        <InputText
+          label="Código de entrada"
+          placeholder="IE-ALP-MGA-001"
+          className={inputClassName}
+          labelClassName={labelClassName}
+          {...register("entry_code", {
+            setValueAs: (value: string) => value?.toUpperCase() ?? "",
+            onChange: (event) => {
+              event.target.value = event.target.value.toUpperCase();
+            },
+          })}
+        />
       </div>
 
-      <section className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-5">
-        <div className="flex w-full flex-col sm:w-auto">
-          <Button
-            icon={<Filter size={15} />}
-            type="submit"
-            size="giant"
-            className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-            label="Aplicar filtros"
-            disabled={!isDirty}
-          />
-        </div>
+      <div className="flex flex-col min-w-0">
+        <InputText
+          label="Código de solicitud de compra"
+          placeholder="PR-ALP-MGA-001"
+          className={inputClassName}
+          labelClassName={labelClassName}
+          {...register("purchase_request_code", {
+            setValueAs: (value: string) => value?.toUpperCase() ?? "",
+            onChange: (event) => {
+              event.target.value = event.target.value.toUpperCase();
+            },
+          })}
+        />
+      </div>
 
-        <div className="flex w-full flex-col sm:w-auto">
-          <Button
-            icon={<FilterX size={15} />}
-            type="button"
-            size="giant"
-            className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-            label="Limpiar filtros"
-            onClick={handleClear}
-          />
-        </div>
-      </section>
+      <div className="flex flex-col min-w-0">
+        <Controller
+          name="entry_status"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Estado de la entrada"
+              value={field.value ?? ""}
+              options={ENTRY_STATUS_OPTIONS}
+              onChange={(value) =>
+                field.onChange(
+                  value ? (String(value) as EntryStatusEnum) : null,
+                )
+              }
+              placeholder="Todos"
+              appearance="dark"
+              labelClassName={labelClassName}
+              className={dropdownClassName}
+            />
+          )}
+        />
+      </div>
+
+      <FilterActions
+        onClear={handleClear}
+        shortcutsDisabled={props.shortcutsDisabled}
+      />
     </form>
   );
 };

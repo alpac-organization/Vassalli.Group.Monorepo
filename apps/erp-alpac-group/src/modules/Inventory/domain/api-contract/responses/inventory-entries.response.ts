@@ -2,6 +2,7 @@ import type { EntryType } from "@app/core/enums/entry-type.enum";
 import type { EntryStatus } from "@app/core/enums/entry-status.enum";
 import type {
   BranchInformation,
+  UserInformation,
   WorkAreaInformation,
 } from "@app/shared/interfaces/organization-information/organization-information";
 import type { PaginateBaseResponse } from "@app/shared/interfaces/paginate-base/paginate-base-response";
@@ -40,6 +41,8 @@ export interface InventoryEntryItemDetail {
   product_id: string;
   product_name: string | null;
   product_code: string | null;
+  category_name?: string | null;
+  category?: { name?: string | null } | null;
   quantity: number;
   unit_price: number;
   currency?: "NIO" | "USD" | null;
@@ -64,7 +67,6 @@ export interface InventoryEntryDetail extends InventoryEntry {
   invoice_number: string | null;
   invoice_date: string | null;
   evidence_images: InventoryEntryEvidenceImage[];
-  work_area_information: WorkAreaInformation | null;
   purchase_request_information: GetPurchaseRequestResponse | null;
   cost_center_information?: CostCenterInformation | null;
   purchase_request_items: InventoryEntryPurchaseRequestItem[];
@@ -73,7 +75,11 @@ export interface InventoryEntryDetail extends InventoryEntry {
   supplier_id:       string | null;
   supplier_name:     string | null;
   supplier_identification?: string | null;
+  processed_by_user_information?: UserInformation | null;
+  registered_by_user_information?: UserInformation | null;
+  approved_by_user_information?: UserInformation | null;
   processed_by_user_name?: string | null;
+  processed_at?: string | null;
   registered_by_user_name?: string | null;
   registered_at?: string | null;
   approved_by_user_name?: string | null;

@@ -2,8 +2,8 @@ import { warehouseHttpHandler } from "@app/core/adapters";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { PurchaseOrderDocumentRequest } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-order-request";
 import type { GetPurchaseOrdersPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-orders-payload";
-import type { ProcessPurchaseOrderEntryPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/process-purchase-order-entry-payload";
-import type { InventoryEntry } from "@app/modules/Inventory/domain/api-contract/responses/inventory-entries.response";
+import type { ConfirmPurchaseOrderPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/confirm-purchase-order-payload";
+import type { ConfirmPurchaseOrderResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/confirm-purchase-order-response";
 import type { PurchaseOrderDocumentResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-document-response";
 import type { GetPurchaseOrdersResponseList } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-orders-response";
 import { PurchaseServices } from "@app/modules/purchasing/infrastructure/services/purchase/PurchaseServices";
@@ -52,14 +52,13 @@ export const usePurchaseOrders = (props?: UsePurchaseOrdersProps) => {
 		retry: 1,
 	});
 
-	const ProcessPurchaseOrderEntry = useMutation<
-		InventoryEntry,
+	const ConfirmPurchaseOrder = useMutation<
+		ConfirmPurchaseOrderResponse,
 		ApiErrorResponse,
-		ProcessPurchaseOrderEntryPayload
+		ConfirmPurchaseOrderPayload
 	>({
-		mutationKey: ["process-purchase-order-entry"],
-		mutationFn: (payload) =>
-			purchaseServices.ProcessPurchaseOrderEntry(payload),
+		mutationKey: ["confirm-purchase-order"],
+		mutationFn: (payload) => purchaseServices.ConfirmPurchaseOrder(payload),
 		onSuccess() {
 			queryClient.invalidateQueries({
 				queryKey: ["inventory-entries"],
@@ -70,6 +69,9 @@ export const usePurchaseOrders = (props?: UsePurchaseOrdersProps) => {
 			queryClient.invalidateQueries({
 				queryKey: [purchaseQueryKeys.orderDetails],
 			});
+			queryClient.invalidateQueries({
+				queryKey: [purchaseQueryKeys.requests],
+			});
 		},
 		retry: 1,
 	});
@@ -77,6 +79,6 @@ export const usePurchaseOrders = (props?: UsePurchaseOrdersProps) => {
 	return {
 		GetPurchaseOrders,
 		GetPurchaseOrderDocument,
-		ProcessPurchaseOrderEntry,
+		ConfirmPurchaseOrder,
 	};
 };

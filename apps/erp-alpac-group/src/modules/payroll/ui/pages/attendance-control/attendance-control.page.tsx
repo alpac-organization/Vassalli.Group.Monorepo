@@ -39,6 +39,7 @@ const PAGE_SIZE = 10;
 type AttendanceControlFilterForm = {
    start_date: DatePickerValue | null;
    end_date: DatePickerValue | null;
+   full_name: string;
    identification_number: string;
 };
 
@@ -77,6 +78,7 @@ export const AttendanceControlPage = () => {
       defaultValues: {
          start_date: null,
          end_date: null,
+         full_name: "",
          identification_number: "",
       },
    });
@@ -86,13 +88,17 @@ export const AttendanceControlPage = () => {
    const [pageNumber, setPageNumber] = useState(1);
    const [appliedStartDate, setAppliedStartDate] = useState<string | null>(null);
    const [appliedEndDate, setAppliedEndDate] = useState<string | null>(null);
+   const [appliedFullName, setAppliedFullName] = useState("");
    const [appliedIdentification, setAppliedIdentification] = useState("");
    const [startDate, setStartDate] = useState<Date | null>(null);
    const [attendance, setAttendance] = useState<AttendanceRecordDto | null>(null);
    const [isAttendanceDetailModalOpen, setIsAttendanceDetailModalOpen] = useState(false)
    const [isExporting, setIsExporting] = useState(false);
 
-   const hasAppliedPeriod = Boolean(appliedIdentification.trim()) || Boolean(appliedStartDate && appliedEndDate);
+   const hasAppliedPeriod =
+      Boolean(appliedFullName.trim()) ||
+      Boolean(appliedIdentification.trim()) ||
+      Boolean(appliedStartDate && appliedEndDate);
 
    const filters = useMemo<GetAttendanceRecordsRequest>((): GetAttendanceRecordsRequest => {
 
@@ -102,6 +108,9 @@ export const AttendanceControlPage = () => {
          end_date: appliedEndDate ?? null,
          page_number: pageNumber,
          page_size: PAGE_SIZE,
+         ...(appliedFullName.trim() && {
+            full_name: appliedFullName.trim(),
+         }),
          ...(appliedIdentification.trim() && {
             identification_number: appliedIdentification.trim(),
          }),
@@ -112,6 +121,7 @@ export const AttendanceControlPage = () => {
       pageNumber,
       appliedStartDate,
       appliedEndDate,
+      appliedFullName,
       appliedIdentification,
    ]);
 
@@ -131,17 +141,20 @@ export const AttendanceControlPage = () => {
 
    const onSubmit: SubmitHandler<AttendanceControlFilterForm> = useCallback(
       (data) => {
+         const fullName = data.full_name?.trim() ?? "";
          const identification =
             data.identification_number?.replace(/-/g, "").trim().toUpperCase() ?? "";
          const startDate = toApiDate(data.start_date);
          const endDate = toApiDate(data.end_date);
 
+         const hasFullName = Boolean(fullName);
          const hasIdentification = Boolean(identification);
          const hasDateRange = Boolean(startDate && endDate);
 
-         if (!hasIdentification && !hasDateRange) return;
+         if (!hasFullName && !hasIdentification && !hasDateRange) return;
 
          setPageNumber(1);
+         setAppliedFullName(hasFullName ? fullName : "");
          setAppliedIdentification(hasIdentification ? identification : "");
          setAppliedStartDate(hasDateRange ? startDate : null);
          setAppliedEndDate(hasDateRange ? endDate : null);
@@ -153,11 +166,13 @@ export const AttendanceControlPage = () => {
       reset({
          start_date: null,
          end_date: null,
+         full_name: "",
          identification_number: "",
       });
       setPageNumber(1);
       setAppliedStartDate(null);
       setAppliedEndDate(null);
+      setAppliedFullName("");
       setAppliedIdentification("");
    }, [reset]);
 
@@ -179,6 +194,7 @@ export const AttendanceControlPage = () => {
             startDate: appliedStartDate,
             endDate: appliedEndDate,
             identificationNumber: appliedIdentification || undefined,
+            fullName: appliedFullName || undefined,
             logoUrl: urlImage,
          });
       } finally {
@@ -192,6 +208,7 @@ export const AttendanceControlPage = () => {
       appliedStartDate,
       appliedEndDate,
       appliedIdentification,
+      appliedFullName,
       urlImage,
    ]);
 
@@ -269,7 +286,7 @@ export const AttendanceControlPage = () => {
                <div className="flex flex-col justify-center">
                   <h3 className="p-0! m-0!">Filtros</h3>
                   <small className="text-gray-500 dark:text-gray-300">
-                     Ingrese identificación o un rango de fechas para consultar las
+                     Ingrese nombre, identificación o un rango de fechas para consultar las
                      marcaciones
                   </small>
                </div>
@@ -279,6 +296,25 @@ export const AttendanceControlPage = () => {
                onSubmit={handleSubmit(onSubmit)}
                className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end"
             >
+
+               <div className="flex flex-col">
+                  <InputText
+                     label="Nombre completo"
+                     className={inputClassName}
+                     labelClassName={labelClassName}
+                     type="text"
+                     placeholder="Ingrese el nombre"
+                     {...register("full_name", {
+                        required: false,
+                        setValueAs: (value: string) =>
+                           value ? value.toString().trim() : "",
+                        onChange: () => {
+                           trigger(["start_date", "end_date"]);
+                        },
+                     })}
+                     error={errors.full_name?.message}
+                  />
+               </div>
 
                <div className="flex flex-col">
                   <InputText
@@ -316,12 +352,13 @@ export const AttendanceControlPage = () => {
                      control={control}
                      rules={{
                         validate: (value) => {
+                           const fullName = getValues("full_name")?.trim();
                            const identification = getValues("identification_number")?.trim();
                            const endDate = getValues("end_date");
 
-                           if (identification) return true;
+                           if (fullName || identification) return true;
                            if (!value && !endDate) {
-                              return "Ingrese identificación o un rango de fechas.";
+                              return "Ingrese nombre, identificación o un rango de fechas.";
                            }
                            if (!value && endDate) {
                               return "La fecha de inicio es requerida.";
@@ -355,12 +392,13 @@ export const AttendanceControlPage = () => {
                      control={control}
                      rules={{
                         validate: (value) => {
+                           const fullName = getValues("full_name")?.trim();
                            const identification = getValues("identification_number")?.trim();
                            const startDate = getValues("start_date");
 
-                           if (identification) return true;
+                           if (fullName || identification) return true;
                            if (!value && !startDate) {
-                              return "Ingrese identificación o un rango de fechas.";
+                              return "Ingrese nombre, identificación o un rango de fechas.";
                            }
                            if (!value && startDate) {
                               return "La fecha de fin es requerida.";

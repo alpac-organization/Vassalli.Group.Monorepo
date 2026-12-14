@@ -22,6 +22,9 @@ export const useSupplyRequestDecision = (keys: SupplyRequestDecisionKeys) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [keys.listKey] });
       queryClient.invalidateQueries({ queryKey: [keys.detailKey] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-outputs"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
     },
   });
 
@@ -30,6 +33,8 @@ export const useSupplyRequestDecision = (keys: SupplyRequestDecisionKeys) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [keys.listKey] });
       queryClient.invalidateQueries({ queryKey: [keys.detailKey] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
     },
   });
 

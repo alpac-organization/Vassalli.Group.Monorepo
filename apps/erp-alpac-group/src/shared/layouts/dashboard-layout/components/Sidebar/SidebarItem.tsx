@@ -17,7 +17,7 @@ export const SidebarItem = ({ item, isOpen, setIsOpen }: SidebarItemsProps) => {
       : `/dashboard/${item.path}`;
 
   const handleClick = () => {
-    if (window.innerWidth < 768) {
+    if (window.innerWidth < 1280) {
       setIsOpen(false);
     }
   };

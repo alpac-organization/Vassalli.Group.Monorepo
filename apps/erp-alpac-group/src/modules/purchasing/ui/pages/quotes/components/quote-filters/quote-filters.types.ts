@@ -2,7 +2,9 @@ import type { DatePickerValue } from "@alpac/design-system";
 import type { GetPurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-request-payload";
 
 export type QuoteFilterForm = Pick<GetPurchaseRequestPayload, "code" | "status"> & {
-	date: DatePickerValue
+	date: DatePickerValue;
+	area_id?: string | null;
+	branch_id?: string | null;
 };
 
 export type QuoteFiltersProps = {

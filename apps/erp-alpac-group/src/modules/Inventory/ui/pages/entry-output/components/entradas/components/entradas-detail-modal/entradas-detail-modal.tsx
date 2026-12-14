@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import {
   BanIcon,
   BuildingIcon,
@@ -6,10 +6,11 @@ import {
   CoinsIcon,
   FileTextIcon,
   ImageIcon,
-  LandmarkIcon,
   MapPinIcon,
+  PackageCheckIcon,
   PackageIcon,
   ReceiptTextIcon,
+  ShieldCheckIcon,
   TruckIcon,
   UserIcon,
 } from "lucide-react";
@@ -18,8 +19,9 @@ import {
   Banner,
   Button,
   DataTable,
-  MetricCard,
+  MetricCardGrid,
   Modal,
+  ScrollArea,
   SectionHeader,
 } from "@alpac/design-system";
 
@@ -66,10 +68,18 @@ const pluralize = (count: number, singular: string, plural: string) =>
   `${count} ${count === 1 ? singular : plural}`;
 
 export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
-   const { isOpen, onClose, entry } = props;
+   const {
+      isOpen,
+      onClose,
+      entry,
+      canAnnul = false,
+      onProcessEntry,
+      onAnnulEntry,
+   } = props;
    const { companyId, moduleCode } = useUserStore();
    const { urlImage } = useCompanyStore();
    const [previewImage, setPreviewImage] = useState<string | null>(null);
+   const [isEvidenceGalleryOpen, setIsEvidenceGalleryOpen] = useState(false);
    const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
 
    const { GetInventoryEntryDetailQuery } = useInventoryEntries({
@@ -93,8 +103,36 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
    const purchaseRequest = detail?.purchase_request_information ?? null;
    const requestCreator  = purchaseRequest?.creator_user_information ?? null;
    const requesterName   = requestCreator?.fullname?.trim() || "";
-   const requesterEmail  = requestCreator?.email?.trim() || undefined;
    const requesterAvatar = requestCreator?.picture_url?.trim() || undefined;
+   const requestApprover =
+      purchaseRequest?.approved_by_user_information ??
+      detail?.approved_by_user_information ??
+      null;
+   const approverName    =
+      requestApprover?.fullname?.trim() ||
+      detail?.approved_by_user_name?.trim() ||
+      "";
+   const approverAvatar  =
+      requestApprover?.picture_url?.trim() ||
+      (approverName && approverName === requesterName ? requesterAvatar : undefined);
+   const processedByUser = detail?.processed_by_user_information ?? null;
+   const processedByName =
+      processedByUser?.fullname?.trim() ||
+      detail?.processed_by_user_name?.trim() ||
+      "";
+   const processedByAvatar =
+      processedByUser?.picture_url?.trim() ||
+      (processedByName && processedByName === requesterName ? requesterAvatar : undefined);
+   const registeredByUser = detail?.registered_by_user_information ?? null;
+   const registeredByName =
+      registeredByUser?.fullname?.trim() ||
+      detail?.registered_by_user_name?.trim() ||
+      "";
+   const registeredByAvatar =
+      registeredByUser?.picture_url?.trim() ||
+      (registeredByName && registeredByName === requesterName ? requesterAvatar : undefined);
+   const requestGeneratedAt = purchaseRequest?.created_at || purchaseRequest?.request_date || null;
+   const entryGeneratedAt   = detail?.registered_at || detail?.created_at || current?.created_at || null;
    const annulledByUser  = purchaseRequest?.annulled_by_user_information ?? null;
    const annulledByName  = annulledByUser?.fullname?.trim() || "";
    const annulledByEmail = annulledByUser?.email?.trim() || undefined;
@@ -118,13 +156,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
    const requestStatus = resolveBadgeVariant(purchaseRequestStatusBadgeVariants, purchaseRequest?.request_status);
    const requestType   = resolveBadgeVariant(purchaseRequestTypeBadgeVariants, purchaseRequest?.request_type);
 
-   const branchDisplay  = formatBranchDisplay(branch, EMPTY_VALUE);
-   const headerSubtitle = [
-      detail?.supplier_name,
-      branchDisplay.primary !== EMPTY_VALUE ? branchDisplay.primary : undefined,
-   ]
-      .filter(Boolean)
-      .join(" · ");
+   const branchDisplay = formatBranchDisplay(branch, EMPTY_VALUE);
 
    const designatedCostCenters = (() => {
       const seen = new Map<string, { name: string; code: string | null }>();
@@ -161,6 +193,42 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
    const canGeneratePdf =
       current?.entry_status === "ApprovedEntry" ||
       current?.entry_status === "CancelEntry";
+   const canProcessEntry =
+      Boolean(entry && onProcessEntry) &&
+      current?.entry_status === "PendingReview";
+
+   useEffect(() => {
+      if (
+         !isOpen ||
+         !canProcessEntry ||
+         !entry ||
+         isLoading ||
+         hasError ||
+         isEvidenceGalleryOpen ||
+         Boolean(previewImage)
+      ) {
+         return;
+      }
+
+      const handleKeyDown = (event: KeyboardEvent) => {
+         if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "enter") {
+            event.preventDefault();
+            onProcessEntry?.(entry);
+         }
+      };
+
+      window.addEventListener("keydown", handleKeyDown);
+      return () => window.removeEventListener("keydown", handleKeyDown);
+   }, [
+      isOpen,
+      canProcessEntry,
+      entry,
+      isLoading,
+      hasError,
+      isEvidenceGalleryOpen,
+      previewImage,
+      onProcessEntry,
+   ]);
 
    const handleGeneratePdf = async () => {
       if (!detail || !canGeneratePdf) return;
@@ -177,7 +245,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
 
    const itemsCountBadge = (
       <Badges
-         label={pluralize(itemsCount, "ítem", "ítems")}
+         label={pluralize(itemsCount, "producto", "productos")}
          color={BADGE_COLORS.neutral}
          className={COMPACT_BADGE_CLASS}
       />
@@ -187,14 +255,13 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
       <Modal
          isOpen={isOpen}
          onClose={onClose}
-         title="Detalle de entrada de inventario"
-         description="Consulta la información general, la factura, la solicitud de compra y los artículos de la entrada."
          variant="default"
          size="7xl"
          panelClassName="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
-         contentClassName="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden overscroll-contain [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+         contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-         {!current ? (
+         <ScrollArea contentClassName="pb-4">
+            {!current ? (
             <Banner
                variant="info"
                title="Sin información"
@@ -203,51 +270,53 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
          ) : (
             <div className="flex flex-col gap-5" aria-busy={isLoading}>
 
-               <SectionHeader
-                  title={current.code?.toUpperCase() ?? "Entrada de inventario"}
-                  subtitle={headerSubtitle || undefined}
-               >
-                  {statusVariant && (
-                     <Badges
-                        label={statusVariant.label}
-                        color={statusVariant.badgeColor}
-                        className="whitespace-nowrap"
-                     />
-                  )}
-                  {typeVariant && (
-                     <Badges
-                        label={typeVariant.label}
-                        color={typeVariant.badgeColor}
-                        className="whitespace-nowrap"
-                     />
-                  )}
-                  {requestCode && (
-                     <Badges
-                        label={`Solicitud: ${requestCode.toUpperCase()}`}
-                        color={BADGE_COLORS.request}
-                        className="whitespace-nowrap"
-                     />
-                  )}
-                  {detail?.invoice_number && (
-                     <Badges
-                        label={`Factura: ${detail.invoice_number}`}
-                        color={BADGE_COLORS.invoice}
-                        className="whitespace-nowrap"
-                     />
-                  )}
-                  {canGeneratePdf && detail && !isLoading ? (
-                     <Button
-                        type="button"
-                        size="small"
-                        label="Generar PDF"
-                        icon={<FileTextIcon size={15} />}
-                        isLoading={isGeneratingPdf}
-                        disabled={isGeneratingPdf}
-                        onClick={() => void handleGeneratePdf()}
-                        className="rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
-                     />
-                  ) : null}
-               </SectionHeader>
+               <div className="pr-10">
+                  <SectionHeader
+                     title={current.code ? `Entrada: ${current.code.toUpperCase()}` : "Entrada de inventario"}
+                     subtitle="Resumen general de la entrada de inventario, solicitud de compra y artículos registrados."
+                  >
+                     {statusVariant && (
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                           <span>Estado:</span>
+                           <Badges
+                              label={statusVariant.label}
+                              color={statusVariant.badgeColor}
+                              className="whitespace-nowrap"
+                           />
+                        </span>
+                     )}
+                     {typeVariant && (
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                           <span>Tipo de entrada:</span>
+                           <Badges
+                              label={typeVariant.label}
+                              color={typeVariant.badgeColor}
+                              className="whitespace-nowrap"
+                           />
+                        </span>
+                     )}
+                     {requestCode && (
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                           <span>Solicitud de compra:</span>
+                           <Badges
+                              label={requestCode.toUpperCase()}
+                              color={BADGE_COLORS.request}
+                              className="whitespace-nowrap"
+                           />
+                        </span>
+                     )}
+                     {detail?.purchase_order_code && (
+                        <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                           <span>Orden de compra:</span>
+                           <Badges
+                              label={detail.purchase_order_code.toUpperCase()}
+                              color={BADGE_COLORS.request}
+                              className="whitespace-nowrap"
+                           />
+                        </span>
+                     )}
+                  </SectionHeader>
+               </div>
 
                {hasError ? (
                   <div className="flex flex-col gap-3">
@@ -320,172 +389,266 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                               </div>
                            )}
 
-                           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                              <MetricCard
-                                 size="compact"
-                                 title="Fecha de registro"
-                                 value={formatDateTime(detail.created_at)}
-                                 icon={<CalendarIcon size={14} />}
-                                 themeClass="bg-sky-500"
-                              />
-                              <MetricCard
-                                 size="compact"
-                                 title="Fecha de factura"
-                                 value={formatDate(detail.invoice_date)}
-                                 icon={<ReceiptTextIcon size={14} />}
-                                 themeClass="bg-violet-500"
-                              />
-                              <MetricCard
-                                 size="compact"
-                                 title="Artículos"
-                                 value={pluralize(itemsCount, "ítem", "ítems")}
-                                 icon={<PackageIcon size={14} />}
-                                 themeClass="bg-amber-500"
-                              />
-                              <MetricCard
-                                 size="compact"
-                                 title="Total de la entrada"
-                                 value={orderItems.length > 0 ? formatCurrency(entryTotal) : EMPTY_VALUE}
-                                 icon={<CoinsIcon size={14} />}
-                                 themeClass="bg-emerald-500"
-                              />
-                           </div>
+                           <MetricCardGrid
+                              columns={4}
+                              size="compact"
+                              items={[
+                                 {
+                                    key: "entry-generated-at",
+                                    title: "Orden de entrada generada",
+                                    value: formatDateTime(entryGeneratedAt),
+                                    icon: <CalendarIcon size={14} />,
+                                    themeClass: "bg-sky-500",
+                                 },
+                                 {
+                                    key: "items-count",
+                                    title: "Cantidad de productos",
+                                    value: pluralize(itemsCount, "producto", "productos"),
+                                    icon: <PackageIcon size={14} />,
+                                    themeClass: "bg-amber-500",
+                                 },
+                                 {
+                                    key: "entry-total",
+                                    title: "Total de la entrada",
+                                    value: orderItems.length > 0 ? formatCurrency(entryTotal) : EMPTY_VALUE,
+                                    icon: <CoinsIcon size={14} />,
+                                    themeClass: "bg-emerald-500",
+                                 },
+                              ]}
+                           />
 
-                           <SectionHeader
-                              title="Información general"
-                              subtitle="Datos de la sucursal, área, centro de costo destino y proveedor de la entrada."
-                              hasBorder
-                           >
-                              <div className={SECTION_GRID_CLASS}>
-                                 <DetailField
-                                    label="Sucursal"
-                                    value={branchDisplay.primary}
-                                    description={branchDisplay.secondary}
-                                    icon={<MapPinIcon size={18} className={ICON_CLASS} aria-hidden />}
+                           <div className="flex flex-col gap-3">
+                              <div className="flex flex-wrap items-center justify-between gap-3">
+                                 <SectionHeader
+                                    title="Información general"
+                                    subtitle="Datos de la sucursal, área, centro de costo destino y proveedor de la entrada."
                                  />
-                                 <DetailField
-                                    label="Área de trabajo"
-                                    value={displayText(workArea?.work_area_name)}
-                                    icon={<BuildingIcon size={18} className={ICON_CLASS} aria-hidden />}
-                                 />
-                                 <DetailField
+                                 <Button
+                                    type="button"
+                                    size="giant"
+                                    icon={<ImageIcon size={18} />}
                                     label={
-                                       designatedCostCenters.length > 1
-                                          ? "Centros de costo destino"
-                                          : "Centro de costo destino"
+                                       evidenceImages.length > 0
+                                          ? `Ver evidencias (${evidenceImages.length})`
+                                          : "Sin evidencias"
                                     }
-                                    value={
-                                       designatedCostCenters.length === 0
-                                          ? "Por asignar"
-                                          : designatedCostCenters.length === 1
-                                             ? designatedCostCenters[0].name
-                                             : designatedCostCenters.map((cc) => cc.name).join(" · ")
-                                    }
-                                    description={
-                                       designatedCostCenters.length > 1
-                                          ? `${designatedCostCenters.length} centros asignados en los artículos`
-                                          : designatedCostCenters[0]?.code
-                                             ? `Código: ${designatedCostCenters[0].code}`
-                                             : undefined
-                                    }
-                                    icon={<LandmarkIcon size={18} className={ICON_CLASS} aria-hidden />}
-                                 />
-                                 <DetailField
-                                    label="Proveedor"
-                                    value={displayText(detail.supplier_name)}
-                                    icon={<TruckIcon size={18} className={ICON_CLASS} aria-hidden />}
-                                 />
-                                 <DetailField
-                                    label="Número de factura"
-                                    value={displayText(detail.invoice_number)}
-                                    icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                    disabled={evidenceImages.length === 0}
+                                    onClick={() => setIsEvidenceGalleryOpen(true)}
+                                    className="h-11! shrink-0 rounded-md! px-5! text-[15px]! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
                                  />
                               </div>
-                           </SectionHeader>
 
-                           {purchaseRequest && (
-                              <SectionHeader
-                                 title="Solicitud de compra"
-                                 subtitle="Solicitud que originó la entrada de inventario."
-                                 hasBorder
-                              >
+                              <div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
                                  <div className={SECTION_GRID_CLASS}>
                                     <DetailField
-                                       label="Solicitante"
-                                       value={displayText(requesterName)}
-                                       description={requesterEmail}
+                                       label="Sucursal"
+                                       value={branchDisplay.primary}
+                                       description={branchDisplay.secondary}
+                                       icon={<MapPinIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                    />
+                                    <DetailField
+                                       label="Área y centro de costo"
+                                       value={displayText(workArea?.work_area_name)}
+                                       description={
+                                          designatedCostCenters.length === 0
+                                             ? "Centro de costo: Por asignar"
+                                             : designatedCostCenters.length === 1
+                                                ? `Centro de costo: ${designatedCostCenters[0].name}`
+                                                : `Centros de costo: ${designatedCostCenters.map((cc) => cc.name).join(" · ")}`
+                                       }
+                                       icon={<BuildingIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                    />
+                                    <DetailField
+                                       label="Proveedor"
+                                       value={displayText(detail.supplier_name)}
+                                       icon={<TruckIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                    />
+                                    <DetailField
+                                       label="Datos de factura"
+                                       value={
+                                          detail.invoice_number?.trim()
+                                             ? `Nº: ${detail.invoice_number.trim()}`
+                                             : EMPTY_VALUE
+                                       }
+                                       description={
+                                          detail.invoice_date
+                                             ? `Fecha: ${formatDate(detail.invoice_date)}`
+                                             : undefined
+                                       }
+                                       icon={<ReceiptTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                    />
+                                    <DetailField
+                                       label="Entrada procesada por"
+                                       value={registeredByName || "Pendiente de procesar"}
+                                       description={
+                                          detail.registered_at
+                                             ? `Procesada: ${formatDateTime(detail.registered_at)}`
+                                             : undefined
+                                       }
                                        avatar={
-                                          requesterName
+                                          registeredByName
                                              ? {
-                                                  label: requesterName,
-                                                  pictureUrl: requesterAvatar,
+                                                  label: registeredByName,
+                                                  pictureUrl: registeredByAvatar,
                                                }
                                              : undefined
                                        }
                                        icon={
-                                          requesterName ? undefined : (
+                                          registeredByName ? undefined : (
                                              <UserIcon size={18} className={ICON_CLASS} aria-hidden />
                                           )
                                        }
                                     />
-                                    <DetailField
-                                       label="Código"
-                                       value={
-                                          purchaseRequest.code ? (
-                                             <Badges
-                                                label={purchaseRequest.code.toUpperCase()}
-                                                color={BADGE_COLORS.request}
-                                                className="whitespace-nowrap"
-                                             />
-                                          ) : (
-                                             EMPTY_VALUE
-                                          )
-                                       }
-                                    />
-                                    <DetailField
-                                       label="Fecha de solicitud"
-                                       value={formatDate(purchaseRequest.request_date)}
-                                    />
-                                    <DetailField
-                                       label="Tipo de solicitud"
-                                       value={
+                                    {detail.observations &&
+                                       !(isCanceledEntry && detail.observations.trim() === annulmentReason) && (
+                                          <DetailField
+                                             label="Observaciones"
+                                             value={
+                                                <span className="whitespace-pre-line">
+                                                   {detail.observations}
+                                                </span>
+                                             }
+                                             icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                             containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+                                          />
+                                       )}
+                                 </div>
+                              </div>
+                           </div>
+
+                           {purchaseRequest && (
+                              <div className="flex flex-col gap-3">
+                                 <SectionHeader
+                                    title="Solicitud de compra"
+                                    subtitle="Información de la solicitud de compra que originó la entrada."
+                                 />
+
+                                 <div className="flex flex-wrap items-center gap-3">
+                                    <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200/90 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-slate-100">
+                                       <span>Tipo de solicitud:</span>
+                                       <Badges
+                                          label={requestType.label}
+                                          color={requestType.badgeColor}
+                                          className="whitespace-nowrap"
+                                       />
+                                    </div>
+                                    <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200/90 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-slate-100">
+                                       <span>Estado de la solicitud de compra:</span>
+                                       <Badges
+                                          label={requestStatus.label}
+                                          color={requestStatus.badgeColor}
+                                          className="whitespace-nowrap"
+                                       />
+                                    </div>
+                                    {detail?.purchase_order_code && (
+                                       <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200/90 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-800 dark:border-neutral-700 dark:bg-neutral-800/40 dark:text-slate-100">
+                                          <span>Orden de compra asociada:</span>
                                           <Badges
-                                             label={requestType.label}
-                                             color={requestType.badgeColor}
+                                             label={detail.purchase_order_code.toUpperCase()}
+                                             color={BADGE_COLORS.request}
                                              className="whitespace-nowrap"
                                           />
-                                       }
-                                    />
-                                    <DetailField
-                                       label="Estado"
-                                       value={
-                                          <Badges
-                                             label={requestStatus.label}
-                                             color={requestStatus.badgeColor}
-                                             className="whitespace-nowrap"
-                                          />
-                                       }
-                                    />
-                                    {annulledByName && (
-                                       <DetailField
-                                          label="Anulado por"
-                                          value={annulledByName}
-                                          description={annulledByEmail}
-                                          avatar={{
-                                             label: annulledByName,
-                                             pictureUrl: annulledByAvatar,
-                                          }}
-                                       />
-                                    )}
-                                    {annulmentReason && (
-                                       <DetailField
-                                          label="Motivo de anulación"
-                                          value={annulmentReason}
-                                          containerClass="col-span-full min-w-0"
-                                       />
+                                       </div>
                                     )}
                                  </div>
-                              </SectionHeader>
+
+                                 <div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
+                                    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                       <DetailField
+                                          label="Solicitado por"
+                                          value={displayText(requesterName)}
+                                          description={
+                                             requestGeneratedAt
+                                                ? `Solicitada: ${formatDateTime(requestGeneratedAt)}`
+                                                : undefined
+                                          }
+                                          avatar={
+                                             requesterName
+                                                ? {
+                                                     label: requesterName,
+                                                     pictureUrl: requesterAvatar,
+                                                  }
+                                                : undefined
+                                          }
+                                          icon={
+                                             requesterName ? undefined : (
+                                                <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                             )
+                                          }
+                                       />
+
+                                       <DetailField
+                                          label="Aprobado por (Jefe)"
+                                          value={approverName || "Pendiente de aprobación"}
+                                          description={
+                                             purchaseRequest.revision_date
+                                                ? `Aprobada: ${formatDateTime(purchaseRequest.revision_date)}`
+                                                : undefined
+                                          }
+                                          avatar={
+                                             approverName
+                                                ? {
+                                                     label: approverName,
+                                                     pictureUrl: approverAvatar,
+                                                  }
+                                                : undefined
+                                          }
+                                          icon={
+                                             approverName ? undefined : (
+                                                <ShieldCheckIcon
+                                                   size={18}
+                                                   className={ICON_CLASS}
+                                                   aria-hidden
+                                                />
+                                             )
+                                          }
+                                       />
+
+                                       <DetailField
+                                          label="Orden de compra procesada por"
+                                          value={displayText(processedByName)}
+                                          description={
+                                             (detail?.processed_at ?? entryGeneratedAt)
+                                                ? `Procesada: ${formatDateTime(detail?.processed_at ?? entryGeneratedAt)}`
+                                                : undefined
+                                          }
+                                          avatar={
+                                             processedByName
+                                                ? {
+                                                     label: processedByName,
+                                                     pictureUrl: processedByAvatar,
+                                                  }
+                                                : undefined
+                                          }
+                                          icon={
+                                             processedByName ? undefined : (
+                                                <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                             )
+                                          }
+                                       />
+
+                                       {annulledByName && (
+                                          <DetailField
+                                             label="Anulado por"
+                                             value={annulledByName}
+                                             description={annulledByEmail}
+                                             avatar={{
+                                                label: annulledByName,
+                                                pictureUrl: annulledByAvatar,
+                                             }}
+                                          />
+                                       )}
+
+                                       {annulmentReason && (
+                                          <DetailField
+                                             label="Motivo de anulación"
+                                             value={annulmentReason}
+                                             containerClass="col-span-full min-w-0"
+                                          />
+                                       )}
+                                    </div>
+                                 </div>
+                              </div>
                            )}
                         </Fragment>
                      )}
@@ -493,7 +656,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                      <div className={ITEMS_TABLE_WRAPPER_CLASS}>
                         {showRequestItems ? (
                            <DataTable<InventoryEntryPurchaseRequestItem>
-                              title="Artículos"
+                              title="Productos solicitados"
                               data={requestItems}
                               columns={REQUEST_ITEMS_COLUMNS}
                               getRowKey={(item) => item.purchase_request_item_id}
@@ -502,7 +665,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                            />
                         ) : (
                            <DataTable<InventoryEntryItemDetail>
-                              title="Artículos"
+                              title="Productos solicitados"
                               data={orderItems}
                               columns={ORDER_ITEMS_COLUMNS}
                               isLoading={isLoading}
@@ -512,50 +675,100 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                            />
                         )}
                      </div>
-
-                     {evidenceImages.length > 0 && (
-                        <SectionHeader
-                           title="Evidencias de la factura"
-                           subtitle={pluralize(evidenceImages.length, "imagen adjunta", "imágenes adjuntas")}
-                           hasBorder
-                        >
-                           <div className="grid w-full grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
-                              {evidenceImages.map((image, index) => (
-                                 <button
-                                    key={image.image_id}
-                                    type="button"
-                                    onClick={() => setPreviewImage(image.image_url)}
-                                    aria-label={`Ver evidencia ${index + 1}`}
-                                    className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-alpac-primary-400 dark:border-neutral-600 dark:bg-neutral-800"
-                                 >
-                                    <img
-                                       src={image.image_url ?? undefined}
-                                       alt={`Evidencia de la factura ${index + 1}`}
-                                       loading="lazy"
-                                       className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-                                    />
-                                    <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/50 py-1 text-[11px] text-white opacity-0 transition-opacity group-hover:opacity-100">
-                                       <ImageIcon size={12} aria-hidden />
-                                       Ver
-                                    </span>
-                                 </button>
-                              ))}
-                           </div>
-                        </SectionHeader>
-                     )}
-
-                     {detail?.observations &&
-                        !(isCanceledEntry && detail.observations.trim() === annulmentReason) && (
-                           <SectionHeader title="Observaciones" hasBorder>
-                              <p className="m-0 w-full whitespace-pre-line text-sm leading-relaxed text-slate-700 dark:text-slate-200">
-                                 {detail.observations}
-                              </p>
-                           </SectionHeader>
-                        )}
                   </Fragment>
                )}
             </div>
          )}
+         </ScrollArea>
+
+         {canProcessEntry && entry && (
+            <div className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-between dark:border-neutral-700">
+               <div>
+                  {canAnnul && onAnnulEntry && (
+                     <Button
+                        type="button"
+                        size="giant"
+                        disabled={isLoading || hasError}
+                        icon={<BanIcon size={16} />}
+                        label="Anular entrada"
+                        onClick={() => onAnnulEntry(entry)}
+                        className="w-full! rounded-md! px-6! text-[15px]! bg-rose-500/85! text-white! hover:bg-rose-500! sm:w-auto! dark:bg-rose-500/75! dark:hover:bg-rose-500!"
+                     />
+                  )}
+               </div>
+
+               <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:gap-4">
+                  <Button
+                     type="button"
+                     size="giant"
+                     disabled={isLoading}
+                     label="Cerrar"
+                     onClick={onClose}
+                     className="w-full! rounded-md! px-6! text-[15px]! bg-slate-500! text-white! hover:bg-slate-600! sm:w-auto! dark:bg-slate-700! dark:hover:bg-slate-600!"
+                  />
+                  <Button
+                     type="button"
+                     size="giant"
+                     disabled={isLoading || hasError}
+                     icon={<PackageCheckIcon size={16} />}
+                     label="Procesar entrada de inventario · Ctrl+Enter"
+                     onClick={() => onProcessEntry?.(entry)}
+                     className="w-full! rounded-md! px-6! text-[15px]! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
+                  />
+               </div>
+            </div>
+         )}
+
+         {!canProcessEntry && canGeneratePdf && (
+            <div className="mt-3 flex shrink-0 justify-end border-t border-slate-200 pt-4 dark:border-neutral-700">
+               <Button
+                  type="button"
+                  size="giant"
+                  label="Generar documento de entrada"
+                  icon={<FileTextIcon size={17} />}
+                  isLoading={isGeneratingPdf}
+                  disabled={isLoading || hasError || !detail || isGeneratingPdf}
+                  onClick={() => void handleGeneratePdf()}
+                  className="w-full! rounded-md! px-6! text-[15px]! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
+               />
+            </div>
+         )}
+
+         <Modal
+            isOpen={isEvidenceGalleryOpen}
+            onClose={() => setIsEvidenceGalleryOpen(false)}
+            title="Evidencias de la entrada"
+            description={pluralize(evidenceImages.length, "imagen adjunta", "imágenes adjuntas")}
+            size="4xl"
+            panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
+            contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
+         >
+            <div className="-mx-6 mb-4 shrink-0 border-t border-slate-200 dark:border-neutral-600" />
+            <ScrollArea contentClassName="pb-2">
+               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                  {evidenceImages.map((image, index) => (
+                     <button
+                        key={image.image_id}
+                        type="button"
+                        onClick={() => setPreviewImage(image.image_url)}
+                        aria-label={`Ver evidencia ${index + 1}`}
+                        className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 bg-slate-100 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-alpac-primary-400 dark:border-neutral-600 dark:bg-neutral-800"
+                     >
+                        <img
+                           src={image.image_url ?? undefined}
+                           alt={`Evidencia de la entrada ${index + 1}`}
+                           loading="lazy"
+                           className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                        />
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-1 bg-black/55 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100">
+                           <ImageIcon size={13} aria-hidden />
+                           Ampliar
+                        </span>
+                     </button>
+                  ))}
+               </div>
+            </ScrollArea>
+         </Modal>
 
          <Modal
             isOpen={Boolean(previewImage)}

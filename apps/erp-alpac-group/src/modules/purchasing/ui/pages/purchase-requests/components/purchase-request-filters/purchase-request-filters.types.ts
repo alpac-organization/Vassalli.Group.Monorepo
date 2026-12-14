@@ -7,6 +7,7 @@ export type PurchaseRequestFilterForm = {
 	status: PurchaseRequestStatusType | null;
 	date: DatePickerValue;
 	area_id: string | null;
+	branch_id: string | null;
 	ownership: OwnershipFilterValue | null;
 };
 

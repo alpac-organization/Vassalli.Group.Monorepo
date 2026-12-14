@@ -9,6 +9,11 @@ export const REQUEST_STATUS_TABS = [
   { id: "DispatchCancelled", label: "Despacho cancelado", color: "#c084fc" },
 ] as const;
 
+export const REQUEST_STATUS_OPTIONS = REQUEST_STATUS_TABS.map((tab) => ({
+  value: tab.id,
+  label: tab.label,
+}));
+
 const STATUS_BADGE_CLASS_NAME: Record<string, string> = {
   PendingReview:
     "bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800",
