@@ -14,15 +14,18 @@ export interface CollaboratorProfilePersonalInformation {
 }
 
 interface CollaboratorProfileWorkingInformation {
+  working_information_id?: string;
+  daem?: string | null;
   inss_number?: string;
   bank_account_number?: string;
-  bank_name?: string;
   work_area?: string;
   work_email?: string;
   work_phone_number?: string;
-  work_position?: string;
-  branch_name?: string;
+  job_position?: string;
+  branch?: string;
   branch_id?: string;
+  cost_center?: string | null;
+  cost_center_id?: string | null;
   payroll_type?: PayrollType;
   entry_date?: string;
   has_depreciation?: boolean;
@@ -68,7 +71,7 @@ export interface GetCollaboratorProfileDetailsResponse {
    * @example "Activo"
    * @required
    */
-  status: string;
+  status?: string;
 
   /**
    * Posición de trabajo del colaborador
@@ -87,8 +90,6 @@ export interface GetCollaboratorProfileDetailsResponse {
    */
   does_work_saturdays?: boolean;
 
-  cost_centers: CostCenterDto[];
-
   /**
    * Imagen del colaborador
    * @required
@@ -97,11 +98,4 @@ export interface GetCollaboratorProfileDetailsResponse {
   personal_information: CollaboratorProfilePersonalInformation;
   working_information: CollaboratorProfileWorkingInformation;
   salary_information: CollaboratorProfileSalaryInformation;
-}
-
-export interface CostCenterDto {
-  area_id: string;
-  cost_center_id: string;
-  descripcion: string | null;
-  cost_center_name: string;
 }

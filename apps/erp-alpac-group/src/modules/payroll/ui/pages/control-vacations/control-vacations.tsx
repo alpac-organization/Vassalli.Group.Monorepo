@@ -73,6 +73,7 @@ export default function ControlVacationsPage() {
   const [selectionHydrated, setSelectionHydrated] = useState(false);
   const [selectedReportAction, setSelectedReportAction] =
     useState<VacationReportType | null>(null);
+  const [fullNameFilter, setFullNameFilter] = useState("");
   const [identificationFilter, setIdentificationFilter] = useState("");
   const [workAreaFilter, setWorkAreaFilter] = useState<number | null>(null);
   const [filterBarSubmitPending, setFilterBarSubmitPending] = useState(false);
@@ -104,6 +105,7 @@ export default function ControlVacationsPage() {
       module_code: moduleCode,
       type: selectedVacationType,
       branch_id: selectedBranch,
+      full_name: fullNameFilter || undefined,
       identification_number: identificationFilter || undefined,
       work_area_id: workAreaFilter || undefined,
       page_size: DEFAULT_PAGE_SIZE,
@@ -114,6 +116,7 @@ export default function ControlVacationsPage() {
     moduleCode,
     selectedVacationType,
     selectedBranch,
+    fullNameFilter,
     identificationFilter,
     workAreaFilter,
     pageNumber,
@@ -246,8 +249,9 @@ export default function ControlVacationsPage() {
   }, [hasAppliedFilters, historyPayload]);
 
   const handleApplyFilters = useCallback(
-    (filters: { identification_number?: string; work_area_id?: number }) => {
+    (filters: { full_name?: string; identification_number?: string; work_area_id?: number }) => {
       setFilterBarSubmitPending(true);
+      setFullNameFilter(filters.full_name ?? "");
       setIdentificationFilter(filters.identification_number ?? "");
       setWorkAreaFilter(filters.work_area_id ?? null);
 
@@ -260,6 +264,7 @@ export default function ControlVacationsPage() {
 
   const handleClearFilters = useCallback(() => {
     setFilterBarSubmitPending(true);
+    setFullNameFilter("");
     setIdentificationFilter("");
     setWorkAreaFilter(null);
 

@@ -16,6 +16,7 @@ export type ExportAttendanceExcelParams = {
   startDate?: string | null;
   endDate?: string | null;
   identificationNumber?: string;
+  fullName?: string;
   logoUrl?: string | null;
 };
 
@@ -38,6 +39,7 @@ export async function exportAttendanceExcel({
   startDate,
   endDate,
   identificationNumber,
+  fullName,
   logoUrl,
 }: ExportAttendanceExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
@@ -92,6 +94,9 @@ export async function exportAttendanceExcel({
   }
   if (identificationNumber) {
     filterParts.push(`Identificación: ${identificationNumber}`);
+  }
+  if (fullName) {
+    filterParts.push(`Colaborador: ${fullName}`);
   }
 
   ws.mergeCells(2, 1, 2, COL_COUNT - 1);

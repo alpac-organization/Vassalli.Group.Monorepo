@@ -36,7 +36,6 @@ export interface UpdateWorkingInformationRequest {
   work_position_id?: string;
   cost_center_id?: string;
   daem?: string;
-  bank_id?: string;
   inss_number?: string;
   bank_account_number?: string;
   has_depreciation?: boolean;
