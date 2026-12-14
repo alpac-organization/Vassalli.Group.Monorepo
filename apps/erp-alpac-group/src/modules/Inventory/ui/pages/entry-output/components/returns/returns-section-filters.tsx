@@ -1,8 +1,8 @@
 import { useEffect, useMemo } from "react";
-import { Filter, FilterX } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { Button, Dropdown, InputText, SectionHeader } from "@alpac/design-system";
+import { Dropdown, InputText, SectionHeader } from "@alpac/design-system";
 import type { Option } from "@alpac/design-system";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 
 import { RoleEnum } from "@app/core/enums/role.enum";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -235,21 +235,7 @@ export const ReturnsSectionFilters = function ({
         </div>
 
         <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-          <Button
-            icon={<Filter size={15} />}
-            type="submit"
-            size="giant"
-            className="w-full! rounded-md! bg-alpac-primary-500! text-[15px]! text-white! dark:bg-alpac-primary-700! sm:w-auto!"
-            label="Aplicar filtros"
-          />
-          <Button
-            icon={<FilterX size={15} />}
-            type="button"
-            size="giant"
-            className="w-full! rounded-md! bg-slate-500! text-[15px]! text-white! dark:bg-slate-700! sm:w-auto!"
-            label="Limpiar"
-            onClick={handleClear}
-          />
+          <FilterActions onClear={handleClear} />
         </div>
       </form>
     </div>

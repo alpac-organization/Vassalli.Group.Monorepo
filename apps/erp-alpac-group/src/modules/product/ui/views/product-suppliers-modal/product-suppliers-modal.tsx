@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	Button,
 	ContextMenu,
@@ -30,7 +30,7 @@ import { resolveSupplierTypeLabel } from "@app/core/enums/supplier-type.enum";
 import { ProductPriceEditModal } from "@app/modules/product/ui/views/product-price-edit-modal/product-price-edit-modal";
 import { ProductPriceHistoryModal } from "@app/modules/product/ui/views/product-price-history-modal/product-price-history-modal";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
-import { SelectSupplierModal } from "@app/modules/purchasing/ui/pages/quotes/components/create-quote-modal/components/select-supplier-modal/select-supplier-modal";
+import { SelectSupplierModal } from "@app/shared/components/modals/select-supplier-modal";
 import type { GetSuppliersResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/supplier/get-suppliers-response";
 import type { ProductSuppliersModalProps } from "@app/modules/product/ui/views/product-suppliers-modal/product-suppliers-modal.types";
 
@@ -82,6 +82,50 @@ export const ProductSuppliersModal = ({
 	const [isPriceEditOpen, setIsPriceEditOpen] = useState(false);
 	const [isPriceHistoryOpen, setIsPriceHistoryOpen] = useState(false);
 	const [isSelectSupplierOpen, setIsSelectSupplierOpen] = useState(false);
+
+	useEffect(() => {
+		if (
+			!isOpen ||
+			!canAssociate ||
+			isSelectSupplierOpen ||
+			isPriceEditOpen ||
+			isPriceHistoryOpen ||
+			Boolean(pendingUnlink)
+		) {
+			return;
+		}
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey) {
+				return;
+			}
+			if (event.key.toLowerCase() !== "a") return;
+
+			const target = event.target as HTMLElement | null;
+			const tagName = target?.tagName?.toLowerCase();
+			if (
+				tagName === "input" ||
+				tagName === "textarea" ||
+				tagName === "select" ||
+				target?.isContentEditable
+			) {
+				return;
+			}
+
+			event.preventDefault();
+			setIsSelectSupplierOpen(true);
+		};
+
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [
+		isOpen,
+		canAssociate,
+		isSelectSupplierOpen,
+		isPriceEditOpen,
+		isPriceHistoryOpen,
+		pendingUnlink,
+	]);
 
 	const identificationFilter =
 		appliedFilters.identification_number.trim() || undefined;
@@ -189,11 +233,6 @@ export const ProductSuppliersModal = ({
 					row.last_price_update
 						? formatDateToSpanishWords(row.last_price_update)
 						: "—",
-			},
-			{
-				key: "tier_prices",
-				label: "Precio preferencial",
-				render: (row) => String(row.tier_prices?.length ?? 0),
 			},
 			{
 				key: "actions",
@@ -352,7 +391,7 @@ export const ProductSuppliersModal = ({
 				isOpen={isOpen}
 				onClose={handleClose}
 				variant="default"
-				size="5xl"
+				size="6xl"
 				panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
 				contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
 			>
@@ -368,7 +407,7 @@ export const ProductSuppliersModal = ({
 								<Button
 									type="button"
 									size="giant"
-									label="Agregar proveedor"
+									label="Agregar proveedor (Ctrl+A)"
 									icon={<PlusIcon size={16} />}
 									className="w-full! shrink-0 text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700! sm:w-auto!"
 									onClick={() => setIsSelectSupplierOpen(true)}

@@ -5,8 +5,8 @@ import type { FilterActionsProps } from "@app/shared/components/filters/filter-a
 export function FilterActions({
    onClear,
    onApply,
-   applyLabel = "Aplicar filtros",
-   clearLabel = "Limpiar filtros",
+   applyLabel = "Filtrar",
+   clearLabel = "Limpiar",
    enableShortcuts = true,
    shortcutsDisabled = false,
 }: FilterActionsProps) {
@@ -53,30 +53,23 @@ export function FilterActions({
       return () => window.removeEventListener("keydown", handleKeyDown);
    }, [enableShortcuts, onApply, onClear, shortcutsDisabled]);
 
-   const resolvedApplyLabel = enableShortcuts
-      ? `${applyLabel} · Ctrl+Enter`
-      : applyLabel;
-   const resolvedClearLabel = enableShortcuts
-      ? `${clearLabel} · Ctrl+C`
-      : clearLabel;
-
    return (
       <>
-         <div ref={applyContainerRef} className="flex flex-col min-w-0">
+         <div ref={applyContainerRef} className="flex flex-col min-w-0 sm:min-w-36">
             <Button
                type="submit"
                size="giant"
-               className="w-full! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-               label={resolvedApplyLabel}
+               className="w-full! px-6! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+               label={applyLabel}
             />
          </div>
 
-         <div className="flex flex-col min-w-0">
+         <div className="flex flex-col min-w-0 sm:min-w-36">
             <Button
                type="button"
                size="giant"
-               className="w-full! text-[14px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-               label={resolvedClearLabel}
+               className="w-full! px-6! text-[14px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
+               label={clearLabel}
                onClick={onClear}
             />
          </div>

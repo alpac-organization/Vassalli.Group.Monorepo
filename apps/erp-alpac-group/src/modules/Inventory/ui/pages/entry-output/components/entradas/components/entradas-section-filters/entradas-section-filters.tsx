@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
-import { Filter, FilterX } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { Button, Dropdown, InputText } from "@alpac/design-system";
+import { Dropdown, InputText } from "@alpac/design-system";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import { EntryStatus } from "@app/core/enums/entry-status.enum";
 import { RoleEnum } from "@app/core/enums/role.enum";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -39,7 +39,6 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
     reset,
     setValue,
     register,
-    formState: { isDirty },
   } = useForm<EntradasFilters>({
     defaultValues: props.filters,
   });
@@ -217,27 +216,7 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
       </div>
 
       <section className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-5">
-        <div className="flex w-full flex-col sm:w-auto">
-          <Button
-            icon={<Filter size={15} />}
-            type="submit"
-            size="giant"
-            className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-            label="Aplicar filtros"
-            disabled={!isDirty}
-          />
-        </div>
-
-        <div className="flex w-full flex-col sm:w-auto">
-          <Button
-            icon={<FilterX size={15} />}
-            type="button"
-            size="giant"
-            className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-            label="Limpiar filtros"
-            onClick={handleClear}
-          />
-        </div>
+        <FilterActions onClear={handleClear} />
       </section>
     </form>
   );
