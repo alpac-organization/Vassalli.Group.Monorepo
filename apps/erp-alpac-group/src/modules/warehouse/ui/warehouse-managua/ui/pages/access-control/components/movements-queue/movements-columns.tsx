@@ -10,11 +10,13 @@ const contextMenuButton =
 type MovementsColumnsOptions = {
   onDetailClick?: (item: ReceptionEntranceListItem) => void;
   onExitClick?: (item: ReceptionEntranceListItem) => void;
+  onDeleteClick?: (item: ReceptionEntranceListItem) => void;
   lastItemId?: string;
 };
 export function getMovementsColumns({
   onDetailClick,
   onExitClick,
+  onDeleteClick,
   lastItemId,
 }: MovementsColumnsOptions = {}): TableColumn<ReceptionEntranceListItem>[] {
   return [
@@ -35,7 +37,7 @@ export function getMovementsColumns({
         <span className="inline-flex items-center gap-2">
           {item.vehicle_plate_number || "—"}
           {item.vehicle_plate_number ? (
-            item.vehicle_exit_date ? (
+            item.vehicle_exit ? (
               <FontAwesomeIcon icon={faLocationArrow} style={{ color: "rgb(255, 0, 0)", transform: "rotate(-45deg)" }} />
             ) : (
               <FontAwesomeIcon icon={faLocationArrow} style={{ color: "rgb(0, 255, 0)", transform: "rotate(135deg)" }} />
@@ -51,7 +53,7 @@ export function getMovementsColumns({
         <span className="inline-flex items-center gap-2">
           {item.container_number || "—"}
           {item.container_number ? (
-            item.container_exit_date ? (
+            item.container_exit ? (
               <FontAwesomeIcon icon={faLocationArrow} style={{ color: "rgb(255, 0, 0)", transform: "rotate(-45deg)" }} />
             ) : (
               <FontAwesomeIcon icon={faLocationArrow} style={{ color: "rgb(0, 255, 0)", transform: "rotate(135deg)" }} />
@@ -78,6 +80,7 @@ export function getMovementsColumns({
           items={[
             { label: "Ver detalle", onClick: () => onDetailClick?.(item) },
             { label: "Dar salida", onClick: () => onExitClick?.(item) },
+            { label: "Eliminar recepción", onClick: () => onDeleteClick?.(item) },
           ]}
           triggerClassName={contextMenuButton}
           openUpOnMobile={item.id === lastItemId}

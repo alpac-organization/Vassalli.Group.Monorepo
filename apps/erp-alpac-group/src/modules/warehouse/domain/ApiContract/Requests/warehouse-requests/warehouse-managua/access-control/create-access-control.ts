@@ -2,9 +2,9 @@ import type { BaseRequest } from "@app/shared/interfaces/base-request/base-reque
 
 export interface GeneralInformationRequest {
   custom_branch_id: string;
-  seal_number: string;
+  seal_number: string | null;
   country_origin: string;
-  container_number: string;
+  container_number: string | null;
   document_type: number;
   ducat_numbers: string[];
   customs_declaration_number: string | null;
@@ -13,9 +13,11 @@ export interface GeneralInformationRequest {
 export interface TransportInformationRequest {
   driver_name: string;
   driver_license: string;
-  transportista: string;
+  transport_company: string | null;
   vehicle_plate_number: string;
-  vehicle_chassis_number: string;
+  vehicle_chassis_number: string | null;
+  container_plate_number: string | null;
+  container_chassis_number: string | null;
   transport_unit: number;
 }
 
