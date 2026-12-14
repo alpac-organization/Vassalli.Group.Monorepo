@@ -9,11 +9,13 @@ import { useUserStore } from "@app/shared/stores/useUserStore";
 import type { ControlVacationFiltersBarProps } from "./types/control-vacation-filter-bar";
 
 type VacationFilterFields = {
+  full_name: string;
   identification_number: string;
   work_area: number;
 };
 
 const defaultFormValues: VacationFilterFields = {
+  full_name: "",
   identification_number: "",
   work_area: 0,
 };
@@ -25,10 +27,16 @@ export function ControlVacationFiltersBar({
 }: ControlVacationFiltersBarProps) {
   const { companyId } = useUserStore();
 
-  const { register, handleSubmit, control, reset } =
-    useForm<VacationFilterFields>({
-      defaultValues: defaultFormValues,
-    });
+  const {
+    register,
+    handleSubmit,
+    control,
+    reset,
+    formState: { errors },
+  } = useForm<VacationFilterFields>({
+    mode: "onChange",
+    defaultValues: defaultFormValues,
+  });
 
   const { GetCatalogListQuery: workAreasQuery } = useCatalog({
     company_id: companyId,
@@ -40,6 +48,7 @@ export function ControlVacationFiltersBar({
 
   const onSubmit: SubmitHandler<VacationFilterFields> = (data) => {
     onApply({
+      full_name: data.full_name?.trim() || undefined,
       identification_number: data.identification_number,
       work_area_id: data.work_area || undefined,
     });
@@ -63,8 +72,24 @@ export function ControlVacationFiltersBar({
 
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end"
       >
+        <div className="flex flex-col">
+          <InputText
+            label="Nombre completo"
+            className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-white"
+            labelClassName="text-black! dark:text-white!"
+            type="text"
+            placeholder="Ingrese el nombre"
+            {...register("full_name", {
+              required: false,
+              setValueAs: (value: string) =>
+                value ? value.toString().trim() : "",
+            })}
+            error={errors.full_name?.message}
+          />
+        </div>
+
         <div className="flex flex-col">
           <InputText
             label="Identificación"

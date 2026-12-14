@@ -19,7 +19,6 @@ import {
   FileText,
   Gauge,
   History,
-  ImageIcon,
   Package,
   Truck,
   UserIcon,
@@ -29,6 +28,7 @@ import {
 
 import { Loader } from "@app/shared/components/loaders/loader";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
+import { EvidenceGalleryTrigger } from "@app/shared/components/modals/evidence-gallery-modal/evidence-gallery-modal";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { formatDateTime } from "../entradas/components/entradas-detail-modal/entradas-detail-modal.utils";
 import { InventoryOutputsStatus } from "@app/core/enums/inventory-output-status.enum";
@@ -727,16 +727,12 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                     subtitle="Datos del almacén, área, centro de costo, razón de salida y observaciones."
                   />
 
-                  {savedEvidenceImages.length > 0 ? (
-                    <Button
-                      type="button"
-                      size="giant"
-                      icon={<ImageIcon size={16} />}
-                      label={`Ver evidencias (${savedEvidenceImages.length})`}
-                      onClick={() => setIsEvidenceGalleryOpen(true)}
-                      className="h-10! shrink-0 rounded-md! border! border-slate-300! bg-white! px-4! text-[14px]! text-slate-700! hover:bg-slate-50! dark:border-neutral-600! dark:bg-neutral-800! dark:text-slate-200! dark:hover:bg-neutral-700!"
-                    />
-                  ) : null}
+                  <EvidenceGalleryTrigger
+                    images={savedEvidenceImages}
+                    galleryTitle="Evidencias de entrega"
+                    altPrefix="Evidencia de entrega"
+                    onOpenChange={setIsEvidenceGalleryOpen}
+                  />
                 </div>
 
                 <div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
@@ -1150,36 +1146,6 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
             className="h-11! w-full! rounded-md! bg-emerald-600! px-6! text-[15px]! text-white! hover:bg-emerald-700! sm:w-auto!"
           />
         </footer>
-      </Modal>
-
-      <Modal
-        isOpen={isEvidenceGalleryOpen}
-        onClose={() => setIsEvidenceGalleryOpen(false)}
-        title="Evidencias de entrega"
-        description={`${savedEvidenceImages.length} ${savedEvidenceImages.length === 1 ? "imagen adjunta" : "imágenes adjuntas"}`}
-        size="4xl"
-        panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
-        contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
-      >
-        <ScrollArea contentClassName="pb-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {savedEvidenceImages.map((image, index) => (
-              <a
-                key={image.image_id || index}
-                href={image.image_url ?? undefined}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group overflow-hidden rounded-xl border border-slate-200 bg-slate-50 transition hover:border-alpac-primary-400 dark:border-neutral-700 dark:bg-neutral-900"
-              >
-                <img
-                  src={image.image_url ?? ""}
-                  alt={`Evidencia de entrega ${index + 1}`}
-                  className="h-64 w-full object-cover transition duration-200 group-hover:scale-[1.02]"
-                />
-              </a>
-            ))}
-          </div>
-        </ScrollArea>
       </Modal>
 
       <Modal

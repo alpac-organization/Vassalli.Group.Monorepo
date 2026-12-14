@@ -16,6 +16,7 @@ import {
 import { isMobileViewport } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/access-control/components/access-control-filters/utils/utils";
 import { parseEntryDate } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/access-control/components/generate-exit-modal/utils/parseDate";
 import { toDayjsValue } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/access-control/components/generate-exit-modal/utils/toDayjs";
+import { normalizeTransportUnitValue } from "@app/modules/warehouse/domain/enums/warehouse-managua/transport-unit";
 
 dayjs.extend(customParseFormat);
 
@@ -24,9 +25,14 @@ export function GenerateExitModal({
   onSubmit,
   isSubmitting = false,
   entryDate,
+  transportUnit,
 }: GenerateExitModalProps) {
   const entryDay = parseEntryDate(entryDate);
   const [isExitDatePickerOpen, setIsExitDatePickerOpen] = useState(false);
+  const [selectionError, setSelectionError] = useState<string | null>(null);
+
+  const normalizedUnit = normalizeTransportUnitValue(transportUnit);
+  const isContainerUnit = normalizedUnit === 1 || normalizedUnit === 3;
 
   const {
     control,
@@ -51,6 +57,20 @@ export function GenerateExitModal({
   const specifyDateTime = watch("specifyDateTime");
   const hideExitDateErrorOnMobile = isMobileViewport() && isExitDatePickerOpen;
 
+  const handleFormSubmit = (data: GenerateExitFormValues) => {
+    if (!data.exit_vehicle && !(isContainerUnit && data.exit_container)) {
+      setSelectionError(
+        isContainerUnit
+          ? "Debe seleccionar al menos una salida (vehículo o contenedor)."
+          : "Debe dar salida al vehículo.",
+      );
+      return;
+    }
+
+    setSelectionError(null);
+    onSubmit(data);
+  };
+
   const validateExitDate = (
     value: GenerateExitFormValues["exitDate"],
   ): true | string => {
@@ -68,7 +88,7 @@ export function GenerateExitModal({
 
   return (
     <form
-      onSubmit={handleSubmit(onSubmit)}
+      onSubmit={handleSubmit(handleFormSubmit)}
       className="flex flex-col gap-4 mt-2"
     >
       <div className="flex flex-col gap-3 pb-4 mb-2 border-b border-slate-200 dark:border-slate-700/50">
@@ -79,21 +99,32 @@ export function GenerateExitModal({
             <Checkbox
               label="Dar salida al vehículo"
               checked={field.value}
-              onChange={field.onChange}
+              onChange={(value) => {
+                setSelectionError(null);
+                field.onChange(value);
+              }}
             />
           )}
         />
-        <Controller
-          name="exit_container"
-          control={control}
-          render={({ field }) => (
-            <Checkbox
-              label="Dar salida al contenedor"
-              checked={field.value}
-              onChange={field.onChange}
-            />
-          )}
-        />
+        {isContainerUnit ? (
+          <Controller
+            name="exit_container"
+            control={control}
+            render={({ field }) => (
+              <Checkbox
+                label="Dar salida al contenedor"
+                checked={field.value}
+                onChange={(value) => {
+                  setSelectionError(null);
+                  field.onChange(value);
+                }}
+              />
+            )}
+          />
+        ) : null}
+        {selectionError ? (
+          <p className="text-red-500 text-sm">{selectionError}</p>
+        ) : null}
       </div>
 
       <div className="flex items-center">

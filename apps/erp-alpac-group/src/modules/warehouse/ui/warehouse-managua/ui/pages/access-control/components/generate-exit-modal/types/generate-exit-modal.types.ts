@@ -14,4 +14,5 @@ export type GenerateExitModalProps = {
   isSubmitting?: boolean;
   entryDate?: string | null;
   entryTime?: string | null;
+  transportUnit?: string | number | null;
 };

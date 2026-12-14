@@ -100,8 +100,6 @@ export const useUpdateWorkInformation = ({
         return { cost_center_id: value.trim() };
       case "daem":
         return { daem: value.trim() };
-      case "bankId":
-        return { bank_id: value.trim() };
       case "inssNumber":
         return { inss_number: value.trim() };
       case "bankAccountNumber":

@@ -10,10 +10,12 @@ export type MovementDetailFormValues = {
   customs_decaration_number: string;
   plate_number: string;
   trailer_chassis: string;
+  container_plate_number: string;
+  container_chassis_number: string;
   container_number: string;
   driver_name: string;
   driver_license: string;
-  transportista: string;
+  transport_company: string;
   transport_unit: string;
   seal_number: string;
   custom_branch: string;
@@ -56,10 +58,12 @@ export const MOVEMENT_DETAIL_DEFAULT_VALUES: MovementDetailFormValues = {
   customs_decaration_number: "",
   plate_number: "",
   trailer_chassis: "",
+  container_plate_number: "",
+  container_chassis_number: "",
   container_number: "",
   driver_name: "",
   driver_license: "",
-  transportista: "",
+  transport_company: "",
   transport_unit: "",
   seal_number: "",
   custom_branch: "",

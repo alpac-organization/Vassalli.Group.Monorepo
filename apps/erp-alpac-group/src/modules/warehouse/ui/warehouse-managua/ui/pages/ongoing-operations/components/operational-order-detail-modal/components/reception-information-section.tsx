@@ -70,12 +70,12 @@ export function ReceptionInformationSection({
 				/>
 				<DetailField
 					label="Hora salida vehículo"
-					value={receptionInfo.vehicle_exit_time || "—"}
+					value={receptionInfo.vehicle_exit?.replace("T", " ").slice(0, 19) || "—"}
 					icon={<Truck size={18} />}
 				/>
 				<DetailField
 					label="Hora salida contenedor"
-					value={receptionInfo.container_exit_time || "—"}
+					value={receptionInfo.container_exit?.replace("T", " ").slice(0, 19) || "—"}
 					icon={<Package size={18} />}
 				/>
 			</div>

@@ -17,8 +17,6 @@ export interface ReceptionEntranceInformation extends ReceptionEntranceDetail {
 	reception_code?: string | null;
 	reception_entrance_id?: string | null;
 	vehicle_plate_number?: string | null;
-	vehicle_exit_time?: string | null;
-	container_exit_time?: string | null;
 	seal_number?: string | null;
 	container_number?: string | null;
 	country_of_origin?: string | null;

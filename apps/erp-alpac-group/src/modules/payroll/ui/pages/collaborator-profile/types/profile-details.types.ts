@@ -24,7 +24,6 @@ export interface WorkFormData {
    workPhoneNumber?: string;
    inssNumber?: string;
    bankAccountNumber?: string;
-   bankName?: string;
    branchName?: string;
    salaryAmount?: string;
    currency?: string;

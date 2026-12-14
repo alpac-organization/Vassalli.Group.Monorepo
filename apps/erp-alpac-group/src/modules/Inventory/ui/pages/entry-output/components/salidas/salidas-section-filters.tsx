@@ -113,7 +113,10 @@ export const SalidasSectionFilters = function (props: SalidasSectionFiltersProps
         />
       </div>
 
-      <FilterActions onClear={handleClear} />
+      <FilterActions
+        onClear={handleClear}
+        shortcutsDisabled={props.shortcutsDisabled}
+      />
     </form>
   );
 };

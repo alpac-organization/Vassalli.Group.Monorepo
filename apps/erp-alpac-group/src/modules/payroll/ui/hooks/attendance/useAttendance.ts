@@ -19,6 +19,7 @@ export const useAttendance = () => {
             payload.start_date,
             payload.end_date,
             payload.identification_number,
+            payload.full_name,
             payload.page_number,
             payload.page_size
          ],

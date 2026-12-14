@@ -12,5 +12,6 @@ export interface GetAbsencesRequest extends BaseRequest {
   collaborator_id?: string;
   branch_id?: string;
   identification_number?: string;
+  full_name?: string;
   payroll_id?: string;
 }

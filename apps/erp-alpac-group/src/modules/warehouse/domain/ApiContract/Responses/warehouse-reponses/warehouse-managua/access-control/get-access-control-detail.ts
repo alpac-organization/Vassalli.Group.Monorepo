@@ -1,3 +1,5 @@
+import type { DocumentType } from "@app/core/enums/document.enum";
+
 export interface CustomBranchesInformation {
   code: string;
   customs_branch_name: string;
@@ -8,14 +10,14 @@ export interface CustomBranchesInformation {
 export interface ReceptionTransportEntranceDto {
   driver_name: string;
   driver_license: string;
-  transportista: string;
+  transport_company: string | null;
   vehicle_plate_number: string;
-  vehicle_chassis_number: string;
+  vehicle_chassis_number: string | null;
+  container_plate_number: string | null;
+  container_chassis_number: string | null;
   transport_unit: string | number;
-  vehicle_exit_date?: string | null;
-  vehicle_exit_time?: string | null;
-  container_exit_date?: string | null;
-  container_exit_time?: string | null;
+  vehicle_exit: string | null;
+  container_exit: string | null;
 }
 
 export interface AdditionalDataEvidenceUrl {
@@ -46,10 +48,8 @@ export interface ReceptionEntranceDetail {
   country_of_origin?: string | null;
   document_type?: DocumentType | number | string | null;
   created_at?: string | null;
-  vehicle_exit_date?: string | null;
-  vehicle_exit_time?: string | null;
-  container_exit_date?: string | null;
-  container_exit_time?: string | null;
+  vehicle_exit?: string | null;
+  container_exit?: string | null;
   additional_data?: AdditionalReceptionEntranceData | string | null;
   custom_branches_information?: CustomBranchesInformation | null;
   reception_transport_entrance_information?: ReceptionTransportEntranceDto | null;

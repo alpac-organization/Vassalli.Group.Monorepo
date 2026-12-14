@@ -501,11 +501,11 @@ function PositionDetailPanel({
                         </div>
                         <div>
                           <span className="text-slate-500 text-[10px] block">Salida Vehículo</span>
-                          <span className="font-semibold text-slate-200">{rec.vehicleExitTime ?? rec.vehicle_exit_time ?? "N/D"}</span>
+                          <span className="font-semibold text-slate-200">{rec.vehicleExit ?? rec.vehicle_exit ?? "N/D"}</span>
                         </div>
                         <div>
                           <span className="text-slate-500 text-[10px] block">Salida Contenedor</span>
-                          <span className="font-semibold text-slate-200">{rec.containerExitTime ?? rec.container_exit_time ?? "N/D"}</span>
+                          <span className="font-semibold text-slate-200">{rec.containerExit ?? rec.container_exit ?? "N/D"}</span>
                         </div>
                       </div>
                     </>

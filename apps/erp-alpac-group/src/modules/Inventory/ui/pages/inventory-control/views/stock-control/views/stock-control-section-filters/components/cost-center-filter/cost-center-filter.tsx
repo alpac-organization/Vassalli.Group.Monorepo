@@ -22,7 +22,7 @@ export const CostCenterFilter = function({ control }: FilterDropdownProps){
    const costCenterOptions = GetCostCenterOptions(GetCostCentersByBranch.data ?? []);
 
    return (
-      <div className="w-full sm:w-64">
+      <div className="flex flex-col min-w-0">
          <Controller
             name="cost_center_id"
             control={control}

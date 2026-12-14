@@ -17,7 +17,7 @@ export const BranchFilter = function({ control }: FilterDropdownProps){
    const branchesOptions = GetBranchesOptions(GetBranchesQuery.data ?? []);
 
    return (
-      <div className="w-full sm:w-64">
+      <div className="flex flex-col min-w-0">
          <Controller
             name="branch_id"
             control={control}
