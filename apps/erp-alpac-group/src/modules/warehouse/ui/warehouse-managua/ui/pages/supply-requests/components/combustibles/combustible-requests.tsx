@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 
-import type { OutflowStatus } from "@app/core/enums/outflow-status.enum";
 import { OutflowStatus as OutflowStatusValues } from "@app/core/enums/outflow-status.enum";
 import { Avatar, Badges, Button, ContextMenu, DataTable, Modal, Pagination, SectionHeader } from "@alpac/design-system";
 import { FileText } from "lucide-react";
@@ -30,8 +29,7 @@ import { ModalInfoField as SharedModalInfoField } from "@app/shared/components/m
 import { ApproveRequestModal } from "../approve-request-modal/approve-request-modal";
 import { DeclineRequestModal } from "../decline-request-modal/decline-request-modal";
 import { CreateReturnModal } from "@app/modules/Inventory/ui/pages/entry-output/components/returns/create-return-modal";
-import { REQUEST_STATUS_TABS, getStatusBadgeClassName } from "../../utils/request-status";
-import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
+import { getStatusBadgeClassName } from "../../utils/request-status";
 
 const contextMenuButton =
   "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
@@ -337,8 +335,6 @@ export const CombustibleRequests = function () {
     [],
   );
 
-  const selectedStatusTab = filters.status ?? "";
-
   const handleApplyFilters = (newFilters: FuelRequestsFilters) => {
     setFilters({
       ...newFilters,
@@ -352,14 +348,6 @@ export const CombustibleRequests = function () {
 
   const handlePageChange = useCallback((page: number) => {
     setFilters((prev) => ({ ...prev, page_number: page }));
-  }, []);
-
-  const handleStatusTabChange = useCallback((status: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      status: (status || undefined) as OutflowStatus | undefined,
-      page_number: 1,
-    }));
   }, []);
 
   const handleCloseDetail = useCallback(() => setSelectedFuelRequestId(null), []);
@@ -403,27 +391,20 @@ export const CombustibleRequests = function () {
         onClear={handleClearFilters}
       />
 
-      <div className="relative">
-        <DataTable
-          isLoading={isPending || isFetching}
-          title="Solicitudes de combustible"
-          data={memoizedRows}
-          columns={columns}
-          pagination={
-            <Pagination
-              pageSize={fuelRequestsData?.page_size ?? 0}
-              totalRecords={fuelRequestsData?.total ?? 0}
-              currentPage={fuelRequestsData?.page_number ?? 0}
-              onPageChange={handlePageChange}
-            />
-          }
-        />
-        <StatusTabsOverlay
-          tabs={REQUEST_STATUS_TABS}
-          activeTab={selectedStatusTab}
-          onChange={handleStatusTabChange}
-        />
-      </div>
+      <DataTable
+        isLoading={isPending || isFetching}
+        title="Solicitudes de combustible"
+        data={memoizedRows}
+        columns={columns}
+        pagination={
+          <Pagination
+            pageSize={fuelRequestsData?.page_size ?? 0}
+            totalRecords={fuelRequestsData?.total ?? 0}
+            currentPage={fuelRequestsData?.page_number ?? 0}
+            onPageChange={handlePageChange}
+          />
+        }
+      />
 
       <Modal
         isOpen={Boolean(selectedFuelRequestId)}

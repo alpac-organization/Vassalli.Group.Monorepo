@@ -63,7 +63,10 @@ export const useInventoryEntries = function (props: useInventoryEntriesProps) {
       queryClient.invalidateQueries({ queryKey: ["inventory-entries"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-entry-detail"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
       queryClient.invalidateQueries({ queryKey: ["kardex-movements"] });
+      queryClient.invalidateQueries({ queryKey: ["purchase-orders"] });
+      queryClient.invalidateQueries({ queryKey: ["purchase-order-details"] });
     },
     retry: 0,
   });
@@ -79,6 +82,8 @@ export const useInventoryEntries = function (props: useInventoryEntriesProps) {
     onSuccess() {
       queryClient.invalidateQueries({ queryKey: ["inventory-entries"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-entry-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
       void invalidatePurchaseRequestList(queryClient);
       void invalidatePurchaseRequestDetail(queryClient);
     },

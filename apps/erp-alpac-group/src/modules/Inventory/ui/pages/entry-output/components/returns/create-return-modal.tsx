@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   Alert,
@@ -8,6 +8,8 @@ import {
   Dropdown,
   InputText,
   Modal,
+  ScrollArea,
+  SectionHeader,
   Textarea,
   type TableColumn,
 } from "@alpac/design-system";
@@ -126,7 +128,11 @@ const CreateReturnForm = function ({
         queryClient.invalidateQueries({ queryKey: ["inventory-output-detail"] }),
         queryClient.invalidateQueries({ queryKey: ["inventory-outputs"] }),
         queryClient.invalidateQueries({ queryKey: ["supply-request-detail"] }),
+        queryClient.invalidateQueries({ queryKey: ["supply-requests"] }),
         queryClient.invalidateQueries({ queryKey: ["fuel-request-detail"] }),
+        queryClient.invalidateQueries({ queryKey: ["fuel-requests"] }),
+        queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] }),
+        queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] }),
       ]);
       onSuccess?.("Solicitud de devolución registrada correctamente.");
       onClose();
@@ -136,7 +142,7 @@ const CreateReturnForm = function ({
     },
   });
 
-  const handleSubmit = () => {
+  const handleSubmit = useCallback(() => {
     const validItems = rows.filter((row) => {
       const qty = Number(row.returnedQuantity);
       return Number.isFinite(qty) && qty > 0;
@@ -167,7 +173,22 @@ const CreateReturnForm = function ({
     setEvidenceError(null);
     setValidationError(null);
     createMutation.mutate();
-  };
+  }, [createMutation, evidenceImages.length, rows]);
+
+  useEffect(() => {
+    if (createMutation.isPending || !hasReturnableBalance) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.shiftKey) return;
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        handleSubmit();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [createMutation.isPending, handleSubmit, hasReturnableBalance]);
 
   const itemColumns: TableColumn<ReturnableItemRow>[] = [
     {
@@ -288,109 +309,132 @@ const CreateReturnForm = function ({
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
-        <Badges
-          color="info"
-          className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-700"
-          label={`Salida: ${outputCode ?? "—"}`}
-        />
-        {requestCode ? (
-          <Badges
-            color="info"
-            className="bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800"
-            label={`Solicitud: ${requestCode}`}
-          />
-        ) : null}
-      </div>
+    <>
+      <ScrollArea contentClassName="pb-4">
+        <div className="flex flex-col gap-5">
+          <div className="pr-10">
+            <SectionHeader
+              title="Generar devolución de inventario"
+              subtitle="Registra los productos devueltos, motivo y evidencia fotográfica desde tu salida despachada."
+            >
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                <span>Salida:</span>
+                <Badges
+                  color="info"
+                  className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-900/30 dark:text-slate-300 dark:border-slate-700 whitespace-nowrap"
+                  label={outputCode ?? "—"}
+                />
+              </span>
+              {requestCode ? (
+                <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                  <span>Solicitud:</span>
+                  <Badges
+                    color="info"
+                    className="bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800 whitespace-nowrap"
+                    label={requestCode}
+                  />
+                </span>
+              ) : null}
+            </SectionHeader>
+          </div>
 
-      {!hasReturnableBalance ? (
-        <div className="shrink-0">
-          <Alert
-            type="info"
-            title="Sin saldo pendiente por devolver"
-            message="Todos los artículos despachados en esta salida ya fueron devueltos en su totalidad."
-          />
+          {!hasReturnableBalance ? (
+            <Alert
+              type="info"
+              title="Sin saldo pendiente por devolver"
+              message="Todos los artículos despachados en esta salida ya fueron devueltos en su totalidad."
+            />
+          ) : null}
+
+          <div className="flex flex-col gap-3">
+            <SectionHeader
+              title="Datos de la devolución"
+              subtitle="Seleccione el motivo y agregue observaciones sobre el estado de los productos."
+            />
+
+            <div className="flex flex-col gap-4">
+              <Dropdown
+                label="Motivo de devolución *"
+                value={reason}
+                options={RETURN_REASON_OPTIONS}
+                onChange={(e: unknown) => {
+                  const nextValue = String(
+                    (e as { target?: { value?: unknown } })?.target?.value ?? e,
+                  ) as InventoryReturnReason;
+                  setReason(nextValue);
+                }}
+                appearance="dark"
+                labelClassName={labelClassName}
+                className={dropdownClassName}
+              />
+
+              <Textarea
+                label="Observaciones"
+                value={observations}
+                onChange={(e) => setObservations(e.target.value)}
+                placeholder="Describe el estado físico del producto o motivo detallado..."
+                rows={3}
+                labelClassName={labelClassName}
+              />
+            </div>
+          </div>
+
+          <div className="min-w-0 [&>div]:h-auto [&>div]:flex-none">
+            <DataTable
+              title="Artículos despachados a devolver"
+              maxHeight="none"
+              data={rows}
+              columns={itemColumns}
+            />
+          </div>
+
+          <div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
+            <ImageUploader
+              title="Evidencia fotográfica *"
+              description="Adjunta al menos una foto del producto o piezas a devolver. Formatos permitidos: JPG, PNG, WEBP."
+              value={evidenceImages}
+              onChange={(nextImages) => {
+                setEvidenceImages(nextImages);
+                if (nextImages.length > 0) {
+                  setEvidenceError(null);
+                }
+              }}
+              error={evidenceError}
+              maxFiles={MAX_RETURN_EVIDENCE_IMAGES}
+            />
+          </div>
+
+          {validationError ? (
+            <Alert
+              type="error"
+              title="Validación requerida"
+              message={validationError}
+              onClose={() => setValidationError(null)}
+            />
+          ) : null}
         </div>
-      ) : null}
+      </ScrollArea>
 
-      <section className="flex shrink-0 flex-col gap-4 rounded-xl border border-slate-200 p-4 dark:border-neutral-700">
-        <Dropdown
-          label="Motivo de devolución *"
-          value={reason}
-          options={RETURN_REASON_OPTIONS}
-          onChange={(e: unknown) => {
-            const nextValue = String(
-              (e as { target?: { value?: unknown } })?.target?.value ?? e,
-            ) as InventoryReturnReason;
-            setReason(nextValue);
-          }}
-          appearance="dark"
-          labelClassName={labelClassName}
-          className={dropdownClassName}
-        />
-
-        <Textarea
-          label="Observaciones"
-          value={observations}
-          onChange={(e) => setObservations(e.target.value)}
-          placeholder="Describe el estado físico del producto o motivo detallado..."
-          rows={3}
-          labelClassName={labelClassName}
-        />
-      </section>
-
-      <section className="flex shrink-0 flex-col [&>div]:h-auto [&>div]:flex-none">
-        <DataTable
-          title="Artículos despachados a devolver"
-          data={rows}
-          columns={itemColumns}
-        />
-      </section>
-
-      <section className="shrink-0 rounded-xl border border-slate-200 p-4 dark:border-neutral-700">
-        <ImageUploader
-          title="Evidencia fotográfica *"
-          description="Adjunta al menos una foto del producto o piezas a devolver. Formatos permitidos: JPG, PNG, WEBP."
-          value={evidenceImages}
-          onChange={(nextImages) => {
-            setEvidenceImages(nextImages);
-            if (nextImages.length > 0) {
-              setEvidenceError(null);
-            }
-          }}
-          error={evidenceError}
-          maxFiles={MAX_RETURN_EVIDENCE_IMAGES}
-        />
-      </section>
-
-      {validationError ? (
-        <div className="shrink-0">
-          <Alert
-            type="error"
-            title="Validación requerida"
-            message={validationError}
-            onClose={() => setValidationError(null)}
-          />
-        </div>
-      ) : null}
-
-      <div className="flex shrink-0 justify-end gap-2 pt-2">
+      <footer className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end dark:border-neutral-700">
         <Button
+          type="button"
+          size="giant"
           label="Cancelar"
           onClick={onClose}
           disabled={createMutation.isPending}
-          className={buttonCancelClass}
+          className={`${buttonCancelClass} h-11! px-6!`}
         />
         <Button
-          label="Registrar devolución"
+          type="button"
+          size="giant"
+          label="Registrar devolución · Ctrl+Enter"
           onClick={handleSubmit}
           disabled={createMutation.isPending || !hasReturnableBalance}
           isLoading={createMutation.isPending}
-          className={buttonActionClass}
+          className={`${buttonActionClass} h-11! px-6!`}
         />
-      </div>
-    </div>
+      </footer>
+    </>
   );
 };
 
@@ -435,7 +479,7 @@ export const CreateReturnModal = function ({
         return {
           productStockId: item.product_stock_id,
           productName: item.product_stock_name || "Insumo",
-          unitLabel: item.unit_measure_symbol || item.unit_measure_name || "",
+          unitLabel: item.unit_measure_name || item.unit_measure_symbol || "",
           dispatchedQuantity: dispatchedQty,
           alreadyReturnedQuantity: alreadyReturnedQty,
           remainingReturnableQuantity: remainingQty,
@@ -479,9 +523,9 @@ export const CreateReturnModal = function ({
           if (!resolvedStockId) return null;
 
           const unitLabel =
+            stock?.unit_measure_name ||
             item.unit_measure_symbol ||
             stock?.unit_measure_symbol ||
-            stock?.unit_measure_name ||
             "";
           const dispatchedQty =
             stock?.dispatched_quantity && stock.dispatched_quantity > 0
@@ -518,9 +562,9 @@ export const CreateReturnModal = function ({
       if (!stockId) return [];
 
       const unitLabel =
+        stock?.unit_measure_name ||
         fuel.unit_measure_symbol ||
         stock?.unit_measure_symbol ||
-        stock?.unit_measure_name ||
         "";
       const dispatchedQty =
         stock?.dispatched_quantity && stock.dispatched_quantity > 0
@@ -555,12 +599,10 @@ export const CreateReturnModal = function ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Generar devolución de inventario"
-      description="Registra los productos devueltos, motivo y evidencia fotográfica desde tu solicitud despachada."
       variant="default"
-      size="6xl"
-      panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
-      contentClassName="flex min-h-0 flex-1 flex-col"
+      size="7xl"
+      panelClassName="flex h-[min(calc(100dvh-2rem),56rem)] max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+      contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       {isLoadingDetail ? (
         <div className="py-8">

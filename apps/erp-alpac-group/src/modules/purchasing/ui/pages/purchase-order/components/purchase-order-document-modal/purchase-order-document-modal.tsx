@@ -1,8 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Dropdown, Modal, RadioButton } from "@alpac/design-system";
+import {
+  Badges,
+  Button,
+  Dropdown,
+  InputText,
+  Modal,
+  RadioButton,
+  ScrollArea,
+  SectionHeader,
+} from "@alpac/design-system";
+import { FileCheck2Icon } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import type { PurchaseOrderDocumentModalProps } from "./purchase-order-document-modal.types";
-import { PaymentRequestDocumentOptions } from "./payment-request-document-options";
+import { SelectPaymentDocumentsModal } from "./select-payment-documents-modal";
 import { PaymentMethodEnum as DocumentPaymentMethodEnum } from "@app/modules/purchasing/domain/enums/payment-method.enum";
 import type { PaymentMethodType as DocumentPaymentMethodType } from "@app/modules/purchasing/domain/enums/payment-method.enum";
 import {
@@ -14,7 +24,10 @@ import { RoleEnum } from "@app/core/enums/role.enum";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { PaymentRequestPDF } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/payment-request-pdf/payment-request-pdf";
-import { buildPaymentRequestChecklist } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/payment-request-pdf/payment-request-pdf.checklist";
+import {
+  buildPaymentRequestChecklist,
+  DEFAULT_PAYMENT_REQUEST_CHECKLIST,
+} from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/payment-request-pdf/payment-request-pdf.checklist";
 import { mapTransferRequestReportToPdf } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/payment-request-pdf/map-transfer-request-report-to-pdf";
 import { useCatalog } from "@app/modules/catalog/ui/hooks/useCatalog";
 import { CatalogEnum } from "@app/core/enums/catalog.enum";
@@ -28,8 +41,16 @@ const purchaseServices = new PurchaseServices(warehouseHttpHandler);
 const labelClassName = "text-black! dark:text-white!";
 const dropdownClassName =
   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
+const inputClassName =
+  "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-black! dark:text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 
 const defaultPaymentMethodValue = PaymentMethodEnum.LocalTransfer.stringValue;
+
+const CHECKLIST_ITEM_LABELS = new Map(
+  DEFAULT_PAYMENT_REQUEST_CHECKLIST.flatMap((section) =>
+    section.items.map((item) => [item.id, item.description] as const),
+  ),
+);
 
 /**
  * Toma el payment_method_type de la cotización aceptada en el detalle.
@@ -72,6 +93,7 @@ export const PurchaseOrderDocumentModal = ({
   const [selectedBankId, setSelectedBankId] = useState<number | string>("");
   const [referenceNumber, setReferenceNumber] = useState("");
   const [checkedIds, setCheckedIds] = useState<Set<string>>(() => new Set());
+  const [isDocumentSelectorOpen, setIsDocumentSelectorOpen] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -90,6 +112,14 @@ export const PurchaseOrderDocumentModal = ({
     null;
   const hasSelectedBank = Boolean(selectedBankName);
 
+  const selectedDocumentLabels = useMemo(
+    () =>
+      Array.from(checkedIds)
+        .map((id) => CHECKLIST_ITEM_LABELS.get(id))
+        .filter((label): label is string => Boolean(label)),
+    [checkedIds],
+  );
+
   const branchNameForSeal = companyName;
 
   useEffect(() => {
@@ -98,29 +128,24 @@ export const PurchaseOrderDocumentModal = ({
     setPaymentMethod(acceptedPaymentMethod ?? defaultPaymentMethodValue);
     setReferenceNumber("");
     setCheckedIds(new Set());
+    setIsDocumentSelectorOpen(false);
     setErrorMessage(null);
   }, [isOpen, acceptedPaymentMethod]);
 
-  const handleToggleChecklistItem = useCallback((itemId: string) => {
-    setCheckedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(itemId)) {
-        next.delete(itemId);
-      } else {
-        next.add(itemId);
-      }
-      return next;
-    });
-  }, []);
-
-  const resolveDocumentType = (): DocumentPaymentMethodType => {
+  const resolveDocumentType = useCallback((): DocumentPaymentMethodType => {
     if (paymentMethod === PaymentMethodEnum.Check.stringValue) {
       return DocumentPaymentMethodEnum.Check.textValue;
     }
     return DocumentPaymentMethodEnum.BankTransfer.textValue;
-  };
+  }, [paymentMethod]);
 
-  const handleGenerate = async () => {
+  const canGenerate =
+    Boolean(purchaseOrderId.trim()) &&
+    Boolean(paymentMethod) &&
+    (!canSelectBank || hasSelectedBank) &&
+    !isGenerating;
+
+  const handleGenerate = useCallback(async () => {
     if (!purchaseOrderId.trim()) return;
     if (canSelectBank && !hasSelectedBank) {
       setErrorMessage("Seleccione un banco para continuar.");
@@ -131,13 +156,19 @@ export const PurchaseOrderDocumentModal = ({
       setIsGenerating(true);
       setErrorMessage(null);
 
-      const report = await purchaseServices.GetTransferRequestReport({
+      const documentType = resolveDocumentType();
+      const report = await purchaseServices.GetPurchaseOrderDocument<
+        import("@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-transfer-request-report-response").TransferRequestReportDto
+      >({
         company_id: companyId,
         module_code: moduleCode,
         purchase_order_id: purchaseOrderId,
+        document_type:
+          documentType === DocumentPaymentMethodEnum.Check.textValue
+            ? "CheckRequest"
+            : "TransferRequest",
       });
 
-      const documentType = resolveDocumentType();
       const pdfData = mapTransferRequestReportToPdf({
         report,
         documentType,
@@ -162,113 +193,226 @@ export const PurchaseOrderDocumentModal = ({
     } finally {
       setIsGenerating(false);
     }
-  };
+  }, [
+    branchNameForSeal,
+    canSelectBank,
+    checkedIds,
+    companyAlias,
+    companyId,
+    companyName,
+    hasSelectedBank,
+    moduleCode,
+    onClose,
+    purchaseOrderId,
+    referenceNumber,
+    resolveDocumentType,
+    selectedBankName,
+    urlImage,
+  ]);
 
-  const canGenerate =
-    Boolean(purchaseOrderId.trim()) &&
-    Boolean(paymentMethod) &&
-    (!canSelectBank || hasSelectedBank) &&
-    !isGenerating;
+  useEffect(() => {
+    if (!isOpen || isDocumentSelectorOpen || !canGenerate) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.altKey || event.shiftKey) return;
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+        event.preventDefault();
+        void handleGenerate();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isOpen, isDocumentSelectorOpen, canGenerate, handleGenerate]);
 
   const hasSinglePaymentOption = availablePaymentOptions.length === 1;
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      variant="form"
-      size="xl"
-      title="Generar documento"
-      description={
-        canSelectBank
-          ? "Confirme el medio de pago, el banco, la referencia y los documentos a marcar"
-          : "Confirme el medio de pago, la referencia y los documentos a marcar"
-      }
-    >
-      <div className="mt-4 flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <p className="m-0 text-sm font-medium text-slate-800 dark:text-white">
-            Medio de pago
-            {hasSinglePaymentOption ? (
-              <span className="ml-1 font-normal text-slate-500 dark:text-slate-400">
-                (del proveedor seleccionado)
-              </span>
-            ) : null}
-          </p>
-          <div className="flex flex-col gap-3">
-            {availablePaymentOptions.map((option) => (
-              <RadioButton
-                key={String(option.value)}
-                label={option.label}
-                name="payment-method"
-                checked={paymentMethod === option.value}
-                onChange={() =>
-                  setPaymentMethod(option.value as PaymentMethodType)
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={onClose}
+        variant="default"
+        size="xl"
+        panelClassName="flex h-[min(calc(100dvh-2rem),42rem)] max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+        contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
+      >
+        <ScrollArea contentClassName="pb-4">
+          <div className="flex flex-col gap-5">
+            <div className="pr-10">
+              <SectionHeader
+                title="Generar documento"
+                subtitle={
+                  canSelectBank
+                    ? "Confirme el medio de pago, el banco, la referencia y los documentos a marcar."
+                    : "Confirme el medio de pago, la referencia y los documentos a marcar."
                 }
-                disabled={hasSinglePaymentOption}
               />
-            ))}
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <p className="m-0 text-sm font-medium text-slate-800 dark:text-white">
+                Medio de pago
+                {hasSinglePaymentOption ? (
+                  <span className="ml-1 font-normal text-slate-500 dark:text-slate-400">
+                    (del proveedor seleccionado)
+                  </span>
+                ) : null}
+              </p>
+              <div className="flex flex-col gap-3">
+                {availablePaymentOptions.map((option) => (
+                  <RadioButton
+                    key={String(option.value)}
+                    label={option.label}
+                    name="payment-method"
+                    checked={paymentMethod === option.value}
+                    onChange={() =>
+                      setPaymentMethod(option.value as PaymentMethodType)
+                    }
+                    disabled={hasSinglePaymentOption}
+                  />
+                ))}
+              </div>
+            </div>
+
+            {canSelectBank ? (
+              <Dropdown
+                label="Banco"
+                isRequired
+                placeholder={
+                  GetCatalogListQuery.isPending
+                    ? "Cargando bancos..."
+                    : "Seleccione un banco"
+                }
+                appearance="dark"
+                options={bankOptions}
+                value={selectedBankId}
+                onChange={(value) => {
+                  setSelectedBankId(value);
+                  if (errorMessage) setErrorMessage(null);
+                }}
+                className={dropdownClassName}
+                labelClassName={labelClassName}
+                valueClassName={labelClassName}
+                disabled={
+                  GetCatalogListQuery.isPending || bankOptions.length === 0
+                }
+              />
+            ) : (
+              <p className="m-0 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
+                La selección de banco está restringida a Supervisor y Administrador.
+              </p>
+            )}
+
+            <InputText
+              label="No. de referencia"
+              placeholder="Ej. REF-2026-001"
+              value={referenceNumber}
+              onChange={(event) => setReferenceNumber(event.target.value)}
+              className={inputClassName}
+              labelClassName={labelClassName}
+            />
+
+            <div className="flex flex-col gap-2.5 rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <FileCheck2Icon
+                    size={18}
+                    className="text-slate-500 dark:text-slate-300"
+                    aria-hidden
+                  />
+                  <div className="flex flex-col">
+                    <span className="text-sm font-semibold text-slate-800 dark:text-white">
+                      Documentos a marcar en la solicitud
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      Seleccione los ítems que deben aparecer marcados en el documento.
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {checkedIds.size > 0 ? (
+                    <Button
+                      type="button"
+                      size="small"
+                      label="Limpiar"
+                      onClick={() => setCheckedIds(new Set())}
+                      className="rounded-md! bg-slate-500! text-white! hover:bg-slate-600! dark:bg-slate-700! dark:hover:bg-slate-600!"
+                    />
+                  ) : null}
+                  <Button
+                    type="button"
+                    size="medium"
+                    label={
+                      checkedIds.size > 0
+                        ? `Seleccionar (${checkedIds.size})`
+                        : "Seleccionar documentos"
+                    }
+                    onClick={() => setIsDocumentSelectorOpen(true)}
+                    className="rounded-md! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
+                  />
+                </div>
+              </div>
+
+              {selectedDocumentLabels.length > 0 ? (
+                <div className="flex flex-wrap gap-1.5 border-t border-slate-200/80 pt-2.5 dark:border-neutral-700">
+                  {selectedDocumentLabels.slice(0, 4).map((label) => (
+                    <Badges
+                      key={label}
+                      label={label}
+                      color="bg-slate-100 text-slate-700 border border-slate-200 dark:bg-neutral-800 dark:text-slate-200 dark:border-neutral-600"
+                      className="max-w-full truncate text-xs!"
+                    />
+                  ))}
+                  {selectedDocumentLabels.length > 4 ? (
+                    <Badges
+                      label={`+${selectedDocumentLabels.length - 4} más`}
+                      color="bg-alpac-primary-100 text-alpac-primary-800 border border-alpac-primary-200 dark:bg-alpac-primary-900/40 dark:text-alpac-primary-200 dark:border-alpac-primary-800"
+                      className="text-xs!"
+                    />
+                  ) : null}
+                </div>
+              ) : (
+                <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+                  Ningún documento marcado todavía.
+                </p>
+              )}
+            </div>
+
+            {errorMessage ? (
+              <p className="m-0 text-[13px] text-red-500">{errorMessage}</p>
+            ) : null}
           </div>
-        </div>
+        </ScrollArea>
 
-        {canSelectBank ? (
-          <Dropdown
-            label="Banco"
-            isRequired
-            placeholder={
-              GetCatalogListQuery.isPending
-                ? "Cargando bancos..."
-                : "Seleccione un banco"
-            }
-            appearance="dark"
-            options={bankOptions}
-            value={selectedBankId}
-            onChange={(value) => {
-              setSelectedBankId(value);
-              if (errorMessage) setErrorMessage(null);
-            }}
-            className={dropdownClassName}
-            labelClassName={labelClassName}
-            valueClassName={labelClassName}
-            disabled={GetCatalogListQuery.isPending || bankOptions.length === 0}
-          />
-        ) : (
-          <p className="m-0 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-[13px] text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-200">
-            La selección de banco está restringida a Supervisor y Administrador.
-          </p>
-        )}
-
-        <PaymentRequestDocumentOptions
-          referenceNumber={referenceNumber}
-          onReferenceChange={setReferenceNumber}
-          checkedIds={checkedIds}
-          onToggleItem={handleToggleChecklistItem}
-        />
-
-        {errorMessage ? (
-          <p className="m-0 text-[13px] text-red-500">{errorMessage}</p>
-        ) : null}
-
-        <div className="flex w-full flex-col gap-3 sm:flex-row sm:justify-end">
+        <footer className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end dark:border-neutral-700">
           <Button
             type="button"
             size="giant"
             label="Cancelar"
             onClick={onClose}
             disabled={isGenerating}
-            className="w-full! rounded-md! border! border-slate-400! bg-transparent! text-[15px]! text-slate-700! hover:bg-slate-100! dark:border-slate-500! dark:text-slate-200! dark:hover:bg-slate-700/40! sm:w-auto!"
+            className="h-11! w-full! rounded-md! bg-slate-500! px-6! text-[15px]! text-white! hover:bg-slate-600! sm:w-auto! dark:bg-slate-700! dark:hover:bg-slate-600!"
           />
           <Button
             type="button"
             size="giant"
-            label="Generar documento"
-            onClick={handleGenerate}
+            label="Generar documento · Ctrl+Enter"
+            onClick={() => void handleGenerate()}
             isLoading={isGenerating}
             disabled={!canGenerate}
-            className="w-full! rounded-md! bg-alpac-primary-500! text-[15px]! text-white! dark:bg-alpac-primary-700! sm:w-auto!"
+            className="h-11! w-full! rounded-md! bg-alpac-primary-500! px-6! text-[15px]! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
           />
-        </div>
-      </div>
-    </Modal>
+        </footer>
+      </Modal>
+
+      <SelectPaymentDocumentsModal
+        isOpen={isDocumentSelectorOpen}
+        selectedIds={checkedIds}
+        onClose={() => setIsDocumentSelectorOpen(false)}
+        onConfirm={setCheckedIds}
+      />
+    </>
   );
 };

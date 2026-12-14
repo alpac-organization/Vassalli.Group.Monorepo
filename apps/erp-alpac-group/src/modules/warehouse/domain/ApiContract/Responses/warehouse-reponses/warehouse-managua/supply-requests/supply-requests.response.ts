@@ -55,6 +55,8 @@ export interface SupplyRequestDetailDto extends SupplyRequestDto {
   duca_or_transport_order?: string | null;
   items: SupplyRequestItemDetail[];
   approved_by_user_chief_name: string | null;
+  approved_by_user_chief_picture_url?: string | null;
+  approved_at?: string | null;
   annulled_by_user_chief_name: string | null;
   inventory_output_id?: string | null;
   inventory_output_code?: string | null;

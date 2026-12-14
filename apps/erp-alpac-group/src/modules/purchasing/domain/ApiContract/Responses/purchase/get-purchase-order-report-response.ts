@@ -46,6 +46,7 @@ export interface PurchaseOrderTemplateDto {
 	concept: string | null;
 	purchase_order_id: string;
 	purchase_order_code: string;
+	purchase_request_code?: string | null;
 	payment_condition: PurchaseOrderPaymentCondition;
 	payment_request_code: string | null;
 	proforma_number?: string | null;

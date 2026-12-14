@@ -1,12 +1,16 @@
 import { useCallback, useMemo, useState } from "react";
 import {
 	Breadcrumb,
-	Button,
 	DataTable,
 	Dropdown,
+	InputText,
 	Pagination,
 	useTheme,
 } from "@alpac/design-system";
+import { RoleEnum } from "@app/core/enums/role.enum";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
+import { PriorityLevelOptions } from "@app/modules/purchasing/domain/enums/purchase-request-priority-level.enum";
+import { PurchaseOrderStatusOptions } from "@app/modules/purchasing/domain/enums/purchase-order-status.enum";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
@@ -20,14 +24,17 @@ import { m } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import type { GetPurchaseOrdersPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-orders-payload";
 import {
-	canProcessPurchaseOrderInventoryEntry,
+	canProcessPurchaseOrder,
+	canViewPurchaseOrderDetail,
 	getPurchaseOrderTableColumns,
 } from "@app/modules/purchasing/ui/pages/purchase-order/utils/purchase-order-table-columns";
+import type { ConfirmPurchaseOrderItemPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/confirm-purchase-order-payload";
 import type { GetPurchaseOrdersResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-orders-response";
 import { PurchaseOrderDetailsModal } from "@app/modules/purchasing/ui/pages/purchase-order/components/purchase-order-details-modal/purchase-order-details-modal";
-import { ProcessInventoryEntryModal } from "@app/modules/purchasing/ui/pages/purchase-order/components/process-inventory-entry-modal/process-inventory-entry-modal";
+import { ProcessPurchaseOrderModal } from "@app/modules/purchasing/ui/pages/purchase-order/components/process-purchase-order-modal/process-purchase-order-modal";
 
 const dropdownClassName = "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
+const inputClassName = "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-black! dark:text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 const labelClassName = "text-black! dark:text-white!";
 const DEFAULT_PAGE_NUMBER = 1;
 const DEFAULT_PAGE_SIZE = 10;
@@ -37,12 +44,22 @@ export const PurchaseOrder = () => {
 	const { baseUrl } = useBaseUrl();
 	const { theme } = useTheme();
 	const { urlImage, neutralUrlImage } = useCompanyStore();
-	const { companyId, moduleCode } = useUserStore();
+	const { companyId, moduleCode, role } = useUserStore();
 	const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
 	const { isGenerating, generatePurchaseOrderPdf } = usePurchaseOrderPdf();
 
+	const isAdministrator = role === RoleEnum.ADMINISTRATOR;
+	const canFilterByArea = isAdministrator;
+
+	const [selectedPurchaseRequestCode, setSelectedPurchaseRequestCode] = useState("");
+	const [selectedStatus, setSelectedStatus] = useState("");
+	const [selectedPriorityLevel, setSelectedPriorityLevel] = useState("");
 	const [selectedAreaId, setSelectedAreaId] = useState("");
 	const [selectedBranchId, setSelectedBranchId] = useState("");
+
+	const [appliedPurchaseRequestCode, setAppliedPurchaseRequestCode] = useState("");
+	const [appliedStatus, setAppliedStatus] = useState("");
+	const [appliedPriorityLevel, setAppliedPriorityLevel] = useState("");
 	const [appliedAreaId, setAppliedAreaId] = useState("");
 	const [appliedBranchId, setAppliedBranchId] = useState("");
 	const [pageNumber, setPageNumber] = useState(DEFAULT_PAGE_NUMBER);
@@ -51,8 +68,9 @@ export const PurchaseOrder = () => {
 	const [isPurchaseOrderDetailsOpen, setIsPurchaseOrderDetailsOpen] = useState(false);
 	const [selectedPurchaseOrder, setSelectedPurchaseOrder] = useState<GetPurchaseOrdersResponse | null>(null);
 
-	const [isEntryModalOpen, setIsEntryModalOpen] = useState(false);
-	const [entryOrder, setEntryOrder] = useState<GetPurchaseOrdersResponse | null>(null);
+	const [isProcessOrderModalOpen, setIsProcessOrderModalOpen] = useState(false);
+	const [orderToProcess, setOrderToProcess] =
+		useState<GetPurchaseOrdersResponse | null>(null);
 
 	const purchaseOrdersPayload = useMemo<GetPurchaseOrdersPayload>(
 		() => ({
@@ -62,28 +80,41 @@ export const PurchaseOrder = () => {
 			...(pageSize != null && pageSize !== DEFAULT_PAGE_SIZE
 				? { page_size: pageSize }
 				: {}),
-			...(appliedAreaId ? { area_id: appliedAreaId } : {}),
-			...(appliedBranchId ? { branch_id: appliedBranchId } : {}),
+			...(appliedPurchaseRequestCode.trim()
+				? { purchase_request_code: appliedPurchaseRequestCode.trim() }
+				: {}),
+			...(appliedStatus ? { status: appliedStatus } : {}),
+			...(appliedPriorityLevel ? { priority_level: appliedPriorityLevel } : {}),
+			...(canFilterByArea && appliedAreaId ? { area_id: appliedAreaId } : {}),
+			...(isAdministrator && appliedBranchId ? { branch_id: appliedBranchId } : {}),
 		}),
 		[
 			companyId,
 			moduleCode,
 			pageNumber,
 			pageSize,
+			appliedPurchaseRequestCode,
+			appliedStatus,
+			appliedPriorityLevel,
+			canFilterByArea,
 			appliedAreaId,
+			isAdministrator,
 			appliedBranchId,
 		],
 	);
 
 	const { GetAreasByCompany } = useAreas({
-		company_id: companyId,
+		company_id: isAdministrator ? companyId : "",
 		module_code: moduleCode,
 	});
-	
-	const { GetBranchesQuery } = useCompanies({ company_id: companyId });
-	const { GetPurchaseOrders, ProcessPurchaseOrderEntry } = usePurchaseOrders({
-		getPurchaseOrdersPayload: purchaseOrdersPayload,
+
+	const { GetBranchesQuery } = useCompanies({
+		company_id: isAdministrator ? companyId : "",
 	});
+	const { GetPurchaseOrders, ConfirmPurchaseOrder } =
+		usePurchaseOrders({
+			getPurchaseOrdersPayload: purchaseOrdersPayload,
+		});
 
 	const purchaseOrders = GetPurchaseOrders.data?.data ?? [];
 	const totalRecords = GetPurchaseOrders.data?.total ?? 0;
@@ -109,26 +140,60 @@ export const PurchaseOrder = () => {
 		[GetBranchesQuery.data],
 	);
 
-	const handleApplyFilters = () => {
+	const priorityOptions = useMemo(
+		() =>
+			PriorityLevelOptions.map((priority) => ({
+				label: priority.label,
+				value: priority.textValue,
+			})),
+		[],
+	);
+
+	const statusOptions = useMemo(
+		() =>
+			PurchaseOrderStatusOptions.map((status) => ({
+				label: status.label,
+				value: status.textValue,
+			})),
+		[],
+	);
+
+	const handleApplyFilters = useCallback(() => {
+		setAppliedPurchaseRequestCode(selectedPurchaseRequestCode);
+		setAppliedStatus(selectedStatus);
+		setAppliedPriorityLevel(selectedPriorityLevel);
 		setAppliedAreaId(selectedAreaId);
 		setAppliedBranchId(selectedBranchId);
 		setPageNumber(DEFAULT_PAGE_NUMBER);
-	};
+	}, [
+		selectedPurchaseRequestCode,
+		selectedStatus,
+		selectedPriorityLevel,
+		selectedAreaId,
+		selectedBranchId,
+	]);
 
-	const handleClearFilters = () => {
+	const handleClearFilters = useCallback(() => {
+		setSelectedPurchaseRequestCode("");
+		setSelectedStatus("");
+		setSelectedPriorityLevel("");
 		setSelectedAreaId("");
 		setSelectedBranchId("");
+		setAppliedPurchaseRequestCode("");
+		setAppliedStatus("");
+		setAppliedPriorityLevel("");
 		setAppliedAreaId("");
 		setAppliedBranchId("");
 		setPageNumber(DEFAULT_PAGE_NUMBER);
 		setPageSize(undefined);
-	};
+	}, []);
 
 	const handlePageChange = useCallback((page: number) => {
 		setPageNumber(page);
 	}, []);
 
 	const onViewDetail = useCallback((data: GetPurchaseOrdersResponse) => {
+		if (!canViewPurchaseOrderDetail(data)) return;
 		setSelectedPurchaseOrder(data);
 		setIsPurchaseOrderDetailsOpen(true);
 	}, []);
@@ -146,60 +211,77 @@ export const PurchaseOrder = () => {
 		[generatePurchaseOrderPdf, handleRequestError],
 	);
 
-	const onProcessInventoryEntry = useCallback(
+	const onProcessPurchaseOrder = useCallback(
 		(row: GetPurchaseOrdersResponse) => {
-			if (!canProcessPurchaseOrderInventoryEntry(row)) return;
-			setEntryOrder(row);
-			setIsEntryModalOpen(true);
+			if (!canProcessPurchaseOrder(row)) return;
+			setOrderToProcess(row);
+			setIsProcessOrderModalOpen(true);
 		},
 		[],
 	);
 
-	const handleCloseEntryModal = useCallback(() => {
-		setIsEntryModalOpen(false);
-		setEntryOrder(null);
+	const handleCloseProcessOrderModal = useCallback(() => {
+		setIsProcessOrderModalOpen(false);
+		setOrderToProcess(null);
 	}, []);
 
-	const handleConfirmProcessEntry = useCallback(async () => {
-		if (!canProcessPurchaseOrderInventoryEntry(entryOrder)) return;
-		if (!entryOrder) return;
+	const handleConfirmProcessOrder = useCallback(
+		async (items: ConfirmPurchaseOrderItemPayload[]) => {
+			if (!orderToProcess || !canProcessPurchaseOrder(orderToProcess)) return;
 
-		try {
-			const inventoryEntry = await ProcessPurchaseOrderEntry.mutateAsync({
-				company_id: companyId,
-				module_code: moduleCode,
-				purchase_order_id: entryOrder.purchase_order_id,
-			});
+			try {
+				const result = await ConfirmPurchaseOrder.mutateAsync({
+					company_id: companyId,
+					module_code: moduleCode,
+					purchase_order_id: orderToProcess.purchase_order_id,
+					items,
+				});
 
-			handleRequestSuccess(
-				`Entrada de inventario ${inventoryEntry.code ?? ""} creada correctamente.`.trim(),
-			);
+				const orderCode = result.purchase_order_code ?? "";
+				const entryNote =
+					result.inventory_entry_generated && result.inventory_entry_code
+						? ` Se generó la entrada de inventario ${result.inventory_entry_code}.`
+						: "";
+				const subReqNote =
+					result.is_partial && result.sub_purchase_request_code
+						? ` Se generó la sub-requisición ${result.sub_purchase_request_code} por el saldo pendiente.`
+						: "";
+				const message = result.is_partial
+					? `Orden de compra ${orderCode} procesada parcialmente.${entryNote}${subReqNote}`.trim()
+					: `Orden de compra ${orderCode} procesada correctamente.${entryNote}`.trim();
 
-			handleCloseEntryModal();
-		} catch (error) {
-			handleRequestError(
-				error,
-				"No se pudo procesar la entrada de inventario.",
-			);
-		}
-	}, [
-		ProcessPurchaseOrderEntry,
-		companyId,
-		entryOrder,
-		handleCloseEntryModal,
-		handleRequestError,
-		handleRequestSuccess,
-		moduleCode,
-	]);
+				handleRequestSuccess(message);
+				handleCloseProcessOrderModal();
+			} catch (error) {
+				handleRequestError(
+					error,
+					"No se pudo procesar la orden de compra.",
+				);
+			}
+		},
+		[
+			ConfirmPurchaseOrder,
+			companyId,
+			handleCloseProcessOrderModal,
+			handleRequestError,
+			handleRequestSuccess,
+			moduleCode,
+			orderToProcess,
+		],
+	);
 
 	const columnsConfig = useMemo(
 		() =>
 			getPurchaseOrderTableColumns({
 				onViewDetail,
+				onProcessPurchaseOrder,
 				onGeneratePurchaseOrderPdf,
-				onProcessInventoryEntry,
 			}),
-		[onViewDetail, onGeneratePurchaseOrderPdf, onProcessInventoryEntry],
+		[
+			onViewDetail,
+			onProcessPurchaseOrder,
+			onGeneratePurchaseOrderPdf,
+		],
 	);
 
 	const showLoader = GetPurchaseOrders.isLoading || isGenerating;
@@ -264,45 +346,85 @@ export const PurchaseOrder = () => {
 					event.preventDefault();
 					handleApplyFilters();
 				}}
-				className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-end"
+				className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-end"
 			>
-				<Dropdown
-					appearance="dark"
-					label="Área"
-					placeholder="Seleccione un área"
-					options={areaOptions}
-					value={selectedAreaId}
-					onChange={(value) => setSelectedAreaId(String(value))}
-					labelClassName={labelClassName}
-					valueClassName={labelClassName}
-					className={dropdownClassName}
-				/>
+				<div className="flex flex-col min-w-0">
+					<InputText
+						label="Código de requisición"
+						placeholder="Ej: ALP-CTO-REQ-07"
+						value={selectedPurchaseRequestCode}
+						onChange={(event) => setSelectedPurchaseRequestCode(event.target.value)}
+						labelClassName={labelClassName}
+						className={inputClassName}
+					/>
+				</div>
 
-				<Dropdown
-					appearance="dark"
-					label="Sucursal"
-					placeholder="Seleccione una sucursal"
-					options={branchOptions}
-					value={selectedBranchId}
-					onChange={(value) => setSelectedBranchId(String(value))}
-					labelClassName={labelClassName}
-					valueClassName={labelClassName}
-					className={dropdownClassName}
-				/>
+				<div className="flex flex-col min-w-0">
+					<Dropdown
+						appearance="dark"
+						label="Nivel de prioridad"
+						placeholder="Seleccione una prioridad"
+						options={priorityOptions}
+						value={selectedPriorityLevel}
+						onChange={(value) => setSelectedPriorityLevel(String(value))}
+						labelClassName={labelClassName}
+						valueClassName={labelClassName}
+						className={dropdownClassName}
+					/>
+				</div>
 
-				<Button
-					type="submit"
-					size="giant"
-					label="Aplicar filtros"
-					className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-				/>
+				<div className="flex flex-col min-w-0">
+					<Dropdown
+						appearance="dark"
+						label="Estado"
+						placeholder="Seleccione un estado"
+						options={statusOptions}
+						value={selectedStatus}
+						onChange={(value) => setSelectedStatus(String(value))}
+						labelClassName={labelClassName}
+						valueClassName={labelClassName}
+						className={dropdownClassName}
+					/>
+				</div>
 
-				<Button
-					type="button"
-					size="giant"
-					label="Limpiar filtros"
-					onClick={handleClearFilters}
-					className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
+				{canFilterByArea ? (
+					<div className="flex flex-col min-w-0">
+						<Dropdown
+							appearance="dark"
+							label="Área"
+							placeholder="Seleccione un área"
+							options={areaOptions}
+							value={selectedAreaId}
+							onChange={(value) => setSelectedAreaId(String(value))}
+							labelClassName={labelClassName}
+							valueClassName={labelClassName}
+							className={dropdownClassName}
+						/>
+					</div>
+				) : null}
+
+				{isAdministrator ? (
+					<div className="flex flex-col min-w-0">
+						<Dropdown
+							appearance="dark"
+							label="Sucursal"
+							placeholder="Todas las sucursales"
+							options={branchOptions}
+							value={selectedBranchId}
+							onChange={(value) => setSelectedBranchId(String(value))}
+							labelClassName={labelClassName}
+							valueClassName={labelClassName}
+							className={dropdownClassName}
+						/>
+					</div>
+				) : null}
+
+				<FilterActions
+					onClear={handleClearFilters}
+					onApply={handleApplyFilters}
+					shortcutsDisabled={
+						isPurchaseOrderDetailsOpen || isProcessOrderModalOpen
+					}
 				/>
 			</form>
 
@@ -328,12 +450,12 @@ export const PurchaseOrder = () => {
 				purchaseOrder={selectedPurchaseOrder}
 			/>
 
-			<ProcessInventoryEntryModal
-				isOpen={isEntryModalOpen}
-				order={entryOrder}
-				isLoading={ProcessPurchaseOrderEntry.isPending}
-				onClose={handleCloseEntryModal}
-				onConfirm={() => void handleConfirmProcessEntry()}
+			<ProcessPurchaseOrderModal
+				isOpen={isProcessOrderModalOpen}
+				order={orderToProcess}
+				isLoading={ConfirmPurchaseOrder.isPending}
+				onClose={handleCloseProcessOrderModal}
+				onConfirm={(items) => void handleConfirmProcessOrder(items)}
 			/>
 
 			{AlertComponent}

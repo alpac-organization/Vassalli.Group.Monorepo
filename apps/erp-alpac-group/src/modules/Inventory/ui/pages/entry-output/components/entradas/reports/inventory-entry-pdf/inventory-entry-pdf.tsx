@@ -98,9 +98,14 @@ export function InventoryEntryPDF({ detail, logoUrl }: InventoryEntryPdfProps) {
     purchaseRequest?.creator_user_information?.fullname,
   );
   const processedByName = displayText(
-    detail.processed_by_user_name ?? detail.approved_by_user_name,
+    detail.processed_by_user_information?.fullname ??
+      detail.processed_by_user_name ??
+      detail.approved_by_user_information?.fullname ??
+      detail.approved_by_user_name,
   );
-  const registeredByName = displayText(detail.registered_by_user_name);
+  const registeredByName = displayText(
+    detail.registered_by_user_information?.fullname ?? detail.registered_by_user_name,
+  );
 
   const items = detail.items ?? [];
   const entryTotal = items.reduce((sum, item) => sum + getItemTotal(item), 0);

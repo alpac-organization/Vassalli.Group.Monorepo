@@ -13,6 +13,8 @@ export const useRegisterFuelRequest = () => {
     mutationFn: (payload) => fuelRequestsServices.RegisterFuelRequest(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["fuel-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
     },
   });
 
