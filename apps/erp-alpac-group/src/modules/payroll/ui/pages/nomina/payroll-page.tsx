@@ -342,10 +342,6 @@ export function PayrollPage() {
     [companyName, displayedBranchName],
   );
 
-  const hasCollaboratorsWithoutBankAccount = useMemo(() => {
-    const items = payrollDetailsQuery.data?.payroll_details?.items ?? [];
-    return items.some((item) => !item.collaborator?.bank_account?.trim());
-  }, [payrollDetailsQuery.data]);
   const totalPayrollRecords =
     payrollDetailsQuery.data?.payroll_details?.total_items ?? 0;
   const hasPayrollData = totalPayrollRecords > 0;
@@ -434,14 +430,11 @@ export function PayrollPage() {
       ];
       actionMonthly.forEach((option) => options.push(option));
     }
-    if (hasCollaboratorsWithoutBankAccount && !detailsFetchInFlight) {
-      options.push({
+    options.push(
+      {
         label: "Generar Solicitudes de Pago",
         value: "payment_requests",
-      });
-    }
-
-    options.push(
+      },
       {
         label: "Generar Reporte de Subsidios",
         value: "subsidies_report",
@@ -469,11 +462,7 @@ export function PayrollPage() {
     );
 
     return options;
-  }, [
-    hasCollaboratorsWithoutBankAccount,
-    detailsFetchInFlight,
-    payrollDetailsQuery.data,
-  ]);
+  }, [payrollDetailsQuery.data]);
 
   useEffect(() => {
     if (

@@ -3,7 +3,11 @@ import { styles } from "@app/modules/payroll/ui/pages/nomina/components/deductio
 import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
-import { groupByWorkArea } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
+import {
+  countAreaItems,
+  filterAreasByConcept,
+  type PayrollConceptArea,
+} from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
 import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/utils/payroll-utils";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatDate } from "@app/shared/utils/string.utils";
@@ -12,7 +16,7 @@ import {
   type DeductionConcept,
 } from "./constants/deduction-concepts";
 export type DeductionSummaryPdfProps = {
-  data: PayrollItemResponse[];
+  areas: PayrollConceptArea[];
   totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
@@ -111,16 +115,15 @@ function DataRow({
 
 function ConceptSection({
   concept,
-  items,
+  areas,
   totals,
   periodCode,
 }: {
   concept: DeductionConcept;
-  items: PayrollItemResponse[];
+  areas: PayrollConceptArea[];
   totals: PayrollItemResponse;
   periodCode: string;
 }) {
-  const grouped = groupByWorkArea(items);
   const conceptTotal = concept.getValue(totals);
 
   return (
@@ -129,7 +132,7 @@ function ConceptSection({
         <Text style={styles.conceptHeaderText}>Concepto: {concept.label}</Text>
       </View>
 
-      {[...grouped.entries()].map(([areaName, areaItems]) => {
+      {areas.map(({ areaName, items: areaItems }) => {
         const [firstItem, ...restItems] = areaItems;
         return (
           <View key={areaName}>
@@ -163,7 +166,7 @@ function ConceptSection({
         </View>
         <View style={styles.colNombre}>
           <Text style={styles.conceptTotalCell} wrap>
-            Total {concept.label} ({items.length} colaboradores)
+            Total {concept.label} ({countAreaItems(areas)} colaboradores)
           </Text>
         </View>
         {/* <View style={styles.colValor}>
@@ -189,7 +192,7 @@ function ConceptSection({
 }
 
 export function DeductionSummaryPdfDocument({
-  data,
+  areas,
   totals,
   branchName,
   startDate,
@@ -228,16 +231,17 @@ export function DeductionSummaryPdfDocument({
 
         <ColumnHeaders />
         {DEDUCTION_CONCEPTS.map((concept) => {
-          const conceptItems = data.filter(
-            (item) => concept.getValue(item) > 0,
+          const conceptAreas = filterAreasByConcept(
+            areas,
+            concept.getValue,
           );
-          if (conceptItems.length === 0) return null;
+          if (conceptAreas.length === 0) return null;
 
           return (
             <ConceptSection
               key={concept.key}
               concept={concept}
-              items={conceptItems}
+              areas={conceptAreas}
               totals={totals}
               periodCode={formatDate(periodCode)}
             />

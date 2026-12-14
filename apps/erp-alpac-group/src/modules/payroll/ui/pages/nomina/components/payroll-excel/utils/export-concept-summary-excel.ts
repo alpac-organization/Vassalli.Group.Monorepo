@@ -10,7 +10,11 @@ import {
   getImageNaturalSize,
 } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
 import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
-import { groupByWorkArea } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
+import {
+  countAreaItems,
+  filterAreasByConcept,
+  type PayrollConceptArea,
+} from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
 import { formatDate, formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 export type ConceptSummaryItem = {
@@ -23,7 +27,7 @@ export type ExportConceptSummaryExcelParams = {
   title: string;
   fileNamePrefix: string;
   concepts: ConceptSummaryItem[];
-  data: PayrollItemResponse[];
+  areas: PayrollConceptArea[];
   totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
@@ -200,7 +204,7 @@ export async function exportConceptSummaryExcel({
   title,
   fileNamePrefix,
   concepts,
-  data,
+  areas,
   totals,
   branchName,
   startDate,
@@ -260,13 +264,12 @@ export async function exportConceptSummaryExcel({
   writeColumnHeaders(ws);
 
   for (const concept of concepts) {
-    const conceptItems = data.filter((item) => concept.getValue(item) > 0);
-    if (conceptItems.length === 0) continue;
+    const conceptAreas = filterAreasByConcept(areas, concept.getValue);
+    if (conceptAreas.length === 0) continue;
 
     writeConceptHeader(ws, concept.label);
 
-    const grouped = groupByWorkArea(conceptItems);
-    for (const [areaName, areaItems] of grouped) {
+    for (const { areaName, items: areaItems } of conceptAreas) {
       writeAreaHeader(ws, areaName);
       for (const item of areaItems) {
         writeDataRow(ws, item, periodLabel, concept.getValue);
@@ -274,7 +277,12 @@ export async function exportConceptSummaryExcel({
     }
 
     const conceptTotal = concept.getValue(totals);
-    writeConceptTotalRow(ws, concept.label, conceptItems.length, conceptTotal);
+    writeConceptTotalRow(
+      ws,
+      concept.label,
+      countAreaItems(conceptAreas),
+      conceptTotal,
+    );
   }
 
   writeGlobalTotalRow(ws, grandTotal);

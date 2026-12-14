@@ -347,9 +347,10 @@ export function usePayrollReportActions({
               "No hay datos disponibles para generar el resumen de ingresos.",
             errorMessage: "Ocurrió un error al generar el resumen de ingresos.",
             render: async (report) => {
+              const { areas, totals } = toPayrollReportData(report);
               const params = {
-                data: toPayrollItems(report),
-                totals: toPayrollReportData(report).totals,
+                areas,
+                totals,
                 branchName: branch,
                 startDate: report.start_date,
                 endDate: report.end_date,
@@ -383,9 +384,10 @@ export function usePayrollReportActions({
             errorMessage:
               "Ocurrió un error al generar el resumen de deducciones.",
             render: async (report) => {
+              const { areas, totals } = toPayrollReportData(report);
               const params = {
-                data: toPayrollItems(report),
-                totals: toPayrollReportData(report).totals,
+                areas,
+                totals,
                 branchName: branch,
                 startDate: report.start_date,
                 endDate: report.end_date,
