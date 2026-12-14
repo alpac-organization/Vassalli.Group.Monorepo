@@ -57,7 +57,10 @@ export const DashboardLayout = () => {
 
    useEffect(() => {
       mainContentRef.current?.scrollTo({ top: 0, behavior: "auto" });
-   }, [location.pathname]);
+      if (window.innerWidth < 1280) {
+         setIsOpenSidebar(false);
+      }
+   }, [location.pathname, setIsOpenSidebar]);
 
    return (
       <LazyMotion features={loadFeatures} strict>

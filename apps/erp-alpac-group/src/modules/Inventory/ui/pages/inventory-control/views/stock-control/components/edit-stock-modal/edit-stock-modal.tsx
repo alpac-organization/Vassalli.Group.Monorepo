@@ -308,7 +308,7 @@ export const EditStockModal = function (props: EditStockModalProps) {
             onClose={handleClose}
             size="5xl"
             variant="default"
-            panelClassName="flex h-[min(calc(100dvh-2rem),46rem)] max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+            panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
             contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
          >
             <form

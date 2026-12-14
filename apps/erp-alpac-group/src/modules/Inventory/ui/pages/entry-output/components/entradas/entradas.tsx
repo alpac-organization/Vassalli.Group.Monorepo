@@ -162,6 +162,11 @@ export const Entradas = function () {
             filters={filters}
             onApply={handleApplyFilters}
             onClear={handleClearFilters}
+            shortcutsDisabled={
+               Boolean(selectedEntry) ||
+               Boolean(entryToRegister) ||
+               Boolean(entryToAnnul)
+            }
          />
 
          <DataTable

@@ -53,6 +53,13 @@ export function FilterActions({
       return () => window.removeEventListener("keydown", handleKeyDown);
    }, [enableShortcuts, onApply, onClear, shortcutsDisabled]);
 
+   const resolvedApplyLabel = enableShortcuts
+      ? `${applyLabel} · Ctrl+Enter`
+      : applyLabel;
+   const resolvedClearLabel = enableShortcuts
+      ? `${clearLabel} · Ctrl+C`
+      : clearLabel;
+
    return (
       <>
          <div ref={applyContainerRef} className="flex flex-col min-w-0 sm:min-w-36">
@@ -60,7 +67,7 @@ export function FilterActions({
                type="submit"
                size="giant"
                className="w-full! px-6! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-               label={applyLabel}
+               label={resolvedApplyLabel}
             />
          </div>
 
@@ -69,7 +76,7 @@ export function FilterActions({
                type="button"
                size="giant"
                className="w-full! px-6! text-[14px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-               label={clearLabel}
+               label={resolvedClearLabel}
                onClick={onClear}
             />
          </div>

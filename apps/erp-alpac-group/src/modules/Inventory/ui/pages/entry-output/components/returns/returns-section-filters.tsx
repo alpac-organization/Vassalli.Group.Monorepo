@@ -42,12 +42,14 @@ export interface ReturnsSectionFiltersProps {
   filters: ReturnsFiltersValues;
   onApply: (filters: ReturnsFiltersValues) => void;
   onClear: () => void;
+  shortcutsDisabled?: boolean;
 }
 
 export const ReturnsSectionFilters = function ({
   filters,
   onApply,
   onClear,
+  shortcutsDisabled = false,
 }: ReturnsSectionFiltersProps) {
   const { companyId, moduleCode, role } = useUserStore();
   const isAdministrator = role === RoleEnum.ADMINISTRATOR;
@@ -123,87 +125,22 @@ export const ReturnsSectionFilters = function ({
       />
 
       <form
-        className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-5"
+        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
         onSubmit={handleSubmit(onSubmit)}
       >
-        <div className="flex w-full flex-wrap items-start gap-4 lg:flex-1 lg:gap-5">
-          {isAdministrator && (
-            <div className="w-full sm:w-56">
-              <Controller
-                name="branch_id"
-                control={control}
-                render={({ field }) => (
-                  <Dropdown
-                    isLoading={GetBranchesQuery.isPending || GetBranchesQuery.isFetching}
-                    label="Sucursal"
-                    value={field.value ?? ""}
-                    options={branchOptions}
-                    onChange={(value) => field.onChange(value ? String(value) : undefined)}
-                    placeholder="Todas"
-                    appearance="dark"
-                    labelClassName={labelClassName}
-                    className={dropdownClassName}
-                  />
-                )}
-              />
-            </div>
-          )}
-
-          {canFilterByArea && (
-            <div className="w-full sm:w-56">
-              <Controller
-                name="work_area_id"
-                control={control}
-                render={({ field }) => (
-                  <Dropdown
-                    isLoading={GetAreasByCompany.isPending || GetAreasByCompany.isFetching}
-                    label="Área"
-                    value={field.value ?? ""}
-                    options={areaOptions}
-                    onChange={(value) => field.onChange(value ? String(value) : undefined)}
-                    placeholder="Seleccione un área"
-                    appearance="dark"
-                    labelClassName={labelClassName}
-                    className={dropdownClassName}
-                  />
-                )}
-              />
-            </div>
-          )}
-
-          <div className="w-full sm:w-56">
-            <InputText
-              label="Código de devolución"
-              placeholder="Ej. DEV-ALP-CTO-001"
-              className={inputClassName}
-              labelClassName={labelClassName}
-              {...register("code")}
-            />
-          </div>
-
-          <div className="w-full sm:w-56">
-            <InputText
-              label="Código de salida"
-              placeholder="Ej. SAL-ALP-CTO-001"
-              className={inputClassName}
-              labelClassName={labelClassName}
-              {...register("output_code")}
-            />
-          </div>
-
-          <div className="w-full sm:w-64">
+        {isAdministrator && (
+          <div className="flex flex-col min-w-0">
             <Controller
-              name="reason"
+              name="branch_id"
               control={control}
               render={({ field }) => (
                 <Dropdown
-                  label="Motivo"
+                  isLoading={GetBranchesQuery.isPending || GetBranchesQuery.isFetching}
+                  label="Sucursal"
                   value={field.value ?? ""}
-                  options={REASON_FILTER_OPTIONS}
-                  onChange={(value) =>
-                    field.onChange((value ? String(value) : "") as InventoryReturnReason | "")
-                  }
-                  placeholder="Todos"
+                  options={branchOptions}
+                  onChange={(value) => field.onChange(value ? String(value) : undefined)}
+                  placeholder="Todas"
                   appearance="dark"
                   labelClassName={labelClassName}
                   className={dropdownClassName}
@@ -211,20 +148,21 @@ export const ReturnsSectionFilters = function ({
               )}
             />
           </div>
+        )}
 
-          <div className="w-full sm:w-56">
+        {canFilterByArea && (
+          <div className="flex flex-col min-w-0">
             <Controller
-              name="status"
+              name="work_area_id"
               control={control}
               render={({ field }) => (
                 <Dropdown
-                  label="Estado"
+                  isLoading={GetAreasByCompany.isPending || GetAreasByCompany.isFetching}
+                  label="Área"
                   value={field.value ?? ""}
-                  options={STATUS_FILTER_OPTIONS}
-                  onChange={(value) =>
-                    field.onChange((value ? String(value) : "") as InventoryReturnStatus | "")
-                  }
-                  placeholder="Todos"
+                  options={areaOptions}
+                  onChange={(value) => field.onChange(value ? String(value) : undefined)}
+                  placeholder="Seleccione un área"
                   appearance="dark"
                   labelClassName={labelClassName}
                   className={dropdownClassName}
@@ -232,11 +170,74 @@ export const ReturnsSectionFilters = function ({
               )}
             />
           </div>
+        )}
+
+        <div className="flex flex-col min-w-0">
+          <InputText
+            label="Código de devolución"
+            placeholder="Ej. DEV-ALP-CTO-001"
+            className={inputClassName}
+            labelClassName={labelClassName}
+            {...register("code")}
+          />
         </div>
 
-        <div className="flex w-full shrink-0 flex-col gap-3 sm:w-auto sm:flex-row sm:items-end">
-          <FilterActions onClear={handleClear} />
+        <div className="flex flex-col min-w-0">
+          <InputText
+            label="Código de salida"
+            placeholder="Ej. SAL-ALP-CTO-001"
+            className={inputClassName}
+            labelClassName={labelClassName}
+            {...register("output_code")}
+          />
         </div>
+
+        <div className="flex flex-col min-w-0">
+          <Controller
+            name="reason"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                label="Motivo"
+                value={field.value ?? ""}
+                options={REASON_FILTER_OPTIONS}
+                onChange={(value) =>
+                  field.onChange((value ? String(value) : "") as InventoryReturnReason | "")
+                }
+                placeholder="Todos"
+                appearance="dark"
+                labelClassName={labelClassName}
+                className={dropdownClassName}
+              />
+            )}
+          />
+        </div>
+
+        <div className="flex flex-col min-w-0">
+          <Controller
+            name="status"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                label="Estado"
+                value={field.value ?? ""}
+                options={STATUS_FILTER_OPTIONS}
+                onChange={(value) =>
+                  field.onChange((value ? String(value) : "") as InventoryReturnStatus | "")
+                }
+                placeholder="Todos"
+                appearance="dark"
+                labelClassName={labelClassName}
+                className={dropdownClassName}
+              />
+            )}
+          />
+        </div>
+
+        <FilterActions
+          onClear={handleClear}
+          shortcutsDisabled={shortcutsDisabled}
+        />
       </form>
     </div>
   );
