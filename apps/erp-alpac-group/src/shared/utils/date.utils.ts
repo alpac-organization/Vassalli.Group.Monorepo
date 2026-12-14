@@ -91,6 +91,79 @@ export const toApiDate = (
   return d.isValid() ? d.format("YYYY-MM-DD") : null;
 };
 
+export const TIME_ZONES = {
+  MANAGUA: "America/Managua",
+} as const;
+
+export type TimeZone = (typeof TIME_ZONES)[keyof typeof TIME_ZONES] | (string & {});
+
+export type TimeWindow = {
+  /** Start time in 24h "HH:mm" format. */
+  start: string;
+  /** End time in 24h "HH:mm" format. */
+  end: string;
+};
+
+export type ZonedTime = {
+  hour: number;
+  minute: number;
+  second: number;
+};
+
+/**
+ * Returns the current time parts for a given IANA time zone.
+ * Uses Intl, so it is independent of the device/browser local time zone.
+ */
+export const getZonedTime = (timeZone: TimeZone, date: Date = new Date()): ZonedTime => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+
+  const get = (type: Intl.DateTimeFormatPartTypes): number => {
+    const value = parts.find((part) => part.type === type)?.value;
+    const parsed = Number(value);
+    return Number.isNaN(parsed) ? 0 : parsed;
+  };
+
+  return { hour: get("hour"), minute: get("minute"), second: get("second") };
+};
+
+/**
+ * Checks whether a time falls within any of the provided windows.
+ * Supports windows that cross midnight (e.g. 17:00-08:00).
+ * Window boundaries are inclusive.
+ */
+export const isWithinTimeWindows = (
+  timeZone: TimeZone,
+  windows: TimeWindow[],
+  date: Date = new Date(),
+): boolean => {
+  const { hour, minute } = getZonedTime(timeZone, date);
+  const currentMinutes = hour * 60 + minute;
+
+  const toMinutes = (hhmm: string): number => {
+    const [h, m] = hhmm.split(":").map((part) => Number(part));
+    return (Number.isNaN(h) ? 0 : h) * 60 + (Number.isNaN(m) ? 0 : m);
+  };
+
+  return windows.some(({ start, end }) => {
+    const startMinutes = toMinutes(start);
+    const endMinutes = toMinutes(end);
+
+    // Normal same-day window (e.g. 12:00-13:00)
+    if (startMinutes <= endMinutes) {
+      return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+    }
+
+    // Overnight window crossing midnight (e.g. 17:00-08:00)
+    return currentMinutes >= startMinutes || currentMinutes <= endMinutes;
+  });
+};
+
 const formatUtcDateOnly = (date: Date): string => {
   const month = String(date.getUTCMonth() + 1).padStart(2, "0");
   const day = String(date.getUTCDate()).padStart(2, "0");

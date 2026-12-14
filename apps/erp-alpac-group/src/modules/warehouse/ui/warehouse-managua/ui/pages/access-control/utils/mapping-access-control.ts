@@ -44,8 +44,11 @@ export function mapGateEntryToCreateRequest(
     transport_unit: Number(data.transportUnitId),
   };
 
+  const hasCustomsInfo =
+    Boolean(data.totalWeight?.trim()) || Boolean(data.packages?.trim());
+
   const customs_declaration_information: CustomsDeclarationInformationRequest | null =
-    isCustomsDeclaration
+    isCustomsDeclaration && hasCustomsInfo
       ? {
           total_weight: Number(data.totalWeight || 0),
           package_number: Number(data.packages || 0),

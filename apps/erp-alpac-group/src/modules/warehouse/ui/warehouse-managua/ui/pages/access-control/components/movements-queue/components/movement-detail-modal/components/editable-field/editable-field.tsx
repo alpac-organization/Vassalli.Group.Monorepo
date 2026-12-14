@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FieldValues } from "react-hook-form";
 import { Check, Loader2, Pencil, X } from "lucide-react";
 import { InputText, Dropdown } from "@alpac/design-system";
@@ -14,6 +14,9 @@ function formatValueForSubmit(value: unknown): string {
   }
   return String(value ?? "");
 }
+
+const detailLabelClasses =
+  "ml-0.5! text-[11px]! font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400";
 
 export function EditableField<TFieldValues extends FieldValues>({
   name,
@@ -42,6 +45,16 @@ export function EditableField<TFieldValues extends FieldValues>({
 
   const [originalValue, setOriginalValue] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
+
+  useEffect(() => {
+    if (isEditing) {
+      setOriginalValue(formatValueForSubmit(currentValue));
+      if (isMissing) {
+        setValue(name, "" as never, { shouldDirty: false });
+      }
+      onEditStart(String(name));
+    }
+  }, [isEditing]);
 
   const currentValue = watch(name);
   const errorMessage = errors[name]?.message as string | undefined;
@@ -128,7 +141,7 @@ export function EditableField<TFieldValues extends FieldValues>({
             options ? (
               <Dropdown
                 label={label}
-                labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                labelClassName={detailLabelClasses}
                 appearance="dark"
                 disabled={isUpdating}
                 options={options}
@@ -140,7 +153,7 @@ export function EditableField<TFieldValues extends FieldValues>({
             ) : (
               <InputText
                 label={label}
-                labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                labelClassName={detailLabelClasses}
                 type={type}
                 disabled={isUpdating}
                 editable={false}
@@ -152,20 +165,14 @@ export function EditableField<TFieldValues extends FieldValues>({
           ) : (
             <div className="flex flex-col gap-1.5 w-full max-w-full box-border">
               {label ? (
-                <span className="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!">
+                <span className={detailLabelClasses}>
                   {label}
                 </span>
               ) : null}
               <div
                 role="text"
                 aria-label={`${label}: ${displayValue}`}
-                className={`
-                  flex items-start w-full box-border bg-white dark:bg-[#1e2229]
-                  border border-slate-200 dark:border-slate-600/50 rounded-[10px]
-                  min-h-12 h-auto py-2.5 px-3 sm:px-4
-                  text-[14px] md:text-[16px] font-medium
-                  ${className} ${valueToneClasses}
-                `}
+                className={`flex items-start w-full box-border min-h-12 py-2.5 px-1 text-[13px] font-semibold leading-snug ${className} ${valueToneClasses}`}
               >
                 <span className="min-w-0 w-full whitespace-normal wrap-break-word leading-snug">
                   {displayValue}
