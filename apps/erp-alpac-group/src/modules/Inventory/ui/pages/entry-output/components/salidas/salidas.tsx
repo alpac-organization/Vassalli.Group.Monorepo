@@ -244,6 +244,9 @@ export const Salidas = function () {
         filters={filters}
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
+        shortcutsDisabled={
+          Boolean(selectedOutputId) || dispatchActionToConfirm !== null
+        }
       />
 
       <div className="flex flex-col">
