@@ -785,13 +785,13 @@ export const SalidasDetailModal = function (props: SalidasDetailModalProps) {
                         label="Cantidad solicitada"
                         value={`${Number(fuelDetail.requested_quantity ?? 0).toLocaleString("es-NI", {
                           minimumFractionDigits: 2,
-                          maximumFractionDigits: 2,
+                          maximumFractionDigits: 3,
                         })} ${fuelDetail.unit_measure_symbol ?? ""}`.trim()}
                         description={
                           fuelDetail.requested_quantity_litters != null
                             ? `${Number(fuelDetail.requested_quantity_litters).toLocaleString("es-NI", {
                                 minimumFractionDigits: 2,
-                                maximumFractionDigits: 2,
+                                maximumFractionDigits: 3,
                               })} L`
                             : undefined
                         }

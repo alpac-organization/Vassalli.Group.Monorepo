@@ -520,14 +520,14 @@ export const CombustibleRequests = function () {
                     <>
                       {Number(detailData.requested_quantity).toLocaleString(
                         "es-NI",
-                        { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                        { minimumFractionDigits: 2, maximumFractionDigits: 3 },
                       )}{" "}
                       {detailData.unit_measure_symbol}
                       <div className="text-xs text-slate-400">
                         (
                         {Number(detailData.requested_quantity_litters).toLocaleString(
                           "es-NI",
-                          { minimumFractionDigits: 2, maximumFractionDigits: 2 },
+                          { minimumFractionDigits: 2, maximumFractionDigits: 3 },
                         )}{" "}
                         L)
                       </div>

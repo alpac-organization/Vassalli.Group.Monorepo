@@ -12,6 +12,7 @@ import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useInventoryStocks } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useInventoryStocks";
 import type { InventoryStockDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/inventory-stocks/get-inventory-stocks-response";
+import { validateMaxDecimalPlaces } from "@app/shared/utils/number.utils";
 
 interface SupplyRequestModalProps {
   isOpen: boolean;
@@ -190,14 +191,24 @@ export function SupplyRequestModal({
                     <InputText
                       label="Cantidad"
                       type="number"
+                      step="any"
+                      inputMode="decimal"
+                      min={0}
+                      placeholder="0.000"
                       className="bg-transparent! text-white!"
                       labelClassName="text-black! dark:text-white!"
                       {...register(`items.${index}.amount`, {
                         required: "La cantidad es obligatoria",
                         min: {
-                          value: 0.0001,
-                          message: "La cantidad debe ser mayor a cero",
+                          value: 0.001,
+                          message: "La cantidad debe ser mayor o igual a 0.001",
                         },
+                        validate: (value) =>
+                          validateMaxDecimalPlaces(
+                            value,
+                            3,
+                            "La cantidad admite máximo 3 decimales",
+                          ),
                         valueAsNumber: true,
                       })}
                       error={errors.items?.[index]?.amount?.message}

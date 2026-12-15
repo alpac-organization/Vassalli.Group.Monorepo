@@ -8,11 +8,11 @@ export function FuelRequestPDF({ data }: { data: any }) {
 
   const quantity = Number(data?.requested_quantity ?? 0).toLocaleString("es-NI", {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 3,
   });
   const liters = Number(data?.requested_quantity_litters ?? 0).toLocaleString("es-NI", {
     minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
+    maximumFractionDigits: 3,
   });
   const createdAt = data?.created_at ? new Date(data.created_at).toLocaleString() : "—";
 

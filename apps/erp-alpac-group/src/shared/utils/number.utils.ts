@@ -67,3 +67,22 @@ export const formatRatePercent = (rate?: number) => {
    if (rate == null) return "";
    return ` (${(rate * 100).toFixed(1)}%)`;
 };
+
+export const validateMaxDecimalPlaces = (
+   value: string | number | undefined | null,
+   maxDecimals: number,
+   message?: string,
+): boolean | string => {
+   if (value === undefined || value === null || value === '') return true;
+
+   const number = Number(value);
+   if (Number.isNaN(number)) return true;
+   if (!Number.isFinite(number)) return 'El valor debe ser un número válido.';
+
+   const factor = 10 ** maxDecimals;
+   const scaled = number * factor;
+
+   return Math.abs(scaled - Math.round(scaled)) < 1e-9
+      ? true
+      : message ?? `El valor admite máximo ${maxDecimals} decimales.`;
+};

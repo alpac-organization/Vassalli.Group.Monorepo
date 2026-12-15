@@ -42,7 +42,10 @@ const ICON_CLASS = "text-slate-500 dark:text-slate-300";
 const formatItemWithUnit = (qty: number | null | undefined, item: SupplyRequestItemDetail) => {
   const unit = item.unit_measure_name ?? item.unit_measure_symbol ?? "";
   const safeQty = qty ?? 0;
-  return unit ? `${safeQty} ${unit}` : String(safeQty);
+  const formatted = safeQty.toLocaleString("es-NI", {
+    maximumFractionDigits: 3,
+  });
+  return unit ? `${formatted} ${unit}` : formatted;
 };
 
 const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
