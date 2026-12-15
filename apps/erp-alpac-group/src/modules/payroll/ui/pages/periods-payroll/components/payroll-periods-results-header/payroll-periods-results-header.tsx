@@ -1,18 +1,23 @@
+import { memo } from "react";
 import type { PayrollPeriodsResultsHeaderProps } from "@app/modules/payroll/ui/pages/periods-payroll/components/payroll-periods-results-header/payroll-periods-results-header.types";
 
-export function PayrollPeriodsResultsHeader({
+function PayrollPeriodsResultsHeaderBase({
   totalPeriods,
+  hasMore = false,
   periodTypeLabel,
   branchName,
   className = "",
 }: PayrollPeriodsResultsHeaderProps) {
   const periodsLabel =
-    totalPeriods === 1 ? "periodo encontrado" : "periodos encontrados";
+    totalPeriods === 1 && !hasMore
+      ? "periodo encontrado"
+      : "periodos encontrados";
 
   return (
     <div className={`flex flex-wrap items-center gap-2 sm:gap-3 ${className}`}>
       <span className="text-xs font-medium text-slate-500 dark:text-slate-400 sm:text-sm">
-        {totalPeriods} {periodsLabel}
+        {totalPeriods}
+        {hasMore ? "+" : ""} {periodsLabel}
       </span>
 
       {periodTypeLabel && branchName && (
@@ -23,3 +28,5 @@ export function PayrollPeriodsResultsHeader({
     </div>
   );
 }
+
+export const PayrollPeriodsResultsHeader = memo(PayrollPeriodsResultsHeaderBase);

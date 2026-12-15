@@ -1,8 +1,9 @@
-import { useState, useRef, useEffect, useMemo } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback, memo } from "react";
 import { Button } from "@alpac/design-system";
 import { PayrollHistoryCard } from "@app/modules/payroll/ui/pages/periods-payroll/components/payroll-history-card/payroll-history-card";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { AlertCircle, Milestone } from "lucide-react";
+import type { PayrollPeriodItem } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-periods";
 import type { VirtualPayrollListProps } from "@app/modules/payroll/ui/pages/periods-payroll/components/virtual-payroll-list/types/virtual-payroll-list.types";
 import {
   DESKTOP_SCROLL_CLASS,
@@ -60,8 +61,8 @@ function PayrollListFooter({
 
       {!hasNextPage && itemsLength > 0 && !isFetchingNextPage && (
         <div className="flex w-full justify-center px-2 py-3 sm:px-4 sm:py-5">
-          <div className="flex w-full max-w-2xl flex-col items-center justify-center rounded-lg border border-red-200 bg-red-500 p-3 sm:rounded-xl sm:p-6 dark:border-red-800 dark:bg-red-900/10">
-            <div className="flex flex-wrap items-center justify-center gap-2 text-center text-xs font-medium text-red-600 sm:text-sm dark:text-red-400">
+          <div className="flex w-full max-w-2xl flex-col items-center justify-center rounded-lg border border-slate-200 bg-slate-50 p-3 sm:rounded-xl sm:p-6 dark:border-neutral-700 dark:bg-neutral-800/40">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-center text-xs font-medium text-slate-500 sm:text-sm dark:text-slate-400">
               <Milestone size={16} className="shrink-0 sm:h-5 sm:w-5" />
               <span>Has llegado al final del historial de periodos.</span>
             </div>
@@ -72,7 +73,7 @@ function PayrollListFooter({
   );
 }
 
-export function VirtualPayrollList({
+function VirtualPayrollListBase({
   items,
   itemHeight,
   hasNextPage,
@@ -87,6 +88,20 @@ export function VirtualPayrollList({
   const navigate = useNavigate();
   const isInitialFetchError = isError && items.length === 0;
   const isLoadMoreError = isError && items.length > 0;
+
+  const handleViewDetails = useCallback(
+    (period: PayrollPeriodItem) => {
+      const currentPath = window.location.pathname.replace(/\/$/, "");
+      const query = new URLSearchParams({
+        branch_id: String(selectedBranch ?? ""),
+        type: String(selectedPayrollType ?? ""),
+      }).toString();
+      navigate(`${currentPath}/${period.payroll_id}?${query}`, {
+        state: { branch_id: selectedBranch, type: selectedPayrollType },
+      });
+    },
+    [navigate, selectedBranch, selectedPayrollType],
+  );
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
@@ -134,7 +149,7 @@ export function VirtualPayrollList({
       <div
         className={`flex h-full w-full items-center justify-center px-3 py-4 sm:px-4 ${className}`}
       >
-        <div className="flex w-full max-w-2xl flex-col items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-500 p-4 sm:rounded-xl sm:p-6 dark:border-red-800 dark:bg-red-900/10">
+        <div className="flex w-full max-w-2xl flex-col items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 p-4 sm:rounded-xl sm:p-6 dark:border-red-800 dark:bg-red-900/10">
           <div className="flex flex-wrap items-center justify-center gap-2 py-2 text-center text-sm font-medium text-red-600 sm:py-12 sm:text-base dark:text-red-400">
             <AlertCircle size={18} className="shrink-0 sm:h-5 sm:w-5" />
             <span>
@@ -154,19 +169,7 @@ export function VirtualPayrollList({
           <PayrollHistoryCard
             key={item.payroll_id}
             period={item}
-            onViewDetails={() => {
-              const currentPath = window.location.pathname.replace(/\/$/, "");
-              const query = new URLSearchParams({
-                branch_id: String(selectedBranch ?? ""),
-                type: String(selectedPayrollType ?? ""),
-              }).toString();
-              navigate(`${currentPath}/${item.payroll_id}?${query}`, {
-                state: {
-                  branch_id: selectedBranch,
-                  type: selectedPayrollType,
-                },
-              });
-            }}
+            onViewDetails={handleViewDetails}
           />
         ))}
         <PayrollListFooter
@@ -200,23 +203,9 @@ export function VirtualPayrollList({
             <PayrollHistoryCard
               key={item.payroll_id}
               period={item}
-              onViewDetails={() => {
-                const currentPath = window.location.pathname.replace(/\/$/, "");
-                const query = new URLSearchParams({
-                  branch_id: String(selectedBranch ?? ""),
-                  type: String(selectedPayrollType ?? ""),
-                }).toString();
-                navigate(`${currentPath}/${item.payroll_id}?${query}`, {
-                  state: {
-                    branch_id: selectedBranch,
-                    type: selectedPayrollType,
-                  },
-                });
-              }}
-              style={{
-                height: itemHeight,
-                transform: `translateY(${index * itemHeight}px)`,
-              }}
+              onViewDetails={handleViewDetails}
+              height={itemHeight}
+              offsetY={index * itemHeight}
             />
           ))}
         </div>
@@ -232,3 +221,5 @@ export function VirtualPayrollList({
     </>
   );
 }
+
+export const VirtualPayrollList = memo(VirtualPayrollListBase);
