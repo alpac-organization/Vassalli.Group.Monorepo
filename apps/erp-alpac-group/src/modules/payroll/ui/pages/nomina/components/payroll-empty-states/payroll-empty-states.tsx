@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Button } from "@alpac/design-system";
 import { FileX } from "lucide-react";
 
@@ -10,7 +11,7 @@ type NoPayrollInProgressProps = {
   onChangeSelection: () => void;
 };
 
-export function NoPayrollInProgress({
+function NoPayrollInProgressBase({
   isInitializing,
   onInitialize,
   onChangeSelection,
@@ -55,7 +56,7 @@ type PayrollStatusUnknownProps = {
   onChangeSelection: () => void;
 };
 
-export function PayrollStatusUnknown({
+function PayrollStatusUnknownBase({
   onChangeSelection,
 }: PayrollStatusUnknownProps) {
   return (
@@ -75,3 +76,7 @@ export function PayrollStatusUnknown({
     </div>
   );
 }
+
+export const NoPayrollInProgress = memo(NoPayrollInProgressBase);
+
+export const PayrollStatusUnknown = memo(PayrollStatusUnknownBase);

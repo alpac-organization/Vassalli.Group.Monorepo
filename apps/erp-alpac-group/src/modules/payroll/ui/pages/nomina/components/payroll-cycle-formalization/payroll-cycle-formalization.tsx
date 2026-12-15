@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useState, memo } from "react";
 import { Button, InputText, Modal } from "@alpac/design-system";
 import type { PayrollCycleFormalizationProps } from "@app/modules/payroll/ui/pages/nomina/components/payroll-cycle-formalization/types/payroll-cycle-formalization.types";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
@@ -15,7 +15,7 @@ const formalizeButtonClassName = `
 
 const labelClassName = "text-black! dark:text-white!";
 
-export default function PayrollCycleFormalization({
+function PayrollCycleFormalization({
   cicloInicial,
   cicloFinal,
   onConfirmFormalizacion,
@@ -126,3 +126,5 @@ export default function PayrollCycleFormalization({
     </>
   );
 }
+
+export default memo(PayrollCycleFormalization);

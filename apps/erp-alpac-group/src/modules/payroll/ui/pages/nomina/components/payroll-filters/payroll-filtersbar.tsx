@@ -1,6 +1,6 @@
 import { InputText, Dropdown, Button } from "@alpac/design-system";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, memo } from "react";
 import { useJobPositions } from "@app/modules/admin/ui/hooks/job-positions/useJobPositions";
 import { formatIdentificationNumber } from "@app/shared/utils/string.utils";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -19,7 +19,7 @@ const defaultFormValues: PayrollCollaboratorFilterFields = {
   job_position: "",
 };
 
-export default function PayrollFiltersBar({
+function PayrollFiltersBar({
   onApply,
   onClear,
 }: PayrollFiltersBarProps) {
@@ -190,3 +190,5 @@ export default function PayrollFiltersBar({
     </div>
   );
 }
+
+export default memo(PayrollFiltersBar);

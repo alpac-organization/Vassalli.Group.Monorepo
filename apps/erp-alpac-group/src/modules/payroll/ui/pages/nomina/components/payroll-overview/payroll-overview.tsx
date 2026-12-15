@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Button } from "@alpac/design-system";
 import PayrollCycleFormalization from "@app/modules/payroll/ui/pages/nomina/components/payroll-cycle-formalization/payroll-cycle-formalization";
 import PayrollPageHeader from "@app/modules/payroll/ui/pages/nomina/components/payroll-page-header/payroll-page-header";
@@ -13,7 +14,7 @@ type PayrollOverviewProps = {
   onChangeSelection: () => void;
 };
 
-export function PayrollOverview({
+function PayrollOverviewBase({
   logoSrc,
   branchName,
   startDate,
@@ -77,3 +78,5 @@ export function PayrollOverview({
     </>
   );
 }
+
+export const PayrollOverview = memo(PayrollOverviewBase);

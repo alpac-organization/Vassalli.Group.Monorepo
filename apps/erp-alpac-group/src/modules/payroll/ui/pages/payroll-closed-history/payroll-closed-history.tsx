@@ -20,9 +20,7 @@ import { PayrollTable } from "@app/modules/payroll/ui/pages/nomina/components/pa
 import {
   getPayrollColumns,
 } from "@app/modules/payroll/ui/pages/nomina/components/payroll-table/utils/payroll-columns";
-import { ModalDetailsPayroll } from "@app/modules/payroll/ui/pages/nomina/components/collaborator-details-payroll/modal-details-payroll";
 import PayrollFiltersBar from "@app/modules/payroll/ui/pages/nomina/components/payroll-filters/payroll-filtersbar";
-import PayrollGenerateReportsModal from "@app/modules/payroll/ui/pages/nomina/components/payroll-generate-reports-modal/payroll-generate-reports-modal";
 import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { getSignaturesForPayroll } from "@app/modules/payroll/ui/pages/nomina/components/check-pdf/utils/getSignatures";
@@ -33,7 +31,14 @@ import { usePayrollDetailModal } from "@app/modules/payroll/ui/hooks/payroll/use
 import { getPayrollReportOptions } from "@app/modules/payroll/ui/pages/nomina/constants/payroll-report-catalog";
 import { buildPayrollReportFilters } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-filters";
 import { usePayrollColumnVisibility } from "@app/modules/payroll/ui/hooks/payroll/usePayrollColumnVisibility";
+import {
+  LazyModalDetailsPayroll,
+  LazyPayrollGenerateReportsModal,
+  MountOnFirstOpen,
+} from "@app/modules/payroll/ui/pages/nomina/components/deferred-modals/deferred-modals";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
+
+const EMPTY_ROWS: PayrollItemResponse[] = [];
 
 const loadFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
@@ -90,7 +95,7 @@ export function PayrollClosedHistoryPage() {
       Boolean(payroll_id && branch_id),
     );
 
-  const items = detailsData?.payroll_details?.items ?? [];
+  const items = detailsData?.payroll_details?.items ?? EMPTY_ROWS;
   const totalRecords = detailsData?.payroll_details?.total_items ?? 0;
   const hasPayrollData = totalRecords > 0;
   const branchName = detailsData?.branch_name ?? "";
@@ -174,19 +179,23 @@ export function PayrollClosedHistoryPage() {
 
   return (
     <LazyMotion features={loadFeatures} strict>
-      <ModalDetailsPayroll
-        isOpen={detailModal.isOpen}
-        onClose={detailModal.close}
-        payrollItem={detailModal.row}
-        payrollId={payroll_id}
-        payrollType={type_payroll}
-      />
+      <MountOnFirstOpen isOpen={detailModal.isOpen}>
+        <LazyModalDetailsPayroll
+          isOpen={detailModal.isOpen}
+          onClose={detailModal.close}
+          payrollItem={detailModal.row}
+          payrollId={payroll_id}
+          payrollType={type_payroll}
+          />
+      </MountOnFirstOpen>
 
-      <PayrollGenerateReportsModal
-        {...reportModalProps}
-        appearance={theme === "dark" ? "dark" : "default"}
-        confirmDisabled={!hasPayrollData}
-      />
+      <MountOnFirstOpen isOpen={reportModalProps.isOpen}>
+        <LazyPayrollGenerateReportsModal
+          {...reportModalProps}
+          appearance={theme === "dark" ? "dark" : "default"}
+          confirmDisabled={!hasPayrollData}
+          />
+      </MountOnFirstOpen>
 
       <m.div
         initial={{ opacity: 0, y: 20 }}
