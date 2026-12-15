@@ -1,4 +1,4 @@
-import { Button, Modal, Stepper } from "@alpac/design-system";
+import { Button, Modal, ScrollArea, SectionHeader, Stepper } from "@alpac/design-system";
 import { AnimatePresence, m } from "framer-motion";
 import {
   ChevronLeftIcon,
@@ -222,6 +222,7 @@ export function GateEntryModal({
         title="Registro de Entrada de Vehículo"
         variant="default"
         size={modalSize}
+        hideHeader
         panelClassName={[
           "flex! flex-col!",
           currentStep === 1 && isDucaDocument
@@ -248,15 +249,28 @@ export function GateEntryModal({
           }}
           className="flex flex-col flex-1 min-h-0 h-full overflow-hidden"
         >
-          <div
-            className={`shrink-0 px-1 ${currentStep === 1 ? "mb-5 sm:mb-6" : "mb-2"}`}
-          >
+          <div className="shrink-0 pb-2 pr-10">
+            <SectionHeader
+              title="Registro de Entrada de Vehículo"
+              subtitle={
+                currentStep === 0
+                  ? "Registra los datos del vehículo, conductor y evidencia del ingreso."
+                  : isDucaDocument
+                    ? "Agrega los documentos DUCA asociados al ingreso."
+                    : "Completa la información de la declaración aduanera."
+              }
+            />
+          </div>
+
+          <div className="shrink-0 px-1 mb-4 sm:mb-5">
             <Stepper
               steps={stepperLabels}
               currentStep={currentStep}
               className="py-5! sm:py-6!"
             />
           </div>
+
+          <div className="shrink-0 border-t border-slate-200 dark:border-neutral-700" />
 
           {currentStep === 1 && isDucaDocument ? (
             <div className="shrink-0 z-20 grid grid-cols-2 gap-2 py-2 px-1 mb-1 bg-white dark:bg-[#272b34] border-b border-slate-200 dark:border-neutral-700 sm:flex sm:justify-center sm:items-center sm:gap-4 sm:border-b-0 sm:mb-0">
@@ -280,16 +294,13 @@ export function GateEntryModal({
             </div>
           ) : null}
 
-          <div
-            className={[
-              "relative flex-1 min-h-0",
+          <ScrollArea
+            className="flex-1 px-1 pt-4 sm:pt-5"
+            contentClassName={
               currentStep === 1 && isDucaDocument && fields.length === 0
-                ? "flex flex-col max-xl:[&>div]:flex-1 max-xl:[&>div]:flex max-xl:[&>div]:flex-col max-xl:[&>div]:min-h-0 max-xl:[&>div]:h-full"
-                : "",
-              "overflow-x-hidden overflow-y-auto",
-              "overscroll-contain scrollbar-dashboard",
-              "py-2 sm:py-1 px-1",
-            ].join(" ")}
+                ? "flex flex-col pb-4"
+                : "pb-4"
+            }
           >
             <AnimatePresence mode="wait" custom={stepDirection} initial={false}>
               {currentStep === 0 ? (
@@ -337,7 +348,7 @@ export function GateEntryModal({
 
                   {isCustomsDocument && (
                     <div>
-                      <h5 className="m-0! px-2 mb-1">
+                      <h5 className="m-0! px-2 mb-4!">
                         Documentos de Declaración Aduanera
                       </h5>
                       <CustomsDeclaration
@@ -351,7 +362,7 @@ export function GateEntryModal({
                 </m.div>
               )}
             </AnimatePresence>
-          </div>
+          </ScrollArea>
 
           <div className="shrink-0 sticky bottom-0 z-10 bg-white dark:bg-[#272b34] grid grid-cols-2 gap-2 sm:flex sm:flex-nowrap sm:justify-center xl:justify-end sm:items-center sm:gap-3 mt-3 sm:mt-4 pt-3 sm:pt-4 border-t border-slate-600 dark:border-neutral-600">
             {currentStep === 0 ? (

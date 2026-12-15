@@ -31,6 +31,7 @@ export interface ModalProps {
   panelClassName?: string;
   contentClassName?: string;
   closeButtonClassName?: string;
+  hideHeader?: boolean;
 }
 export type ModalVariantConfig = {
   icon?: {
@@ -41,4 +42,5 @@ export type ModalVariantConfig = {
   textClass: string;
   borderClass?: string;
   iconTextClass: string;
+  hideHeader?: boolean;
 };

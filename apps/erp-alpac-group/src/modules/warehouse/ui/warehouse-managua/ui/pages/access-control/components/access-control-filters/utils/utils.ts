@@ -15,15 +15,13 @@ export const DOCUMENT_TYPE_OPTIONS: Option[] = [
   },
 ];
 
-export function buildFiltersPayload(
-  values: AccessControlFilters,
-): AccessControlFilters {
+export function buildFiltersPayload(values: AccessControlFilters): AccessControlFilters {
   return {
     date: (values.date ?? "").trim() || undefined,
-    plate_number: (values.vehicle_plate_number ?? "").trim() || undefined,
+    vehicle_plate_number: (values.vehicle_plate_number ?? "").trim(),
     document_number: (values.document_number ?? "").trim() || undefined,
-    container_number: (values.container_number ?? "").trim() || undefined,
+    container_number: (values.container_number ?? "").trim(),
     reception_code: (values.reception_code ?? "").trim() || undefined,
-    document_type: (values.document_type ?? "").trim() || undefined,
+    document_type: (values.document_type ?? "").trim(),
   };
 }

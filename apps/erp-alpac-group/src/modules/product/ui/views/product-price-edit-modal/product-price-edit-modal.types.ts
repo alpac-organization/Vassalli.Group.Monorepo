@@ -4,7 +4,6 @@ import type { ProductSupplierTierPrice } from "@app/modules/product/domain/ApiCo
 export type PriceEditLinkInitial = {
 	unit_price: number;
 	currency?: CurrencyCode | null;
-	unit_measure_id?: string | null;
 	tier_prices?: ProductSupplierTierPrice[] | null;
 };
 

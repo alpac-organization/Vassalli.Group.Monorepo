@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import {
 	AccordionGroup,
 	AccordionItem,
@@ -7,6 +7,7 @@ import {
 	Dropdown,
 	InputText,
 	Modal,
+	SectionHeader,
 	Stepper,
 } from "@alpac/design-system";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
@@ -14,7 +15,6 @@ import { Trash2Icon } from "lucide-react";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useProduct } from "@app/modules/product/ui/hooks/useProduct";
 import { useSupplier } from "@app/modules/purchasing/ui/hooks/supplier/useSupplier";
-import { useUnitOfMeasurement } from "@app/modules/unit-of-measurement/hooks/useUnitOfMeasurement";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import {
@@ -27,7 +27,6 @@ import {
 	emptyCatalogLinkTier,
 	formatPreferentialTierTitle,
 	resolveLinkCurrency,
-	resolveLinkUnitMeasureId,
 	resolveTierPricesForPatch,
 	validatePreferentialDates,
 	type CatalogLinkTierForm,
@@ -50,7 +49,6 @@ const priceHydrationKey = (
 	return JSON.stringify({
 		unit_price: initial.unit_price,
 		currency: initial.currency ?? null,
-		unit_measure_id: initial.unit_measure_id ?? null,
 		tier_prices: initial.tier_prices ?? null,
 	});
 };
@@ -70,7 +68,6 @@ const mapPriceDraft = (initial: PriceEditLinkInitial) => {
 	return {
 		unitPrice: String(initial.unit_price ?? ""),
 		currency: linkCurrency,
-		unitMeasureId: initial.unit_measure_id?.trim() ?? "",
 		tiers: mappedTiers,
 		hadInitialPreferential: existingTiers.length > 0,
 		includePreferential: existingTiers.length > 0,
@@ -95,13 +92,6 @@ export const ProductPriceEditModal = ({
 	const { getMappedError } = useMappedError();
 	const { UpdateProductSupplierPrice } = useProduct();
 	const { UpdateSupplierProductPrice } = useSupplier();
-	const { GetUnitMeasurements } = useUnitOfMeasurement({
-		payloadUnitOfMeasurement: {
-			companie_id: companyId,
-			module_code: moduleCode,
-		},
-		enabled: isOpen,
-	});
 
 	const hydrationKey = priceHydrationKey(isOpen, initial);
 	const mountedDraft = isOpen && initial ? mapPriceDraft(initial) : null;
@@ -109,9 +99,6 @@ export const ProductPriceEditModal = ({
 	const [unitPrice, setUnitPrice] = useState(mountedDraft?.unitPrice ?? "");
 	const [currency, setCurrency] = useState<CurrencyCode>(
 		mountedDraft?.currency ?? "USD",
-	);
-	const [unitMeasureId, setUnitMeasureId] = useState(
-		mountedDraft?.unitMeasureId ?? "",
 	);
 	const [tiers, setTiers] = useState<CatalogLinkTierForm[]>(
 		mountedDraft?.tiers ?? [],
@@ -136,7 +123,6 @@ export const ProductPriceEditModal = ({
 			const draft = mapPriceDraft(initial);
 			setUnitPrice(draft.unitPrice);
 			setCurrency(draft.currency);
-			setUnitMeasureId(draft.unitMeasureId);
 			setTiers(draft.tiers);
 			setHadInitialPreferential(draft.hadInitialPreferential);
 			setIncludePreferential(draft.includePreferential);
@@ -144,15 +130,6 @@ export const ProductPriceEditModal = ({
 			setCurrentStep(draft.currentStep);
 		}
 	}
-
-	const unitMeasureOptions = useMemo(() => {
-		const units = GetUnitMeasurements.data;
-		if (!units || !Array.isArray(units)) return [];
-		return units.map((item) => ({
-			value: item.unit_measure_id,
-			label: item.symbol ? `${item.name} (${item.symbol})` : item.name,
-		}));
-	}, [GetUnitMeasurements.data]);
 
 	const isSaving =
 		UpdateProductSupplierPrice.isPending ||
@@ -186,7 +163,6 @@ export const ProductPriceEditModal = ({
 			preferentialTouched,
 			tiers,
 			currency,
-			unitMeasureId,
 		);
 
 		if (preferentialTouched && tiers.length > 0) {
@@ -212,19 +188,16 @@ export const ProductPriceEditModal = ({
 		}
 
 		const initialCurrency = resolveLinkCurrency(initial.currency);
-		const initialUnitMeasure = initial.unit_measure_id?.trim() ?? "";
 		const currencyChanged = currency !== initialCurrency;
 		const unitPriceChanged =
 			hasValidUnitPrice && parsedUnitPrice !== Number(initial.unit_price);
-		const unitMeasureChanged = unitMeasureId.trim() !== initialUnitMeasure;
 		const sendPrice = unitPriceChanged;
 		const sendCurrency = currencyChanged || unitPriceChanged;
-		const sendUnitMeasure = unitMeasureChanged;
 		const hasTierChange = preferentialTouched;
 
-		if (!sendPrice && !sendCurrency && !sendUnitMeasure && !hasTierChange) {
+		if (!sendPrice && !sendCurrency && !hasTierChange) {
 			onRequestError?.(
-				"Debe indicar un nuevo precio unitario, cambiar la moneda, la UoM del vínculo o el precio preferencial.",
+				"Debe indicar un nuevo precio unitario, cambiar la moneda o el precio preferencial.",
 			);
 			return;
 		}
@@ -236,9 +209,6 @@ export const ProductPriceEditModal = ({
 			supplier_id: supplierId,
 			new_unit_price: sendPrice ? parsedUnitPrice : undefined,
 			currency: sendCurrency ? currency : undefined,
-			unit_measure_id: sendUnitMeasure
-				? resolveLinkUnitMeasureId(unitMeasureId)
-				: undefined,
 			tier_prices: tierPayload,
 		};
 
@@ -298,9 +268,21 @@ export const ProductPriceEditModal = ({
 			variant="form"
 			size="2xl"
 			description={descriptionLabel}
+			hideHeader
 		>
 			<LazyMotion features={loadMotionFeatures} strict>
 				<div className="flex flex-col gap-4 sm:gap-6">
+					<div className="border-b border-slate-200 pb-4 pr-10 dark:border-neutral-700">
+						<SectionHeader
+							title="Editar precio del producto"
+							subtitle={
+								counterpartLabel?.trim()
+									? descriptionLabel
+									: "Edita el precio del producto que ofrece el proveedor"
+							}
+						/>
+					</div>
+
 					<div className="w-full overflow-x-auto">
 						<AnimatePresence mode="wait" initial={false}>
 							<m.div
@@ -326,7 +308,7 @@ export const ProductPriceEditModal = ({
 									exit={{ opacity: 0, x: 12 }}
 									transition={stepContentTransition}
 								>
-									<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-end">
+									<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
 										<InputText
 											label="Nuevo precio unitario"
 											type="number"
@@ -347,35 +329,6 @@ export const ProductPriceEditModal = ({
 											onChange={(value) =>
 												setCurrency(
 													resolveLinkCurrency(String(value ?? "USD")),
-												)
-											}
-											className={dropdownClassName}
-											labelClassName={labelClassName}
-										/>
-										<Dropdown
-											label="UoM del vínculo"
-											placeholder={
-												GetUnitMeasurements.isPending ||
-												GetUnitMeasurements.isFetching
-													? "Cargando..."
-													: "Heredar del producto"
-											}
-											appearance="dark"
-											optional
-											options={unitMeasureOptions}
-											value={unitMeasureId || null}
-											disabled={
-												isSaving ||
-												GetUnitMeasurements.isPending ||
-												GetUnitMeasurements.isFetching
-											}
-											onChange={(value) =>
-												setUnitMeasureId(
-													value === null ||
-														value === undefined ||
-														value === ""
-														? ""
-														: String(value),
 												)
 											}
 											className={dropdownClassName}
