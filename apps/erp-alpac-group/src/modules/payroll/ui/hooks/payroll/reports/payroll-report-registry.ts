@@ -1,4 +1,8 @@
 import {
+  depreciationHistoryReport,
+  depreciationReport,
+} from "@app/modules/payroll/ui/hooks/payroll/reports/depreciation-reports";
+import {
   accumulatedHistoryReport,
   employeeReceivablesReport,
 } from "@app/modules/payroll/ui/hooks/payroll/reports/balance-reports";
@@ -68,4 +72,6 @@ export const PAYROLL_REPORT_DEFINITIONS: Record<
   vacation_control_report: vacationControlReport,
   vacation_control_area_report: vacationControlAreaReport,
   vacation_permissions_summary_report: vacationPermissionsSummaryReport,
+  depreciation_report: depreciationReport,
+  depreciation_history_report: depreciationHistoryReport,
 };

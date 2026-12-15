@@ -45,7 +45,17 @@ export const PAYROLL_REPORT_CATALOG: readonly PayrollReportCatalogEntry[] = [
   { value: "travel_expenses_timeline_report", label: "Generar Línea de Tiempo de Viáticos (PDF)", scopes: ALL_SCOPES },
   { value: "judicial_seizures_report", label: "Generar Reporte de Embargos Judiciales (PDF)", scopes: ALL_SCOPES },
   { value: "child_support_garnishments_report", label: "Generar Reporte de Embargos Alimenticios (PDF)", scopes: ALL_SCOPES },
+  { value: "depreciation_report", label: "Generar Reporte de Depreciación del Mes", scopes: ALL_SCOPES },
+  { value: "depreciation_history_report", label: "Generar Historial de Depreciación", scopes: ALL_SCOPES },
 ];
+
+export const PAYROLL_INDEPENDENT_ACTIONS: readonly PayrollActionValue[] = [
+  "depreciation_report",
+  "depreciation_history_report",
+];
+
+export const actionRequiresPayroll = (action: PayrollActionValue): boolean =>
+  !PAYROLL_INDEPENDENT_ACTIONS.includes(action);
 
 const getUtcDay = (date?: string | null): number | null =>
   date ? new Date(date).getUTCDate() : null;
