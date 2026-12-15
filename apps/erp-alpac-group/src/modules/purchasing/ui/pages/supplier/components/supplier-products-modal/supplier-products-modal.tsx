@@ -502,7 +502,6 @@ export const SupplierProductsModal = ({
             ? {
                 unit_price: selectedProduct.unit_price,
                 currency: selectedProduct.currency,
-                unit_measure_id: selectedProduct.unit_measure_id,
                 tier_prices: selectedProduct.tier_prices,
               }
             : null

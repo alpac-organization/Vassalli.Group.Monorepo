@@ -32,12 +32,12 @@ type FormSectionProps = {
 
 function FormSection({ title, description, headerExtra, children }: FormSectionProps) {
   return (
-    <section className="min-w-0 rounded-xl border border-slate-200 dark:border-neutral-700 bg-slate-50/70 dark:bg-[#272b34]/40 p-3 sm:p-4">
-      <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-0.5">
+    <section className="min-w-0">
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col">
           <h4 className={gateEntrySectionTitleClassName}>{title}</h4>
           {description ? (
-            <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+            <p className="m-0! text-[11px] leading-tight text-slate-500 dark:text-slate-400">
               {description}
             </p>
           ) : null}
@@ -188,7 +188,7 @@ export function VehicleDataStep({
   };
 
   return (
-    <div className="flex flex-col gap-4 px-2">
+    <div className="flex flex-col px-2">
       <FormSection
         title="Documento y aduana"
         description="Tipo de documento y datos de la aduana de ingreso."
@@ -247,6 +247,7 @@ export function VehicleDataStep({
           label="País de origen"
           labelClassName={gateEntryLabelClassName}
           className={gateEntryInputClassName}
+          placeholder="Ej. Nicaragua"
           isRequired
           {...register("countryOfOrigin", {
             required: "El país de procedencia es obligatorio.",
@@ -259,6 +260,8 @@ export function VehicleDataStep({
           error={errors.countryOfOrigin?.message}
         />
       </FormSection>
+
+      <div className="my-5 border-t border-slate-200 dark:border-neutral-700" />
 
       <FormSection
         title="Unidad y vehículo"
@@ -283,6 +286,7 @@ export function VehicleDataStep({
           label="Placa del vehículo"
           labelClassName={gateEntryLabelClassName}
           className={gateEntryInputClassName}
+          placeholder="Ej. M 123456"
           isRequired
           {...register("plateNumber", {
             required: "El número de placa es obligatorio.",
@@ -301,6 +305,7 @@ export function VehicleDataStep({
           label="Chasis del vehículo"
           labelClassName={gateEntryLabelClassName}
           className={gateEntryInputClassName}
+          placeholder="Ej. 1HGCM82633A123456"
           {...register("trailerChassis", {
             setValueAs: (value: string) => value?.trim(),
             validate: (value: string) => {
@@ -320,6 +325,7 @@ export function VehicleDataStep({
               label="Número del contenedor"
               labelClassName={gateEntryLabelClassName}
               className={gateEntryInputClassName}
+              placeholder="Ej. MSCU1234567"
               {...register("containerNumber", {
                 setValueAs: (value: string) => value?.trim(),
                 validate: (value: string) => {
@@ -337,6 +343,7 @@ export function VehicleDataStep({
               label="Placa del contenedor"
               labelClassName={gateEntryLabelClassName}
               className={gateEntryInputClassName}
+              placeholder="Ej. C-123456"
               {...register("containerPlateNumber", {
                 setValueAs: (value: string) => value?.trim(),
                 validate: (value: string) => {
@@ -354,6 +361,7 @@ export function VehicleDataStep({
               label="Chasis del contenedor"
               labelClassName={gateEntryLabelClassName}
               className={gateEntryInputClassName}
+              placeholder="Ej. ABC1234567890"
               {...register("containerChassisNumber", {
                 setValueAs: (value: string) => value?.trim(),
                 validate: (value: string) => {
@@ -370,6 +378,8 @@ export function VehicleDataStep({
         ) : null}
       </FormSection>
 
+      <div className="my-5 border-t border-slate-200 dark:border-neutral-700" />
+
       <FormSection
         title="Conductor"
         description="Identificación del conductor y de la empresa transportista."
@@ -378,6 +388,7 @@ export function VehicleDataStep({
           label="Nombre del conductor"
           labelClassName={gateEntryLabelClassName}
           className={gateEntryInputClassName}
+          placeholder="Ej. Juan Pérez López"
           isRequired
           {...register("driverName", {
             required: "El nombre del conductor es obligatorio.",
@@ -394,6 +405,7 @@ export function VehicleDataStep({
           label="Código de licencia"
           labelClassName={gateEntryLabelClassName}
           className={gateEntryInputClassName}
+          placeholder="Ej. 001-010190-0001A"
           isRequired
           {...register("driverLicense", {
             required: "La licencia del conductor es obligatoria.",
@@ -412,6 +424,7 @@ export function VehicleDataStep({
           label="Empresa transportista"
           labelClassName={gateEntryLabelClassName}
           className={gateEntryInputClassName}
+          placeholder="Ej. Transportes El Sol S.A."
           isRequired={!isVehicleUnit}
           {...register("transportCompany", {
             setValueAs: (value: string) => value?.trim(),
@@ -435,6 +448,8 @@ export function VehicleDataStep({
         />
       </FormSection>
 
+      <div className="my-5 border-t border-slate-200 dark:border-neutral-700" />
+
       <FormSection
         title="Precinto y evidencia"
         description="Número de marchamo y fotos de respaldo."
@@ -444,6 +459,7 @@ export function VehicleDataStep({
             label="Numero de marchamo"
             labelClassName={gateEntryLabelClassName}
             className={gateEntryInputClassName}
+            placeholder="Ej. 987654"
             isRequired={!isVehicleUnit}
             {...register("sealNumber", {
               setValueAs: (value: string) => value?.trim(),
@@ -499,7 +515,7 @@ export function VehicleDataStep({
       </FormSection>
 
       {sealEvidenceImages.length > 0 ? (
-        <div className="min-w-0 sm:col-span-2 lg:col-span-3">
+        <div className="mt-5 border-t border-slate-200 pt-4 dark:border-neutral-700 min-w-0 sm:col-span-2 lg:col-span-3">
           <div className="grid grid-cols-3 gap-3">
             {sealEvidenceImages.map((item) => (
               <div

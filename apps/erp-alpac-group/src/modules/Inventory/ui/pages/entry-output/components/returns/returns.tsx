@@ -1,9 +1,10 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DataTable, Pagination } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
+import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { InventoryReturnsServices } from "@app/modules/Inventory/infrastructure/services/inventory-returns-services";
 import {
@@ -17,7 +18,9 @@ import {
 import { GetInventoryReturnsColumnsToTable } from "./returns.variants";
 import { ReturnDetailModal } from "./return-detail-modal";
 import { ReturnsSectionFilters } from "./returns-section-filters";
+import { openInventoryReturnPdf } from "./reports/inventory-return-pdf/inventory-return-pdf.generate";
 
+import type { InventoryReturnDto } from "@app/modules/Inventory/domain/api-contract/responses/inventory-returns.response";
 import type { InventoryReturnResolutionType } from "@app/modules/Inventory/domain/api-contract/requests/inventory-returns.request";
 
 const inventoryReturnsServices = new InventoryReturnsServices(warehouseHttpHandler);
@@ -28,6 +31,7 @@ export interface ReturnsProps {
 
 export const Returns = function ({ mode = "warehouse" }: ReturnsProps) {
   const { companyId, moduleCode } = useUserStore();
+  const { urlImage } = useCompanyStore();
   const { AlertComponent, handleRequestSuccess, handleRequestError } = useAlertState();
   const queryClient = useQueryClient();
 
@@ -151,12 +155,38 @@ export const Returns = function ({ mode = "warehouse" }: ReturnsProps) {
     onError: (err) => handleRequestError(err),
   });
 
+  const handleGeneratePdf = useCallback(
+    async (item: InventoryReturnDto) => {
+      try {
+        const detailPayload = {
+          company_id: companyId,
+          module_code: moduleCode,
+          inventory_return_id: item.inventory_return_id,
+        };
+        const detail = await queryClient.fetchQuery({
+          queryKey: ["inventory-return-detail", detailPayload],
+          queryFn: () => inventoryReturnsServices.GetInventoryReturnDetail(detailPayload),
+        });
+
+        await openInventoryReturnPdf(detail, urlImage);
+      } catch (error) {
+        handleRequestError(error, "No se pudo generar el documento PDF de la devolución.");
+      }
+    },
+    [companyId, handleRequestError, moduleCode, queryClient, urlImage],
+  );
+
   const columns = useMemo(
     () =>
-      GetInventoryReturnsColumnsToTable((item) =>
-        setSelectedReturnId(item.inventory_return_id),
+      GetInventoryReturnsColumnsToTable(
+        (item) => setSelectedReturnId(item.inventory_return_id),
+        mode === "warehouse"
+          ? (item) => {
+              void handleGeneratePdf(item);
+            }
+          : undefined,
       ),
-    [],
+    [handleGeneratePdf, mode],
   );
 
   const isSubmittingAction =

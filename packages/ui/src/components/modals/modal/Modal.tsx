@@ -18,10 +18,12 @@ export const Modal = ({
    panelClassName,
    contentClassName,
    closeButtonClassName,
+   hideHeader,
 }: ModalProps): React.ReactNode => {
    const [isMounted, setIsMounted] = useState(false);
    const configVariant = MODAL_VARIANTS[variant];
    const configSize = MODAL_SIZES[size];
+   const shouldHideHeader = hideHeader ?? configVariant.hideHeader ?? false;
 
    useEffect(() => {
       setIsMounted(true);
@@ -79,7 +81,7 @@ export const Modal = ({
                            exit={{ opacity: 0, scale: 0.96, y: 16 }}
                            transition={{ duration: 0.28, ease: [0.4, 0, 0.2, 1] }}
                         >
-                           {configVariant.icon && (
+                           {!shouldHideHeader && configVariant.icon && (
                               <div className="flex items-center gap-2.5 mb-5">
                                  <div
                                     className={`flex items-center justify-center p-1.5 border rounded-full ${configVariant.borderClass} ${configVariant.iconTextClass}`}
@@ -94,11 +96,11 @@ export const Modal = ({
                               </div>
                            )}
 
-                           {configVariant.icon && (
+                           {!shouldHideHeader && configVariant.icon && (
                               <div className="border-t border-t-slate-300 dark:border-t-neutral-600 -mx-6 mb-6" />
                            )}
 
-                           {(title || description) && (
+                           {!shouldHideHeader && (title || description) && (
                               <div className="mb-4 pr-12">
                                  {title && (
                                     <h2

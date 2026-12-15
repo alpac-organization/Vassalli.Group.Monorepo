@@ -739,11 +739,13 @@ export function AccessControlPage() {
     >
       {isLoading && <Loader title="Cargando control de acceso..." />}
 
-      <AccessControlHeader />
+<AccessControlHeader
+          onGiveEntry={handleOpenGateEntry}
+        />
 
       <AccessControlStats metrics={metrics} />
 
-      <AccessControlActions onGiveEntry={handleOpenGateEntry} />
+      {/* <AccessControlActions onGiveEntry={handleOpenGateEntry} /> */}
 
       <AccessControlFiltersBar
         onApply={handleApplyFilters}

@@ -83,6 +83,7 @@ export function Ducat({ fields, register, onRemove }: DucatProps) {
                 <div className="flex-1 min-w-0 p-1">
                   <InputText
                     className={gateEntryInputClassName}
+                    placeholder="Ej. 123-456789-000123"
                     isRequired
                     {...register(`ducas.${index}.value`, {
                       setValueAs: (value: string) => value?.trim(),
