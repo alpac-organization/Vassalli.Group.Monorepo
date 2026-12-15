@@ -169,7 +169,13 @@ export function SupplyRequestPDF({ data }: { data: SupplyRequestDetailDto }) {
                 <Text style={[styles.tableCell, styles.colUnit]}>
                   {item.unit_measure_name ?? item.unit_measure_symbol ?? "—"}
                 </Text>
-                <Text style={[styles.tableCell, styles.colQty]}>{item.amount ?? "—"}</Text>
+                <Text style={[styles.tableCell, styles.colQty]}>
+                  {item.amount != null
+                    ? Number(item.amount).toLocaleString("es-NI", {
+                        maximumFractionDigits: 3,
+                      })
+                    : "—"}
+                </Text>
               </View>
             ))
           )}
