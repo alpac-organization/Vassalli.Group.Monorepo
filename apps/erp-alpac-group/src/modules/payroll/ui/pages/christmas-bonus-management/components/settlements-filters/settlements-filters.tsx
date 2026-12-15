@@ -20,14 +20,10 @@ import {
   validateIdentificationNumber,
 } from "@app/shared/utils/string.utils";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
-import { FileSpreadsheet } from "lucide-react";
 
 export const SettlementsFilters = ({
   onApply,
   onClear,
-  onExport,
-  isExporting = false,
-  canExport = false,
   showBranchFilter = false,
 }: SettlementsFiltersProps) => {
   const { branchOptions } = useChristmasBonusFilterOptions();
@@ -174,19 +170,7 @@ export const SettlementsFilters = ({
             onClick={handleClear}
           />
 
-          {onExport && (
-            <Button
-              type="button"
-              size="giant"
-              icon={<FileSpreadsheet size={18} />}
-              label={isExporting ? "Exportando..." : "Exportar Excel"}
-              isLoading={isExporting}
-              disabled={!canExport || isExporting}
-              className="w-full! text-[15px]! rounded-md! text-white! bg-emerald-600! hover:bg-emerald-700! dark:bg-emerald-700! dark:hover:bg-emerald-600!"
-              onClick={onExport}
-            />
-          )}
-        </div>
+                </div>
       </form>
     </div>
   );
