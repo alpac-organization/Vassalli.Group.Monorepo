@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Dropdown, useTheme } from "@alpac/design-system";
 import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-process.request";
 import {
@@ -15,7 +16,7 @@ type PayrollBranchTypeFieldsProps = {
   onTypeChange: (type: PayrollType) => void;
 };
 
-export function PayrollBranchTypeFields({
+function PayrollBranchTypeFieldsBase({
   branchOptions,
   branch,
   type,
@@ -49,3 +50,5 @@ export function PayrollBranchTypeFields({
     </div>
   );
 }
+
+export const PayrollBranchTypeFields = memo(PayrollBranchTypeFieldsBase);

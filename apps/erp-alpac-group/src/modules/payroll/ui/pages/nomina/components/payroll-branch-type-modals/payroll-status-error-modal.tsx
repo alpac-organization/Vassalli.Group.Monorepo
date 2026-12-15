@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Button, Modal } from "@alpac/design-system";
 
 type PayrollStatusErrorModalProps = {
@@ -6,7 +7,7 @@ type PayrollStatusErrorModalProps = {
   onChangeSelection: () => void;
 };
 
-export function PayrollStatusErrorModal({
+function PayrollStatusErrorModalBase({
   isOpen,
   onClose,
   onChangeSelection,
@@ -39,3 +40,5 @@ export function PayrollStatusErrorModal({
     </Modal>
   );
 }
+
+export const PayrollStatusErrorModal = memo(PayrollStatusErrorModalBase);

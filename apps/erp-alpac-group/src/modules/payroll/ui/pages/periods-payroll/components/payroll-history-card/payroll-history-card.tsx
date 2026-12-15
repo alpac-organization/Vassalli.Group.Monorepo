@@ -1,3 +1,4 @@
+import { memo } from "react";
 import {
   CalendarDays,
   CheckCircle2,
@@ -11,20 +12,25 @@ import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { Button } from "@alpac/design-system";
 import { Badges } from "@alpac/design-system";
 
-export function PayrollHistoryCard({
+function PayrollHistoryCardBase({
   period,
-  style,
+  height,
+  offsetY = 0,
   onViewDetails,
 }: PayrollHistoryCardProps) {
   const typeLabel =
     PAYROLL_TYPE_LABELS[period.type as keyof typeof PAYROLL_TYPE_LABELS] ??
     period.type;
 
-  const isVirtualized = style?.height != null;
+  const isVirtualized = height != null;
 
   return (
     <div
-      style={isVirtualized ? style : undefined}
+      style={
+        isVirtualized
+          ? { height, transform: `translateY(${offsetY}px)` }
+          : undefined
+      }
       className={
         isVirtualized
           ? "absolute left-0 top-0 w-full px-2 py-1.5 md:px-4 md:pt-4 md:py-0"
@@ -35,9 +41,6 @@ export function PayrollHistoryCard({
         <div className="flex flex-col gap-2.5 px-4 pb-2 pt-3.5 sm:gap-3 sm:px-5 sm:pt-4 md:pb-2.5">
           <div className="flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              {/* <span className="truncate text-sm font-semibold text-slate-800 dark:text-white">
-                Periodo {period.}
-              </span> */}
 
               <Badges
                 color="bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/10 dark:text-emerald-400 gap-2"
@@ -64,10 +67,6 @@ export function PayrollHistoryCard({
               {formatDateToSpanishWords(period.end_date)}
             </span>
           </div>
-
-          {/* <div className="flex flex-col gap-1.5 md:grid md:grid-cols-3 md:gap-2 pt-2 pb-2">
-            <StatBox label="Empleados" value="—" />
-          </div> */}
         </div>
 
         <div className="flex shrink-0 flex-col gap-2.5 border-t border-slate-100 px-4 py-3 dark:border-neutral-700/40 sm:px-5 md:flex-row md:items-center md:justify-between md:gap-4 md:px-6 md:py-5">
@@ -78,7 +77,7 @@ export function PayrollHistoryCard({
 
           <Button
             type="button"
-            onClick={onViewDetails}
+            onClick={() => onViewDetails?.(period)}
             disabled={!onViewDetails}
             className="flex w-full items-center justify-center gap-0.5 text-[11px] font-semibold disabled:cursor-default disabled:opacity-50 text-gray-300! bg-alpac-primary-500! dark:bg-alpac-primary-700! md:w-auto md:justify-start"
             label="Ver detalles"
@@ -89,3 +88,5 @@ export function PayrollHistoryCard({
     </div>
   );
 }
+
+export const PayrollHistoryCard = memo(PayrollHistoryCardBase);

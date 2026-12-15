@@ -14,7 +14,6 @@ import {
 } from "@app/modules/payroll/ui/hooks/payroll/usePayroll";
 import { Loader } from "@app/shared/components/loaders/loader";
 import PayrollPageHeader from "@app/modules/payroll/ui/pages/nomina/components/payroll-page-header/payroll-page-header";
-import PayrollGenerateReportsModal from "@app/modules/payroll/ui/pages/nomina/components/payroll-generate-reports-modal/payroll-generate-reports-modal";
 import PayrollFiltersBar from "@app/modules/payroll/ui/pages/nomina/components/payroll-filters/payroll-filtersbar";
 import { PayrollTable } from "@app/modules/payroll/ui/pages/nomina/components/payroll-table/payroll-table";
 import { PayrollOverview } from "@app/modules/payroll/ui/pages/nomina/components/payroll-overview/payroll-overview";
@@ -30,7 +29,6 @@ import {
 import { PayrollSelectionModal } from "@app/modules/payroll/ui/pages/nomina/components/payroll-branch-type-modals/payroll-selection-modal";
 import { PayrollInitializeModal } from "@app/modules/payroll/ui/pages/nomina/components/payroll-branch-type-modals/payroll-initialize-modal";
 import { PayrollStatusErrorModal } from "@app/modules/payroll/ui/pages/nomina/components/payroll-branch-type-modals/payroll-status-error-modal";
-import { ModalDetailsPayroll } from "@app/modules/payroll/ui/pages/nomina/components/collaborator-details-payroll/modal-details-payroll";
 import { getSignaturesForPayroll } from "@app/modules/payroll/ui/pages/nomina/components/check-pdf/utils/getSignatures";
 import { getPayrollColumns } from "@app/modules/payroll/ui/pages/nomina/components/payroll-table/utils/payroll-columns";
 import { PAYROLL_PAGE_SIZE } from "@app/modules/payroll/ui/pages/nomina/constants/payroll.constants";
@@ -50,8 +48,15 @@ import { usePayrollFormalization } from "@app/modules/payroll/ui/hooks/payroll/u
 import { usePayrollCollaboratorsTemplate } from "@app/modules/payroll/ui/hooks/payroll/usePayrollCollaboratorsTemplate";
 import { usePayrollCompanyLogo } from "@app/modules/payroll/ui/hooks/payroll/usePayrollCompanyLogo";
 import { usePayrollStatusError } from "@app/modules/payroll/ui/hooks/payroll/usePayrollStatusError";
+import {
+  LazyModalDetailsPayroll,
+  LazyPayrollGenerateReportsModal,
+  MountOnFirstOpen,
+} from "@app/modules/payroll/ui/pages/nomina/components/deferred-modals/deferred-modals";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
+
+const EMPTY_ROWS: PayrollItemResponse[] = [];
 
 const loadFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
@@ -302,7 +307,7 @@ export function PayrollPage() {
           <PayrollFiltersBar onApply={applyFilters} onClear={clearFilters} />
           <div className="flex flex-col">
             <PayrollTable
-              rows={payrollData?.payroll_details?.items ?? []}
+              rows={payrollData?.payroll_details?.items ?? EMPTY_ROWS}
               columns={payrollColumnDefs}
               currentPage={pageNumber}
               pageSize={PAYROLL_PAGE_SIZE}
@@ -331,19 +336,23 @@ export function PayrollPage() {
 
   return (
     <LazyMotion features={loadFeatures} strict>
-      <ModalDetailsPayroll
-        isOpen={detailModal.isOpen}
-        onClose={detailModal.close}
-        payrollItem={detailModal.row}
-        payrollId={payrollData?.payroll_id}
-        payrollType={selectedPayrollType ?? "None"}
-      />
+      <MountOnFirstOpen isOpen={detailModal.isOpen}>
+        <LazyModalDetailsPayroll
+          isOpen={detailModal.isOpen}
+          onClose={detailModal.close}
+          payrollItem={detailModal.row}
+          payrollId={payrollData?.payroll_id}
+          payrollType={selectedPayrollType ?? "None"}
+          />
+      </MountOnFirstOpen>
 
-      <PayrollGenerateReportsModal
-        {...reportModalProps}
-        appearance={theme === "dark" ? "dark" : "default"}
-        confirmDisabled={!existPayrollInProgress}
-      />
+      <MountOnFirstOpen isOpen={reportModalProps.isOpen}>
+        <LazyPayrollGenerateReportsModal
+          {...reportModalProps}
+          appearance={theme === "dark" ? "dark" : "default"}
+          confirmDisabled={!existPayrollInProgress}
+          />
+      </MountOnFirstOpen>
 
       <PayrollSelectionModal
         isOpen={

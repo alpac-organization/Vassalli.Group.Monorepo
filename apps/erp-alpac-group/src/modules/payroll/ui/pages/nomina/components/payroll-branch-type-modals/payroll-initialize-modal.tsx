@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Button, Modal } from "@alpac/design-system";
 import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-process.request";
 import {
@@ -17,7 +18,7 @@ type PayrollInitializeModalProps = {
   onConfirm: () => void;
 };
 
-export function PayrollInitializeModal({
+function PayrollInitializeModalBase({
   isOpen,
   isPending,
   onClose,
@@ -66,3 +67,5 @@ export function PayrollInitializeModal({
     </Modal>
   );
 }
+
+export const PayrollInitializeModal = memo(PayrollInitializeModalBase);

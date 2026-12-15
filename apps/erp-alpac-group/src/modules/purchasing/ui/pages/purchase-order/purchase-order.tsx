@@ -5,6 +5,7 @@ import {
 	Dropdown,
 	InputText,
 	Pagination,
+	SectionHeader,
 	useTheme,
 } from "@alpac/design-system";
 import { RoleEnum } from "@app/core/enums/role.enum";
@@ -36,6 +37,7 @@ import { ProcessPurchaseOrderModal } from "@app/modules/purchasing/ui/pages/purc
 const dropdownClassName = "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 const inputClassName = "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-black! dark:text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 const labelClassName = "text-black! dark:text-white!";
+
 const DEFAULT_PAGE_NUMBER = 1;
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -43,10 +45,10 @@ export const PurchaseOrder = () => {
 	const navigate = useNavigate();
 	const { baseUrl } = useBaseUrl();
 	const { theme } = useTheme();
-	const { urlImage, neutralUrlImage } = useCompanyStore();
 	const { companyId, moduleCode, role } = useUserStore();
-	const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
+	const { urlImage, neutralUrlImage } = useCompanyStore();
 	const { isGenerating, generatePurchaseOrderPdf } = usePurchaseOrderPdf();
+	const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
 
 	const isAdministrator = role === RoleEnum.ADMINISTRATOR;
 	const canFilterByArea = isAdministrator;
@@ -122,6 +124,8 @@ export const PurchaseOrder = () => {
 	const resolvedPageSize = GetPurchaseOrders.data?.page_size ?? DEFAULT_PAGE_SIZE;
 	const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
 
+	
+	//#region Opciones de filtros memorizadas
 	const areaOptions = useMemo(
 		() =>
 			(GetAreasByCompany.data ?? []).map((area) => ({
@@ -157,6 +161,7 @@ export const PurchaseOrder = () => {
 			})),
 		[],
 	);
+	//#endregion
 
 	const handleApplyFilters = useCallback(() => {
 		setAppliedPurchaseRequestCode(selectedPurchaseRequestCode);
@@ -318,12 +323,11 @@ export const PurchaseOrder = () => {
 
 			<div className="flex flex-col">
 				<div className="flex justify-between items-center">
-					<div className="flex flex-col justify-center">
-						<h3 className="p-0! m-0!">Órdenes de Compra</h3>
-						<small className="text-gray-500 dark:text-gray-300">
-							Gestión de Órdenes de Compra
-						</small>
-					</div>
+					<SectionHeader 
+						title="Órdenes de Compra"
+						subtitle="Lista de órdenes de compra registradas en el sistema"
+					/>
+					
 					<img
 						className="h-12 sm:h-16 md:h-20 w-auto object-contain"
 						src={activeLogo}
@@ -333,12 +337,10 @@ export const PurchaseOrder = () => {
 			</div>
 
 			<div className="flex justify-between items-center pt-4 border-t border-t-slate-600 dark:border-t-neutral-600">
-				<div className="flex flex-col justify-center">
-					<h3 className="p-0! m-0!">Filtros</h3>
-					<small className="text-gray-500 dark:text-gray-300">
-						Filtre la lista de órdenes de compra
-					</small>
-				</div>
+				<SectionHeader 
+					title="Filtros de busqueda"
+					subtitle="Filtre la lista de órdenes de compra"
+				/>
 			</div>
 
 			<form

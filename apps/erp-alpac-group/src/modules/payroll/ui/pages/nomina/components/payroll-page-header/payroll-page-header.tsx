@@ -1,6 +1,7 @@
+import { memo } from "react";
 import type { PayrollPageHeaderProps } from "@app/modules/payroll/ui/pages/nomina/components/payroll-page-header/types/payroll-page-header.types";
 import { Badges, Button } from "@alpac/design-system";
-export default function PayrollPageHeader({
+function PayrollPageHeader({
   logoSrc,
   logoAlt = "",
   branchName = null,
@@ -42,3 +43,5 @@ export default function PayrollPageHeader({
     </div>
   );
 }
+
+export default memo(PayrollPageHeader);

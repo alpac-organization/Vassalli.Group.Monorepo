@@ -41,14 +41,14 @@ const formatProductUnitDisplay = (
 };
 
 const formatStockQuantity = (value: number): string =>
-  value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+  value.toLocaleString("en-US", { maximumFractionDigits: 3 });
 
 const sanitizeDecimalInput = (raw: string): string => {
   const normalized = raw.replace(/,/g, ".").replace(/[^0-9.]/g, "");
   const dotIndex = normalized.indexOf(".");
   if (dotIndex === -1) return normalized;
   const intPart = normalized.slice(0, dotIndex);
-  const decPart = normalized.slice(dotIndex + 1).replace(/\./g, "").slice(0, 2);
+  const decPart = normalized.slice(dotIndex + 1).replace(/\./g, "").slice(0, 3);
   return `${intPart}.${decPart}`;
 };
 
