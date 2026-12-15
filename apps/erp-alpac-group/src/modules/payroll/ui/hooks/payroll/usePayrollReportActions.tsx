@@ -1,5 +1,4 @@
-import { useCallback, useState, type ReactElement } from "react";
-import { pdf, type DocumentProps } from "@react-pdf/renderer";
+import { useCallback, useState } from "react";
 import { httpHandler } from "@app/core/adapters";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GenerateReportPayrollRequest } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/generate-report-payroll";
@@ -63,6 +62,7 @@ import {
 } from "@app/modules/payroll/ui/pages/nomina/utils/payroll.utls";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
+import { openPdfDocument } from "@app/modules/payroll/ui/utils/reports/open-pdf";
 
 const payrollServices = new PayrollServices(httpHandler);
 
@@ -101,11 +101,6 @@ type RunReportOptions<TReport> = {
 
 const getApiErrorMessage = (error: unknown): string | undefined =>
   (error as Partial<ApiErrorResponse> | undefined)?.error?.description;
-
-const openPdf = async (document: ReactElement<DocumentProps>) => {
-  const blob = await pdf(document).toBlob();
-  window.open(URL.createObjectURL(blob), "_blank");
-};
 
 const processSignature = async (image?: string | null) =>
   image ? await getProcessedSignatureImage(image) : "";
@@ -233,7 +228,7 @@ export function usePayrollReportActions({
               const reviewedSignatureImageSrc = await processSignature(
                 getReviewedSignatureImage(signatures),
               );
-              await openPdf(
+              await openPdfDocument(
                 <PayrollPdfDocument
                   typePayroll={typePayroll ?? "Ordinary"}
                   report={data}
@@ -266,7 +261,7 @@ export function usePayrollReportActions({
               "No hay datos disponibles para generar los recibos de pago.",
             errorMessage: "Ocurrió un error al generar los recibos de pago.",
             render: (report) =>
-              openPdf(
+              openPdfDocument(
                 <PaymentReceiptDocument
                   data={toPayrollItems(report)}
                   startDate={report.start_date}
@@ -292,7 +287,7 @@ export function usePayrollReportActions({
               const signatureImageSrc = await processSignature(
                 getReviewedSignatureImage(signatures),
               );
-              await openPdf(
+              await openPdfDocument(
                 <CheckPdfDocument
                   data={toPayrollItems(report)}
                   startDate={report.start_date}
@@ -321,7 +316,7 @@ export function usePayrollReportActions({
                 await exportBacReportExcel({ data, branchName: branch });
                 return;
               }
-              await openPdf(
+              await openPdfDocument(
                 <BacReportPdfDocument
                   data={data}
                   total={report.totals.biweekly_salary}
@@ -363,7 +358,7 @@ export function usePayrollReportActions({
                 });
                 return;
               }
-              await openPdf(<IncomeSummaryPdfDocument {...params} />);
+              await openPdfDocument(<IncomeSummaryPdfDocument {...params} />);
             },
           });
 
@@ -400,7 +395,7 @@ export function usePayrollReportActions({
                 });
                 return;
               }
-              await openPdf(<DeductionSummaryPdfDocument {...params} />);
+              await openPdfDocument(<DeductionSummaryPdfDocument {...params} />);
             },
           });
 
@@ -429,7 +424,7 @@ export function usePayrollReportActions({
               const preparedSignatureImageSrc = await processSignature(
                 signatures.solicitado.signatureImage,
               );
-              await openPdf(
+              await openPdfDocument(
                 <ConsolidatedAreaPdfDocument
                   report={data}
                   branchName={branch}
@@ -489,7 +484,7 @@ export function usePayrollReportActions({
               const reviewedSignatureImageSrc = await processSignature(
                 signatures.solicitado.signatureImage,
               );
-              await openPdf(
+              await openPdfDocument(
                 <AccumulatedPdfDocument
                   {...params}
                   reviewedBy={{
@@ -525,7 +520,7 @@ export function usePayrollReportActions({
                 });
                 return;
               }
-              await openPdf(<VacationAccrualAreaPdfDocument {...params} />);
+              await openPdfDocument(<VacationAccrualAreaPdfDocument {...params} />);
             },
           });
 
@@ -539,7 +534,7 @@ export function usePayrollReportActions({
             errorMessage:
               "Ocurrió un error al generar el control de vacaciones.",
             render: (report) =>
-              openPdf(
+              openPdfDocument(
                 <VacationControlPdfDocument
                   pages={toVacationControlPages(report)}
                   startDate={report.start_date}
@@ -558,7 +553,7 @@ export function usePayrollReportActions({
             errorMessage:
               "Ocurrió un error al generar el control de vacaciones por área.",
             render: (report) =>
-              openPdf(
+              openPdfDocument(
                 <VacationControlAreaPdfDocument
                   report={toVacationControlAreaData(report)}
                   branchName={branch}
@@ -590,7 +585,7 @@ export function usePayrollReportActions({
                 });
                 return;
               }
-              await openPdf(
+              await openPdfDocument(
                 <VacationPermissionsSummaryPdfDocument
                   header={header}
                   rows={rows}
@@ -627,7 +622,7 @@ export function usePayrollReportActions({
               const preparedSignatureImageSrc = await processSignature(
                 signatures.solicitado.signatureImage,
               );
-              await openPdf(
+              await openPdfDocument(
                 <EmployeeReceivablesPdfDocument
                   {...params}
                   preparedBy={{
@@ -669,7 +664,7 @@ export function usePayrollReportActions({
                 await exportInssReportExcel({ ...params, logoUrl: logoUrl() });
                 return;
               }
-              await openPdf(<InssReportPdfDocument {...params} />);
+              await openPdfDocument(<InssReportPdfDocument {...params} />);
             },
           });
         }
@@ -694,7 +689,7 @@ export function usePayrollReportActions({
                 await exportIrReportExcel({ ...params, logoUrl: logoUrl() });
                 return;
               }
-              await openPdf(<IrReportPdfDocument {...params} />);
+              await openPdfDocument(<IrReportPdfDocument {...params} />);
             },
           });
 
@@ -727,7 +722,7 @@ export function usePayrollReportActions({
                 });
                 return;
               }
-              await openPdf(<SubsidiesReportPdfDocument {...params} />);
+              await openPdfDocument(<SubsidiesReportPdfDocument {...params} />);
             },
           });
 

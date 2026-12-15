@@ -1,5 +1,4 @@
 import { Button } from "@alpac/design-system";
-import { pdf } from "@react-pdf/renderer";
 import { useState, type ReactNode } from "react";
 import { httpHandler } from "@app/core/adapters";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
@@ -13,6 +12,7 @@ import { christmasBonusSecondaryButtonClassName } from "@app/modules/payroll/ui/
 import { useChristmasBonusScope } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-scope";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { openPdfDocument } from "@app/modules/payroll/ui/utils/reports/open-pdf";
 
 const payrollServices = new PayrollServices(httpHandler);
 
@@ -64,10 +64,9 @@ export function ChristmasBonusReportActions({
         return;
       }
 
-      const blob = await pdf(
+      await openPdfDocument(
         <ChristmasBonusReportPdf report={report} logoUrl={logoUrl} />,
-      ).toBlob();
-      window.open(URL.createObjectURL(blob), "_blank");
+      );
     } catch (error) {
       onError(
         (error as Partial<ApiErrorResponse>)?.error?.description ??

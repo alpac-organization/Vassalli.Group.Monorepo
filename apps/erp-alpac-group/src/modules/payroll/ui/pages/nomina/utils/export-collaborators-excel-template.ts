@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+import { slugify } from "@app/modules/payroll/ui/utils/reports/report-file";
 
 export type CollaboratorExcelTemplateRow = {
   identificacion: string;

@@ -1,17 +1,12 @@
-import {
-  C,
-  THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
+import { C, THIN_BORDER } from "@app/modules/payroll/ui/utils/reports/excel-theme";
 import type {
   ChristmasBonusReportData,
   ReportCell,
   ReportColumn,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report.utils";
-import {
-  appendCompanyLogo,
-  downloadWorkbook,
-  setupSheetHeader,
-} from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/export-christmas-bonus-excel";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
+import { setupSheetHeader } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/export-christmas-bonus-excel";
 import type { Worksheet } from "exceljs";
 
 const NUMBER_FORMATS = {
@@ -85,6 +80,6 @@ export async function exportChristmasBonusReportExcel(
     rows.forEach((cells) => addRow(ws, columns, cells));
   }
 
-  await appendCompanyLogo(wb, ws, logoUrl, report.columns.length);
+  await appendExcelLogo(wb, ws, logoUrl, report.columns.length);
   await downloadWorkbook(wb, `${report.fileName}.xlsx`);
 }

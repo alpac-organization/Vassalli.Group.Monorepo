@@ -3,20 +3,13 @@ import { PAYROLL_TYPE_LABELS } from "@app/modules/payroll/domain/enums/payroll-e
 import type { ExportPayrollExcelParams } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/types/export-payroll.types";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { calcAreaTotalsRaw } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
+import { colWidth } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
 import {
   C,
   THIN_BORDER,
-  LOGO_MAX_WIDTH,
-  LOGO_MAX_HEIGHT,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  colWidth,
-  slugify,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { downloadWorkbook, slugify } from "@app/modules/payroll/ui/utils/reports/report-file";
 
 export async function exportPayrollExcel({
   report,
@@ -169,33 +162,7 @@ export async function exportPayrollExcel({
     }
   }
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: Math.max(0, colCount - 4), row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {}
-  }
+  await appendExcelLogo(wb, ws, logoUrl, Math.max(0, colCount - 4));
 
   const branchLabel = branchName?.trim() || "sin-sucursal";
   const periodStart = startDate?.trim() || "sin-inicio";
@@ -204,14 +171,5 @@ export async function exportPayrollExcel({
     `reporte-nomina-${slugify(payrollLabel)}-${slugify(branchLabel)}-` +
     `${formatDateToSpanishWords(slugify(periodStart))}-a-${formatDateToSpanishWords(slugify(periodEnd))}.xlsx`;
 
-  const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+  await downloadWorkbook(wb, fileName);
 }

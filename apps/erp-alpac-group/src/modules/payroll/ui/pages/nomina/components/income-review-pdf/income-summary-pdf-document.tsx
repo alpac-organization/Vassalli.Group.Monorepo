@@ -1,4 +1,9 @@
-import { Document, Page, Text, View, Image } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import { styles } from "@app/modules/payroll/ui/pages/nomina/components/income-review-pdf/utils/income-review.styles";
 import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
@@ -11,6 +16,7 @@ import {
 import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/utils/payroll-utils";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatDate } from "@app/shared/utils/string.utils";
+import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
 export type IncomeSummaryPdfProps = {
   areas: PayrollConceptArea[];
   totals: PayrollItemResponse;
@@ -270,20 +276,13 @@ export function IncomeSummaryPdfDocument({
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.headerContainer} fixed>
-          {urlImage ? (
-            <Image src={urlImage} style={styles.logo} />
-          ) : (
-            <View style={styles.logo} />
-          )}
-          <View style={styles.headerTextBlock}>
-            <Text style={styles.title}>Resumen de Ingresos</Text>
-            <Text style={styles.branchName}>{branchName}</Text>
-            {periodLabel ? (
-              <Text style={styles.periodText}>{periodLabel}</Text>
-            ) : null}
-          </View>
-        </View>
+        <PdfReportHeader
+          styles={styles}
+          logoUrl={urlImage}
+          title={"Resumen de Ingresos"}
+          branchName={branchName}
+          periodLabel={periodLabel}
+        />
 
         <ColumnHeaders />
         {INCOME_CONCEPTS.map((concept) => {

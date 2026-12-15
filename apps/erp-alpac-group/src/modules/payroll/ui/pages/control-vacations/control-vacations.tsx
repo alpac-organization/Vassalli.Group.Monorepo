@@ -34,6 +34,7 @@ import {
 } from "@app/modules/payroll/ui/pages/control-vacations/constants/vacations-contants";
 import { isValidVacationReportType } from "@app/modules/payroll/ui/pages/control-vacations/utils/verified-vacations";
 import type { StoredControlVacationsSelection } from "@app/modules/payroll/ui/pages/control-vacations/types/control-vacation.types";
+import { openPdfBlob } from "@app/modules/payroll/ui/utils/reports/open-pdf";
 
 const loadFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
@@ -225,7 +226,7 @@ export default function ControlVacationsPage() {
       localStorage.removeItem(selectionStorageKey);
       setSelectionHydrated(true);
     }
-  }, [selectionStorageKey, branchOptions, branchesQuery.isPending]);
+  }, [selectionStorageKey, branchOptions, branchesQuery.isPending,selectionHydrated]);
 
   const historyPayload = GetControlVacationHistoryQuery.data;
 
@@ -376,8 +377,7 @@ export default function ControlVacationsPage() {
         />,
       ).toBlob();
 
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
+      openPdfBlob(blob);
     } catch (error) {
       setShowAlert({
         show: true,

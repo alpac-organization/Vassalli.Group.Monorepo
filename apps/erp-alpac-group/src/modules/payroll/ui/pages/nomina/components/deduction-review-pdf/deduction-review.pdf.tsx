@@ -1,4 +1,9 @@
-import { Document, Page, Text, View, Image } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import { styles } from "@app/modules/payroll/ui/pages/nomina/components/deduction-review-pdf/utils/styles-deduction";
 import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
@@ -15,6 +20,7 @@ import {
   DEDUCTION_CONCEPTS,
   type DeductionConcept,
 } from "./constants/deduction-concepts";
+import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
 export type DeductionSummaryPdfProps = {
   areas: PayrollConceptArea[];
   totals: PayrollItemResponse;
@@ -214,20 +220,13 @@ export function DeductionSummaryPdfDocument({
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.headerContainer} fixed>
-          {urlImage ? (
-            <Image src={urlImage} style={styles.logo} />
-          ) : (
-            <View style={styles.logo} />
-          )}
-          <View style={styles.headerTextBlock}>
-            <Text style={styles.title}>Resumen de Deducciones</Text>
-            <Text style={styles.branchName}>{branchName}</Text>
-            {periodLabel ? (
-              <Text style={styles.periodText}>{periodLabel}</Text>
-            ) : null}
-          </View>
-        </View>
+        <PdfReportHeader
+          styles={styles}
+          logoUrl={urlImage}
+          title={"Resumen de Deducciones"}
+          branchName={branchName}
+          periodLabel={periodLabel}
+        />
 
         <ColumnHeaders />
         {DEDUCTION_CONCEPTS.map((concept) => {

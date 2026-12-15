@@ -1,9 +1,15 @@
-import { Document, Page, Text, View, Image } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { styles } from "./utils/styles.bac-report";
 import type { BacReportPdfProps } from "./types/bac-report.types";
 import { buildBacReportPeriodLabel } from "./utils/bac-report.utils";
+import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
 
 export function BacReportPdfDocument({
   data,
@@ -18,22 +24,13 @@ export function BacReportPdfDocument({
   return (
     <Document>
       <Page size="A4" orientation="portrait" style={styles.page}>
-        <View style={styles.headerContainer} fixed>
-          <View style={styles.headerInner}>
-            {urlImage ? (
-              <Image src={urlImage} style={styles.logo} />
-            ) : (
-              <View style={styles.logo} />
-            )}
-            <View style={styles.headerTextBlock}>
-              <Text style={styles.title}>Reporte BAC</Text>
-              <Text style={styles.branchName}>{branchName}</Text>
-              {periodLabel ? (
-                <Text style={styles.periodText}>{periodLabel}</Text>
-              ) : null}
-            </View>
-          </View>
-        </View>
+        <PdfReportHeader
+          styles={styles}
+          logoUrl={urlImage}
+          title={"Reporte BAC"}
+          branchName={branchName}
+          periodLabel={periodLabel}
+        />
 
         <View style={[styles.tableRow, styles.headerRow]} wrap={false} fixed>
           <View style={styles.cellReference}>

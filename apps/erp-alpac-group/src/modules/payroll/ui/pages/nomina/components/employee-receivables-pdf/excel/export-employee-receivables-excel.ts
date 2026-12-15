@@ -4,14 +4,10 @@ import type { EmployeeReceivableItem } from "@app/modules/payroll/ui/pages/nomin
 import {
   C,
   LOGO_MAX_HEIGHT,
-  LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { downloadWorkbook, slugify } from "@app/modules/payroll/ui/utils/reports/report-file";
 import type { Worksheet } from "exceljs";
 
 export type ExportEmployeeReceivablesExcelParams = {
@@ -304,33 +300,7 @@ export async function exportEmployeeReceivablesExcel({
     }
   }
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: Math.max(0, COL_COUNT - 4), row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {}
-  }
+  await appendExcelLogo(wb, ws, logoUrl, Math.max(0, COL_COUNT - 4));
 
   const companyLabel = companyName?.trim() || "sin-empresa";
   const branchLabel = branchName?.trim() || "sin-sucursal";
@@ -338,14 +308,5 @@ export async function exportEmployeeReceivablesExcel({
     `saldos-por-cobrar-empleados-${slugify(companyLabel)}-` +
     `${slugify(branchLabel)}.xlsx`;
 
-  const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+  await downloadWorkbook(wb, fileName);
 }

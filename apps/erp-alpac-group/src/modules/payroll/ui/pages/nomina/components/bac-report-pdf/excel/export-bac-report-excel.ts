@@ -1,6 +1,6 @@
 import type { BacReportRow } from "../types/bac-report.types";
-import { THIN_BORDER } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+import { THIN_BORDER } from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { buildDatedFileName, downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 
 export type ExportBacReportExcelParams = {
   data: BacReportRow[];
@@ -84,16 +84,5 @@ export async function exportBacReportExcel({
     }
   });
 
-  const buf = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buf], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  const now = new Date().toISOString().split("T")[0];
-  const branchSlug = slugify(branchName);
-  link.download = `reporte-bac-${branchSlug}-${now}.xlsx`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  await downloadWorkbook(wb, buildDatedFileName("reporte-bac", branchName));
 }

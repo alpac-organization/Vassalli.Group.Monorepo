@@ -5,16 +5,11 @@ import {
 } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-accrual-area.utils";
 import { formatDate } from "@app/shared/utils/string.utils";
 import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
-import {
   C,
   THIN_BORDER,
-  LOGO_MAX_WIDTH,
-  LOGO_MAX_HEIGHT,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { buildPeriodFileName, downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 
 function vacationAccrualColWidth(key: string): number {
   if (key === "collaborator_code" || key === "entry_date") return 14;
@@ -176,49 +171,14 @@ export async function exportVacationAccrualAreaExcel({
     }
   }
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: Math.max(0, colCount - 2), row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {}
-  }
+  await appendExcelLogo(wb, ws, logoUrl, Math.max(0, colCount - 2));
 
-  const branchLabel = branchName?.trim() || "sin-sucursal";
-  const periodStart = startDate?.trim() || "sin-inicio";
-  const periodEnd = endDate?.trim() || "sin-fin";
-  const fileName =
-    `reporte-acumulado-vacaciones-${slugify(branchLabel)}-` +
-    `${slugify(periodStart)}-a-${slugify(periodEnd)}.xlsx`;
-
-  const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  const fileName = buildPeriodFileName({
+    prefix: "reporte-acumulado-vacaciones",
+    branchName,
+    startDate,
+    endDate,
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+
+  await downloadWorkbook(wb, fileName);
 }

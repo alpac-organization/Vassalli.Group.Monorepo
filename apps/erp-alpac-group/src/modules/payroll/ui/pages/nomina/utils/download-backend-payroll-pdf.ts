@@ -1,6 +1,6 @@
 import { httpHandler } from "@app/core/adapters";
 import { ReportsServices } from "@app/modules/payroll/infrastructure/services/reports-services/ReportsServices";
-import { downloadPdfBlob } from "@app/modules/payroll/ui/utils/download-pdf-blob";
+import { downloadBlob } from "@app/modules/payroll/ui/utils/reports/report-file";
 import type { PayrollActionValue } from "@app/modules/payroll/ui/pages/nomina/types/payroll-actions.types";
 
 const reportsServices = new ReportsServices(httpHandler);
@@ -44,7 +44,7 @@ export async function downloadBackendPayrollPdf({
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `reporte-indemnizacion-${payrollId || "general"}.pdf`);
+    downloadBlob(blob, `reporte-indemnizacion-${payrollId || "general"}.pdf`);
     return;
   }
 
@@ -60,7 +60,7 @@ export async function downloadBackendPayrollPdf({
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `reporte-purisima-${payrollId}.pdf`);
+    downloadBlob(blob, `reporte-purisima-${payrollId}.pdf`);
     return;
   }
 
@@ -76,7 +76,7 @@ export async function downloadBackendPayrollPdf({
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `embargos-judiciales-${payrollId}.pdf`);
+    downloadBlob(blob, `embargos-judiciales-${payrollId}.pdf`);
     return;
   }
 
@@ -92,7 +92,7 @@ export async function downloadBackendPayrollPdf({
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `embargos-alimenticios-${payrollId}.pdf`);
+    downloadBlob(blob, `embargos-alimenticios-${payrollId}.pdf`);
     return;
   }
 
@@ -109,5 +109,5 @@ export async function downloadBackendPayrollPdf({
     identification_number: identificationNumber,
     area_id: areaId,
   });
-  downloadPdfBlob(blob, `linea-tiempo-viaticos-${startDate}-${endDate}.pdf`);
+  downloadBlob(blob, `linea-tiempo-viaticos-${startDate}-${endDate}.pdf`);
 }
