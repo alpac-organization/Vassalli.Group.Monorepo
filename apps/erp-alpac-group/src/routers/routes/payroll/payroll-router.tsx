@@ -2,7 +2,7 @@ import { CollaboratorPage } from "@app/modules/payroll/ui/pages/collaborator-ind
 import { CollaboratorProfilePage } from "@app/modules/payroll/ui/pages/collaborator-profile/collaborator-profile-page";
 import { PayrollPage } from "@app/modules/payroll/ui/pages/nomina/payroll-page";
 import { PermissionPoliciesPage } from "@app/modules/payroll/ui/pages/permission-policies/permission-policies";
-import { PayrollPeriodsHistoryPage } from "@app/modules/payroll/ui/pages/periods-payroll/Payroll-periods-history";
+import { PayrollPeriodsHistoryPage } from "@app/modules/payroll/ui/pages/periods-payroll/payroll-periods-history";
 import { ApplicationsPage } from "@app/modules/applications/ui/pages/applications-index/applications.page";
 import { PayrollClosedHistoryPage } from "@app/modules/payroll/ui/pages/payroll-closed-history/payroll-closed-history";
 import { ActiveDeductionsPage } from "@app/modules/payroll/ui/pages/active-deduction-index/active-deduction.page";

@@ -2,6 +2,7 @@ import type { PayrollPeriodItem } from "@app/modules/payroll/domain/ApiContract/
 
 export interface PayrollHistoryCardProps {
   period: PayrollPeriodItem;
-  style?: React.CSSProperties;
-  onViewDetails?: () => void;
+  height?: number;
+  offsetY?: number;
+  onViewDetails?: (period: PayrollPeriodItem) => void;
 }

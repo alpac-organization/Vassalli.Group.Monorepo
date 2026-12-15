@@ -19,13 +19,24 @@ export type ReportTable = {
   rows: ReportCell[][];
 };
 
+export type ReportGroup = {
+  title: string;
+  rows: ReportCell[][];
+  footer?: ReportCell[];
+};
+
 export type ChristmasBonusReportData = ReportTable & {
   title: string;
   subtitle: string;
   fileName: string;
+  groups?: ReportGroup[];
   totals?: ReportCell[];
   summary?: ReportTable & { title: string };
 };
+
+export const hasReportRows = (report: ChristmasBonusReportData): boolean =>
+  report.rows.length > 0 ||
+  (report.groups?.some((group) => group.rows.length > 0) ?? false);
 
 const toDate = (value: string | null): string =>
   value ? formatDate(value) : "—";
@@ -37,7 +48,7 @@ export const toAdvancesReportData = (
   subtitle: `Ciclo ${report.period_end_year}  |  ${report.branch_name ?? "Todas las sucursales"}`,
   fileName: `adelantos-aguinaldo-${report.period_end_year}`,
   columns: [
-    { label: "Código", width: 10 },
+    { label: "Código", width: 15 },
     { label: "Colaborador", width: 30 },
     { label: "Identificación", width: 18 },
     { label: "Sucursal", width: 20 },
@@ -103,48 +114,91 @@ export const toAdvancesReportData = (
   },
 });
 
+const ACCRUAL_COLUMNS: ReportColumn[] = [
+  { label: "Periodo", width: 24 },
+  { label: "Días elegibles", width: 10, type: "number" },
+  { label: "Días aguinaldo", width: 10, type: "number" },
+  { label: "Salario base", width: 14, type: "money" },
+  { label: "Devengado C$", width: 14, type: "money" },
+  { label: "Devengado US$", width: 13, type: "money" },
+  { label: "Días acumulados", width: 11, type: "number" },
+  { label: "Acumulado C$", width: 14, type: "money" },
+  { label: "Adelantos pagados", width: 14, type: "money" },
+  {
+    label: "Neto disponible",
+    width: 14,
+    type: "money",
+    highlightNegative: true,
+  },
+];
+
+const toCycleYear = (row: ChristmasBonusAccrualRow): number =>
+  row.accrual_month === 12 ? row.accrual_year + 1 : row.accrual_year;
+
+const groupByCollaboratorCycle = (rows: ChristmasBonusAccrualRow[]) => {
+  const groups = new Map<string, ChristmasBonusAccrualRow[]>();
+  rows.forEach((row) => {
+    const key = `${row.collaborator_id}:${toCycleYear(row)}`;
+    const group = groups.get(key);
+    if (group) group.push(row);
+    else groups.set(key, [row]);
+  });
+  return [...groups.values()];
+};
+
+const toAccrualGroup = (rows: ChristmasBonusAccrualRow[]): ReportGroup => {
+  const [first] = rows;
+  const latest = rows[rows.length - 1];
+
+  return {
+    title: [
+      first.collaborator_code ?? "Sin código",
+      first.collaborator_fullname ?? "—",
+      `Ingreso: ${toDate(first.entry_date)}`,
+      `Ciclo ${toCycleYear(first)}`,
+    ].join("   ·   "),
+    rows: rows.map((row) => [
+      `${toDate(row.covered_from)} – ${toDate(row.covered_to)}`,
+      row.eligible_days,
+      row.christmas_bonus_days,
+      row.base_salary_snapshot,
+      row.accrued_amount,
+      row.accrued_amount_in_dollars,
+      "",
+      "",
+      "",
+      "",
+    ]),
+    footer: [
+      `Saldo al ${toDate(latest.covered_to)}`,
+      null,
+      null,
+      null,
+      null,
+      null,
+      latest.accumulated_days,
+      latest.accumulated_amount,
+      latest.advances_paid_nio,
+      latest.net_available,
+    ],
+  };
+};
+
 export const toAccrualReportData = (
   rows: ChristmasBonusAccrualRow[],
-  subtitle: string,
-): ChristmasBonusReportData => ({
-  title: "Acumulado de Aguinaldo",
-  subtitle,
-  fileName: "acumulado-aguinaldo",
-  columns: [
-    { label: "Código", width: 10 },
-    { label: "Colaborador", width: 30 },
-    { label: "Ingreso", width: 13 },
-    { label: "Desde", width: 13 },
-    { label: "Hasta", width: 13 },
-    { label: "Días elegibles", width: 11, type: "number" },
-    { label: "Días aguinaldo", width: 11, type: "number" },
-    { label: "Salario base", width: 15, type: "money" },
-    { label: "Devengado C$", width: 15, type: "money" },
-    { label: "Devengado US$", width: 15, type: "money" },
-    { label: "Días acumulados", width: 12, type: "number" },
-    { label: "Acumulado C$", width: 15, type: "money" },
-    { label: "Adelantos pagados", width: 15, type: "money" },
-    {
-      label: "Neto disponible",
-      width: 15,
-      type: "money",
-      highlightNegative: true,
-    },
-  ],
-  rows: rows.map((row) => [
-    row.collaborator_code ?? "—",
-    row.collaborator_fullname ?? "—",
-    toDate(row.entry_date),
-    toDate(row.covered_from),
-    toDate(row.covered_to),
-    row.eligible_days,
-    row.christmas_bonus_days,
-    row.base_salary_snapshot,
-    row.accrued_amount,
-    row.accrued_amount_in_dollars,
-    row.accumulated_days,
-    row.accumulated_amount,
-    row.advances_paid_nio,
-    row.net_available,
-  ]),
-});
+  branchLabel: string,
+): ChristmasBonusReportData => {
+  const groups = groupByCollaboratorCycle(rows).map(toAccrualGroup);
+  const collaborators = new Set(rows.map((row) => row.collaborator_id)).size;
+  const collaboratorsLabel =
+    collaborators === 1 ? "1 colaborador" : `${collaborators} colaboradores`;
+
+  return {
+    title: "Acumulado de Aguinaldo",
+    subtitle: `${branchLabel}  |  ${collaboratorsLabel}`,
+    fileName: "acumulado-aguinaldo",
+    columns: ACCRUAL_COLUMNS,
+    rows: [],
+    groups,
+  };
+};

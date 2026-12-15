@@ -2,13 +2,14 @@ import { Button, Checkbox, Pagination } from "@alpac/design-system";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GetSettlementsRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/get-settlements.request";
 import type { ChristmasBonusSettlementDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-settlement.response";
-import { ChristmasBonusSettlementStatusEnum, type ChristmasBonusSettlementStatusEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-status.enum";
-import { ChristmasBonusSettlementTypeEnum, type ChristmasBonusSettlementTypeEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-type.enum";
-import {
-  fetchAllChristmasBonusSettlements,
-  useChristmasBonusSettlement,
-} from "@app/modules/payroll/ui/hooks/christmas-bonus/useChristmasBonusSettlement";
-import { exportChristmasBonusSettlementsExcel } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/export-christmas-bonus-excel";
+import { type ChristmasBonusSettlementStatusEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-status.enum";
+import { type ChristmasBonusSettlementTypeEnumMap } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-type.enum";
+import { useChristmasBonusSettlement } from "@app/modules/payroll/ui/hooks/christmas-bonus/useChristmasBonusSettlement";
+import { useSettlementsExcelExport } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-settlements-excel-export";
+import { ChristmasBonusReportsModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/christmas-bonus-reports-modal/christmas-bonus-reports-modal";
+import { buildSettlementsFilterItems, splitFilterItems } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-filter-summary";
+import type { ChristmasBonusReportOption, ChristmasBonusReportSelection } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-reports.types";
+import { useChristmasBonusReportRunner } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/use-christmas-bonus-report-runner";
 import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
 import { CalculateSettlementModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/calculate-settlement-modal/calculate-settlement-modal";
 import { SettlementDetailModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/settlement-detail-modal/settlement-detail-modal";
@@ -27,11 +28,9 @@ import {
 import { useSettlementSelection } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-settlement-selection";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
-import { ChristmasBonusReportActions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report-actions";
 import { toAccrualReportData } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report.utils";
 import { useChristmasBonusScope } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-scope";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
-import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -43,13 +42,13 @@ export const SettlementsTab = ({
   onCalculateClose,
 }: SettlementsTabProps) => {
   const { companyId, moduleCode } = useUserStore();
-  const { urlImage } = useCompanyStore();
   const { branchOptions } = useChristmasBonusFilterOptions();
   const {
     isAdministrator,
     isSupervisor,
     supervisorBranchId,
     isSupervisorReady,
+    canViewReports,
   } = useChristmasBonusScope();
   const { getMappedError } = useMappedError();
   const { AlertComponent, handleRequestSuccess, handleRequestError } =
@@ -58,7 +57,7 @@ export const SettlementsTab = ({
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] =
     useState<SettlementsFilterFormValues>(SETTLEMENTS_DEFAULT_FILTERS);
-  const [isExporting, setIsExporting] = useState(false);
+  const [isReportsOpen, setIsReportsOpen] = useState(false);
 
   const [payTarget, setPayTarget] = useState<ChristmasBonusSettlementDto | null>(
     null,
@@ -133,80 +132,78 @@ export const SettlementsTab = ({
     setPageNumber(page);
   }, []);
 
-  const handleExportExcel = useCallback(async () => {
-    if (!companyId || !moduleCode || isExporting || !isSupervisorReady) return;
+  const branchLabel = branchOptions.find(
+    (branch) => branch.value === effectiveBranchId,
+  )?.label;
 
-    setIsExporting(true);
-    try {
-      const allRows = await fetchAllChristmasBonusSettlements({
-        company_id: companyId,
-        module_code: moduleCode,
-        ...(appliedFilters.identification_number.trim() && {
-          identification_number: appliedFilters.identification_number.trim(),
-        }),
-        ...(effectiveBranchId && { branch_id: effectiveBranchId }),
-        ...(appliedFilters.type !== "all" && {
-          type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,
-        }),
-        ...(appliedFilters.status !== "all" && {
-          status: appliedFilters.status as ChristmasBonusSettlementStatusEnumMap,
-        }),
+  const exportSettlementsExcel = useSettlementsExcelExport({
+    filters: appliedFilters,
+    branchId: effectiveBranchId,
+    branchLabel,
+    isReady: isSupervisorReady,
+    onError: handleRequestError,
+  });
+  const runReport = useChristmasBonusReportRunner(handleRequestError);
+
+  const reportOptions = useMemo<ChristmasBonusReportOption[]>(() => {
+    const filterItems = buildSettlementsFilterItems(appliedFilters, {
+      branchId: effectiveBranchId,
+      branchLabel,
+    });
+    const options: ChristmasBonusReportOption[] = [];
+
+    if (canViewReports) {
+      options.push({
+        id: "accrual",
+        label: "Acumulado de aguinaldo",
+        description: "Acumulado de aguinaldo con neto disponible por colaborador.",
+        formats: ["pdf", "excel"],
+        ...splitFilterItems(filterItems, ["branch", "full_name", "identification"]),
       });
+    }
 
-      if (allRows.length === 0) {
-        handleRequestError("No hay registros de pago de aguinaldo para exportar.");
+    options.push({
+      id: "annual-payment",
+      label: "Pago anual de aguinaldo",
+      description: "Liquidaciones de aguinaldo del pago anual.",
+      formats: ["excel"],
+      ...splitFilterItems(filterItems, [
+        "branch",
+        "full_name",
+        "identification",
+        "type",
+        "status",
+      ]),
+    });
+
+    return options;
+  }, [appliedFilters, effectiveBranchId, branchLabel, canViewReports]);
+
+  const handleGenerateReport = useCallback(
+    async ({ reportId, formats }: ChristmasBonusReportSelection) => {
+      if (reportId === "accrual") {
+        await runReport({
+          formats,
+          request: {
+            report_type: "ChristmasBonusAccrual",
+            branch_id: effectiveBranchId,
+            full_name: appliedFilters.full_name.trim() || undefined,
+            identification_number:
+              appliedFilters.identification_number.trim() || undefined,
+          },
+          toReportData: (response) =>
+            toAccrualReportData(
+              response.christmas_bonus_accruals ?? [],
+              branchLabel ?? "Todas las sucursales",
+            ),
+        });
         return;
       }
 
-      const summaryParts: string[] = [];
-      if (appliedFilters.identification_number.trim()) {
-        summaryParts.push(`Identificación: ${appliedFilters.identification_number.trim()}`);
-      }
-      if (effectiveBranchId) {
-        const branchLabel =
-          branchOptions.find((b) => b.value === effectiveBranchId)?.label ??
-          effectiveBranchId;
-        summaryParts.push(`Sucursal: ${branchLabel}`);
-      }
-      if (appliedFilters.type !== "all") {
-        summaryParts.push(
-          `Tipo: ${ChristmasBonusSettlementTypeEnum[appliedFilters.type as ChristmasBonusSettlementTypeEnumMap]?.label ?? appliedFilters.type}`,
-        );
-      }
-      if (appliedFilters.status !== "all") {
-        summaryParts.push(
-          `Estado: ${ChristmasBonusSettlementStatusEnum[appliedFilters.status as ChristmasBonusSettlementStatusEnumMap]?.label ?? appliedFilters.status}`,
-        );
-      }
-
-      await exportChristmasBonusSettlementsExcel({
-        data: allRows,
-        filtersSummary:
-          summaryParts.length > 0
-            ? summaryParts.join("  |  ")
-            : "Todas las liquidaciones consultadas",
-        logoUrl: urlImage,
-      });
-    } catch (error) {
-      const mapped = getMappedError(error as unknown as ApiErrorResponse);
-      handleRequestError(
-        mapped.description || "No se pudo exportar el archivo Excel de aguinaldo.",
-      );
-    } finally {
-      setIsExporting(false);
-    }
-  }, [
-    companyId,
-    moduleCode,
-    isExporting,
-    appliedFilters,
-    effectiveBranchId,
-    isSupervisorReady,
-    branchOptions,
-    urlImage,
-    handleRequestError,
-    getMappedError,
-  ]);
+      await exportSettlementsExcel();
+    },
+    [runReport, effectiveBranchId, appliedFilters, branchLabel, exportSettlementsExcel],
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -217,31 +214,20 @@ export const SettlementsTab = ({
       <SettlementsFilters
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
-        onExport={handleExportExcel}
         showBranchFilter={isAdministrator}
-        isExporting={isExporting}
-        canExport={(GetSettlements.data?.total ?? 0) > 0 && !GetSettlements.isFetching}
       />
 
-      <ChristmasBonusReportActions
-        label="Acumulado de aguinaldo con neto disponible"
-        request={{
-          report_type: "ChristmasBonusAccrual",
-          branch_id: effectiveBranchId,
-          full_name: appliedFilters.full_name.trim() || undefined,
-          identification_number:
-            appliedFilters.identification_number.trim() || undefined,
-        }}
-        toReportData={(response) =>
-          toAccrualReportData(
-            response.christmas_bonus_accruals ?? [],
-            branchOptions.find((b) => b.value === effectiveBranchId)
-              ?.label ?? "Todas las sucursales",
-          )
-        }
-        onError={handleRequestError}
-        disabled={!isSupervisorReady}
-      />
+      <div className="flex justify-start">
+        <Button
+          type="button"
+          size="giant"
+          label="Generar reportes"
+          styles={{ width: "max-content" }}
+          className={christmasBonusSecondaryButtonClassName}
+          disabled={!isSupervisorReady}
+          onClick={() => setIsReportsOpen(true)}
+        />
+      </div>
 
       {canPay && (
         <div className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3 dark:border-neutral-700 lg:flex-row lg:items-center lg:justify-between">
@@ -346,6 +332,13 @@ export const SettlementsTab = ({
           onRequestError={handleRequestError}
         />
       )}
+
+      <ChristmasBonusReportsModal
+        isOpen={isReportsOpen}
+        onClose={() => setIsReportsOpen(false)}
+        options={reportOptions}
+        onConfirm={handleGenerateReport}
+      />
 
       {AlertComponent}
     </div>
