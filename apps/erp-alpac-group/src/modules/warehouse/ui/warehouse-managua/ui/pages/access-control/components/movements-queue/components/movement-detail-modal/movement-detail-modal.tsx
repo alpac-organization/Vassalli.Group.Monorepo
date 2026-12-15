@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { Badges, Button, Modal, type Option } from "@alpac/design-system";
+import { Badges, Button, Modal, ScrollArea, SectionHeader, type Option } from "@alpac/design-system";
 import { Pencil, X } from "lucide-react";
 import { EditableField } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/access-control/components/movements-queue/components/movement-detail-modal/components/editable-field/editable-field";
 import {
@@ -12,12 +12,10 @@ import { EvidenceManager } from "@app/modules/warehouse/ui/warehouse-managua/ui/
 import { Loader } from "@app/shared/components/loaders/loader";
 import {
   editableFieldInputClasses,
-  sectionTitleClasses,
   detailSectionsGridClasses,
   detailSectionCardClasses,
   compactSectionFieldsClasses,
   wideSectionFieldsClasses,
-  mobileOnlyScrollClasses,
 } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/access-control/components/movements-queue/components/movement-detail-modal/variants/global-variants";
 import {
   isDucaDocumentType,
@@ -62,6 +60,7 @@ const ducasEmptyCellClasses =
 type DetailSection = {
   id: string;
   label: string;
+  subtitle: string;
   wide?: boolean;
   render: () => ReactNode;
 };
@@ -76,7 +75,7 @@ export function MovementDetailModal({
   onEvidenceUpdate,
 }: MovementDetailModalProps) {
   void receptionId;
-  const [_editingFields, setEditingFields] = useState<Record<string, boolean>>(
+  const [, setEditingFields] = useState<Record<string, boolean>>(
     {},
   );
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -166,6 +165,7 @@ export function MovementDetailModal({
     {
       id: "unidad",
       label: "Unidad y contenedor",
+      subtitle: "Unidad de transporte, datos del vehículo y del contenedor si aplica.",
       render: () => (
         <div className={compactSectionFieldsClasses}>
           <EditableField
@@ -263,6 +263,7 @@ export function MovementDetailModal({
     {
       id: "persona",
       label: "Persona y transportista",
+      subtitle: "Identificación del conductor y de la empresa transportista.",
       render: () => (
         <div className={wideSectionFieldsClasses}>
           <EditableField
@@ -309,6 +310,7 @@ export function MovementDetailModal({
     {
       id: "documentacion",
       label: "Documentación aduanera",
+      subtitle: "DUCAs o declaración aduanera, aduana de ingreso y número de marchamo.",
       render: () => (
         <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-start">
           {!showCustomsDeclaration && (
@@ -398,6 +400,7 @@ export function MovementDetailModal({
     {
       id: "evidencias",
       label: "Evidencias",
+      subtitle: "Fotografías de respaldo del ingreso vehicular.",
       render: () => (
         <EvidenceManager
           initialEvidences={formValues.evidence_urls}
@@ -413,6 +416,7 @@ export function MovementDetailModal({
     {
       id: "salidas",
       label: "Salidas / cronología",
+      subtitle: "Registro de salida del vehículo y del contenedor.",
       wide: true,
       render: () => (
         <div className={wideSectionFieldsClasses}>
@@ -450,35 +454,48 @@ export function MovementDetailModal({
       <Modal
         isOpen={isOpen}
         onClose={onClose}
-        title={
-          <span className="inline-flex w-full items-center justify-between gap-2">
-            <span>Detalle del movimiento</span>
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              <Badges
-                label={`Código: ${detail?.reception_code || "Código no registrado"}`}
-                color="gray"
-                className="bg-slate-800! border! border-slate-700! text-slate-400!"
-              />
-              <Badges
-                label={`Documento: ${currentDocType || "Tipo no registrado"}`}
-                color="gray"
-                className="bg-slate-800! border! border-slate-700! text-slate-400!"
-              />
-            </div>
-          </span>
-        }
-        variant="info"
-        size="5xl"
-        panelClassName="max-md:max-h-[min(92dvh,56rem)]! md:max-h-none! flex! flex-col! max-md:overflow-hidden! md:overflow-visible! p-4! sm:p-6!"
+        variant="default"
+        size="7xl"
+        hideHeader
+        panelClassName="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+        contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
         {isLoading || !detail ? (
           <div className="min-h-40 flex items-center justify-center py-8">
             <Loader title="Cargando detalle..." />
           </div>
         ) : (
-          <div className="flex flex-col flex-1 min-h-0 gap-4 max-md:overflow-hidden md:overflow-visible">
-            <div className={`flex-1 min-h-0 ${mobileOnlyScrollClasses}`}>
-              <div className="w-full max-w-full">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+            <ScrollArea contentClassName="pb-4">
+              <div className="flex flex-col gap-5" aria-busy={isLoading}>
+                <div className="pr-10">
+                  <SectionHeader
+                    title={
+                      detail.reception_code
+                        ? `Ingreso vehicular: ${detail.reception_code}`
+                        : "Detalle del ingreso vehicular"
+                    }
+                    subtitle="Resumen del ingreso vehicular, vehículo, conductor, documentación aduanera, evidencias y salidas."
+                  >
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      <span>Código:</span>
+                      <Badges
+                        label={detail.reception_code || "Código no registrado"}
+                        color="info"
+                        className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 whitespace-nowrap"
+                      />
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      <span>Documento:</span>
+                      <Badges
+                        label={currentDocType || "Tipo no registrado"}
+                        color="info"
+                        className="bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800 whitespace-nowrap"
+                      />
+                    </span>
+                  </SectionHeader>
+                </div>
+
                 <section className="w-full dark:bg-[#272b34] bg-white border border-slate-200 dark:border-neutral-700 shadow-sm rounded-xl">
                   <div className="p-4 sm:p-6">
                     <div className="mb-4 w-full max-w-[280px]">
@@ -502,49 +519,52 @@ export function MovementDetailModal({
                           key={section.id}
                           className={`${detailSectionCardClasses} ${section.wide ? "sm:col-span-2" : ""}`}
                         >
-                          <h3 className={sectionTitleClasses}>{section.label}</h3>
-                          {section.render()}
+                          <SectionHeader
+                            title={section.label}
+                            subtitle={section.subtitle}
+                          />
+                          <div className="mt-4">{section.render()}</div>
                         </section>
                       ))}
                     </div>
                   </div>
                 </section>
               </div>
-            </div>
+            </ScrollArea>
 
-            <div className="shrink-0 flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-neutral-600">
+            <div className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-center sm:justify-end dark:border-neutral-700">
+              <Button
+                type="button"
+                size="giant"
+                label="Cerrar"
+                icon={<X size={16} />}
+                ariaLabel="Cerrar detalle"
+                onClick={onClose}
+                className="w-full! rounded-md! px-6! text-[15px]! bg-slate-500! text-white! hover:bg-slate-600! sm:w-auto! dark:bg-slate-700! dark:hover:bg-slate-600!"
+              />
               {isEditingAll ? (
                 <Button
                   type="button"
-                  size="medium"
+                  size="giant"
                   label="Cancelar"
                   icon={<X size={16} />}
                   ariaLabel="Cancelar edición"
                   onClick={() => {
                     setIsEditingAll(false);
                   }}
-                  className="text-[13px]! text-white! bg-slate-500! dark:bg-slate-700! hover:bg-slate-600! dark:hover:bg-slate-600!"
+                  className="w-full! rounded-md! px-6! text-[15px]! bg-slate-500! text-white! hover:bg-slate-600! sm:w-auto! dark:bg-slate-700! dark:hover:bg-slate-600!"
                 />
               ) : (
                 <Button
                   type="button"
-                  size="medium"
+                  size="giant"
                   label="Editar"
                   icon={<Pencil size={16} />}
                   ariaLabel="Editar detalle"
                   onClick={() => setIsEditingAll(true)}
-                  className="text-[13px]! text-white! bg-blue-600! dark:bg-blue-700! hover:bg-blue-700! dark:hover:bg-blue-600!"
+                  className="w-full! rounded-md! px-6! text-[15px]! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
                 />
               )}
-              <Button
-                type="button"
-                size="medium"
-                label="Cerrar"
-                icon={<X size={16} />}
-                ariaLabel="Cerrar detalle"
-                onClick={onClose}
-                className="text-[13px]! text-white! bg-slate-500! dark:bg-slate-700! hover:bg-slate-600! dark:hover:bg-slate-600!"
-              />
             </div>
           </div>
         )}

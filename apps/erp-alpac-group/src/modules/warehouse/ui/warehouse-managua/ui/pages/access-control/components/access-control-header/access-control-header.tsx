@@ -1,15 +1,14 @@
-import { Breadcrumb, useTheme } from "@alpac/design-system";
-import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
+import { Breadcrumb, Button, SectionHeader } from "@alpac/design-system";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useNavigate } from "react-router-dom";
 
-export function AccessControlHeader() {
+export type AccessControlHeaderProps = {
+  onGiveEntry?: () => void;
+};
+
+export function AccessControlHeader({ onGiveEntry }: AccessControlHeaderProps) {
   const navigate = useNavigate();
   const { baseUrl } = useBaseUrl();
-  const { theme } = useTheme();
-  const { urlImage, neutralUrlImage } = useCompanyStore();
-
-  const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4 min-w-0">
@@ -31,20 +30,19 @@ export function AccessControlHeader() {
 
       <div className="flex flex-row justify-between items-start sm:items-center gap-3 min-w-0">
         <div className="flex flex-col justify-center gap-1 sm:gap-2 min-w-0 flex-1">
-          <h3 className="p-0! m-0! text-lg sm:text-xl md:text-2xl">
-            Ingreso Vehicular
-          </h3>
-          <small className="text-gray-500 dark:text-gray-300">
-            Control de Acceso y Gestión de Cola vehicular
-          </small>
-        </div>
-        {activeLogo && (
-          <img
-            className="h-10 sm:h-16 md:h-20 w-auto max-w-[35%] sm:max-w-none object-contain shrink-0 self-start sm:self-center"
-            src={activeLogo}
-            alt="vasalli group"
+          <SectionHeader
+            title="Ingreso Vehicular"
+            subtitle="Control de Acceso y Gestión de Cola vehicular."
           />
-        )}
+        </div>
+
+        <Button
+          type="button"
+          size="giant"
+          label="Dar entrada nuevo vehículo"
+          onClick={onGiveEntry}
+          className="w-full! rounded-md! px-6! text-[15px]! bg-alpac-primary-500! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-700!"
+        />
       </div>
     </div>
   );

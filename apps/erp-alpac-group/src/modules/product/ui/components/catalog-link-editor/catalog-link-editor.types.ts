@@ -170,7 +170,9 @@ export const mapCatalogLinkItemsToTierPayload = (
       currency: resolveLinkCurrency(tier.currency || fallbackCurrency),
       valid_from: tier.valid_from,
       valid_to: tier.valid_to.trim() ? tier.valid_to : null,
-      unit_measure_id: resolveLinkUnitMeasureId(unitMeasureId),
+      ...(resolveLinkUnitMeasureId(unitMeasureId)
+        ? { unit_measure_id: resolveLinkUnitMeasureId(unitMeasureId) }
+        : {}),
     }));
 
 export const resolveTierPricesForPatch = (

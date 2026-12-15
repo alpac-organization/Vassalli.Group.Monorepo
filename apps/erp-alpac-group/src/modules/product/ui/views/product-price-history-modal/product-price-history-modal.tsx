@@ -4,6 +4,7 @@ import {
 	DataTable,
 	Modal,
 	Pagination,
+	SectionHeader,
 	Tabs,
 	type TabItem,
 	type TableColumn,
@@ -225,8 +226,16 @@ export const ProductPriceHistoryModal = ({
 				variant="form"
 				size="5xl"
 				description={`Proveedor: ${supplierLabel}`}
+				hideHeader
 			>
 				<div className="flex min-w-0 flex-col gap-4">
+					<div className="border-b border-slate-200 pb-4 pr-10 dark:border-neutral-700">
+						<SectionHeader
+							title="Historial de precios"
+							subtitle={`Proveedor: ${supplierLabel}`}
+						/>
+					</div>
+
 					<Tabs
 						tabItems={tabItems}
 						activeTab={activeTab}

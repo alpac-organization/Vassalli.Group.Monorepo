@@ -14,6 +14,7 @@ import {
 import {
   Building2,
   CheckCircle2,
+  FileDown,
   FileText,
   UserIcon,
   Warehouse,
@@ -23,9 +24,11 @@ import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { EvidenceGalleryTrigger } from "@app/shared/components/modals/evidence-gallery-modal/evidence-gallery-modal";
 import { ImageUploader } from "@app/shared/components/image-uploader/image-uploader";
 import { Loader } from "@app/shared/components/loaders/loader";
+import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { formatDateTime } from "../entradas/components/entradas-detail-modal/entradas-detail-modal.utils";
+import { openInventoryReturnPdf } from "./reports/inventory-return-pdf/inventory-return-pdf.generate";
 import {
   dropdownClassName,
   inputClassName,
@@ -166,8 +169,10 @@ const ReturnDetailContent = function ({
   onResolve,
 }: ReturnDetailContentProps) {
   const { role } = useUserStore();
+  const { urlImage } = useCompanyStore();
   const canApprove = canApproveReturnRole(role);
 
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
   const [showRejectInput, setShowRejectInput] = useState(false);
 
@@ -199,6 +204,17 @@ const ReturnDetailContent = function ({
   const isRejectedAtApproval = isRejected && !processedByName;
   const isRejectedAtWarehouse = isRejected && Boolean(processedByName);
   const showInventoryEntryField = !isRejectedAtApproval;
+
+  const handleGeneratePdf = async () => {
+    try {
+      setIsGeneratingPdf(true);
+      await openInventoryReturnPdf(detailData, urlImage);
+    } catch (error) {
+      console.error("Error generating inventory return PDF", error);
+    } finally {
+      setIsGeneratingPdf(false);
+    }
+  };
 
   return (
     <>
@@ -257,6 +273,19 @@ const ReturnDetailContent = function ({
               />
 
               <div className="flex flex-wrap items-center gap-2">
+                {mode === "warehouse" ? (
+                  <Button
+                    type="button"
+                    size="giant"
+                    label="Generar documento de devolución"
+                    icon={<FileDown size={16} />}
+                    onClick={handleGeneratePdf}
+                    isLoading={isGeneratingPdf}
+                    disabled={isGeneratingPdf}
+                    className="h-10! rounded-md! border! border-slate-200! bg-white! px-4! text-sm! text-slate-700! hover:bg-slate-50! dark:border-neutral-600! dark:bg-neutral-800! dark:text-slate-200! dark:hover:bg-neutral-700!"
+                  />
+                ) : null}
+
                 {detailData.acta_signed_url ? (
                   <a
                     href={detailData.acta_signed_url}

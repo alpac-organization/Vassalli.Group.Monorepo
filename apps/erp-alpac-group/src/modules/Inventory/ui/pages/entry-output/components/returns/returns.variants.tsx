@@ -14,6 +14,7 @@ const contextMenuButton =
 
 export const GetInventoryReturnsColumnsToTable = function (
   onViewDetail: (item: InventoryReturnDto) => void,
+  onGeneratePdf?: (item: InventoryReturnDto) => void,
 ): TableColumn<InventoryReturnDto>[] {
   return [
     {
@@ -86,6 +87,14 @@ export const GetInventoryReturnsColumnsToTable = function (
               label: "Ver detalle",
               onClick: () => onViewDetail(item),
             },
+            ...(onGeneratePdf
+              ? [
+                  {
+                    label: "Generar documento de devolución",
+                    onClick: () => onGeneratePdf(item),
+                  },
+                ]
+              : []),
           ]}
           openUpOnMobile
         />
