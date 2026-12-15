@@ -1,13 +1,20 @@
-import { Document, Page, Text, View, Image } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { styles } from "./utils/styles.subsidies-report";
 import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/utils/payroll-utils";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
-import type { SubsidyHistoryDto } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import type { SubsidiesTotals, SubsidyHistoryDto } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
 
 export interface SubsidiesReportPdfProps {
   data: SubsidyHistoryDto[];
+  totals: SubsidiesTotals;
   startDate?: string;
   endDate?: string;
   branchName: string;
@@ -15,6 +22,7 @@ export interface SubsidiesReportPdfProps {
 
 export function SubsidiesReportPdfDocument({
   data,
+  totals,
   startDate,
   endDate,
   branchName,
@@ -26,34 +34,18 @@ export function SubsidiesReportPdfDocument({
       ? `Periodo del ${formatDateToSpanishWords(startDate)} al ${formatDateToSpanishWords(endDate)}`
       : "";
 
-  const totalCompanyAssumed = data.reduce(
-    (acc, item) => acc + (item.company_assumed_amount ?? 0),
-    0,
-  );
-  const totalInssReimbursement = data.reduce(
-    (acc, item) => acc + (item.inss_reimbursement_amount ?? 0),
-    0,
-  );
+  const { total_company_assumed, total_inss_reimbursement } = totals;
 
   return (
     <Document>
       <Page size="A4" orientation="landscape" style={styles.page}>
-        <View style={styles.headerContainer} fixed>
-          <View style={styles.headerInner}>
-            {urlImage ? (
-              <Image src={urlImage} style={styles.logo} />
-            ) : (
-              <View style={styles.logo} />
-            )}
-            <View style={styles.headerTextBlock}>
-              <Text style={styles.title}>Reporte de Subsidios</Text>
-              <Text style={styles.branchName}>{branchName}</Text>
-              {periodLabel ? (
-                <Text style={styles.periodText}>{periodLabel}</Text>
-              ) : null}
-            </View>
-          </View>
-        </View>
+        <PdfReportHeader
+          styles={styles}
+          logoUrl={urlImage}
+          title={"Reporte de Subsidios"}
+          branchName={branchName}
+          periodLabel={periodLabel}
+        />
 
         <View style={[styles.tableRow, styles.headerRow]} wrap={false} fixed>
           <View style={styles.cellCode}>
@@ -189,12 +181,12 @@ export function SubsidiesReportPdfDocument({
             </View>
             <View style={styles.cellAmount}>
               <Text style={[styles.totalsText, styles.cellTextRight]}>
-                {formatCurrency(totalCompanyAssumed)}
+                {formatCurrency(total_company_assumed)}
               </Text>
             </View>
             <View style={styles.cellAmount}>
               <Text style={[styles.totalsText, styles.cellTextRight]}>
-                {formatCurrency(totalInssReimbursement)}
+                {formatCurrency(total_inss_reimbursement)}
               </Text>
             </View>
           </View>

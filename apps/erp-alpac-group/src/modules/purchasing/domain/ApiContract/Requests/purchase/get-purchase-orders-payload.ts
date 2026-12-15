@@ -5,4 +5,7 @@ export interface GetPurchaseOrdersPayload extends BaseRequest {
 	page_size?: number;
 	area_id?: string;
 	branch_id?: string;
+	priority_level?: string;
+	status?: string;
+	purchase_request_code?: string;
 }

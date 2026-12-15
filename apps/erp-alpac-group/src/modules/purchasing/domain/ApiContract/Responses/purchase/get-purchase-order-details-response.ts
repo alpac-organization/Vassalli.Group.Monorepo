@@ -30,6 +30,8 @@ export interface PurchaseOrderDetailItem {
 	product_id: string;
 	product_name: string | null;
 	product_code: string | null;
+	unit_measure_name?: string | null;
+	unit_measure_symbol?: string | null;
 	cost_center_information: CostCenterInformation | null;
 	quantity: number;
 	unit_price: number;
@@ -47,5 +49,14 @@ export interface GetPurchaseOrderDetailsResponse {
 	supplier_name: string | null;
 	sent_by_user_information: UserInformation | null;
 	reviewer_user_information: UserInformation | null;
+	requested_by_user_information?: UserInformation | null;
+	approved_by_user_information?: UserInformation | null;
+	accounting_reviewer_user_information?: UserInformation | null;
+	accounting_reviewed_at?: string | null;
+	management_reviewer_user_information?: UserInformation | null;
+	management_reviewed_at?: string | null;
+	processed_by_user_information?: UserInformation | null;
+	processed_at?: string | null;
+	purchase_request_concept?: string | null;
 	items: PurchaseOrderDetailItem[];
 }

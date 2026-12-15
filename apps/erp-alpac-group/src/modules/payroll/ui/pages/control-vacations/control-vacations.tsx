@@ -34,6 +34,7 @@ import {
 } from "@app/modules/payroll/ui/pages/control-vacations/constants/vacations-contants";
 import { isValidVacationReportType } from "@app/modules/payroll/ui/pages/control-vacations/utils/verified-vacations";
 import type { StoredControlVacationsSelection } from "@app/modules/payroll/ui/pages/control-vacations/types/control-vacation.types";
+import { openPdfBlob } from "@app/modules/payroll/ui/utils/reports/open-pdf";
 
 const loadFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
@@ -73,6 +74,7 @@ export default function ControlVacationsPage() {
   const [selectionHydrated, setSelectionHydrated] = useState(false);
   const [selectedReportAction, setSelectedReportAction] =
     useState<VacationReportType | null>(null);
+  const [fullNameFilter, setFullNameFilter] = useState("");
   const [identificationFilter, setIdentificationFilter] = useState("");
   const [workAreaFilter, setWorkAreaFilter] = useState<number | null>(null);
   const [filterBarSubmitPending, setFilterBarSubmitPending] = useState(false);
@@ -104,6 +106,7 @@ export default function ControlVacationsPage() {
       module_code: moduleCode,
       type: selectedVacationType,
       branch_id: selectedBranch,
+      full_name: fullNameFilter || undefined,
       identification_number: identificationFilter || undefined,
       work_area_id: workAreaFilter || undefined,
       page_size: DEFAULT_PAGE_SIZE,
@@ -114,6 +117,7 @@ export default function ControlVacationsPage() {
     moduleCode,
     selectedVacationType,
     selectedBranch,
+    fullNameFilter,
     identificationFilter,
     workAreaFilter,
     pageNumber,
@@ -222,7 +226,7 @@ export default function ControlVacationsPage() {
       localStorage.removeItem(selectionStorageKey);
       setSelectionHydrated(true);
     }
-  }, [selectionStorageKey, branchOptions, branchesQuery.isPending]);
+  }, [selectionStorageKey, branchOptions, branchesQuery.isPending,selectionHydrated]);
 
   const historyPayload = GetControlVacationHistoryQuery.data;
 
@@ -246,8 +250,9 @@ export default function ControlVacationsPage() {
   }, [hasAppliedFilters, historyPayload]);
 
   const handleApplyFilters = useCallback(
-    (filters: { identification_number?: string; work_area_id?: number }) => {
+    (filters: { full_name?: string; identification_number?: string; work_area_id?: number }) => {
       setFilterBarSubmitPending(true);
+      setFullNameFilter(filters.full_name ?? "");
       setIdentificationFilter(filters.identification_number ?? "");
       setWorkAreaFilter(filters.work_area_id ?? null);
 
@@ -260,6 +265,7 @@ export default function ControlVacationsPage() {
 
   const handleClearFilters = useCallback(() => {
     setFilterBarSubmitPending(true);
+    setFullNameFilter("");
     setIdentificationFilter("");
     setWorkAreaFilter(null);
 
@@ -371,8 +377,7 @@ export default function ControlVacationsPage() {
         />,
       ).toBlob();
 
-      const url = URL.createObjectURL(blob);
-      window.open(url, "_blank");
+      openPdfBlob(blob);
     } catch (error) {
       setShowAlert({
         show: true,

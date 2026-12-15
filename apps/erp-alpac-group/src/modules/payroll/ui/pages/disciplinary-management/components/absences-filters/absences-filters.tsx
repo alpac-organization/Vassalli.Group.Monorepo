@@ -24,6 +24,7 @@ import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
 
 const DEFAULT_VALUES: InternalFilterFormValues = {
+  full_name: "",
   identification_number: "",
   status: "all",
   source: "all",
@@ -44,7 +45,7 @@ export const AbsencesFilters = ({
     control,
     reset,
     watch,
-    formState: { isDirty },
+    formState: { isDirty, errors },
   } = useForm<InternalFilterFormValues>({
     mode: "onChange",
     defaultValues: DEFAULT_VALUES,
@@ -55,6 +56,7 @@ export const AbsencesFilters = ({
 
   const onSubmit: SubmitHandler<InternalFilterFormValues> = (values) => {
     onApply({
+      full_name: values.full_name.trim(),
       identification_number: values.identification_number.trim(),
       status: values.status,
       source: values.source,
@@ -74,7 +76,7 @@ export const AbsencesFilters = ({
         <div className="flex flex-col justify-center">
           <h3 className="m-0! p-0!">Filtros</h3>
           <small className="text-gray-500 dark:text-gray-300">
-            Filtra ausencias por identificación, estado, origen o rango de fechas
+            Filtra ausencias por nombre, identificación, estado, origen o rango de fechas
           </small>
         </div>
         {canWrite && (
@@ -90,7 +92,21 @@ export const AbsencesFilters = ({
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
+        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
+          <InputText
+            label="Nombre completo"
+            className={disciplinaryInputClassName}
+            labelClassName={disciplinaryLabelClassName}
+            type="text"
+            placeholder="Ingrese el nombre"
+            {...register("full_name", {
+              required: false,
+              setValueAs: (value: string) =>
+                value ? value.toString().trim() : "",
+            })}
+            error={errors.full_name?.message}
+          />
+
           <InputText
             label="Identificación"
             className={disciplinaryInputClassName}

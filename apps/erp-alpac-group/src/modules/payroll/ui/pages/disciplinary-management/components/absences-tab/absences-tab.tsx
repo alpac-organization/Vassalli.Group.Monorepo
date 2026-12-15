@@ -35,6 +35,7 @@ export const AbsencesTab = ({ canWrite = true }: AbsencesTabProps) => {
 
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] = useState<AbsencesFilterFormValues>({
+    full_name: "",
     identification_number: "",
     status: "all",
     source: "all",
@@ -55,6 +56,9 @@ export const AbsencesTab = ({ canWrite = true }: AbsencesTabProps) => {
       module_code: moduleCode,
       page_number: pageNumber,
       page_size: PAGE_SIZE,
+      ...(appliedFilters.full_name.trim() && {
+        full_name: appliedFilters.full_name.trim(),
+      }),
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
       }),
@@ -101,6 +105,7 @@ export const AbsencesTab = ({ canWrite = true }: AbsencesTabProps) => {
 
   const handleClearFilters = useCallback(() => {
     setAppliedFilters({
+      full_name: "",
       identification_number: "",
       status: "all",
       source: "all",

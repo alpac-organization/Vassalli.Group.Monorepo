@@ -2,15 +2,15 @@ import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContrac
 import {
   C,
   LOGO_MAX_HEIGHT,
-  LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { buildPeriodFileName, downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
-import { groupByWorkArea } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
+  countAreaItems,
+  filterAreasByConcept,
+  type PayrollConceptArea,
+} from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
 import { formatDate, formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 export type ConceptSummaryItem = {
@@ -23,7 +23,8 @@ export type ExportConceptSummaryExcelParams = {
   title: string;
   fileNamePrefix: string;
   concepts: ConceptSummaryItem[];
-  data: PayrollItemResponse[];
+  areas: PayrollConceptArea[];
+  totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -199,7 +200,8 @@ export async function exportConceptSummaryExcel({
   title,
   fileNamePrefix,
   concepts,
-  data,
+  areas,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -212,8 +214,7 @@ export async function exportConceptSummaryExcel({
     : "—";
 
   const grandTotal = concepts.reduce(
-    (sum, concept) =>
-      sum + data.reduce((s, item) => s + concept.getValue(item), 0),
+    (sum, concept) => sum + concept.getValue(totals),
     0,
   );
 
@@ -259,71 +260,37 @@ export async function exportConceptSummaryExcel({
   writeColumnHeaders(ws);
 
   for (const concept of concepts) {
-    const conceptItems = data.filter((item) => concept.getValue(item) > 0);
-    if (conceptItems.length === 0) continue;
+    const conceptAreas = filterAreasByConcept(areas, concept.getValue);
+    if (conceptAreas.length === 0) continue;
 
     writeConceptHeader(ws, concept.label);
 
-    const grouped = groupByWorkArea(conceptItems);
-    for (const [areaName, areaItems] of grouped) {
+    for (const { areaName, items: areaItems } of conceptAreas) {
       writeAreaHeader(ws, areaName);
       for (const item of areaItems) {
         writeDataRow(ws, item, periodLabel, concept.getValue);
       }
     }
 
-    const conceptTotal = conceptItems.reduce(
-      (sum, item) => sum + concept.getValue(item),
-      0,
+    const conceptTotal = concept.getValue(totals);
+    writeConceptTotalRow(
+      ws,
+      concept.label,
+      countAreaItems(conceptAreas),
+      conceptTotal,
     );
-    writeConceptTotalRow(ws, concept.label, conceptItems.length, conceptTotal);
   }
 
   writeGlobalTotalRow(ws, grandTotal);
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: LOGO_COLUMN_INDEX, row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {}
-  }
+  await appendExcelLogo(wb, ws, logoUrl, LOGO_COLUMN_INDEX);
 
-  const branchLabel = branchName?.trim() || "sin-sucursal";
-  const periodStart = startDate?.trim() || "sin-inicio";
-  const periodEnd = endDate?.trim() || "sin-fin";
-  const fileName =
-    `${fileNamePrefix}-${slugify(branchLabel)}-` +
-    `${slugify(periodStart)}-a-${slugify(periodEnd)}.xlsx`;
-
-  const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  const fileName = buildPeriodFileName({
+    prefix: `${fileNamePrefix}`,
+    branchName,
+    startDate,
+    endDate,
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+
+  await downloadWorkbook(wb, fileName);
 }

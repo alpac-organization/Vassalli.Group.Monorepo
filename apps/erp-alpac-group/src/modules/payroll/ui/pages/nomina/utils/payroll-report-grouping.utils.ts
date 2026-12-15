@@ -2,17 +2,24 @@ import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContrac
 import type { PayrollColumnDef } from "@app/modules/payroll/ui/pages/nomina/components/payroll-table/utils/payroll-columns";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 
-export function groupByWorkArea(
-  items: PayrollItemResponse[],
-): Map<string, PayrollItemResponse[]> {
-  const map = new Map<string, PayrollItemResponse[]>();
-  for (const item of items) {
-    const area = item.collaborator?.work_area?.trim() || "Sin Área";
-    if (!map.has(area)) map.set(area, []);
-    map.get(area)!.push(item);
-  }
-  return new Map([...map.entries()].sort(([a], [b]) => a.localeCompare(b)));
-}
+export type PayrollConceptArea = {
+  areaName: string;
+  items: PayrollItemResponse[];
+};
+
+export const filterAreasByConcept = (
+  areas: PayrollConceptArea[],
+  getValue: (item: PayrollItemResponse) => number,
+): PayrollConceptArea[] =>
+  areas
+    .map((area) => ({
+      areaName: area.areaName,
+      items: area.items.filter((item) => getValue(item) > 0),
+    }))
+    .filter((area) => area.items.length > 0);
+
+export const countAreaItems = (areas: PayrollConceptArea[]): number =>
+  areas.reduce((count, area) => count + area.items.length, 0);
 
 export function calcAreaTotals(
   items: PayrollItemResponse[],

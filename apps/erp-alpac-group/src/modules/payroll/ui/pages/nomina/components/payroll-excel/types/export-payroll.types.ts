@@ -1,7 +1,7 @@
-import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
+import type { PayrollReportData } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/types/payroll-pdf-types";
 import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-process.request";
 export type ExportPayrollExcelParams = {
-  data: PayrollItemResponse[];
+  report: PayrollReportData;
   visibleKeys: string[];
   companyName?: string | null;
   branchName?: string | null;

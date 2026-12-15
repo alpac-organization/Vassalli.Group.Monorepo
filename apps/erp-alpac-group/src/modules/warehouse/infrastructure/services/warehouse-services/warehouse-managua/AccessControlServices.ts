@@ -1,12 +1,14 @@
 import type { IHttpHandler } from "@app/core/ports";
-import type { IAccessControl } from "@app/modules/warehouse/application/interfaces/warehouse-interfaces/warehouse-managua/access-control/IAccessControl";
+import type {
+  DeleteReceptionEntranceRequest,
+  IAccessControl,
+} from "@app/modules/warehouse/application/interfaces/warehouse-interfaces/warehouse-managua/access-control/IAccessControl";
 import type { CreateAccessControlRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/create-access-control";
 import type { GetAccessControlRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/get-access-control";
 import type { GetReceptionEntranceDetailRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/get-access-control-detail";
 import type { UpdateReceptionEntranceRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/update-access-control";
 import type { ReceptionEntranceDetail } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control-detail";
 import type { GetReceptionEntrancesResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control";
-import type { AddDucatsToReceptionRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/add-ducats-to-reception";
 import { cleanParams } from "@app/shared/utils/object.utils";
 import type { GenerateExitAccessControlRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/generate-exit";
 
@@ -54,24 +56,23 @@ export class AccessControlServices implements IAccessControl {
     const { company_id, module_code, reception_id, reception_entrance_id, ...rest } = payload;
     const receptionEntranceId = reception_entrance_id || reception_id;
     const url = `/companies/${company_id}/modules/${module_code}/reception-entrances/${receptionEntranceId}`;
-    return this.httpHandler.patch<void>(url, cleanParams(rest));
+    return this.httpHandler.patch<void>(url, rest);
   }
 
-  public async addDucatsToReception(
-    payload: AddDucatsToReceptionRequest,
+  public async deleteAccessControl(
+    payload: DeleteReceptionEntranceRequest,
   ): Promise<void> {
-    const { company_id, module_code, ducat_numbers } = payload;
-    const receptionId = payload.reception_entrance_id || payload.reception_id;
-    const url = `/companies/${company_id}/modules/${module_code}/receptions/${receptionId}/ducats`;
-    return this.httpHandler.post<void>(url, { ducat_numbers });
+    const { company_id, module_code, reception_entrance_id } = payload;
+    const url = `/companies/${company_id}/modules/${module_code}/reception-entrances/${reception_entrance_id}`;
+    return this.httpHandler.delete<void>(url);
   }
 
   public async generateExitAccessControl(
     payload: GenerateExitAccessControlRequest,
   ): Promise<void> {
-    const { company_id, module_code, ...rest } = payload;
-    const receptionId = payload.reception_entrance_id || payload.reception_id;
-    const url = `/companies/${company_id}/modules/${module_code}/receptions/${receptionId}/exit`;
+    const { company_id, module_code, reception_id, reception_entrance_id, ...rest } = payload;
+    const receptionEntranceId = reception_entrance_id || reception_id;
+    const url = `/companies/${company_id}/modules/${module_code}/reception-entrances/${receptionEntranceId}/exit`;
     return this.httpHandler.post<void>(url, cleanParams(rest));
   }
 }

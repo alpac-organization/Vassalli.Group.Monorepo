@@ -48,15 +48,10 @@ const renderCostCenterCell = (costCenterInfo?: CostCenterInformation | null) => 
 
   return (
     <span
-      className="inline-flex flex-col gap-0.5 whitespace-nowrap"
+      className="inline-flex whitespace-nowrap"
       title={costCenterInfo?.description ?? label}
     >
       <Badges label={label} color={BADGE_COLORS.costCenter} className={COMPACT_BADGE_CLASS} />
-      {resolvedCode && resolvedName && (
-        <span className="text-[11px] text-slate-500 dark:text-slate-400">
-          Código: {resolvedCode}
-        </span>
-      )}
     </span>
   );
 };
@@ -79,7 +74,7 @@ export const getItemTotal = (item: InventoryEntryItemDetail): number =>
 export const ORDER_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
   {
     key: "product_code",
-    label: "Código",
+    label: "Código de producto",
     render: (item) =>
       renderBadgeCell(item.product_code?.toUpperCase() ?? null, BADGE_COLORS.product),
   },
@@ -93,7 +88,7 @@ export const ORDER_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
     label: "Cantidad",
     render: (item) => (
       <span className={NUMERIC_CELL_CLASS}>
-        {formatQuantity(item.quantity, item.unit_measure_symbol ?? item.unit_measure_name)}
+        {formatQuantity(item.quantity, item.unit_measure_name ?? item.unit_measure_symbol)}
       </span>
     ),
   },
@@ -132,7 +127,7 @@ export const ORDER_ITEMS_COLUMNS: TableColumn<InventoryEntryItemDetail>[] = [
 export const REQUEST_ITEMS_COLUMNS: TableColumn<InventoryEntryPurchaseRequestItem>[] = [
   {
     key: "product_code",
-    label: "Código",
+    label: "Código de producto",
     render: (item) =>
       renderBadgeCell(item.product_code?.toUpperCase() ?? null, BADGE_COLORS.product),
   },
@@ -146,7 +141,7 @@ export const REQUEST_ITEMS_COLUMNS: TableColumn<InventoryEntryPurchaseRequestIte
     label: "Cantidad",
     render: (item) => (
       <span className={NUMERIC_CELL_CLASS}>
-        {formatQuantity(item.quantity, item.unit_measure_symbol ?? item.unit_measure_name)}
+        {formatQuantity(item.quantity, item.unit_measure_name ?? item.unit_measure_symbol)}
       </span>
     ),
   },

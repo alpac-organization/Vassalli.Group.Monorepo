@@ -2,7 +2,6 @@ import type { GetAccessControlRequest } from "@app/modules/warehouse/domain/ApiC
 import type { GetReceptionEntranceDetailRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/get-access-control-detail";
 import type { CreateAccessControlRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/create-access-control";
 import type { UpdateReceptionEntranceRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/update-access-control";
-import type { AddDucatsToReceptionRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/add-ducats-to-reception";
 import type { GetReceptionEntrancesResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control";
 import type { ReceptionEntranceDetail } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control-detail";
 import { AccessControlServices } from "@app/modules/warehouse/infrastructure/services/warehouse-services/warehouse-managua/AccessControlServices";
@@ -10,6 +9,7 @@ import { warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { GenerateExitAccessControlRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/generate-exit";
+import type { DeleteReceptionEntranceRequest } from "@app/modules/warehouse/application/interfaces/warehouse-interfaces/warehouse-managua/access-control/IAccessControl";
 
 type UseAccessControlProps = {
 	payloadAccessControl: GetAccessControlRequest;
@@ -82,13 +82,13 @@ export const useAccessControl = (props: UseAccessControlProps) => {
 		},
 	});
 
-	const AddDucatsToReception = useMutation<
+	const DeleteAccessControl = useMutation<
 		void | null,
 		ApiErrorResponse,
-		AddDucatsToReceptionRequest
+		DeleteReceptionEntranceRequest
 	>({
 		mutationFn: (payload) =>
-			warehouseManaguaServices.addDucatsToReception(payload),
+			warehouseManaguaServices.deleteAccessControl(payload),
 		onSuccess: () => {
 			queryClient.invalidateQueries({ queryKey: ["access-control"] });
 			queryClient.invalidateQueries({ queryKey: ["access-control-detail"] });
@@ -113,7 +113,7 @@ export const useAccessControl = (props: UseAccessControlProps) => {
 		GetAccessControlDetail,
 		CreateAccessControl,
 		UpdateAccessControl,
-		AddDucatsToReception,
+		DeleteAccessControl,
 		GenerateExitAccessControl,
 	};
 };

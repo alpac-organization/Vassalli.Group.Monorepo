@@ -5,7 +5,6 @@ import {
 } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/constants/consolidated-area-columns";
 import type { ConsolidatedAreaPdfProps } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/types/consolidated-area-report.types";
 import type { ConsolidatedAreaRow } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/types/consolidated-area-report.types";
-import { buildConsolidatedAreaRows } from "@app/modules/payroll/ui/pages/nomina/components/consolidated-area-report/utils/build-consolidated-area-rows";
 import { getSignaturesForPayroll } from "@app/modules/payroll/ui/pages/nomina/components/check-pdf/utils/getSignatures";
 import {
   getPdfColumnStyle,
@@ -57,8 +56,7 @@ function DataRow({
 }
 
 export function ConsolidatedAreaPdfDocument({
-  data,
-  inssInformation,
+  report,
   branchName,
   companyName,
   startDate,
@@ -70,7 +68,7 @@ export function ConsolidatedAreaPdfDocument({
 }: ConsolidatedAreaPdfProps) {
   const { urlImage } = useCompanyStore();
   const signatures = getSignaturesForPayroll(companyName ?? "", branchName);
-  const { rows, grandTotal } = buildConsolidatedAreaRows(data, inssInformation);
+  const { rows, grandTotal } = report;
 
   const preparedName = preparedBy?.name ?? signatures.solicitado.name;
   //   const reviewedName = reviewedBy?.name ?? signatures.revisado.name;

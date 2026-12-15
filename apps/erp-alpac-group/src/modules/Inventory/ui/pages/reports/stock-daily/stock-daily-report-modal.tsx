@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Modal } from "@alpac/design-system";
+import { Modal, ScrollArea } from "@alpac/design-system";
 import { Loader } from "@app/shared/components/loaders/loader";
 
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -84,28 +84,35 @@ export const StockDailyReportModal = function ({
          title="Stock diario"
          description="Aplica los filtros y genera el reporte en PDF o Excel."
          size="3xl"
-         variant="form"
+         variant="default"
+         panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+         contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-         {isGenerating && <Loader title="Generando reporte de stock diario..." />}
+         <ScrollArea
+            className="min-h-0 flex-1"
+            contentClassName="max-h-[calc(100dvh-10rem)] pb-2"
+         >
+            {isGenerating && <Loader title="Generando reporte de stock diario..." />}
 
-         <StockDailyReportFilters
-            filters={filters}
-            onApply={handleGenerate}
-            onClear={() => setFilters({
-               branch_ids: branchId ? [branchId] : [],
-               area_ids: [],
-               cost_center_ids: [],
-               category_ids: [],
-               usage_types: [],
-               product_code: "",
-               product_name: "",
-               format: "pdf",
-            })}
-            applyLabel="Exportar PDF"
-            forceEnableApply
-         />
+            <StockDailyReportFilters
+               filters={filters}
+               onApply={handleGenerate}
+               onClear={() => setFilters({
+                  branch_ids: branchId ? [branchId] : [],
+                  area_ids: [],
+                  cost_center_ids: [],
+                  category_ids: [],
+                  usage_types: [],
+                  product_code: "",
+                  product_name: "",
+                  format: "pdf",
+               })}
+               applyLabel="Exportar PDF"
+               forceEnableApply
+            />
 
-         {AlertComponent}
+            {AlertComponent}
+         </ScrollArea>
       </Modal>
    );
 };

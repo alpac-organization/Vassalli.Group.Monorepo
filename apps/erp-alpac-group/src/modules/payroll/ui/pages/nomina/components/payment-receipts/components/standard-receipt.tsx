@@ -43,6 +43,7 @@ export function StandardPage({
     { label: "IR", value: item.ir ?? 0 },
     { label: "INSS", value: item.inss ?? 0 },
     { label: "Ausencias", value: deductions?.Absences ?? 0 },
+    { label: "Sanción", value: deductions?.Sanction ?? 0 },
     { label: "Préstamos", value: deductions?.Loans ?? 0 },
     { label: "Embargos judiciales", value: deductions?.JudicialSeizures ?? 0 },
     { label: "Embargo alimenticio", value: deductions?.ChildSupportGarnishment ?? 0 },
@@ -52,21 +53,19 @@ export function StandardPage({
       label: "Deducción por uniforme",
       value: deductions?.UniformDeduction ?? 0,
     },
+    { label: "Faltante de caja", value: deductions?.CashShortage ?? 0 },
+    {
+      label: "Deducción por pérdidas",
+      value: deductions?.DeductionForLossesBulk ?? 0,
+    },
     { label: "Otras deducciones", value: deductions?.OtherDeductions ?? 0 },
     { label: "Adelanto de salario", value: deductions?.SalaryAdvance ?? 0 },
-    {
-      label: "Adelanto de aguinaldo",
-      value: deductions?.ChristmasBonusAdvance ?? 0,
-    },
   ].filter((l) => {
     return l.value > 0;
   });
   const monthlySalary = item.biweekly_salary * 2;
   const totalIngresos = item.total_income ?? item.gross_salary ?? 0;
-  const totalEgresos = deductionLines.reduce(
-    (acc, line) => acc + line.value,
-    0,
-  );
+  const totalEgresos = item.total_deducctions ?? 0;
 
   const pageSize = getStandardPageSize(
     incomeLines.length,

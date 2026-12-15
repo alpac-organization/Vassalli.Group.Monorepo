@@ -1,19 +1,20 @@
+import type { EmployeeReceivablesReport } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import { formatDate } from "@app/shared/utils/string.utils";
 import type { EmployeeReceivableItem } from "@app/modules/payroll/ui/pages/nomina/components/employee-receivables-pdf/employee-receivables-pdf-document";
 import {
   C,
   LOGO_MAX_HEIGHT,
-  LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { downloadWorkbook, slugify } from "@app/modules/payroll/ui/utils/reports/report-file";
 import type { Worksheet } from "exceljs";
 
 export type ExportEmployeeReceivablesExcelParams = {
   data: EmployeeReceivableItem[];
+  totals: EmployeeReceivablesReport["totals"];
+  exchangeRate?: number | null;
+  exchangeRateDate?: string | null;
   companyName: string;
   branchName?: string | null;
   logoUrl?: string | null;
@@ -168,9 +169,9 @@ function buildRowValues(item: EmployeeReceivableItem): (string | number)[] {
     item.noCuotasQuincenal,
     item.cuotasPagadas,
     item.cuotasPendientes,
-    item.dolares.cuotasPagadas,
-    item.dolares.montoCuotas,
-    item.dolares.cuotasPendientes,
+    item.dolares?.cuotasPagadas ?? "—",
+    item.dolares?.montoCuotas ?? "—",
+    item.dolares?.cuotasPendientes ?? "—",
     item.cordobas.cuotasPagadas,
     item.cordobas.montoCuotas,
     item.cordobas.cuotasPendientes,
@@ -203,43 +204,16 @@ function writeDataRow(ws: Worksheet, item: EmployeeReceivableItem) {
   }
 }
 
-function computeTotals(data: EmployeeReceivableItem[]) {
-  return {
-    dolaresCuotasPagadas: data.reduce(
-      (sum, item) => sum + (item.dolares.cuotasPagadas || 0),
-      0,
-    ),
-    dolaresMontoCuotas: data.reduce(
-      (sum, item) => sum + (item.dolares.montoCuotas || 0),
-      0,
-    ),
-    dolaresCuotasPendientes: data.reduce(
-      (sum, item) => sum + (item.dolares.cuotasPendientes || 0),
-      0,
-    ),
-    cordobasCuotasPagadas: data.reduce(
-      (sum, item) => sum + (item.cordobas.cuotasPagadas || 0),
-      0,
-    ),
-    cordobasMontoCuotas: data.reduce(
-      (sum, item) => sum + (item.cordobas.montoCuotas || 0),
-      0,
-    ),
-    cordobasCuotasPendientes: data.reduce(
-      (sum, item) => sum + (item.cordobas.cuotasPendientes || 0),
-      0,
-    ),
-  };
-}
-
 export async function exportEmployeeReceivablesExcel({
   data,
+  totals,
+  exchangeRate,
+  exchangeRateDate,
   companyName,
   branchName,
   logoUrl,
 }: ExportEmployeeReceivablesExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
-  const totals = computeTotals(data);
 
   const wb = new Workbook();
   wb.creator = "ALPAC ERP";
@@ -268,8 +242,17 @@ export async function exportEmployeeReceivablesExcel({
     cell.alignment = { horizontal: "center", vertical: "middle" };
   }
 
-  if (branchName?.trim()) {
-    const row = ws.addRow([branchName.trim()]);
+  const subtitle = [
+    branchName?.trim(),
+    exchangeRate != null
+      ? `Tasa de cambio: C$ ${exchangeRate}${exchangeRateDate ? ` (${formatDate(exchangeRateDate)})` : ""}`
+      : "",
+  ]
+    .filter(Boolean)
+    .join("  |  ");
+
+  if (subtitle) {
+    const row = ws.addRow([subtitle]);
     ws.mergeCells(2, 1, 2, COL_COUNT);
     row.height = 18;
     const cell = row.getCell(1);
@@ -293,12 +276,12 @@ export async function exportEmployeeReceivablesExcel({
       "",
       "",
       "",
-      totals.dolaresCuotasPagadas,
-      totals.dolaresMontoCuotas,
-      totals.dolaresCuotasPendientes,
-      totals.cordobasCuotasPagadas,
-      totals.cordobasMontoCuotas,
-      totals.cordobasCuotasPendientes,
+      totals.dollars.amount_paid,
+      totals.dollars.installment,
+      totals.dollars.balance,
+      totals.cordobas.amount_paid,
+      totals.cordobas.installment,
+      totals.cordobas.balance,
     ];
     const row = ws.addRow(totalRowValues);
     row.height = 16;
@@ -317,33 +300,7 @@ export async function exportEmployeeReceivablesExcel({
     }
   }
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: Math.max(0, COL_COUNT - 4), row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {}
-  }
+  await appendExcelLogo(wb, ws, logoUrl, Math.max(0, COL_COUNT - 4));
 
   const companyLabel = companyName?.trim() || "sin-empresa";
   const branchLabel = branchName?.trim() || "sin-sucursal";
@@ -351,14 +308,5 @@ export async function exportEmployeeReceivablesExcel({
     `saldos-por-cobrar-empleados-${slugify(companyLabel)}-` +
     `${slugify(branchLabel)}.xlsx`;
 
-  const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+  await downloadWorkbook(wb, fileName);
 }

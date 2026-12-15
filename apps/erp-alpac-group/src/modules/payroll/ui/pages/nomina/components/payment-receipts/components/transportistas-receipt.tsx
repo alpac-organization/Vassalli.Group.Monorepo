@@ -10,7 +10,6 @@ import {
   INSS_PERCENTAGE,
 } from "@app/modules/payroll/ui/pages/nomina/components/payment-receipts/constants/payment-receipts.constants";
 import { TravelRouteRow } from "@app/modules/payroll/ui/pages/nomina/components/payment-receipts/payment-receipt";
-import { parseAdditionalDeductions } from "@app/modules/payroll/ui/pages/nomina/components/payroll-table/utils/parse-additional-deductions";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 export function TransportistasPage({
   item,
@@ -40,33 +39,8 @@ export function TransportistasPage({
     },
   ].filter((l) => l.value > 0);
 
-  const deductions = parseAdditionalDeductions(item.deductions_additional_data);
-
-  const deductionLines: { label: string; value: number }[] = [
-    {
-      label: "Total de deducciones legales",
-      value: item.total_legal_deductions ?? 0,
-    },
-    { label: "Ausencias", value: item.Absences ?? 0 },
-    { label: "Préstamos", value: item.Loans ?? 0 },
-    { label: "Embargos judiciales", value: item.JudicialSeizures ?? 0 },
-    {
-      label: "Embargo alimenticio",
-      value:
-        item.ChildSupportGarnishment ??
-        deductions?.ChildSupportGarnishment ??
-        0,
-    },
-    { label: "Llegadas tardes", value: item.LateArrivals ?? 0 },
-    { label: "Purísima", value: item.Purisima ?? 0 },
-    { label: "Deducción por uniforme", value: item.UniformDeduction ?? 0 },
-    { label: "Otras deducciones", value: item.OtherDeductions ?? 0 },
-  ].filter((l) => l.value > 0);
   const totalIngresos = item.total_income ?? item.gross_salary ?? 0;
-  const totalEgresos = deductionLines.reduce(
-    (acc, line) => acc + line.value,
-    0,
-  );
+  const totalEgresos = item.total_deducctions ?? 0;
   const otrasDeductions = totalEgresos - (item.ir ?? 0) - (item.inss ?? 0);
 
   const pageSize = getTransportistasPageSize(

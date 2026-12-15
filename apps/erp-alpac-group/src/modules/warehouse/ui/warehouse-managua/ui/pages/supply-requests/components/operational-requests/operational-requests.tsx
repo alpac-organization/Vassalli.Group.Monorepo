@@ -1,13 +1,13 @@
 import { useCallback, useMemo, useState } from "react";
 
-import type { OutflowStatus } from "@app/core/enums/outflow-status.enum";
 import { OutflowStatus as OutflowStatusValues } from "@app/core/enums/outflow-status.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
 import type { ReasonUse } from "@app/core/enums/reason-use.enum";
-import { Avatar, Badges, Button, DataTable, Modal, Pagination, SectionHeader, type TableColumn } from "@alpac/design-system";
+import { Badges, Button, DataTable, Modal, Pagination, ScrollArea, SectionHeader, type TableColumn } from "@alpac/design-system";
 import { InventoryStockStatus } from "@app/core/enums/inventory-stock-status.enum";
 import { InventoryStockStatusColorBadges } from "@app/modules/Inventory/ui/pages/inventory-control/views/stock-control/stock-control.variants";
-import { Building2, CalendarDays, ClipboardList, FileText, Truck, UserCheck, Users, UserX, Warehouse } from "lucide-react";
+import { FileText, Truck, UserCheck, UserIcon, Users, UserX, Warehouse } from "lucide-react";
+import { formatDateTime } from "@app/modules/Inventory/ui/pages/entry-output/components/entradas/components/entradas-detail-modal/entradas-detail-modal.utils";
 import { pdf } from "@react-pdf/renderer";
 
 import { Loader } from "@app/shared/components/loaders/loader";
@@ -35,25 +35,39 @@ import { ApproveRequestModal } from "../approve-request-modal/approve-request-mo
 import { DeclineRequestModal } from "../decline-request-modal/decline-request-modal";
 import { CreateReturnModal } from "@app/modules/Inventory/ui/pages/entry-output/components/returns/create-return-modal";
 import { SupplyRequestPDF } from "./reports/supply-request-pdf/supply-request-pdf";
-import { REQUEST_STATUS_TABS, getStatusBadgeClassName, getReasonBadgeClassName } from "../../utils/request-status";
-import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
+import { getStatusBadgeClassName, getReasonBadgeClassName } from "../../utils/request-status";
+
+const ICON_CLASS = "text-slate-500 dark:text-slate-300";
+
+const formatItemWithUnit = (qty: number | null | undefined, item: SupplyRequestItemDetail) => {
+  const unit = item.unit_measure_name ?? item.unit_measure_symbol ?? "";
+  const safeQty = qty ?? 0;
+  return unit ? `${safeQty} ${unit}` : String(safeQty);
+};
 
 const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
   {
+    key: "product_code",
+    label: "Código de producto",
+    render: (item) =>
+      item.product_code ? (
+        <Badges
+          color="info"
+          className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 font-mono!"
+          label={item.product_code}
+        />
+      ) : (
+        "—"
+      ),
+  },
+  {
     key: "product_stock_name",
     label: "Insumo",
-    render: (item) => item.product_stock_name ?? "—",
-  },
-  {
-    key: "product_code",
-    label: "Código",
-    render: (item) => item.product_code ?? "—",
-  },
-  {
-    key: "unit_measure_name",
-    label: "U/M",
-    render: (item) =>
-      item.unit_measure_symbol ?? item.unit_measure_name ?? "—",
+    render: (item) => (
+      <span className="font-medium text-slate-800 dark:text-slate-100">
+        {item.product_stock_name ?? "—"}
+      </span>
+    ),
   },
   {
     key: "cost_center_name",
@@ -77,14 +91,18 @@ const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
   {
     key: "amount",
     label: "Solicitado",
-    render: (item) => <span className="font-medium">{item.amount}</span>,
+    render: (item) => (
+      <span className="font-medium tabular-nums">
+        {formatItemWithUnit(item.amount, item)}
+      </span>
+    ),
   },
   {
     key: "returned_quantity",
     label: "Devuelto",
     render: (item) => (
-      <span className="font-medium text-amber-700 dark:text-amber-300">
-        {item.returned_quantity ?? 0}
+      <span className="font-medium tabular-nums text-amber-700 dark:text-amber-300">
+        {formatItemWithUnit(item.returned_quantity ?? 0, item)}
       </span>
     ),
   },
@@ -96,8 +114,8 @@ const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
         item.remaining_returnable_quantity ??
         Math.max(0, item.amount - (item.returned_quantity ?? 0));
       return (
-        <span className="font-semibold text-emerald-700 dark:text-emerald-300">
-          {used}
+        <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-300">
+          {formatItemWithUnit(used, item)}
         </span>
       );
     },
@@ -313,16 +331,6 @@ export const OperationalRequests = function () {
     }));
   }, []);
 
-  const selectedStatusTab = filters.status ?? "";
-
-  const handleStatusTabChange = useCallback((status: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      status: status ? (status as OutflowStatus) : undefined,
-      page_number: 1,
-    }));
-  }, []);
-
   const handleCloseDetail = useCallback(() => {
     setSelectedSupplyRequestId(null);
   }, []);
@@ -402,267 +410,305 @@ export const OperationalRequests = function () {
         onApply={handleApplyFilters}
       />
 
-      <div className="relative">
-        <DataTable
-          isLoading={isPending || isFetching}
-          title="Solicitudes de Insumos"
-          data={memoizedRows}
-          columns={columns}
-          pagination={
-            <Pagination
-              pageSize={supplyRequestsData?.page_size ?? 0}
-              totalRecords={supplyRequestsData?.total ?? 0}
-              currentPage={supplyRequestsData?.page_number ?? 0}
-              onPageChange={handlePageChange}
-            />
-          }
-        />
-        <StatusTabsOverlay
-          tabs={REQUEST_STATUS_TABS}
-          activeTab={selectedStatusTab}
-          onChange={handleStatusTabChange}
-        />
-      </div>
+      <DataTable
+        isLoading={isPending || isFetching}
+        title="Solicitudes de Insumos"
+        data={memoizedRows}
+        columns={columns}
+        pagination={
+          <Pagination
+            pageSize={supplyRequestsData?.page_size ?? 0}
+            totalRecords={supplyRequestsData?.total ?? 0}
+            currentPage={supplyRequestsData?.page_number ?? 0}
+            onPageChange={handlePageChange}
+          />
+        }
+      />
 
       <Modal
         isOpen={Boolean(selectedSupplyRequestId)}
         onClose={handleCloseDetail}
-        title="Detalle de solicitud de inventario"
-        description="Consulta la información general, ítems y auditoría de la solicitud."
         variant="default"
-        size="6xl"
-        panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
-        contentClassName="flex min-h-0 flex-1 flex-col"
+        size="7xl"
+        panelClassName="flex h-[min(calc(100dvh-2rem),56rem)] max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+        contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-        {isDetailLoading ? (
-          <div className="py-8">
-            <Loader title="Cargando detalle de la solicitud..." />
-          </div>
-        ) : !detailData ? (
-          <div className="py-6 text-center text-sm text-slate-500 dark:text-slate-400">
-            No se encontró información de la solicitud.
-          </div>
-        ) : (
-          <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <Badges
-                  color="info"
-                  className="bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800"
-                  label={detailData.supply_request_code ?? "—"}
-                />
-                <Badges
-                  color="info"
-                  className="bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800"
-                  label={
-                    detailData.po_code ??
-                    detailData.operational_order_information?.po_code ??
-                    "—"
-                  }
-                />
-                {detailData.outflow_status === "Approved" ? (
-                  <button
-                    type="button"
-                    onClick={() => void handleGenerateSupplyPdf()}
-                    disabled={isGeneratingSupplyPdf}
-                    className="inline-flex items-center justify-center rounded-md border border-slate-300 p-2 text-slate-600 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-300 dark:hover:bg-slate-700"
-                    title="Generar imprimible PDF"
-                  >
-                    <FileText size={18} />
-                  </button>
-                ) : null}
-              </div>
-              <Badges
-                color="info"
-                className={getStatusBadgeClassName(detailData.outflow_status)}
-                label={
-                  OutflowStatusValues[detailData.outflow_status]?.label ??
-                  String(detailData.outflow_status)
+        <ScrollArea contentClassName="pb-4">
+          <div className="flex flex-col gap-5" aria-busy={isDetailLoading}>
+            <div className="pr-10">
+              <SectionHeader
+                title={
+                  detailData?.supply_request_code
+                    ? `Solicitud: ${detailData.supply_request_code.toUpperCase()}`
+                    : "Detalle de solicitud de inventario"
                 }
-              />
+                subtitle="Consulta la información general, responsables e insumos de la solicitud."
+              >
+                {detailData ? (
+                  <>
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      <span>Estado:</span>
+                      <Badges
+                        color="info"
+                        className={`${getStatusBadgeClassName(detailData.outflow_status)} whitespace-nowrap`}
+                        label={
+                          OutflowStatusValues[detailData.outflow_status]?.label ??
+                          String(detailData.outflow_status)
+                        }
+                      />
+                    </span>
+
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      <span>Motivo de uso:</span>
+                      <Badges
+                        color="info"
+                        className={`${getReasonBadgeClassName(detailData.reason_use)} whitespace-nowrap`}
+                        label={
+                          ReasonUseValues[detailData.reason_use]?.label ??
+                          String(detailData.reason_use)
+                        }
+                      />
+                    </span>
+
+                    {(detailData.po_code ?? detailData.operational_order_information?.po_code) ? (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <span>Orden operativa:</span>
+                        <Badges
+                          color="info"
+                          className="bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800 whitespace-nowrap"
+                          label={
+                            detailData.po_code ??
+                            detailData.operational_order_information?.po_code ??
+                            "—"
+                          }
+                        />
+                      </span>
+                    ) : null}
+                  </>
+                ) : null}
+              </SectionHeader>
             </div>
 
-            <div className="flex flex-col gap-3 border-t border-slate-200 pt-3 dark:border-neutral-600">
-              <h3 className="text-[13px] font-semibold text-slate-600 dark:text-slate-200">
-                Solicitante
-              </h3>
-
-              <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-neutral-700 dark:bg-neutral-900/40 sm:flex-row sm:items-center sm:justify-between">
-                <Avatar
-                  label={detailData.requested_by_user_name || "—"}
-                  description={detailData.requested_by_user_email || undefined}
-                  pictureUrl={detailData.requested_by_user_picture_url || undefined}
-                />
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <DetailField
-                    compact
-                    icon={<Building2 size={16} />}
-                    label="Área"
-                    value={
-                      detailData.work_area_information?.work_area_name ??
-                      detailData.work_area_name ??
-                      "—"
-                    }
+            {isDetailLoading ? (
+              <div className="py-8">
+                <Loader title="Cargando detalle de la solicitud..." />
+              </div>
+            ) : !detailData ? (
+              <div className="rounded-xl border border-dashed border-slate-200 py-8 text-center text-sm text-slate-500 dark:border-neutral-700 dark:text-slate-400">
+                No se encontró información de la solicitud.
+              </div>
+            ) : (
+              <>
+                <div className="flex flex-col gap-3">
+                  <SectionHeader
+                    title="Información general"
+                    subtitle="Almacén, área de trabajo, activo fijo, cliente y justificación de la solicitud."
                   />
-                  <DetailField
-                    compact
-                    icon={<CalendarDays size={16} />}
-                    label="Fecha de solicitud"
-                    value={
-                      detailData.created_at
-                        ? new Date(detailData.created_at).toLocaleDateString()
-                        : "—"
+
+                  <div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
+                    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <DetailField
+                        label="Almacén y área"
+                        value={
+                          detailData.warehouse_information?.code ??
+                          detailData.warehouse_code ??
+                          "—"
+                        }
+                        description={
+                          detailData.work_area_information?.work_area_name ??
+                          detailData.work_area_name ??
+                          "—"
+                        }
+                        icon={<Warehouse size={18} className={ICON_CLASS} aria-hidden />}
+                      />
+
+                      {detailData.equipment_information ? (
+                        <DetailField
+                          label="Activo fijo"
+                          value={
+                            [
+                              detailData.equipment_information.code,
+                              detailData.equipment_information.brand,
+                              detailData.equipment_information.model,
+                            ]
+                              .filter(Boolean)
+                              .join(" - ") || "—"
+                          }
+                          icon={<Truck size={18} className={ICON_CLASS} aria-hidden />}
+                        />
+                      ) : null}
+
+                      {detailData.customer_information ? (
+                        <DetailField
+                          label="Cliente"
+                          value={detailData.customer_information.legal_name ?? "—"}
+                          icon={<Users size={18} className={ICON_CLASS} aria-hidden />}
+                        />
+                      ) : null}
+
+                      {detailData.duca_or_transport_order ? (
+                        <DetailField
+                          label="DUCA / Orden de transporte"
+                          value={detailData.duca_or_transport_order}
+                          icon={<FileText size={18} className={ICON_CLASS} aria-hidden />}
+                        />
+                      ) : null}
+
+                      <DetailField
+                        label="Justificación"
+                        value={
+                          detailData.justification ? (
+                            <span className="whitespace-pre-line">{detailData.justification}</span>
+                          ) : (
+                            "—"
+                          )
+                        }
+                        icon={<FileText size={18} className={ICON_CLASS} aria-hidden />}
+                        containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  <SectionHeader
+                    title="Responsables de la solicitud"
+                    subtitle="Usuario solicitante y aprobación o anulación de la solicitud."
+                  />
+
+                  <div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
+                    <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                      <DetailField
+                        label="Solicitado por"
+                        value={detailData.requested_by_user_name || "—"}
+                        description={
+                          detailData.created_at
+                            ? `Solicitada: ${formatDateTime(detailData.created_at)}`
+                            : undefined
+                        }
+                        avatar={
+                          detailData.requested_by_user_name
+                            ? {
+                                label: detailData.requested_by_user_name,
+                                pictureUrl: detailData.requested_by_user_picture_url || undefined,
+                              }
+                            : undefined
+                        }
+                        icon={
+                          detailData.requested_by_user_name ? undefined : (
+                            <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                          )
+                        }
+                      />
+
+                      {detailData.approved_by_user_chief_name ? (
+                        <DetailField
+                          label="Aprobado por (Jefe)"
+                          value={detailData.approved_by_user_chief_name}
+                          description={
+                            detailData.approved_at
+                              ? `Aprobada: ${formatDateTime(detailData.approved_at)}`
+                              : undefined
+                          }
+                          avatar={{
+                            label: detailData.approved_by_user_chief_name,
+                            pictureUrl:
+                              detailData.approved_by_user_chief_picture_url || undefined,
+                          }}
+                        />
+                      ) : null}
+
+                      {detailData.annulled_by_user_chief_name ? (
+                        <DetailField
+                          label="Anulado por"
+                          value={detailData.annulled_by_user_chief_name}
+                          icon={<UserX size={18} className={ICON_CLASS} aria-hidden />}
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="min-w-0 [&>div]:h-auto [&>div]:flex-none">
+                  <DataTable
+                    title="Información de insumos"
+                    maxHeight="none"
+                    toolbarEnd={
+                      <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-neutral-800 dark:text-slate-300">
+                        {detailData.items.length}{" "}
+                        {detailData.items.length === 1 ? "insumo" : "insumos"}
+                      </span>
                     }
+                    data={detailData.items}
+                    columns={supplyRequestItemColumns}
                   />
                 </div>
-              </div>
-
-              <h3 className="text-[13px] font-semibold text-slate-600 dark:text-slate-200">
-                Información de la solicitud
-              </h3>
-
-              <div className="grid grid-cols-1 gap-3 rounded-xl border border-slate-200 p-3 dark:border-neutral-700 sm:grid-cols-2 lg:grid-cols-3">
-                <DetailField
-                  compact
-                  icon={<Warehouse size={16} />}
-                  label="Almacén"
-                  value={
-                    detailData.warehouse_information?.code ??
-                    detailData.warehouse_code ??
-                    "—"
-                  }
-                />
-                <DetailField
-                  compact
-                  icon={<ClipboardList size={16} />}
-                  label="Motivo de uso"
-                  value={
-                    <Badges
-                      color="info"
-                      className={getReasonBadgeClassName(detailData.reason_use)}
-                      label={
-                        ReasonUseValues[detailData.reason_use]?.label ??
-                        String(detailData.reason_use)
-                      }
-                    />
-                  }
-                />
-                {detailData.equipment_information ? (
-                  <DetailField
-                    compact
-                    icon={<Truck size={16} />}
-                    label="Activo fijo"
-                    value={
-                      [
-                        detailData.equipment_information.code,
-                        detailData.equipment_information.brand,
-                        detailData.equipment_information.model,
-                      ]
-                        .filter(Boolean)
-                        .join(" - ") || "—"
-                    }
-                  />
-                ) : null}
-                {detailData.customer_information ? (
-                  <DetailField
-                    compact
-                    icon={<Users size={16} />}
-                    label="Cliente"
-                    value={detailData.customer_information.legal_name ?? "—"}
-                  />
-                ) : null}
-                {detailData.duca_or_transport_order ? (
-                  <DetailField
-                    compact
-                    icon={<FileText size={16} />}
-                    label="DUCA / Orden de transporte"
-                    value={detailData.duca_or_transport_order}
-                  />
-                ) : null}
-              </div>
-
-              <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50/70 p-2 dark:border-neutral-700 dark:bg-neutral-900/40">
-                <FileText className="mt-0.5 shrink-0 text-slate-400" size={14} />
-                <div className="flex min-w-0 flex-col gap-0.5">
-                  <span className="text-[10px] font-bold uppercase tracking-widest text-slate-500 dark:text-slate-400">
-                    Justificación
-                  </span>
-                  <p className="m-0 max-h-16 overflow-y-auto text-[12px] leading-snug text-slate-700 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:text-slate-200">
-                    {detailData.justification ?? "—"}
-                  </p>
-                </div>
-              </div>
-
-              {detailData.approved_by_user_chief_name ||
-              detailData.annulled_by_user_chief_name ? (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {detailData.approved_by_user_chief_name ? (
-                    <DetailField
-                      compact
-                      icon={<UserCheck size={16} />}
-                      label="Aprobado por"
-                      value={detailData.approved_by_user_chief_name}
-                    />
-                  ) : null}
-                  {detailData.annulled_by_user_chief_name ? (
-                    <DetailField
-                      compact
-                      icon={<UserX size={16} />}
-                      label="Anulado por"
-                      value={detailData.annulled_by_user_chief_name}
-                    />
-                  ) : null}
-                </div>
-              ) : null}
-            </div>
-
-            <div className="shrink-0 border-t border-slate-200 pt-3 dark:border-neutral-700 [&>div]:h-auto [&>div]:flex-none">
-              <DataTable
-                title={`Ítems (${detailData.items.length})`}
-                data={detailData.items}
-                columns={supplyRequestItemColumns}
-              />
-            </div>
-
-            {detailData.outflow_status === "PendingReview" ? (
-              <div className="flex items-center justify-end gap-3 border-t border-slate-600 pt-3 dark:border-neutral-600">
-                <Button
-                  label="Anular"
-                  size="small"
-                  onClick={() => {
-                    setDeclineObservations("");
-                    setDeclineError("");
-                    setIsDeclineModalOpen(true);
-                  }}
-                  className="rounded-md! h-10 px-4! border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-500/20 hover:border-red-400 dark:hover:border-red-500/60 hover:text-red-700 dark:hover:text-red-300 shadow-sm transition-all duration-200"
-                />
-                <Button
-                  label="Aprobar"
-                  size="small"
-                  onClick={() => {
-                    setApproveObservations("");
-                    setSelectedReasonId("");
-                    setApproveError("");
-                    setIsApproveModalOpen(true);
-                  }}
-                  className="rounded-md! h-11 px-6! border border-emerald-200 dark:border-emerald-500/30 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-500/20 hover:border-emerald-400 dark:hover:border-emerald-500/60 hover:text-emerald-700 dark:hover:text-emerald-300 shadow-sm transition-all duration-200 text-[14px] font-semibold"
-                />
-              </div>
-            ) : (detailData.can_generate_return ??
-                (detailData.outflow_status === "Approved" &&
-                  detailData.inventory_output_status === "Dispatched")) ? (
-              <div className="flex items-center justify-end gap-3 border-t border-slate-200 pt-4 dark:border-neutral-700">
-                <Button
-                  label="Generar devolución"
-                  size="small"
-                  onClick={() => setIsReturnModalOpen(true)}
-                  className="rounded-md! h-10 px-5! border border-amber-200 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-500/20 hover:border-amber-400 dark:hover:border-amber-500/60 shadow-sm transition-all duration-200 text-[14px] font-semibold"
-                />
-              </div>
-            ) : null}
+              </>
+            )}
           </div>
-        )}
+        </ScrollArea>
+
+        <footer className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end dark:border-neutral-700">
+          <Button
+            type="button"
+            size="giant"
+            label="Cerrar"
+            onClick={handleCloseDetail}
+            className="h-11! w-full! rounded-md! bg-slate-500! px-6! text-[15px]! text-white! hover:bg-slate-600! sm:w-auto! dark:bg-slate-700! dark:hover:bg-slate-600!"
+          />
+
+          {detailData?.outflow_status === "Approved" ? (
+            <Button
+              type="button"
+              size="giant"
+              label="Generar documento"
+              icon={<FileText size={16} />}
+              onClick={() => void handleGenerateSupplyPdf()}
+              isLoading={isGeneratingSupplyPdf}
+              disabled={isDetailLoading || isGeneratingSupplyPdf}
+              className="h-11! w-full! rounded-md! bg-alpac-primary-500! px-6! text-[15px]! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
+            />
+          ) : null}
+
+          {detailData?.outflow_status === "PendingReview" ? (
+            <>
+              <Button
+                type="button"
+                size="giant"
+                label="Anular"
+                onClick={() => {
+                  setDeclineObservations("");
+                  setDeclineError("");
+                  setIsDeclineModalOpen(true);
+                }}
+                className="h-11! w-full! rounded-md! border! border-red-200! bg-red-50! px-6! text-[15px]! text-red-600! hover:border-red-300! hover:bg-red-100! sm:w-auto! dark:border-red-500/30! dark:bg-red-500/10! dark:text-red-300! dark:hover:bg-red-500/20!"
+              />
+              <Button
+                type="button"
+                size="giant"
+                label="Aprobar"
+                onClick={() => {
+                  setApproveObservations("");
+                  setSelectedReasonId("");
+                  setApproveError("");
+                  setIsApproveModalOpen(true);
+                }}
+                className="h-11! w-full! rounded-md! bg-emerald-600! px-6! text-[15px]! text-white! hover:bg-emerald-700! sm:w-auto!"
+              />
+            </>
+          ) : detailData &&
+            (detailData.can_generate_return ??
+              (detailData.outflow_status === "Approved" &&
+                detailData.inventory_output_status === "Dispatched")) ? (
+            <Button
+              type="button"
+              size="giant"
+              label="Generar devolución"
+              onClick={() => setIsReturnModalOpen(true)}
+              className="h-11! w-full! rounded-md! bg-amber-600! px-6! text-[15px]! text-white! hover:bg-amber-700! sm:w-auto!"
+            />
+          ) : null}
+        </footer>
       </Modal>
 
       <CreateReturnModal

@@ -29,17 +29,11 @@ import {
   getDeductionStatusBadgeColor,
   getDeductionStatusLabel,
 } from "@app/modules/payroll/domain/enums/deduction-enums/deduction-status.enum";
-import currencyNames from "@app/modules/payroll/constants/currency";
 import { getDeductionTypeLabel } from "@app/modules/payroll/domain/enums/deduction-enums/deduction-type.enum";
-import {
-  getDeductionPaymentStatusBadgeColor,
-  getDeductionPaymentStatusLabel,
-} from "@app/modules/payroll/domain/enums/deduction-enums/deduction-payment-status.enum";
-import { getDeductionPaymentOriginLabel } from "@app/modules/payroll/domain/enums/deduction-enums/deduction-payment-origin.enum";
+import { DeductionPaymentCard } from "@app/modules/payroll/ui/components/deduction-payment-card/deduction-payment-card";
 import {
   formatIdentificationNumber,
   formatDate,
-  formatDateToSpanishWords,
 } from "@app/shared/utils/string.utils";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import type { DeductionDetailsDto } from "@app/modules/payroll/domain/ApiContract/Responses/deduction-responses/get-deduction-details.response";
@@ -151,7 +145,7 @@ export function ModalDetailsPayroll({
     isError: isVacationReportError,
   } = usePayrollReports({
     payload: {
-      companie_id: companyId,
+      company_id: companyId,
       module_code: moduleCode,
       payroll_id: payrollId ?? "",
       payroll_type: payrollType ?? "None",
@@ -173,7 +167,7 @@ export function ModalDetailsPayroll({
     isError: isTravelExpensesError,
   } = usePayrollReports({
     payload: {
-      companie_id: companyId,
+      company_id: companyId,
       module_code: moduleCode,
       payroll_id: payrollId ?? "",
       payroll_type: payrollType ?? "None",
@@ -1282,74 +1276,9 @@ function DeductionPaymentsPanel({
 
   return (
     <div className="flex flex-col gap-3 p-4">
-      {payments.map((payment, index) => (
-        <PaymentCard
-          key={`${payment.deduction_details?.payroll_id ?? index}`}
-          payment={payment}
-        />
+      {payments.map((payment) => (
+        <DeductionPaymentCard key={payment.payment_id} payment={payment} />
       ))}
-    </div>
-  );
-}
-
-function PaymentCard({
-  payment,
-}: {
-  payment: DeductionPaymentsDto;
-}): React.ReactNode {
-  const periodStart = payment.deduction_details?.start_date;
-  const periodEnd = payment.deduction_details?.end_date;
-
-  return (
-    <div className="rounded-lg border border-slate-200 bg-slate-50/80 p-4 dark:border-neutral-700 dark:bg-[#1e2229]">
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Período de nómina
-          </p>
-          <p className="mt-0.5 text-sm font-semibold text-slate-800 dark:text-slate-100">
-            {periodStart && periodEnd
-              ? `${formatDateToSpanishWords(periodStart)} — ${formatDateToSpanishWords(periodEnd)}`
-              : "—"}
-          </p>
-        </div>
-        <Badges
-          label={getDeductionPaymentStatusLabel(payment.status)}
-          color="transparent"
-          className={getDeductionPaymentStatusBadgeColor(payment.status)}
-        />
-      </div>
-
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500">
-            Monto NIO
-          </p>
-          <p className="font-mono text-sm font-semibold text-slate-800 dark:text-slate-100">
-            {formatCurrency(payment.amount_paid, "NIO")}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500">
-            Monto USD
-          </p>
-          <p className="font-mono text-sm font-semibold text-slate-800 dark:text-slate-100">
-            {formatCurrency(payment.amount_paid_in_dollars, "USD")}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500">Origen</p>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            {getDeductionPaymentOriginLabel(payment.origin)}
-          </p>
-        </div>
-        <div>
-          <p className="text-xs text-slate-400 dark:text-slate-500">Moneda</p>
-          <p className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            {String(currencyNames[payment.currency])}
-          </p>
-        </div>
-      </div>
     </div>
   );
 }

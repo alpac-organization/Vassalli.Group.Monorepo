@@ -11,6 +11,7 @@ import { PurchaseRequestStatusOptions } from "@app/modules/purchasing/domain/enu
 import type { PurchaseRequestStatusType } from "@app/modules/purchasing/domain/enums/purchase-request-status.enum";
 import { OwnershipFilterOptions } from "@app/modules/purchasing/domain/enums/ownership-filter.enum";
 import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
+import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import type {
 	PurchaseRequestFilterForm,
@@ -38,6 +39,7 @@ const defaultFilterForm: PurchaseRequestFilterForm = {
 	status: null,
 	date: null,
 	area_id: null,
+	branch_id: null,
 	ownership: null,
 };
 
@@ -59,9 +61,18 @@ export const PurchaseRequestFilters = ({
 		module_code: moduleCode ?? "",
 	});
 
+	const { GetBranchesQuery } = useCompanies({
+		company_id: isAdministrator ? companyId : "",
+	});
+
 	const areaOptions = (GetAreasByCompany.data ?? []).map((area) => ({
 		label: area.work_area_name,
 		value: area.work_area_id,
+	}));
+
+	const branchOptions = (GetBranchesQuery.data ?? []).map((branch) => ({
+		label: branch.branch_name,
+		value: branch.branch_id,
 	}));
 
 	useEffect(() => {
@@ -154,6 +165,26 @@ export const PurchaseRequestFilters = ({
 								placeholder="Seleccione un área"
 								appearance="dark"
 								options={areaOptions}
+								value={field.value}
+								onChange={(value) => field.onChange(value)}
+								className={dropdownClassName}
+								labelClassName={labelClassName}
+								valueClassName={labelClassName}
+							/>
+						)}
+					/>
+				) : null}
+
+				{isAdministrator ? (
+					<Controller
+						control={control}
+						name="branch_id"
+						render={({ field }) => (
+							<Dropdown
+								label="Sucursal"
+								placeholder="Todas las sucursales"
+								appearance="dark"
+								options={branchOptions}
 								value={field.value}
 								onChange={(value) => field.onChange(value)}
 								className={dropdownClassName}

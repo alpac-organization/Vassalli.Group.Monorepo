@@ -3,6 +3,18 @@ import { Check, ImagePlus, Loader2, Pencil, X } from "lucide-react";
 import type { ImageOutput } from "@app/shared/components/image-uploader/image-uploader.types";
 import { fileToBase64 } from "@app/shared/utils/fileToBase64";
 
+const horizontalScrollClasses = `
+  min-w-0 flex-1 overflow-x-auto overflow-y-hidden pb-2
+  [scrollbar-width:thin]
+  [scrollbar-color:rgba(148,163,184,0.75)_rgba(30,34,41,0.4)]
+  [&::-webkit-scrollbar]:h-2
+  [&::-webkit-scrollbar]:block
+  [&::-webkit-scrollbar-track]:rounded-full
+  [&::-webkit-scrollbar-track]:bg-slate-800/40
+  [&::-webkit-scrollbar-thumb]:rounded-full
+  [&::-webkit-scrollbar-thumb]:bg-slate-400/70
+`;
+
 export type EvidenceManagerProps = {
   initialEvidences: string[];
   onSave?: (toAdd: string[], toDelete: string[]) => Promise<void>;
@@ -105,13 +117,7 @@ export const EvidenceManager = ({
   };
 
   return (
-    <div className="flex flex-col min-w-0 sm:col-span-2">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[13px] sm:text-[14px] font-medium text-slate-500 dark:text-gray-400">
-          Evidencias
-        </span>
-      </div>
-
+    <div className="flex min-w-0 flex-col">
       <input
         ref={fileInputRef}
         type="file"
@@ -122,45 +128,49 @@ export const EvidenceManager = ({
       />
 
       {isEditing ? (
-        <div className="flex flex-row flex-wrap gap-3 items-center">
-          {draftEvidence.map((item) => (
-            <div
-              key={item.id}
-              className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-md border border-slate-300 dark:border-slate-600 overflow-hidden group cursor-pointer shrink-0"
-              onClick={() => onPreviewImage(item.preview)}
-            >
-              <img
-                src={item.preview}
-                alt="Evidencia"
-                className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
-              />
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleRemove(item.id);
-                }}
-                className="absolute top-1 right-1 rounded-full bg-black/70 p-1 text-white hover:bg-red-600 transition-colors"
-                title="Eliminar foto"
-              >
-                <X size={12} />
-              </button>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className={horizontalScrollClasses}>
+            <div className="flex w-max items-center gap-3">
+              {draftEvidence.map((item) => (
+                <div
+                  key={item.id}
+                  className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-md border border-slate-300 dark:border-slate-600 overflow-hidden group cursor-pointer shrink-0"
+                  onClick={() => onPreviewImage(item.preview)}
+                >
+                  <img
+                    src={item.preview}
+                    alt="Evidencia"
+                    className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105"
+                  />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleRemove(item.id);
+                    }}
+                    className="absolute top-1 right-1 rounded-full bg-black/70 p-1 text-white hover:bg-red-600 transition-colors"
+                    title="Eliminar foto"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+
+              {draftEvidence.length < 5 && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-16 w-16 sm:h-20 sm:w-20 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-gray-500 dark:hover:border-gray-400 hover:bg-gray-50/50 dark:hover:bg-gray-500/10 text-slate-500 dark:text-slate-400 transition-all shrink-0 cursor-pointer"
+                  title="Agregar imagen"
+                >
+                  <ImagePlus size={18} />
+                  <span className="text-[10px] font-medium leading-none">Agregar</span>
+                </button>
+              )}
             </div>
-          ))}
+          </div>
 
-          {draftEvidence.length < 5 && (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="h-16 w-16 sm:h-20 sm:w-20 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-gray-500 dark:hover:border-gray-400 hover:bg-gray-50/50 dark:hover:bg-gray-500/10 text-slate-500 dark:text-slate-400 transition-all shrink-0 cursor-pointer"
-              title="Agregar imagen"
-            >
-              <ImagePlus size={18} />
-              <span className="text-[10px] font-medium leading-none">Agregar</span>
-            </button>
-          )}
-
-          <div className="flex items-center gap-2 ml-1 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
               onClick={cancelEdit}
@@ -186,44 +196,35 @@ export const EvidenceManager = ({
           </div>
         </div>
       ) : (
-        <div className="flex flex-row flex-wrap gap-3 items-center">
-          {initialEvidences && initialEvidences.length > 0 ? (
-            <>
-              {initialEvidences.map((url, i) => (
-                <img
-                  key={i}
-                  src={url}
-                  alt={`Evidencia ${i + 1}`}
-                  className="h-16 w-16 sm:h-20 sm:w-20 object-cover rounded-md cursor-pointer border border-slate-300 dark:border-slate-600 hover:opacity-80 transition-opacity"
-                  onClick={() => onPreviewImage(url)}
-                />
-              ))}
-              <div className="flex items-center justify-center h-16 sm:h-20 ml-1">
-                <button
-                  type="button"
-                  aria-label="Editar evidencia"
-                  onClick={startEdit}
-                  className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
-                >
-                  <Pencil size={16} />
-                </button>
-              </div>
-            </>
-          ) : (
-            <div className="flex items-center gap-2">
-              <span className="text-sm italic text-amber-600 dark:text-amber-500">
-                Imágenes no registradas
-              </span>
-              <button
-                type="button"
-                aria-label="Añadir evidencia"
-                onClick={startEdit}
-                className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
-              >
-                <Pencil size={16} />
-              </button>
+        <div className="flex min-w-0 items-center gap-3">
+          <div className={horizontalScrollClasses}>
+            <div className="flex w-max items-center gap-3">
+              {initialEvidences && initialEvidences.length > 0 ? (
+                initialEvidences.map((url, i) => (
+                  <img
+                    key={i}
+                    src={url}
+                    alt={`Evidencia ${i + 1}`}
+                    className="h-16 w-16 sm:h-20 sm:w-20 object-cover rounded-md cursor-pointer border border-slate-300 dark:border-slate-600 hover:opacity-80 transition-opacity shrink-0"
+                    onClick={() => onPreviewImage(url)}
+                  />
+                ))
+              ) : (
+                <span className="shrink-0 text-sm italic text-amber-600 dark:text-amber-500">
+                  Imágenes no registradas
+                </span>
+              )}
             </div>
-          )}
+          </div>
+
+          <button
+            type="button"
+            aria-label="Editar evidencia"
+            onClick={startEdit}
+            className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] shrink-0 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
+          >
+            <Pencil size={16} />
+          </button>
         </div>
       )}
     </div>

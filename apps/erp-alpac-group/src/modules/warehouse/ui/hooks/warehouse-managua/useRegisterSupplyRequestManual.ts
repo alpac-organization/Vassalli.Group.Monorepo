@@ -17,6 +17,8 @@ export const useRegisterSupplyRequestManual = () => {
     mutationFn: (payload) => supplyRequestsServices.RegisterSupplyRequestManual(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["supply-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
     },
   });
 

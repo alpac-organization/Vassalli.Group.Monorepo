@@ -18,6 +18,7 @@ import {
    Button,
    MetricCard,
    Modal,
+   ScrollArea,
    SectionHeader,
 } from "@alpac/design-system";
 
@@ -26,6 +27,7 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { formatBranchDisplay } from "@app/shared/utils/branch-display.utils";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
+import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { KardexType } from "@app/core/enums/kardex-type.enum";
 import { KardexMovementType } from "@app/core/enums/kardex-movement-type.enum";
 import { InventoryOutputsStatus } from "@app/core/enums/inventory-output-status.enum";
@@ -130,92 +132,101 @@ export const KardexDetailModal = function (props: KardexDetailModalProps) {
       <Modal
          isOpen={isOpen}
          onClose={onClose}
-         title="Detalle de movimiento Kardex"
-         description="Consulta la trazabilidad contable, centro de costo, usuario responsable y saldos resultantes del movimiento."
          variant="default"
          size="5xl"
-         panelClassName="rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
+         panelClassName="flex h-[min(calc(100dvh-2rem),54rem)] max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+         contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-         {isLoading ? (
-            <div className="py-8">
-               <Loader title="Cargando detalle del movimiento..." />
-            </div>
-         ) : !current ? (
-            <Banner
-               variant="info"
-               title="Sin información"
-               description="No se encontró información del movimiento de Kardex."
-            />
-         ) : hasError ? (
-            <div className="flex flex-col gap-3">
-               <Banner
-                  variant="error"
-                  title="No se pudo cargar el detalle"
-                  description="Ocurrió un problema al consultar el detalle del movimiento de Kardex. Intenta nuevamente."
-               />
-               <div className="flex justify-end">
-                  <Button
-                     type="button"
-                     size="medium"
-                     label="Reintentar"
-                     onClick={() => void GetKardexMovementDetailQuery.refetch()}
-                     className="w-full! rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700! sm:w-auto!"
-                  />
+         <ScrollArea contentClassName="pb-4">
+            {isLoading ? (
+               <div className="py-8">
+                  <Loader title="Cargando detalle del movimiento..." />
                </div>
-            </div>
-         ) : (
-            <div className="flex flex-col gap-5">
-               <SectionHeader
-                  title={product?.product_name ?? "Movimiento de Kardex"}
-                  subtitle={product?.description || undefined}
-               >
-                  {product?.product_code && (
-                     <Badges
-                        label={product.product_code}
-                        color="info"
-                        className={CODE_BADGE_CLASS}
-                     />
-                  )}
-                  {product?.category_information?.name && (
-                     <Badges
-                        label={product.category_information.name}
-                        color="info"
-                        className={CATEGORY_BADGE_CLASS}
-                     />
-                  )}
-                  <Badges
-                     label={
-                        KardexType[current.kardex_type]?.label ??
-                        current.kardex_type
-                     }
-                     color="info"
-                     className={KARDEX_TYPE_BADGE_CLASS}
+            ) : !current ? (
+               <Banner
+                  variant="info"
+                  title="Sin información"
+                  description="No se encontró información del movimiento de Kardex."
+               />
+            ) : hasError ? (
+               <div className="flex flex-col gap-3">
+                  <Banner
+                     variant="error"
+                     title="No se pudo cargar el detalle"
+                     description="Ocurrió un problema al consultar el detalle del movimiento de Kardex. Intenta nuevamente."
                   />
-                  <Badges
-                     label={
-                        KardexMovementType[current.movement_type]?.label ??
-                        current.movement_type
-                     }
-                     color="info"
-                     className={
-                        KardexMovementTypeColorBadges[current.movement_type]
-                     }
-                  />
-                  {referenceTypeMeta && (
-                     <Badges
-                        label={referenceTypeMeta.label}
-                        color="info"
-                        className={referenceTypeMeta.badgeColor}
+                  <div className="flex justify-end">
+                     <Button
+                        type="button"
+                        size="medium"
+                        label="Reintentar"
+                        onClick={() => void GetKardexMovementDetailQuery.refetch()}
+                        className="w-full! rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700! sm:w-auto!"
                      />
-                  )}
-                  {costCenter?.cost_center_name && (
-                     <Badges
-                        label={costCenter.cost_center_name}
-                        color="info"
-                        className={COST_CENTER_BADGE_CLASS}
-                     />
-                  )}
-               </SectionHeader>
+                  </div>
+               </div>
+            ) : (
+               <div className="flex flex-col gap-5">
+                  <div className="pr-10">
+                     <SectionHeader
+                        title={
+                           product?.product_name
+                              ? `Kardex: ${product.product_name}`
+                              : "Movimiento de Kardex"
+                        }
+                        subtitle={
+                           product?.description?.trim() ||
+                           "Trazabilidad y saldos del movimiento de Kardex."
+                        }
+                     >
+                        {product?.product_code && (
+                           <Badges
+                              label={product.product_code}
+                              color="info"
+                              className={CODE_BADGE_CLASS}
+                           />
+                        )}
+                        {product?.category_information?.name && (
+                           <Badges
+                              label={product.category_information.name}
+                              color="info"
+                              className={CATEGORY_BADGE_CLASS}
+                           />
+                        )}
+                        <Badges
+                           label={
+                              KardexType[current.kardex_type]?.label ??
+                              current.kardex_type
+                           }
+                           color="info"
+                           className={KARDEX_TYPE_BADGE_CLASS}
+                        />
+                        <Badges
+                           label={
+                              KardexMovementType[current.movement_type]?.label ??
+                              current.movement_type
+                           }
+                           color="info"
+                           className={
+                              KardexMovementTypeColorBadges[current.movement_type]
+                           }
+                        />
+                        {referenceTypeMeta && (
+                           <Badges
+                              label={referenceTypeMeta.label}
+                              color="info"
+                              className={referenceTypeMeta.badgeColor}
+                           />
+                        )}
+                        {costCenter?.cost_center_name && (
+                           <Badges
+                              label={costCenter.cost_center_name}
+                              color="info"
+                              className={COST_CENTER_BADGE_CLASS}
+                           />
+                        )}
+                     </SectionHeader>
+                  </div>
 
                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   <MetricCard
@@ -362,99 +373,449 @@ export const KardexDetailModal = function (props: KardexDetailModalProps) {
                </SectionHeader>
 
                {detail?.inventory_entry_id && (
-                  <SectionHeader
-                     title="Documento de entrada asociado"
-                     subtitle="Información de la compra y entrada de almacén que originó este movimiento."
-                     hasBorder
-                  >
-                     <div className={SECTION_GRID_CLASS}>
-                        <DetailField
-                           label="Código de entrada"
-                           value={
-                              detail.inventory_entry_code?.toUpperCase() ?? "—"
-                           }
-                           description={
-                              [
-                                 detail.purchase_request_code
-                                    ? `Requisición: ${detail.purchase_request_code.toUpperCase()}`
-                                    : null,
-                                 detail.purchase_order_code
-                                    ? `OC: ${detail.purchase_order_code.toUpperCase()}`
-                                    : null,
-                              ]
-                                 .filter(Boolean)
-                                 .join(" · ") || undefined
-                           }
-                           icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
-                        />
-                        <DetailField
-                           label="Número de factura"
-                           value={detail.invoice_number ?? "—"}
-                           description={
-                              detail.invoice_date
-                                 ? `Fecha: ${detail.invoice_date}`
-                                 : undefined
-                           }
-                           icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
-                        />
-                        <DetailField
-                           label="Proveedor"
-                           value={detail.supplier_name ?? "—"}
-                           icon={<BuildingIcon size={18} className={ICON_CLASS} aria-hidden />}
-                        />
-                        <DetailField
-                           label="Observaciones"
-                           value={detail.entry_observations ?? "—"}
-                           icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
-                        />
-                     </div>
-                  </SectionHeader>
+                  <>
+                     <SectionHeader
+                        title="Documento de entrada y orden de compra"
+                        subtitle="Información de la entrada de almacén, factura, proveedor y orden de compra asociada."
+                        hasBorder
+                     >
+                        <div className={SECTION_GRID_CLASS}>
+                           <DetailField
+                              label="Código de entrada"
+                              value={
+                                 detail.inventory_entry_code?.toUpperCase() ?? "—"
+                              }
+                              description={
+                                 detail.inventory_entry_created_at
+                                    ? `Generada: ${formatDateToSpanishWords(detail.inventory_entry_created_at)}`
+                                    : undefined
+                              }
+                              icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                           />
+                           <DetailField
+                              label="Entrada procesada por"
+                              value={
+                                 detail.entry_processed_by_user_information?.fullname?.trim() ||
+                                 user?.fullname?.trim() ||
+                                 "—"
+                              }
+                              description={
+                                 detail.entry_processed_by_user_information?.email?.trim() ||
+                                 user?.email?.trim() ||
+                                 undefined
+                              }
+                              avatar={
+                                 (detail.entry_processed_by_user_information?.fullname?.trim() ||
+                                    user?.fullname?.trim())
+                                    ? {
+                                         label:
+                                            detail.entry_processed_by_user_information?.fullname?.trim() ||
+                                            user?.fullname?.trim() ||
+                                            "",
+                                         pictureUrl:
+                                            detail.entry_processed_by_user_information?.picture_url?.trim() ||
+                                            user?.picture_url?.trim() ||
+                                            undefined,
+                                      }
+                                    : undefined
+                              }
+                              icon={
+                                 detail.entry_processed_by_user_information?.fullname?.trim() ||
+                                 user?.fullname?.trim()
+                                    ? undefined
+                                    : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                              }
+                           />
+                           <DetailField
+                              label="Datos de factura"
+                              value={
+                                 detail.invoice_number
+                                    ? `N°: ${detail.invoice_number}`
+                                    : "—"
+                              }
+                              description={
+                                 detail.invoice_date
+                                    ? `Fecha: ${formatDateToSpanishWords(detail.invoice_date)}`
+                                    : undefined
+                              }
+                              icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                           />
+                           <DetailField
+                              label="Proveedor"
+                              value={detail.supplier_name ?? "—"}
+                              icon={<BuildingIcon size={18} className={ICON_CLASS} aria-hidden />}
+                           />
+                           <DetailField
+                              label="Orden de compra"
+                              value={
+                                 detail.purchase_order_code?.toUpperCase() ?? "—"
+                              }
+                              description={
+                                 detail.purchase_order_created_at
+                                    ? `Generada: ${formatDateToSpanishWords(detail.purchase_order_created_at)}`
+                                    : undefined
+                              }
+                              icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                           />
+                           <DetailField
+                              label="OC procesada por"
+                              value={
+                                 detail.purchase_order_processed_by_user_information?.fullname?.trim() ||
+                                 "—"
+                              }
+                              avatar={
+                                 detail.purchase_order_processed_by_user_information?.fullname?.trim()
+                                    ? {
+                                         label:
+                                            detail.purchase_order_processed_by_user_information.fullname.trim(),
+                                         pictureUrl:
+                                            detail.purchase_order_processed_by_user_information.picture_url?.trim() ||
+                                            undefined,
+                                      }
+                                    : undefined
+                              }
+                              icon={
+                                 detail.purchase_order_processed_by_user_information?.fullname?.trim()
+                                    ? undefined
+                                    : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                              }
+                           />
+                           <DetailField
+                              label="Observaciones"
+                              value={
+                                 detail.entry_observations ? (
+                                    <span className="whitespace-pre-line">
+                                       {detail.entry_observations}
+                                    </span>
+                                 ) : (
+                                    "—"
+                                 )
+                              }
+                              icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                              containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+                           />
+                        </div>
+                     </SectionHeader>
+
+                     {detail.purchase_request_code && (
+                        <SectionHeader
+                           title="Solicitud de compra de origen"
+                           subtitle="Responsables y concepto de la requisición que originó la compra."
+                           hasBorder
+                        >
+                           <div className={SECTION_GRID_CLASS}>
+                              <DetailField
+                                 label="Código de solicitud"
+                                 value={detail.purchase_request_code.toUpperCase()}
+                                 description={
+                                    detail.purchase_request_date
+                                       ? `Fecha: ${formatDateToSpanishWords(detail.purchase_request_date)}`
+                                       : undefined
+                                 }
+                                 icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                              />
+                              <DetailField
+                                 label="Solicitado por"
+                                 value={
+                                    detail.purchase_request_requested_by_user_information?.fullname?.trim() ||
+                                    "—"
+                                 }
+                                 description={
+                                    detail.purchase_request_date
+                                       ? `Solicitada: ${formatDateToSpanishWords(detail.purchase_request_date)}`
+                                       : undefined
+                                 }
+                                 avatar={
+                                    detail.purchase_request_requested_by_user_information?.fullname?.trim()
+                                       ? {
+                                            label:
+                                               detail.purchase_request_requested_by_user_information.fullname.trim(),
+                                            pictureUrl:
+                                               detail.purchase_request_requested_by_user_information.picture_url?.trim() ||
+                                               undefined,
+                                         }
+                                       : undefined
+                                 }
+                                 icon={
+                                    detail.purchase_request_requested_by_user_information?.fullname?.trim()
+                                       ? undefined
+                                       : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                 }
+                              />
+                              <DetailField
+                                 label="Aprobado por (Jefe)"
+                                 value={
+                                    detail.purchase_request_approved_by_user_information?.fullname?.trim() ||
+                                    "—"
+                                 }
+                                 description={
+                                    detail.purchase_request_revision_date
+                                       ? `Aprobada: ${formatDateToSpanishWords(detail.purchase_request_revision_date)}`
+                                       : undefined
+                                 }
+                                 avatar={
+                                    detail.purchase_request_approved_by_user_information?.fullname?.trim()
+                                       ? {
+                                            label:
+                                               detail.purchase_request_approved_by_user_information.fullname.trim(),
+                                            pictureUrl:
+                                               detail.purchase_request_approved_by_user_information.picture_url?.trim() ||
+                                               undefined,
+                                         }
+                                       : undefined
+                                 }
+                                 icon={
+                                    detail.purchase_request_approved_by_user_information?.fullname?.trim()
+                                       ? undefined
+                                       : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                 }
+                              />
+                              <DetailField
+                                 label="Revisado en Finanzas"
+                                 value={
+                                    detail.purchase_request_accounting_reviewer_user_information?.fullname?.trim() ||
+                                    "—"
+                                 }
+                                 avatar={
+                                    detail.purchase_request_accounting_reviewer_user_information?.fullname?.trim()
+                                       ? {
+                                            label:
+                                               detail.purchase_request_accounting_reviewer_user_information.fullname.trim(),
+                                            pictureUrl:
+                                               detail.purchase_request_accounting_reviewer_user_information.picture_url?.trim() ||
+                                               undefined,
+                                         }
+                                       : undefined
+                                 }
+                                 icon={
+                                    detail.purchase_request_accounting_reviewer_user_information?.fullname?.trim()
+                                       ? undefined
+                                       : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                 }
+                              />
+                              <DetailField
+                                 label="Revisado en Gerencia"
+                                 value={
+                                    detail.purchase_request_management_reviewer_user_information?.fullname?.trim() ||
+                                    "—"
+                                 }
+                                 avatar={
+                                    detail.purchase_request_management_reviewer_user_information?.fullname?.trim()
+                                       ? {
+                                            label:
+                                               detail.purchase_request_management_reviewer_user_information.fullname.trim(),
+                                            pictureUrl:
+                                               detail.purchase_request_management_reviewer_user_information.picture_url?.trim() ||
+                                               undefined,
+                                         }
+                                       : undefined
+                                 }
+                                 icon={
+                                    detail.purchase_request_management_reviewer_user_information?.fullname?.trim()
+                                       ? undefined
+                                       : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                 }
+                              />
+                              <DetailField
+                                 label="Concepto de la requisición"
+                                 value={
+                                    detail.purchase_request_concept ? (
+                                       <span className="whitespace-pre-line">
+                                          {detail.purchase_request_concept}
+                                       </span>
+                                    ) : (
+                                       "—"
+                                    )
+                                 }
+                                 icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                 containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+                              />
+                           </div>
+                        </SectionHeader>
+                     )}
+                  </>
                )}
 
                {detail?.inventory_output_id && (
-                  <SectionHeader
-                     title="Documento de salida asociado"
-                     subtitle="Información del despacho de almacén que originó este movimiento."
-                     hasBorder
-                  >
-                     <div className={SECTION_GRID_CLASS}>
-                        <DetailField
-                           label="Código de salida"
-                           value={detail.inventory_output_code ?? "—"}
-                           description={
-                              outputStatusLabel
-                                 ? `Estado: ${outputStatusLabel}`
-                                 : undefined
-                           }
-                           icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
-                        />
-                        <DetailField
-                           label="Solicitud origen"
-                           value={detail.output_request_code ?? "—"}
-                           description={resolveRequestTypeLabel(
-                              detail.output_request_type,
-                           )}
-                           icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
-                        />
-                        <DetailField
-                           label="Motivo de salida"
-                           value={detail.reason_removal_description ?? "—"}
-                           icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
-                        />
-                     </div>
-                  </SectionHeader>
+                  <>
+                     <SectionHeader
+                        title="Documento de salida asociado"
+                        subtitle="Información del despacho de almacén y responsable que procesó la salida."
+                        hasBorder
+                     >
+                        <div className={SECTION_GRID_CLASS}>
+                           <DetailField
+                              label="Código de salida"
+                              value={detail.inventory_output_code ?? "—"}
+                              description={
+                                 outputStatusLabel
+                                    ? `Estado: ${outputStatusLabel}`
+                                    : undefined
+                              }
+                              icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                           />
+                           <DetailField
+                              label="Salida procesada por"
+                              value={
+                                 detail.output_dispatched_by_user_information?.fullname?.trim() ||
+                                 user?.fullname?.trim() ||
+                                 "—"
+                              }
+                              description={
+                                 detail.output_dispatched_at
+                                    ? `Despachada: ${formatDateToSpanishWords(detail.output_dispatched_at)}`
+                                    : detail.inventory_output_created_at
+                                      ? `Registrada: ${formatDateToSpanishWords(detail.inventory_output_created_at)}`
+                                      : undefined
+                              }
+                              avatar={
+                                 (detail.output_dispatched_by_user_information?.fullname?.trim() ||
+                                    user?.fullname?.trim())
+                                    ? {
+                                         label:
+                                            detail.output_dispatched_by_user_information?.fullname?.trim() ||
+                                            user?.fullname?.trim() ||
+                                            "",
+                                         pictureUrl:
+                                            detail.output_dispatched_by_user_information?.picture_url?.trim() ||
+                                            user?.picture_url?.trim() ||
+                                            undefined,
+                                      }
+                                    : undefined
+                              }
+                              icon={
+                                 detail.output_dispatched_by_user_information?.fullname?.trim() ||
+                                 user?.fullname?.trim()
+                                    ? undefined
+                                    : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                              }
+                           />
+                           <DetailField
+                              label="Motivo de salida"
+                              value={detail.reason_removal_description ?? "—"}
+                              icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                           />
+                           {detail.dispatched_justification || detail.inventory_output_observations ? (
+                              <DetailField
+                                 label="Observaciones de salida"
+                                 value={
+                                    <span className="whitespace-pre-line">
+                                       {detail.dispatched_justification ||
+                                          detail.inventory_output_observations}
+                                    </span>
+                                 }
+                                 icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                 containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+                              />
+                           ) : null}
+                        </div>
+                     </SectionHeader>
+
+                     {detail.output_request_code && (
+                        <SectionHeader
+                           title="Solicitud de salida de origen"
+                           subtitle="Datos de la solicitud de insumos o combustible que originó el despacho."
+                           hasBorder
+                        >
+                           <div className={SECTION_GRID_CLASS}>
+                              <DetailField
+                                 label="Código de solicitud"
+                                 value={detail.output_request_code}
+                                 description={resolveRequestTypeLabel(
+                                    detail.output_request_type,
+                                 )}
+                                 icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                              />
+                              <DetailField
+                                 label="Área y centro de costo"
+                                 value={detail.output_request_work_area_name ?? "—"}
+                                 description={
+                                    detail.output_request_cost_center_name ?? undefined
+                                 }
+                                 icon={<BuildingIcon size={18} className={ICON_CLASS} aria-hidden />}
+                              />
+                              <DetailField
+                                 label="Solicitado por"
+                                 value={
+                                    detail.output_request_requested_by_user_information?.fullname?.trim() ||
+                                    "—"
+                                 }
+                                 description={
+                                    detail.output_request_created_at
+                                       ? `Solicitada: ${formatDateToSpanishWords(detail.output_request_created_at)}`
+                                       : undefined
+                                 }
+                                 avatar={
+                                    detail.output_request_requested_by_user_information?.fullname?.trim()
+                                       ? {
+                                            label:
+                                               detail.output_request_requested_by_user_information.fullname.trim(),
+                                            pictureUrl:
+                                               detail.output_request_requested_by_user_information.picture_url?.trim() ||
+                                               undefined,
+                                         }
+                                       : undefined
+                                 }
+                                 icon={
+                                    detail.output_request_requested_by_user_information?.fullname?.trim()
+                                       ? undefined
+                                       : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                 }
+                              />
+                              <DetailField
+                                 label="Aprobado por (Jefe)"
+                                 value={
+                                    detail.output_request_approved_by_user_information?.fullname?.trim() ||
+                                    "—"
+                                 }
+                                 avatar={
+                                    detail.output_request_approved_by_user_information?.fullname?.trim()
+                                       ? {
+                                            label:
+                                               detail.output_request_approved_by_user_information.fullname.trim(),
+                                            pictureUrl:
+                                               detail.output_request_approved_by_user_information.picture_url?.trim() ||
+                                               undefined,
+                                         }
+                                       : undefined
+                                 }
+                                 icon={
+                                    detail.output_request_approved_by_user_information?.fullname?.trim()
+                                       ? undefined
+                                       : <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                 }
+                              />
+                              {detail.output_request_justification ? (
+                                 <DetailField
+                                    label="Justificación de la solicitud"
+                                    value={
+                                       <span className="whitespace-pre-line">
+                                          {detail.output_request_justification}
+                                       </span>
+                                    }
+                                    icon={<FileTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                    containerClass="col-span-full min-w-0 border-t border-slate-200/80 pt-3 dark:border-neutral-700"
+                                 />
+                              ) : null}
+                           </div>
+                        </SectionHeader>
+                     )}
+                  </>
                )}
 
-               <div className="flex justify-end border-t border-slate-200 pt-4 dark:border-neutral-600">
-                  <Button
-                     type="button"
-                     label="Cerrar"
-                     onClick={onClose}
-                     className={buttonCancelClass}
-                  />
                </div>
-            </div>
-         )}
+            )}
+         </ScrollArea>
+
+         <footer className="mt-3 flex shrink-0 justify-end border-t border-slate-200 pt-4 dark:border-neutral-700">
+            <Button
+               type="button"
+               size="giant"
+               label="Cerrar"
+               onClick={onClose}
+               className={`${buttonCancelClass} h-11! px-6!`}
+            />
+         </footer>
       </Modal>
    );
 };

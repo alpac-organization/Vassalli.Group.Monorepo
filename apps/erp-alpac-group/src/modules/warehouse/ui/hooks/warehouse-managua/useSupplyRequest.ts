@@ -17,6 +17,9 @@ export const useSupplyRequest = () => {
     mutationFn: (payload) => supplyRequestsServices.RegisterSupplyRequest(payload),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["assignments"] });
+      queryClient.invalidateQueries({ queryKey: ["supply-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
     },
   });
 

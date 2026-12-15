@@ -43,14 +43,14 @@ export function EquipmentReportModal<TReport>({
    generatePdf,
    exportExcel,
 }: EquipmentReportModalProps<TReport>) {
-   const { companyId, moduleCode, branchId } = useUserStore();
+   const { companyId, moduleCode } = useUserStore();
    const { urlImage } = useCompanyStore();
    const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
 
    const [filters, setFilters] = useState<EquipmentReportFiltersValues>({
       from: null,
       to: null,
-      branch_id: branchId,
+      branch_id: "",
       category_ids: [],
       equipment_ids: [],
       product_ids: [],
@@ -102,30 +102,35 @@ export function EquipmentReportModal<TReport>({
          title={title}
          description={description}
          size="3xl"
-         variant="form"
+         panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
+         contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-         {isGenerating && <Loader title={loadingTitle} />}
+         <div className="-mx-6 mb-4 shrink-0 border-t border-slate-200 dark:border-neutral-600" />
 
-         <EquipmentReportFilters
-            filters={filters}
-            onApply={handleGenerate}
-            onClear={() =>
-               setFilters({
-                  from: null,
-                  to: null,
-                  branch_id: branchId,
-                  category_ids: [],
-                  equipment_ids: [],
-                  product_ids: [],
-                  format: "pdf",
-               })
-            }
-            applyLabel="Exportar PDF"
-            forceEnableApply
-            requireCategory={requireCategory}
-         />
+         <div className="min-h-0 flex-1 overflow-y-auto">
+            {isGenerating && <Loader title={loadingTitle} />}
 
-         {AlertComponent}
+            <EquipmentReportFilters
+               filters={filters}
+               onApply={handleGenerate}
+               onClear={() =>
+                  setFilters({
+                     from: null,
+                     to: null,
+                     branch_id: "",
+                     category_ids: [],
+                     equipment_ids: [],
+                     product_ids: [],
+                     format: "pdf",
+                  })
+               }
+               applyLabel="Exportar PDF"
+               forceEnableApply
+               requireCategory={requireCategory}
+            />
+
+            {AlertComponent}
+         </div>
       </Modal>
    );
 }

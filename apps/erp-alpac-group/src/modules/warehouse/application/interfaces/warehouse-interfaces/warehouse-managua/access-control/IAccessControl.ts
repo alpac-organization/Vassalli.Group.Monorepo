@@ -4,8 +4,13 @@ import type { GetReceptionEntranceDetailRequest } from "@app/modules/warehouse/d
 import type { UpdateReceptionEntranceRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/update-access-control";
 import type { ReceptionEntranceDetail } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control-detail";
 import type { GetReceptionEntrancesResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control";
-import type { AddDucatsToReceptionRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/add-ducats-to-reception";
 import type { GenerateExitAccessControlRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/generate-exit";
+
+export interface DeleteReceptionEntranceRequest {
+  company_id: string;
+  module_code: string;
+  reception_entrance_id: string;
+}
 
 export interface IAccessControl {
   getAccessControl(
@@ -20,8 +25,8 @@ export interface IAccessControl {
 
   updateAccessControl(payload: UpdateReceptionEntranceRequest): Promise<void>;
 
-  addDucatsToReception(payload: AddDucatsToReceptionRequest): Promise<void>;
-  
+  deleteAccessControl(payload: DeleteReceptionEntranceRequest): Promise<void>;
+
   generateExitAccessControl(
     payload: GenerateExitAccessControlRequest,
   ): Promise<void>;

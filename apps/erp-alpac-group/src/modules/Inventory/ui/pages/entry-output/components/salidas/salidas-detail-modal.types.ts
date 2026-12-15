@@ -8,7 +8,7 @@ export interface SalidasDetailModalProps {
   selectedOutput?: InventoryOutputDto | null;
   requestType?: string | null;
   onStartDispatch?: () => void | Promise<void>;
-  onConfirmDispatch?: () => void | Promise<void>;
+  onConfirmDispatch?: (evidenceImagesBase64: string[]) => void | Promise<void>;
   onRejectDispatch?: () => void | Promise<void>;
   isStartingDispatch?: boolean;
   isConfirmingDispatch?: boolean;

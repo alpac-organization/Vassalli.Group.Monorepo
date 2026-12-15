@@ -5,16 +5,13 @@ import { ChristmasBonusSettlementTypeEnum } from "@app/modules/payroll/domain/en
 import {
   C,
   LOGO_MAX_HEIGHT,
-  LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 import type { PaginateBaseResponse } from "@app/shared/interfaces/paginate-base/paginate-base-response";
 import { formatDate } from "@app/shared/utils/string.utils";
-import type { Workbook, Worksheet } from "exceljs";
+import type { Worksheet } from "exceljs";
 
 export const EXPORT_PAGE_SIZE = 100;
 
@@ -65,48 +62,7 @@ const SETTLEMENT_COLUMNS: readonly ExcelColumnDef[] = [
   { key: "paidAt", label: "Fecha de Pago", width: 15 },
 ];
 
-async function appendCompanyLogo(
-  wb: Workbook,
-  ws: Worksheet,
-  logoUrl: string | null | undefined,
-  colCount: number,
-): Promise<void> {
-  if (!logoUrl) return;
-
-  try {
-    const res = await fetch(logoUrl);
-    if (!res.ok) return;
-
-    const arrayBuffer = await res.arrayBuffer();
-    const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-    const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-    const extension: "png" | "jpeg" | "gif" =
-      rawExt === "jpg" || rawExt === "jpeg"
-        ? "jpeg"
-        : rawExt === "gif"
-          ? "gif"
-          : "png";
-
-    const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-    const naturalSize = await getImageNaturalSize(arrayBuffer);
-    const logoSize = fitImageInBox(
-      naturalSize.width,
-      naturalSize.height,
-      LOGO_MAX_WIDTH,
-      LOGO_MAX_HEIGHT,
-    );
-
-    ws.addImage(imageId, {
-      tl: { col: colCount, row: 0 },
-      ext: { width: logoSize.width, height: logoSize.height },
-      editAs: "oneCell",
-    });
-  } catch {
-    console.warn("No se pudo agregar el logo al reporte Excel de Aguinaldo");
-  }
-}
-
-function setupSheetHeader(
+export function setupSheetHeader(
   ws: Worksheet,
   columns: readonly ExcelColumnDef[],
   title: string,
@@ -149,21 +105,6 @@ function setupSheetHeader(
   }
 }
 
-function downloadWorkbook(wb: Workbook, fileName: string): Promise<void> {
-  return wb.xlsx.writeBuffer().then((buf) => {
-    const blob = new Blob([buf], {
-      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = fileName;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
-  });
-}
 
 export type ExportChristmasBonusSettlementsExcelParams = {
   data: ChristmasBonusSettlementDto[];
@@ -302,7 +243,7 @@ export async function exportChristmasBonusSettlementsExcel({
   }
   ws.mergeCells(totalsRow.number, 1, totalsRow.number, 2);
 
-  await appendCompanyLogo(wb, ws, logoUrl, colCount);
+  await appendExcelLogo(wb, ws, logoUrl, colCount);
 
   const today = new Date().toISOString().split("T")[0];
   await downloadWorkbook(wb, `pago-aguinaldo-${today}.xlsx`);

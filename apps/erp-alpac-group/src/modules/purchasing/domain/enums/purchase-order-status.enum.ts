@@ -7,6 +7,7 @@ type PurchaseOrderStatusEnumType = EnumType & {
 export const PurchaseOrderStatusEnum = {
   Pending: { value: 1, label: "Pendiente", textValue: "Pending" },
   Generated: { value: 2, label: "Generada", textValue: "Generated" },
+  Processed: { value: 3, label: "Procesada", textValue: "Processed" },
 } as const satisfies Record<string, PurchaseOrderStatusEnumType>;
 
 export type PurchaseOrderStatusEnum =

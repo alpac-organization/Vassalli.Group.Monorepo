@@ -31,11 +31,14 @@ import type {
 } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/access-control/update-access-control";
 import type { ReceptionEntranceListItem } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control";
 import { Loader } from "@app/shared/components/loaders/loader";
+import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
+import type { ConfirmActionType } from "@app/shared/components/confirm-modal/confirm-modal.types";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { DocumentEnum, type DocumentType } from "@app/core/enums/document.enum";
+import { normalizeTransportUnitValue } from "@app/modules/warehouse/domain/enums/warehouse-managua/transport-unit";
 import type { Path } from "react-hook-form";
 
 const PAGE_SIZE = 10;
@@ -52,9 +55,11 @@ const UPDATABLE_FIELDS = new Set<Path<MovementDetailFormValues>>([
   "document_type",
   "plate_number",
   "trailer_chassis",
+  "container_plate_number",
+  "container_chassis_number",
   "driver_name",
   "driver_license",
-  "transportista",
+  "transport_company",
   "seal_number",
   "country_of_origin",
   "custom_branch",
@@ -62,6 +67,8 @@ const UPDATABLE_FIELDS = new Set<Path<MovementDetailFormValues>>([
   "container_number",
   "transport_unit",
 ]);
+
+const EMPTY_GUID = "00000000-0000-0000-0000-000000000000";
 
 export function AccessControlPage() {
   const queryClient = useQueryClient();
@@ -80,6 +87,8 @@ export function AccessControlPage() {
     null,
   );
   const [exitReception, setExitReception] = useState<ReceptionEntranceListItem | null>(null);
+  const [deleteReception, setDeleteReception] = useState<ReceptionEntranceListItem | null>(null);
+  const [isDeletingReception, setIsDeletingReception] = useState(false);
 
   const payloadAccessControl = useMemo<GetAccessControlRequest>(() => {
     const date = (appliedFilters.date ?? "").trim();
@@ -153,6 +162,7 @@ export function AccessControlPage() {
     GetAccessControlDetail,
     CreateAccessControl,
     UpdateAccessControl,
+    DeleteAccessControl,
     GenerateExitAccessControl,
   } = useAccessControl({
     payloadAccessControl,
@@ -230,24 +240,47 @@ export function AccessControlPage() {
         exitReception.reception_entrance_id || exitReception.id;
       if (!receptionId) return;
 
+      const transportUnit = normalizeTransportUnitValue(
+        detail?.reception_transport_entrance_information?.transport_unit,
+      );
+      const isContainerUnit = transportUnit === 1 || transportUnit === 3;
+
+      if (isContainerUnit && !data.exit_vehicle && !data.exit_container) {
+        handleRequestError(
+          "Debe seleccionar al menos una salida (vehículo o contenedor).",
+        );
+        return;
+      }
+
+      const exitTarget = isContainerUnit
+        ? data.exit_vehicle && data.exit_container
+          ? "Both"
+          : data.exit_container
+            ? "Container"
+            : "Vehicle"
+        : "Vehicle";
+
+      const exitDate = data.specifyDateTime ? toApiDate(data.exitDate) : "";
+      const exitTime =
+        data.specifyDateTime && data.exitTime
+          ? (dayjs.isDayjs(data.exitTime)
+              ? data.exitTime
+              : dayjs(String(data.exitTime))
+            )
+              .second(0)
+              .format("HH:mm:ss")
+          : "";
+      const exitAt =
+        exitDate && exitTime ? `${exitDate}T${exitTime}` : undefined;
+
       try {
         await GenerateExitAccessControl.mutateAsync({
           company_id: companyId,
           module_code: moduleCode,
           reception_id: receptionId,
           reception_entrance_id: receptionId,
-          exit_vehicle: data.exit_vehicle,
-          exit_container: data.exit_container,
-          exit_date: data.specifyDateTime ? toApiDate(data.exitDate) : undefined,
-          exit_time:
-            data.specifyDateTime && data.exitTime
-              ? (dayjs.isDayjs(data.exitTime)
-                  ? data.exitTime
-                  : dayjs(String(data.exitTime))
-                )
-                  .second(0)
-                  .format("HH:mm:ss")
-              : undefined,
+          exit_target: exitTarget,
+          exit_at: exitAt,
         });
         handleRequestSuccess("Salida registrada exitosamente");
       } catch (error) {
@@ -261,7 +294,53 @@ export function AccessControlPage() {
     },
     [
       exitReception,
+      detail,
       GenerateExitAccessControl,
+      companyId,
+      moduleCode,
+      handleRequestSuccess,
+      handleRequestError,
+      getMappedError,
+    ],
+  );
+
+  const handleDeleteClick = useCallback((item: ReceptionEntranceListItem) => {
+    setDeleteReception(item);
+  }, []);
+
+  const handleCloseDelete = useCallback(() => {
+    if (isDeletingReception) return;
+    setDeleteReception(null);
+  }, [isDeletingReception]);
+
+  const handleConfirmDelete = useCallback(
+    async (_type: ConfirmActionType) => {
+      const receptionId =
+        deleteReception?.reception_entrance_id || deleteReception?.id;
+      if (!receptionId) return;
+
+      setIsDeletingReception(true);
+      try {
+        await DeleteAccessControl.mutateAsync({
+          company_id: companyId,
+          module_code: moduleCode,
+          reception_entrance_id: receptionId,
+        });
+        handleRequestSuccess("Recepción eliminada exitosamente");
+        setDeleteReception(null);
+        setPageNumber(1);
+      } catch (error) {
+        const mappedError = getMappedError(error as ApiErrorResponse);
+        handleRequestError(
+          mappedError?.description || "Error al eliminar la recepción",
+        );
+      } finally {
+        setIsDeletingReception(false);
+      }
+    },
+    [
+      deleteReception,
+      DeleteAccessControl,
       companyId,
       moduleCode,
       handleRequestSuccess,
@@ -351,7 +430,17 @@ export function AccessControlPage() {
           break;
         case "trailer_chassis":
           payload.reception_transport_information = {
-            vehicle_chassis_number: value.trim(),
+            vehicle_chassis_number: value.trim() || null,
+          };
+          break;
+        case "container_plate_number":
+          payload.reception_transport_information = {
+            container_plate_number: value.trim() || null,
+          };
+          break;
+        case "container_chassis_number":
+          payload.reception_transport_information = {
+            container_chassis_number: value.trim() || null,
           };
           break;
         case "driver_name":
@@ -364,9 +453,9 @@ export function AccessControlPage() {
             driver_license: value.trim(),
           };
           break;
-        case "transportista":
+        case "transport_company":
           payload.reception_transport_information = {
-            transportista: value.trim(),
+            transport_company: value.trim() || null,
           };
           break;
         case "transport_unit":
@@ -549,14 +638,11 @@ export function AccessControlPage() {
       const emptyDoc = ducatNumbersPayload.find((d) => !d.document_number.trim());
       if (emptyDoc) {
         emptyDoc.document_number = cleanNewDucats[0];
-      } else if (ducaDocs.length === 0) {
-        ducatNumbersPayload.push({
-          operational_order_id: selectedReceptionId,
-          document_number: cleanNewDucats[0],
-        });
       } else {
+        // Una DUCA nueva no está asociada a una orden operativa todavía; el BK
+        // espera Guid.Empty para estos casos.
         ducatNumbersPayload.push({
-          operational_order_id: crypto.randomUUID(),
+          operational_order_id: EMPTY_GUID,
           document_number: cleanNewDucats[0],
         });
       }
@@ -674,6 +760,7 @@ export function AccessControlPage() {
         isFetching={isFetching}
         onDetailClick={handleDetailClick}
         onExitClick={handleExitClick}
+        onDeleteClick={handleDeleteClick}
       />
 
       <Modal
@@ -695,18 +782,15 @@ export function AccessControlPage() {
                 ? `con contenedor ${exitReception.container_number}`
                 : ""}
             </span>
-            {exitReception?.driver_name ? (
-              <>
-                {" "}y conductor{" "}
-                <span className="font-bold">{exitReception.driver_name}</span>
-              </>
-            ) : null}
             ?
           </p>
           <GenerateExitModal
             onClose={handleCloseExit}
             onSubmit={handleGenerateExit}
             isSubmitting={GenerateExitAccessControl.isPending}
+            transportUnit={
+              detail?.reception_transport_entrance_information?.transport_unit
+            }
             entryDate={
               detail?.created_at
                 ? detail.created_at.slice(0, 10)
@@ -738,6 +822,23 @@ export function AccessControlPage() {
         onClose={handleCloseGateEntry}
         onSubmit={handleGateEntrySubmit}
         isSubmitting={CreateAccessControl.isPending}
+      />
+
+      <ConfirmModal
+        isOpen={Boolean(deleteReception)}
+        type="DELETE"
+        title={`¿Está seguro que desea eliminar la recepción${
+          deleteReception?.reception_code
+            ? ` con código ${deleteReception.reception_code}`
+            : deleteReception?.vehicle_plate_number
+              ? ` con placa ${deleteReception.vehicle_plate_number}`
+              : ""
+        }? Esta acción no se puede deshacer.`}
+        buttonActionLabel="Eliminar"
+        buttonActionClass="bg-red-600! hover:bg-red-500! dark:bg-red-900! dark:hover:bg-red-800! text-white!"
+        isLoading={isDeletingReception}
+        onClose={handleCloseDelete}
+        handleFinalAction={handleConfirmDelete}
       />
 
       {AlertComponent}

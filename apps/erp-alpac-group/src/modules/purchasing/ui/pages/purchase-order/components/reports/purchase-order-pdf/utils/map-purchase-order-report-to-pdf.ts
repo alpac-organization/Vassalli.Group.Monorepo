@@ -72,7 +72,7 @@ export function mapPurchaseOrderReportToPdfViewModel({
 		orderDateLabel: documentInfo?.date ?? "",
 		paymentCondition: resolvePaymentConditionLabel(report.payment_condition),
 		priorityLabel: resolvePriorityLabel(documentInfo),
-		materialsRequest: "",
+		materialsRequest: report.purchase_request_code?.trim() ?? "",
 		requestingDepartment: payment?.department ?? "",
 		proformaNumber: report.proforma_number?.trim() ?? "",
 		notes: report.concept ?? "",
