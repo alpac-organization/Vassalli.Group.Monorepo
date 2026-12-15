@@ -17,6 +17,7 @@ import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
 import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 import type { InventoryStockDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/inventory-stocks/get-inventory-stocks-response";
 import type { EquipmentDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/get-equipment.response";
+import { validateMaxDecimalPlaces } from "@app/shared/utils/number.utils";
 
 const inputClassName =
   "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
@@ -280,12 +281,24 @@ export function FuelRequestForm({
           <InputText
             label="Cantidad a solicitar"
             type="number"
-            placeholder="Ej: 14"
+            step="any"
+            inputMode="decimal"
+            min={0}
+            placeholder="Ej: 14.500"
             className={inputClassName}
             labelClassName={labelClassName}
             {...register("requested_quantity", {
               required: "La cantidad es obligatoria",
-              min: { value: 0.0001, message: "La cantidad debe ser mayor a cero" },
+              min: {
+                value: 0.001,
+                message: "La cantidad debe ser mayor o igual a 0.001",
+              },
+              validate: (value) =>
+                validateMaxDecimalPlaces(
+                  value,
+                  3,
+                  "La cantidad admite máximo 3 decimales",
+                ),
               valueAsNumber: true,
             })}
             error={errors.requested_quantity?.message}

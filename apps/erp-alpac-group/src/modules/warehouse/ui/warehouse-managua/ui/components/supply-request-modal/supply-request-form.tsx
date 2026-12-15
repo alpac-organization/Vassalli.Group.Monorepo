@@ -20,6 +20,7 @@ import type { EquipmentDto } from "@app/modules/warehouse/domain/ApiContract/Res
 import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 import type { ReasonUse } from "@app/core/enums/reason-use.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
+import { validateMaxDecimalPlaces } from "@app/shared/utils/number.utils";
 
 const fieldLabelClassName = "text-black! dark:text-white!";
 const inputFieldClassName =
@@ -467,15 +468,21 @@ export function SupplyRequestForm({
                       step="any"
                       inputMode="decimal"
                       min={0}
-                      placeholder="0.00"
+                      placeholder="0.000"
                       className={inputFieldClassName}
                       labelClassName={fieldLabelClassName}
                       {...register(`items.${index}.amount`, {
                         required: "La cantidad es obligatoria",
                         min: {
-                          value: 0.0001,
-                          message: "La cantidad debe ser mayor a cero",
+                          value: 0.001,
+                          message: "La cantidad debe ser mayor o igual a 0.001",
                         },
+                        validate: (value) =>
+                          validateMaxDecimalPlaces(
+                            value,
+                            3,
+                            "La cantidad admite máximo 3 decimales",
+                          ),
                         valueAsNumber: true,
                       })}
                       error={errors.items?.[index]?.amount?.message}
