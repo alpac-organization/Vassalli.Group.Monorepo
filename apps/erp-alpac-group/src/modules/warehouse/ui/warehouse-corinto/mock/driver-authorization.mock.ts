@@ -5,35 +5,36 @@ import type { DriverAuthorizationList } from "../types/driver-authorization.type
 const canUseStorage = (): boolean =>
   typeof window !== "undefined" && Boolean(window.localStorage);
 
-export const getDriverAuthorizationList =
-  (): DriverAuthorizationList | null => {
-    if (!canUseStorage()) return null;
+export const getDriverAuthorizationList = (
+  storageKey: string = DRIVER_AUTHORIZATION_STORAGE_KEY,
+): DriverAuthorizationList | null => {
+  if (!canUseStorage()) return null;
 
-    try {
-      const raw = window.localStorage.getItem(DRIVER_AUTHORIZATION_STORAGE_KEY);
-      if (!raw) return null;
+  try {
+    const raw = window.localStorage.getItem(storageKey);
+    if (!raw) return null;
 
-      const parsed = JSON.parse(raw) as DriverAuthorizationList;
+    const parsed = JSON.parse(raw) as DriverAuthorizationList;
 
-      if (!parsed || !Array.isArray(parsed.records)) return null;
+    if (!parsed || !Array.isArray(parsed.records)) return null;
 
-      return parsed;
-    } catch {
-      return null;
-    }
-  };
+    return parsed;
+  } catch {
+    return null;
+  }
+};
 
 export const saveDriverAuthorizationList = (
   list: DriverAuthorizationList,
+  storageKey: string = DRIVER_AUTHORIZATION_STORAGE_KEY,
 ): void => {
   if (!canUseStorage()) return;
-  window.localStorage.setItem(
-    DRIVER_AUTHORIZATION_STORAGE_KEY,
-    JSON.stringify(list),
-  );
+  window.localStorage.setItem(storageKey, JSON.stringify(list));
 };
 
-export const clearDriverAuthorizationList = (): void => {
+export const clearDriverAuthorizationList = (
+  storageKey: string = DRIVER_AUTHORIZATION_STORAGE_KEY,
+): void => {
   if (!canUseStorage()) return;
-  window.localStorage.removeItem(DRIVER_AUTHORIZATION_STORAGE_KEY);
+  window.localStorage.removeItem(storageKey);
 };

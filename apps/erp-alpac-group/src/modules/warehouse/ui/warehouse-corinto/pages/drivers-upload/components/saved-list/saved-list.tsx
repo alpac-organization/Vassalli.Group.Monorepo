@@ -16,6 +16,7 @@ import {
   DRIVER_STATUS_BADGE_CLASS,
   DRIVER_STATUS_LABELS,
 } from "../../../../utils/driver-authorization.constants";
+import { getAuthorizedDriversSummary } from "../../../../utils/driver-access.mapping";
 import {
   inputClassName,
   labelClassName,
@@ -50,6 +51,7 @@ export const SavedList = function ({ list, onDelete }: SavedListProps) {
   const [page, setPage] = useState(1);
 
   const todayIso = new Date().toISOString().slice(0, 10);
+  const summary = getAuthorizedDriversSummary(list.records);
 
   const filteredRecords = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -144,8 +146,11 @@ export const SavedList = function ({ list, onDelete }: SavedListProps) {
             Lista guardada
           </h3>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            {list.file_name} · {list.records.length} conductor(es) ·{" "}
-            {formatDate(list.imported_at)} {formatTime(list.imported_at)}
+            {list.file_name} · {list.records.length} conductor(es)
+            {summary.blocked > 0
+              ? ` · ${summary.active} activo(s) · ${summary.blocked} bloqueado(s)`
+              : ""}{" "}
+            · {formatDate(list.imported_at)} {formatTime(list.imported_at)}
           </p>
         </div>
 

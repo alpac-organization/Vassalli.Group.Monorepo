@@ -3,6 +3,18 @@ import type { DriverAuthorizationStatus } from "../types/driver-authorization.ty
 export const DRIVER_AUTHORIZATION_STORAGE_KEY =
   "corinto-driver-authorization-list:v1";
 
+/**
+ * Clave de almacenamiento aislada por empresa y módulo.
+ * Evita que la lista de una empresa aparezca en otra dentro del mismo navegador.
+ */
+export const buildDriverAuthorizationStorageKey = (
+  companyId: string,
+  moduleCode: string,
+): string =>
+  `${DRIVER_AUTHORIZATION_STORAGE_KEY}:${companyId || "global"}:${
+    moduleCode || "global"
+  }`;
+
 export const DRIVER_AUTHORIZATION_TEMPLATE_SHEET = "Formato_Para_Cliente";
 
 export const DRIVER_AUTHORIZATION_TEMPLATE_FILE =

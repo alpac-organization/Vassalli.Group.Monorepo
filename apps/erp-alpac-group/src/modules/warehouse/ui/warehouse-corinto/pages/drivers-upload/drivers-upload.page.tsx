@@ -16,8 +16,9 @@ import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { useDriverAuthorizationList } from "@app/modules/warehouse/ui/warehouse-corinto/hooks/useDriverAuthorizationList";
+import { useAuthorizedDrivers } from "@app/modules/warehouse/ui/warehouse-corinto/hooks/useAuthorizedDrivers";
 import { downloadDriverAuthorizationTemplate } from "@app/modules/warehouse/ui/warehouse-corinto/utils/driver-authorization.template";
+import { getAuthorizedDriversSummary } from "@app/modules/warehouse/ui/warehouse-corinto/utils/driver-access.mapping";
 
 import { ImportPreview } from "./components/import-preview/import-preview";
 import { SavedList } from "./components/saved-list/saved-list";
@@ -37,7 +38,14 @@ export const DriversUploadPage = function () {
   const { AlertComponent, handleRequestError, handleRequestSuccess, handleRequestWarning } =
     useAlertState();
 
-  const { list, parseFile, saveList, clearList } = useDriverAuthorizationList();
+  const {
+    list,
+    parseFile,
+    SaveAuthorizedDrivers,
+    ClearAuthorizedDrivers,
+    isLoading,
+    source,
+  } = useAuthorizedDrivers();
 
   const [parseResult, setParseResult] =
     useState<DriverAuthorizationParseResult | null>(null);
@@ -103,24 +111,51 @@ export const DriversUploadPage = function () {
     resetUploader();
   }, [resetUploader]);
 
-  const handleSave = useCallback(() => {
+  const handleSave = useCallback(async () => {
     if (!parseResult || parseResult.records.length === 0) return;
 
-    saveList(selectedFileName, parseResult.records);
-    const savedCount = parseResult.records.length;
+    const saved = getAuthorizedDriversSummary(parseResult.records);
 
-    resetUploader();
-    handleRequestSuccess(
-      `Se guardaron ${savedCount} conductor(es) autorizados correctamente.`,
-      "Lista guardada",
-    );
-  }, [handleRequestSuccess, parseResult, resetUploader, saveList, selectedFileName]);
+    try {
+      await SaveAuthorizedDrivers.mutateAsync({
+        file_name: selectedFileName,
+        records: parseResult.records,
+      });
 
-  const handleDeleteList = useCallback(() => {
-    clearList();
-    setIsDeleteOpen(false);
-    handleRequestSuccess("La lista cargada fue eliminada.", "Lista eliminada");
-  }, [clearList, handleRequestSuccess]);
+      resetUploader();
+      handleRequestSuccess(
+        `Se guardaron ${saved.total} conductor(es): ${saved.active} activo(s) ya están disponibles en control de acceso${
+          saved.blocked > 0
+            ? ` y ${saved.blocked} bloqueado(s) se muestran allí sin opciones de llegada/salida`
+            : ""
+        }.`,
+        "Lista guardada",
+      );
+      navigate(`${baseUrl}/${moduleBasePath}/access`);
+    } catch (error) {
+      handleRequestError(error, "No se pudo guardar la lista");
+    }
+  }, [
+    SaveAuthorizedDrivers,
+    baseUrl,
+    handleRequestError,
+    handleRequestSuccess,
+    moduleBasePath,
+    navigate,
+    parseResult,
+    resetUploader,
+    selectedFileName,
+  ]);
+
+  const handleDeleteList = useCallback(async () => {
+    try {
+      await ClearAuthorizedDrivers.mutateAsync();
+      setIsDeleteOpen(false);
+      handleRequestSuccess("La lista cargada fue eliminada.", "Lista eliminada");
+    } catch (error) {
+      handleRequestError(error, "No se pudo eliminar la lista");
+    }
+  }, [ClearAuthorizedDrivers, handleRequestError, handleRequestSuccess]);
 
   return (
     <m.div
@@ -168,6 +203,13 @@ export const DriversUploadPage = function () {
         />
       </div>
 
+      {source === "local" && (
+        <p className="text-xs text-amber-700 dark:text-amber-300">
+          Modo local: la lista se comparte solo dentro de este navegador. Para
+          que aparezca en equipos distintos, configura el API de almacén.
+        </p>
+      )}
+
       <div className={`flex flex-col gap-3 ${cardClassName}`}>
         <div className="flex flex-col gap-1">
           <h3 className="flex items-center gap-2 text-base font-semibold text-slate-800 dark:text-slate-100">
@@ -201,10 +243,17 @@ export const DriversUploadPage = function () {
           result={parseResult}
           onSave={handleSave}
           onDiscard={handleDiscard}
+          isSaving={SaveAuthorizedDrivers.isPending}
         />
       )}
 
-      {list ? (
+      {isLoading ? (
+        <div
+          className={`${cardClassName} text-sm text-slate-500 dark:text-slate-400`}
+        >
+          Cargando lista de conductores...
+        </div>
+      ) : list ? (
         <SavedList list={list} onDelete={() => setIsDeleteOpen(true)} />
       ) : (
         <div className={`${cardClassName} text-sm text-slate-500 dark:text-slate-400`}>

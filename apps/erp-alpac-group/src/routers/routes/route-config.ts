@@ -43,6 +43,11 @@ const {
 
 const {
   warehouseReportSection,
+  administrativeSection,
+  warehouseCorintoSection,
+  accessControlSection,
+  scaleSection,
+  inboundSection,
   driversUploadSection: corintoDriversUploadSection,
   supplyRequestsSection: corintoSupplyRequestsSection,
 } = getCorintoWarehouseRoutes();
@@ -70,8 +75,8 @@ const { quoteAnalisysSection, customerManagementSection, servicesSection } = get
 
 const { analyzedQuoteSection } = getManagementRoutes();
 
-const { 
-  inventoryControl, 
+const {
+  inventoryControl,
   inventoryEntriesAndOutputs,
   reportsSection
 } = getInventoryRoutes();
@@ -83,6 +88,11 @@ const inventoryAllowedSections = [
 ];
 
 const warehouseCorintoSections = [
+  warehouseCorintoSection,
+  administrativeSection,
+  accessControlSection,
+  scaleSection,
+  inboundSection,
   corintoDriversUploadSection,
   corintoSupplyRequestsSection,
 ];

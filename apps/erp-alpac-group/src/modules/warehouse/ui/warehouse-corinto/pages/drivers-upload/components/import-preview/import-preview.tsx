@@ -8,6 +8,7 @@ import {
   DRIVER_STATUS_BADGE_CLASS,
   DRIVER_STATUS_LABELS,
 } from "../../../../utils/driver-authorization.constants";
+import { getAuthorizedDriversSummary } from "../../../../utils/driver-access.mapping";
 
 import type {
   DriverAuthorizationIssue,
@@ -20,6 +21,7 @@ interface ImportPreviewProps {
   result: DriverAuthorizationParseResult;
   onSave: () => void;
   onDiscard: () => void;
+  isSaving?: boolean;
 }
 
 interface SummaryCardProps {
@@ -111,10 +113,12 @@ export const ImportPreview = function ({
   result,
   onSave,
   onDiscard,
+  isSaving = false,
 }: ImportPreviewProps) {
   const previewRecords = result.records.slice(0, PREVIEW_LIMIT);
   const hasErrors = result.errors.length > 0;
   const hasWarnings = result.warnings.length > 0;
+  const summary = getAuthorizedDriversSummary(result.records);
 
   const columns: TableColumn<DriverAuthorizationRecord>[] = [
     {
@@ -177,7 +181,7 @@ export const ImportPreview = function ({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         <SummaryCard
           label="Filas leídas"
           value={result.total_rows}
@@ -187,6 +191,16 @@ export const ImportPreview = function ({
           label="Válidas"
           value={result.records.length}
           tone="success"
+        />
+        <SummaryCard
+          label="Activas"
+          value={summary.active}
+          tone="success"
+        />
+        <SummaryCard
+          label="Bloqueadas"
+          value={summary.blocked}
+          tone="danger"
         />
         <SummaryCard
           label="Con error"
@@ -199,6 +213,13 @@ export const ImportPreview = function ({
           tone="warning"
         />
       </div>
+
+      {summary.blocked > 0 && (
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          Los {summary.blocked} conductor(es) bloqueado(s) se guardarán, pero en
+          control de acceso aparecerán sin opciones de llegada/salida.
+        </p>
+      )}
 
       {hasErrors && (
         <IssueTable
@@ -250,6 +271,7 @@ export const ImportPreview = function ({
           label="Descartar archivo"
           className="text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
           onClick={onDiscard}
+          disabled={isSaving}
         />
 
         <Button
@@ -258,7 +280,8 @@ export const ImportPreview = function ({
           label={`Guardar ${result.records.length} conductor(es) válidos`}
           className="text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
           onClick={onSave}
-          disabled={result.records.length === 0}
+          disabled={result.records.length === 0 || isSaving}
+          isLoading={isSaving}
         />
       </div>
     </div>
