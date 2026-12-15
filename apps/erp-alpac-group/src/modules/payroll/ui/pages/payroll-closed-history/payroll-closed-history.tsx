@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from "react";
+import { useMemo, useCallback } from "react";
 import {
   useParams,
   useLocation,
@@ -28,11 +28,12 @@ import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { getSignaturesForPayroll } from "@app/modules/payroll/ui/pages/nomina/components/check-pdf/utils/getSignatures";
 import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-process.request";
 import { usePayrollReportFlow } from "@app/modules/payroll/ui/hooks/payroll/usePayrollReportFlow";
+import { usePayrollTableFilters } from "@app/modules/payroll/ui/hooks/payroll/usePayrollTableFilters";
+import { usePayrollDetailModal } from "@app/modules/payroll/ui/hooks/payroll/usePayrollDetailModal";
 import { getPayrollReportOptions } from "@app/modules/payroll/ui/pages/nomina/constants/payroll-report-catalog";
 import { buildPayrollReportFilters } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-filters";
 import { usePayrollColumnVisibility } from "@app/modules/payroll/ui/hooks/payroll/usePayrollColumnVisibility";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
-import type { PayrollCollaboratorFilterFields } from "@app/modules/payroll/ui/pages/nomina/components/payroll-filters/payroll-filtersbar.types";
 
 const loadFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
@@ -59,18 +60,15 @@ export function PayrollClosedHistoryPage() {
   const { companyId, moduleCode, companyName } = useUserStore();
   const maxPageSize = 10;
 
-  const [pageNumber, setPageNumber] = useState(1);
-  const [selectedPayrollRow, setSelectedPayrollRow] =
-    useState<PayrollItemResponse | null>(null);
-  const [isPayrollDetailModalOpen, setIsPayrollDetailModalOpen] =
-    useState(false);
 
-  const [identificationFilter, setIdentificationFilter] = useState("");
-  const [fullNameFilter, setFullNameFilter] = useState("");
-  const [workAreaFilter, setWorkAreaFilter] = useState<string | null>(null);
-  const [jobPositionFilter, setJobPositionFilter] = useState<string | null>(
-    null,
-  );
+  const {
+    filters,
+    pageNumber,
+    setPageNumber,
+    applyFilters,
+    clearFilters,
+  } = usePayrollTableFilters();
+  const detailModal = usePayrollDetailModal<PayrollItemResponse>();
 
   const {
     data: detailsData,
@@ -82,10 +80,10 @@ export function PayrollClosedHistoryPage() {
         module_code: moduleCode,
         payroll_id: payroll_id!,
         branch_id: branch_id ?? "",
-        identification_number: identificationFilter || undefined,
-        full_name: fullNameFilter || undefined,
-        area_id: workAreaFilter || undefined,
-        job_position_id: jobPositionFilter || undefined,
+        identification_number: filters.identification || undefined,
+        full_name: filters.fullName || undefined,
+        area_id: filters.workArea || undefined,
+        job_position_id: filters.jobPosition || undefined,
         page_number: pageNumber,
         page_size: maxPageSize,
       },
@@ -124,66 +122,25 @@ export function PayrollClosedHistoryPage() {
     [detailsData?.start_date, detailsData?.end_date],
   );
 
-  const handlePageChange = useCallback((page: number) => {
-    setPageNumber(page);
-  }, []);
-
-  const handleOpenPayrollDetailModal = useCallback(
-    (row: PayrollItemResponse) => {
-      setSelectedPayrollRow(row);
-      setIsPayrollDetailModalOpen(true);
-    },
-    [],
-  );
-
-  const handleClosePayrollDetailModal = useCallback(() => {
-    setIsPayrollDetailModalOpen(false);
-    setSelectedPayrollRow(null);
-  }, []);
-
-  const handleApplyFilters = useCallback(
-    (data: PayrollCollaboratorFilterFields) => {
-      const normalizedIdentification = (data.identification_number ?? "")
-        .trim()
-        .replace(/-/g, "");
-      setIdentificationFilter(normalizedIdentification);
-      setFullNameFilter(data.full_name?.trim() ?? "");
-      setWorkAreaFilter(data.work_area?.trim() ? data.work_area : null);
-      setJobPositionFilter(
-        data.job_position?.trim() ? data.job_position : null,
-      );
-      setPageNumber(1);
-    },
-    [],
-  );
-
-  const handleClearFilters = useCallback(() => {
-    setIdentificationFilter("");
-    setFullNameFilter("");
-    setWorkAreaFilter(null);
-    setJobPositionFilter(null);
-    setPageNumber(1);
-  }, []);
-
   const reportFilters = useMemo(
     () =>
       buildPayrollReportFilters({
         payrollId: payroll_id,
         payrollType: type_payroll,
         branchId: branch_id,
-        areaId: workAreaFilter,
-        jobPositionId: jobPositionFilter,
-        identificationNumber: identificationFilter,
-        fullName: fullNameFilter,
+        areaId: filters.workArea,
+        jobPositionId: filters.jobPosition,
+        identificationNumber: filters.identification,
+        fullName: filters.fullName,
       }),
     [
       payroll_id,
       type_payroll,
       branch_id,
-      workAreaFilter,
-      jobPositionFilter,
-      identificationFilter,
-      fullNameFilter,
+      filters.workArea,
+      filters.jobPosition,
+      filters.identification,
+      filters.fullName,
     ],
   );
 
@@ -218,9 +175,9 @@ export function PayrollClosedHistoryPage() {
   return (
     <LazyMotion features={loadFeatures} strict>
       <ModalDetailsPayroll
-        isOpen={isPayrollDetailModalOpen}
-        onClose={handleClosePayrollDetailModal}
-        payrollItem={selectedPayrollRow}
+        isOpen={detailModal.isOpen}
+        onClose={detailModal.close}
+        payrollItem={detailModal.row}
         payrollId={payroll_id}
         payrollType={type_payroll}
       />
@@ -302,8 +259,8 @@ export function PayrollClosedHistoryPage() {
           </div>
         </div>
         <PayrollFiltersBar
-          onApply={handleApplyFilters}
-          onClear={handleClearFilters}
+          onApply={applyFilters}
+          onClear={clearFilters}
         />
 
         {isDetailsError && (
@@ -320,8 +277,8 @@ export function PayrollClosedHistoryPage() {
           totalRecords={totalRecords}
           visibleKeys={visibleKeys}
           onVisibleKeysChange={setVisibleKeys}
-          onPageChange={handlePageChange}
-          onRowDoubleClick={handleOpenPayrollDetailModal}
+          onPageChange={setPageNumber}
+          onRowDoubleClick={detailModal.open}
           isPending={detailsFetchInFlight}
         />
       </m.div>
