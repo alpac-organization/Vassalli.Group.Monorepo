@@ -5,14 +5,13 @@ export interface ReceptionEntranceListItem {
   id?: string;
   reception_entrance_id: string;
   reception_code?: string | null;
-  seal_number?: string;
-  container_number?: string;
-  country_of_origin?: string;
-  vehicle_plate_number?: string;
-  driver_name?: string;
+  seal_number?: string | null;
+  container_number?: string | null;
+  country_of_origin?: string | null;
+  vehicle_plate_number?: string | null;
   document_type?: DocumentType | number | string;
-  vehicle_exit_date?: string | null;
-  container_exit_date?: string | null;
+  vehicle_exit?: string | null;
+  container_exit?: string | null;
 }
 
 export interface ReceptionEntranceStatsResponse {
@@ -36,4 +35,3 @@ export const RecordEntranceVehicleStatusEnum: Record<string, EnumType> = {
   OnSite: { value: 1, label: "En sitio" },
   Exited: { value: 2, label: "Despachado" },
 };
-

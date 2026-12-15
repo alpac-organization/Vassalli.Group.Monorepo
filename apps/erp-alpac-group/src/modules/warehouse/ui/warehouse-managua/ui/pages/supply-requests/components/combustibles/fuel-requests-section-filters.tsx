@@ -4,6 +4,7 @@ import { Filter, FilterX } from "lucide-react";
 import { Button, Dropdown, InputText } from "@alpac/design-system";
 
 import { inputClassName, labelClassName } from "@app/modules/purchasing/ui/pages/supplier/utils/style";
+import { REQUEST_STATUS_OPTIONS } from "../../utils/request-status";
 
 import type { FuelRequestsFilters, FuelRequestsSectionFiltersProps } from "./fuel-requests-section-filters.types";
 
@@ -50,22 +51,16 @@ export const FuelRequestsSectionFilters = function (props: FuelRequestsSectionFi
           />
         </div>
 
-        <div className="w-full md:w-44 md:shrink-0 block md:hidden">
+        <div className="w-full md:w-44 md:shrink-0">
           <Controller
             name="status"
             control={control}
             render={({ field }) => (
               <Dropdown
                 label="Estado"
-                value={field.value}
-                options={[
-                  { value: "PendingReview", label: "Pendiente revisión" },
-                  { value: "Approved", label: "Aprobado" },
-                  { value: "Annuled", label: "Anulado" },
-                  { value: "PendingDispatch", label: "Pendiente despacho" },
-                  { value: "DispatchCancelled", label: "Despacho cancelado" },
-                ]}
-                onChange={(e: any) => field.onChange(e?.target?.value ?? e)}
+                value={field.value ?? ""}
+                options={REQUEST_STATUS_OPTIONS}
+                onChange={(e: any) => field.onChange(e?.target?.value ?? (e || undefined))}
                 placeholder="Todos"
                 appearance="dark"
                 labelClassName={labelClassName}

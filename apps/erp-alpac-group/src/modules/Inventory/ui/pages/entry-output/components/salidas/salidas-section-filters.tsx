@@ -1,7 +1,7 @@
 import { useEffect } from "react";
-import { Filter, FilterX } from "lucide-react";
 import { Controller, useForm } from "react-hook-form";
-import { Button, Dropdown, InputText } from "@alpac/design-system";
+import { Dropdown, InputText } from "@alpac/design-system";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import {
   dropdownClassName,
   inputClassName,
@@ -13,7 +13,7 @@ import type { SalidasFilters } from "./salidas.types";
 import type { SalidasSectionFiltersProps } from "./salidas-section-filters.types";
 
 export const SalidasSectionFilters = function (props: SalidasSectionFiltersProps) {
-  const { control, handleSubmit, reset, setValue, register, formState: { isDirty } } = useForm<SalidasFilters>({
+  const { control, handleSubmit, reset, setValue, register } = useForm<SalidasFilters>({
     defaultValues: props.filters,
   });
 
@@ -39,102 +39,84 @@ export const SalidasSectionFilters = function (props: SalidasSectionFiltersProps
 
   return (
     <form
-      className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-5"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
       onSubmit={handleSubmit(onSubmit)}
     >
-      <div className="flex w-full flex-wrap items-start gap-4 lg:flex-1 lg:gap-6">
-        <div className="w-full sm:w-64">
-          <InputText
-            label="Código de salida"
-            placeholder="IS-ALP-MGA-001"
-            className={inputClassName}
-            labelClassName={labelClassName}
-            {...register("output_code")}
-          />
-        </div>
-
-        <div className="w-full sm:w-64">
-          <InputText
-            label="Código de solicitud"
-            placeholder="SR-ALP-MGA-001"
-            className={inputClassName}
-            labelClassName={labelClassName}
-            {...register("supply_request_code")}
-          />
-        </div>
-
-        <div className="w-full sm:w-64">
-          <Controller
-            name="request_type"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Tipo de solicitud"
-                value={field.value}
-                options={[
-                  { value: "", label: "Todos" },
-                  { value: "Supply", label: "Insumos" },
-                  { value: "Fuel", label: "Combustibles" },
-                ]}
-                onChange={(e: unknown) => field.onChange(String((e as { target?: { value?: unknown } })?.target?.value ?? e))}
-                placeholder="Todos"
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={dropdownClassName}
-              />
-            )}
-          />
-        </div>
-
-        <div className="w-full sm:w-64 md:hidden">
-          <Controller
-            name="status"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Estado"
-                value={field.value}
-                options={[
-                  { value: "", label: "Todos" },
-                  { value: "OutputPending", label: "Pendiente" },
-                  { value: "Dispatched", label: "Despachado" },
-                  { value: "InProgress", label: "En proceso" },
-                  { value: "Rejected", label: "Rechazado" },
-                ]}
-                onChange={(e: unknown) => field.onChange(String((e as { target?: { value?: unknown } })?.target?.value ?? e))}
-                placeholder="Todos"
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={dropdownClassName}
-              />
-            )}
-          />
-        </div>
+      <div className="flex flex-col min-w-0">
+        <InputText
+          label="Código de salida"
+          placeholder="IS-ALP-MGA-001"
+          className={inputClassName}
+          labelClassName={labelClassName}
+          {...register("output_code")}
+        />
       </div>
 
-      <section className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-5">
-        <div className="flex w-full flex-col sm:w-auto">
-          <Button
-            icon={<Filter size={15} />}
-            type="submit"
-            size="giant"
-            className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-            label="Aplicar filtros"
-            disabled={!isDirty}
-          />
-        </div>
+      <div className="flex flex-col min-w-0">
+        <InputText
+          label="Código de solicitud"
+          placeholder="SR-ALP-MGA-001"
+          className={inputClassName}
+          labelClassName={labelClassName}
+          {...register("supply_request_code")}
+        />
+      </div>
 
-        <div className="flex w-full flex-col sm:w-auto">
-          <Button
-            icon={<FilterX size={15} />}
-            type="button"
-            size="giant"
-            className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-            label="Limpiar filtros"
-            onClick={handleClear}
-          />
-        </div>
-      </section>
+      <div className="flex flex-col min-w-0">
+        <Controller
+          name="request_type"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Tipo de solicitud"
+              value={field.value}
+              options={[
+                { value: "", label: "Todos" },
+                { value: "Supply", label: "Insumos" },
+                { value: "Fuel", label: "Combustibles" },
+              ]}
+              onChange={(e: unknown) => field.onChange(String((e as { target?: { value?: unknown } })?.target?.value ?? e))}
+              placeholder="Todos"
+              appearance="dark"
+              labelClassName={labelClassName}
+              className={dropdownClassName}
+            />
+          )}
+        />
+      </div>
+
+      <div className="flex flex-col min-w-0">
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Estado"
+              value={field.value ?? ""}
+              options={[
+                { value: "", label: "Todos" },
+                { value: "OutputPending", label: "Pendiente" },
+                { value: "InProgress", label: "En progreso" },
+                { value: "Dispatched", label: "Despachado" },
+                { value: "Rejected", label: "Rechazado" },
+              ]}
+              onChange={(e: unknown) => {
+                const val = String((e as { target?: { value?: unknown } })?.target?.value ?? e);
+                field.onChange(val || null);
+              }}
+              placeholder="Todos"
+              appearance="dark"
+              labelClassName={labelClassName}
+              className={dropdownClassName}
+            />
+          )}
+        />
+      </div>
+
+      <FilterActions
+        onClear={handleClear}
+        shortcutsDisabled={props.shortcutsDisabled}
+      />
     </form>
   );
 };

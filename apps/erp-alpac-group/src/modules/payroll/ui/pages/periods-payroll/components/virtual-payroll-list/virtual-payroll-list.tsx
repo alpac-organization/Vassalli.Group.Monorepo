@@ -8,7 +8,7 @@ import {
   DESKTOP_SCROLL_CLASS,
   PayrollPeriodsDesktopScrollStyles,
 } from "@app/modules/payroll/ui/pages/periods-payroll/components/virtual-payroll-list/utils/virtual-payroll-list.styles";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 function PayrollListFooter({
   hasNextPage,

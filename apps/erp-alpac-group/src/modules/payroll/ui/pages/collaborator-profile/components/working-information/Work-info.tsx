@@ -34,9 +34,7 @@ import {
   isValueMissing,
   missingDataInInputClassName,
 } from "@app/modules/payroll/ui/pages/collaborator-profile/utils/field-missing-message";
-import { BankOptions } from "@app/core/enums/bank.enum";
 import { BranchSelectModal } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/components/branch-select-modal";
-import { BankSelectModal } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/components/bank-select-modal";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { AddDepreciationModal } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal";
 import { RoleEnum } from "@app/core/enums/role.enum";
@@ -77,7 +75,6 @@ const defaultInformationWork: WorkFormData = {
   workPhoneNumber: "",
   inssNumber: "",
   bankAccountNumber: "",
-  bankName: "",
   branchName: "",
   salaryAmount: "",
   currency: "",
@@ -138,14 +135,13 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
 
     return {
       entry_date: formatIsoString(w?.entry_date as string | null),
-      jobPosition: w?.work_position ?? "",
+      jobPosition: w?.job_position ?? "",
       workArea: w?.work_area ?? "",
       workEmail: w?.work_email ?? "",
       workPhoneNumber: formatPhone(w?.work_phone_number ?? ""),
       inssNumber: w?.inss_number ?? "",
       bankAccountNumber: w?.bank_account_number ?? "",
-      bankName: w?.bank_name ?? "",
-      branchName: w?.branch_name ?? "",
+      branchName: w?.branch ?? "",
       salaryAmount: s?.salary != null ? String(s.salary) : "",
       currency: currencyRawToLabel(s?.currency as string | null) ?? "",
       salaryType: salaryTypeRawToLabel(s?.salary_type as string | null) ?? "",
@@ -193,7 +189,6 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
   const [editingFields, setEditingFields] = useState<Record<string, boolean>>({});
 
   const [branchModalOpen, setBranchModalOpen] = useState(false);
-  const [bankModalOpen, setBankModalOpen] = useState(false);
   const [pendingCheckboxConfirm, setPendingCheckboxConfirm] =
     useState<PendingCheckboxConfirm | null>(null);
   const [depreciationModalOpen, setDepreciationModalOpen] = useState(false);
@@ -221,29 +216,44 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     [jobPositionsQuery.data],
   );
 
-  const costCenterOptions = useMemo(() => {
-    const catalogCenters = costCentersQuery.data ?? [];
-    if (catalogCenters.length > 0) {
-      return catalogCenters.map((center) => ({
+  const costCenterOptions = useMemo(
+    () =>
+      (costCentersQuery.data ?? []).map((center) => ({
         value: String(center.cost_center_id),
         label: center.cost_center_name,
-      }));
-    }
-    return (profile?.cost_centers ?? []).map((center) => ({
-      value: String(center.cost_center_id),
-      label: center.cost_center_name,
-    }));
-  }, [costCentersQuery.data, profile?.cost_centers]);
+      })),
+    [costCentersQuery.data],
+  );
 
   const costCentersMissing =
-    (profile?.cost_centers?.length ?? 0) === 0 && !selectedCostCenterId;
+    !profile?.working_information?.cost_center_id &&
+    !profile?.working_information?.cost_center &&
+    !selectedCostCenterId;
 
   useEffect(() => {
-    const firstCostCenterId = profile?.cost_centers?.[0]?.cost_center_id;
-    setSelectedCostCenterId(
-      firstCostCenterId != null ? String(firstCostCenterId) : "",
-    );
-  }, [profile?.cost_centers]);
+    const directCostCenterId = profile?.working_information?.cost_center_id;
+    if (directCostCenterId) {
+      setSelectedCostCenterId(String(directCostCenterId));
+      return;
+    }
+
+    const currentCostCenterName = String(
+      profile?.working_information?.cost_center ?? "",
+    ).trim();
+    if (currentCostCenterName) {
+      const matched = costCenterOptions.find(
+        (opt) => opt.label.trim() === currentCostCenterName,
+      );
+      setSelectedCostCenterId(matched?.value ?? "");
+      return;
+    }
+
+    setSelectedCostCenterId("");
+  }, [
+    profile?.working_information?.cost_center_id,
+    profile?.working_information?.cost_center,
+    costCenterOptions,
+  ]);
 
   useEffect(() => {
     const currentAreaName = String(
@@ -257,13 +267,19 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
 
   useEffect(() => {
     const currentPositionName = String(
-      profile?.working_information?.work_position ?? "",
+      profile?.working_information?.job_position ??
+        profile?.work_position ??
+        "",
     ).trim();
     const matched = jobPositionOptions.find(
       (opt) => opt.label.trim() === currentPositionName,
     );
     setSelectedJobPositionId(matched?.value ?? "");
-  }, [profile?.working_information?.work_position, jobPositionOptions]);
+  }, [
+    profile?.working_information?.job_position,
+    profile?.work_position,
+    jobPositionOptions,
+  ]);
   const handleEditStart = (name: string) =>
     setEditingFields((prev) => ({ ...prev, [name]: true }));
   const handleEditEnd = (name: string) =>
@@ -282,17 +298,8 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
       })),
     [branches],
   );
-  const bankOptions = useMemo(
-    () =>
-      BankOptions.map((bank) => ({
-        value: String(bank.value),
-        label: bank.label,
-      })),
-    [],
-  );
 
   const branchName = watch("branchName");
-  const bankName = watch("bankName");
   const hasDepreciation = Boolean(watch("hasDepreciation"));
   const depreciationAmount = watch("depreciationAmount");
   const depreciationCurrencyLabel = watch("depreciationCurrency");
@@ -309,20 +316,16 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
         }
       : undefined;
   const branchMissing = isValueMissing(branchName);
-  const bankMissing = isValueMissing(bankName);
   const currentBranchId = useMemo(() => {
+    const explicitBranchId = String(profile?.working_information?.branch_id ?? "").trim();
+    if (explicitBranchId) {
+      return explicitBranchId;
+    }
     const matchingBranch = branchOptions.find(
       (option) => option.label.trim() === String(branchName ?? "").trim(),
     );
     return matchingBranch?.value ?? null;
-  }, [branchName, branchOptions]);
-
-  const currentBankId = useMemo(() => {
-    const matchingBank = bankOptions.find(
-      (option) => option.label.trim() === String(bankName ?? "").trim(),
-    );
-    return matchingBank?.value ?? null;
-  }, [bankName, bankOptions]);
+  }, [profile?.working_information?.branch_id, branchName, branchOptions]);
 
   const handleConfirmCheckboxChange = async () => {
     if (!pendingCheckboxConfirm) return;
@@ -377,17 +380,6 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
         onConfirm={async (branchId, branchLabel) => {
           await handleFieldUpdate("branchId", branchId);
           setValue("branchName", branchLabel, { shouldDirty: true });
-        }}
-      />
-      <BankSelectModal
-        isOpen={bankModalOpen}
-        onClose={() => setBankModalOpen(false)}
-        currentBankId={currentBankId}
-        options={bankOptions}
-        isSaving={isUpdating}
-        onConfirm={async (bankId, bankLabel) => {
-          await handleFieldUpdate("bankId", bankId);
-          setValue("bankName", bankLabel, { shouldDirty: true });
         }}
       />
       <ConfirmModal
@@ -469,7 +461,8 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                     label="Posición / Cargo"
                     labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
                     placeholder={
-                      profile?.working_information?.work_position ||
+                      profile?.working_information?.job_position ||
+                      profile?.work_position ||
                       "Cargo no registrado"
                     }
                     options={jobPositionOptions}
@@ -593,32 +586,6 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                   </div>
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-2 w-full max-w-full">
-                  <div className="flex min-w-0 items-start gap-2 sm:gap-2.5">
-                    <div className="min-w-0 flex-1 relative">
-                      <InputText
-                        label="Banco"
-                        labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
-                        disabled
-                        value={bankMissing ? "Banco no registrado" : bankName}
-                        className={`${baseInputClasses} ${bankMissing ? missingDataInInputClassName : "text-white! dark:text-white!"}`}
-                      />
-                    </div>
-                    {(currentRole === "Operator" ||
-                      currentRole === "Manager") && (
-                        <div className="flex shrink-0 gap-2 mt-6 sm:mt-6.5">
-                          <button
-                            type="button"
-                            title="Cambiar banco"
-                            onClick={() => setBankModalOpen(true)}
-                            className="h-10.5 w-10.5 sm:h-11.5 sm:w-11.5 flex shrink-0 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
-                          >
-                            <Pencil size={16} />
-                          </button>
-                        </div>
-                      )}
-                  </div>
-                </div>
                 <EditableField
                   name="bankAccountNumber"
                   label="Cuenta Bancaria (Nómina)"

@@ -2,6 +2,7 @@ import { warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
 import { PurchaseServices } from "@app/modules/purchasing/infrastructure/services/purchase/PurchaseServices";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { mapPurchaseOrderReportToPdfViewModel } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/purchase-order-pdf/utils/map-purchase-order-report-to-pdf";
+import type { PurchaseOrderTemplateDto } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-report-response";
 import type { FetchPurchaseOrderPdfParams } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/purchase-order-pdf/types/purchase-order-pdf.types";
 
 const purchaseServices = new PurchaseServices(warehouseHttpHandler);
@@ -24,10 +25,11 @@ export async function fetchAndOpenPurchaseOrderPdf(
     throw new Error("Faltan datos para generar la orden de compra.");
   }
 
-  const report = await purchaseServices.GetPurchaseOrderReport({
+  const report = await purchaseServices.GetPurchaseOrderDocument<PurchaseOrderTemplateDto>({
     company_id: companyId,
     module_code: moduleCode,
     purchase_order_id: purchaseOrderId,
+    document_type: "PurchaseOrder",
   });
 
   const companyLogoUrl = useCompanyStore.getState().urlImage;

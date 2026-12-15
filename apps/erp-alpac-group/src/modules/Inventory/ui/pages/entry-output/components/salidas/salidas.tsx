@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button, DataTable, Modal, Pagination, SectionHeader } from "@alpac/design-system";
 
 import { Loader } from "@app/shared/components/loaders/loader";
-import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useInventoryOutputs } from "@app/modules/Inventory/ui/hooks/useInventoryOutputs";
 import { useInventoryOutputDetail } from "@app/modules/Inventory/ui/hooks/useInventoryOutputDetail";
@@ -23,14 +22,6 @@ import type { InventoryOutputDto } from "@app/modules/Inventory/domain/api-contr
 
 const inventoryOutputsServices = new InventoryOutputsServices(warehouseHttpHandler);
 
-const SALIDAS_STATUS_TABS = [
-  { id: "", label: "Todos", color: "#94a3b8" },
-  { id: "OutputPending", label: "Pendiente", color: "#F97316" },
-  { id: "InProgress", label: "En progreso", color: "#5e57eb" },
-  { id: "Dispatched", label: "Despachado", color: "#22c55e" },
-  { id: "Rejected", label: "Rechazado", color: "#ef4444" },
-] as const;
-
 export const Salidas = function () {
   const { companyId, moduleCode } = useUserStore();
   const { AlertComponent, handleRequestSuccess, handleRequestError } = useAlertState();
@@ -38,15 +29,19 @@ export const Salidas = function () {
   const [filters, setFilters] = useState<SalidasFilters>(DEFAULT_SALIDAS_FILTERS);
   const [selectedOutputId, setSelectedOutputId] = useState<string | null>(null);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
-  const [dispatchActionToConfirm, setDispatchActionToConfirm] = useState<"start" | "confirm" | "reject" | null>(null);
+  const [dispatchActionToConfirm, setDispatchActionToConfirm] = useState<"start" | "reject" | null>(null);
 
-  const payload = {
-    company_id: companyId,
-    module_code: moduleCode,
-    ...filters,
-    page_number: filters.page_number ?? 1,
-    page_size: filters.page_size ?? 10,
-  };
+  const hasAccessContext = Boolean(companyId?.trim() && moduleCode?.trim());
+
+  const payload = hasAccessContext
+    ? {
+        company_id: companyId,
+        module_code: moduleCode,
+        ...filters,
+        page_number: filters.page_number ?? 1,
+        page_size: filters.page_size ?? 10,
+      }
+    : undefined;
 
   const { GetInventoryOutputsQuery } = useInventoryOutputs({
     payloadGetInventoryOutputsRequest: payload,
@@ -111,8 +106,6 @@ export const Salidas = function () {
     (item) => void handleGenerateOutputPdf(item),
   );
 
-  const selectedStatusTab = filters.status ?? "";
-
   const handleApplyFilters = (newFilters: SalidasFilters) => {
     setFilters({
       ...newFilters,
@@ -128,14 +121,6 @@ export const Salidas = function () {
     setFilters((prev) => ({
       ...prev,
       page_number: page,
-    }));
-  }, []);
-
-  const handleStatusTabChange = useCallback((status: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      status: status ? (status as InventoryOutputsStatus) : null,
-      page_number: 1,
     }));
   }, []);
 
@@ -163,21 +148,25 @@ export const Salidas = function () {
   });
 
   const confirmDispatchMutation = useMutation({
-    mutationFn: (inventory_output_id: string) =>
+    mutationFn: (payload: { inventory_output_id: string; evidence_images_base64: string[] }) =>
       inventoryOutputsServices.ConfirmInventoryOutput({
         company_id: companyId!,
         module_code: moduleCode!,
-        inventory_output_id,
+        inventory_output_id: payload.inventory_output_id,
+        evidence_images_base64: payload.evidence_images_base64,
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory-outputs"] });
       queryClient.invalidateQueries({ queryKey: ["inventory-output-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
+      queryClient.invalidateQueries({ queryKey: ["kardex-movements"] });
+      queryClient.invalidateQueries({ queryKey: ["supply-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["fuel-requests"] });
       handleRequestSuccess("Despacho confirmado correctamente.");
-      setDispatchActionToConfirm(null);
     },
     onError: (error) => {
       handleRequestError(error);
-      setDispatchActionToConfirm(null);
     },
   });
 
@@ -191,6 +180,11 @@ export const Salidas = function () {
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["inventory-outputs"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-output-detail"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks-items"] });
+      queryClient.invalidateQueries({ queryKey: ["inventory-stocks"] });
+      queryClient.invalidateQueries({ queryKey: ["supply-requests"] });
+      queryClient.invalidateQueries({ queryKey: ["fuel-requests"] });
       handleRequestSuccess("Salida rechazada correctamente.");
       setDispatchActionToConfirm(null);
       setSelectedOutputId(null);
@@ -206,21 +200,25 @@ export const Salidas = function () {
     setDispatchActionToConfirm("start");
   }, [selectedOutputId]);
 
-  const handleConfirmDispatch = useCallback(() => {
-    if (!selectedOutputId) return;
-    setDispatchActionToConfirm("confirm");
-  }, [selectedOutputId]);
+  const handleConfirmDispatch = useCallback(
+    async (evidenceImagesBase64: string[]) => {
+      if (!selectedOutputId) return;
+      await confirmDispatchMutation.mutateAsync({
+        inventory_output_id: selectedOutputId,
+        evidence_images_base64: evidenceImagesBase64,
+      });
+    },
+    [selectedOutputId, confirmDispatchMutation],
+  );
 
   const handleConfirmDispatchAction = useCallback(() => {
     if (!selectedOutputId) return;
     if (dispatchActionToConfirm === "start") {
       void startDispatchMutation.mutateAsync(selectedOutputId);
-    } else if (dispatchActionToConfirm === "confirm") {
-      void confirmDispatchMutation.mutateAsync(selectedOutputId);
     } else if (dispatchActionToConfirm === "reject") {
       void rejectDispatchMutation.mutateAsync({ inventory_output_id: selectedOutputId });
     }
-  }, [dispatchActionToConfirm, selectedOutputId, startDispatchMutation, confirmDispatchMutation, rejectDispatchMutation]);
+  }, [dispatchActionToConfirm, selectedOutputId, startDispatchMutation, rejectDispatchMutation]);
 
   const handleCancelDispatchAction = useCallback(() => {
     setDispatchActionToConfirm(null);
@@ -246,9 +244,12 @@ export const Salidas = function () {
         filters={filters}
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
+        shortcutsDisabled={
+          Boolean(selectedOutputId) || dispatchActionToConfirm !== null
+        }
       />
 
-      <div className="relative">
+      <div className="flex flex-col">
         <DataTable
           isLoading={isPending || isFetching}
           title="Salidas de inventario"
@@ -262,11 +263,6 @@ export const Salidas = function () {
               onPageChange={handlePageChange}
             />
           }
-        />
-        <StatusTabsOverlay
-          tabs={SALIDAS_STATUS_TABS}
-          activeTab={selectedStatusTab}
-          onChange={handleStatusTabChange}
         />
       </div>
 
@@ -291,16 +287,12 @@ export const Salidas = function () {
         title={
           dispatchActionToConfirm === "start"
             ? "Iniciar despacho"
-            : dispatchActionToConfirm === "confirm"
-              ? "Confirmar despacho"
-              : "Rechazar salida"
+            : "Rechazar salida"
         }
         description={
           dispatchActionToConfirm === "start"
             ? "¿Deseas iniciar el despacho de esta salida?"
-            : dispatchActionToConfirm === "confirm"
-              ? "¿Deseas confirmar el despacho de esta salida?"
-              : "¿Deseas rechazar esta salida de inventario?"
+            : "¿Deseas rechazar esta salida de inventario?"
         }
         variant="default"
         size="sm"
@@ -317,16 +309,12 @@ export const Salidas = function () {
             isLoading={
               dispatchActionToConfirm === "start"
                 ? startDispatchMutation.isPending
-                : dispatchActionToConfirm === "confirm"
-                  ? confirmDispatchMutation.isPending
-                  : rejectDispatchMutation.isPending
+                : rejectDispatchMutation.isPending
             }
             disabled={
               dispatchActionToConfirm === "start"
                 ? startDispatchMutation.isPending
-                : dispatchActionToConfirm === "confirm"
-                  ? confirmDispatchMutation.isPending
-                  : rejectDispatchMutation.isPending
+                : rejectDispatchMutation.isPending
             }
             className="rounded-md! h-10 px-4! bg-blue-600 text-white hover:bg-blue-700"
           />

@@ -1,10 +1,16 @@
-import { Document, Page, Text, View, Image } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { styles } from "./utils/styles.ir-report";
 import type { IrReportPdfProps } from "./types/ir-report.types";
 import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/utils/payroll-utils";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
+import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
 
 export function IrReportPdfDocument({
   data,
@@ -37,20 +43,13 @@ export function IrReportPdfDocument({
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.headerContainer} fixed>
-          {urlImage ? (
-            <Image src={urlImage} style={styles.logo} />
-          ) : (
-            <View style={styles.logo} />
-          )}
-          <View style={styles.headerTextBlock}>
-            <Text style={styles.title}>{reportTitle}</Text>
-            <Text style={styles.branchName}>{branchName}</Text>
-            {periodLabel ? (
-              <Text style={styles.periodText}>{periodLabel}</Text>
-            ) : null}
-          </View>
-        </View>
+        <PdfReportHeader
+          styles={styles}
+          logoUrl={urlImage}
+          title={reportTitle}
+          branchName={branchName}
+          periodLabel={periodLabel}
+        />
 
         <View style={[styles.tableRow, styles.headerRow]} wrap={false} fixed>
           <View style={styles.cellCode}>

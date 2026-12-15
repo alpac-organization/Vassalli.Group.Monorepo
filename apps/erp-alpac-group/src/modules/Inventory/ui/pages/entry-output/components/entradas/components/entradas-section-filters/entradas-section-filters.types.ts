@@ -4,4 +4,5 @@ export interface EntradasSectionFiltersProps {
   filters: EntradasFilters;
   onApply: (filters: EntradasFilters) => void;
   onClear: () => void;
+  shortcutsDisabled?: boolean;
 }

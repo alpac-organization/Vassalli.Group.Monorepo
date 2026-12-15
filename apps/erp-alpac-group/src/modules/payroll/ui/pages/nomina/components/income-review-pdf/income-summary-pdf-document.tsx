@@ -1,14 +1,25 @@
-import { Document, Page, Text, View, Image } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+} from "@react-pdf/renderer";
 import { styles } from "@app/modules/payroll/ui/pages/nomina/components/income-review-pdf/utils/income-review.styles";
 import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
-import { groupByWorkArea } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
+import {
+  countAreaItems,
+  filterAreasByConcept,
+  type PayrollConceptArea,
+} from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-grouping.utils";
 import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/utils/payroll-utils";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatDate } from "@app/shared/utils/string.utils";
+import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
 export type IncomeSummaryPdfProps = {
-  data: PayrollItemResponse[];
+  areas: PayrollConceptArea[];
+  totals: PayrollItemResponse;
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -118,22 +129,13 @@ function ColumnHeaders() {
 function DataRow({
   item,
   periodCode,
-  conceptLabel,
   getValue,
 }: {
   item: PayrollItemResponse;
   periodCode: string;
-  conceptLabel: string;
   getValue: (item: PayrollItemResponse) => number;
 }) {
   const total = getValue(item);
-  console.log("[Incomes]", {
-    concepto: conceptLabel,
-    codigo: item.collaborator?.collaborator_code ?? "—",
-    nombre: item.collaborator?.full_name ?? "—",
-    area: item.collaborator?.work_area ?? "—",
-    valor: total,
-  });
   return (
     <View style={styles.tableRow} wrap={false}>
       <View style={styles.colCodEmp}>
@@ -175,18 +177,16 @@ function DataRow({
 
 function ConceptSection({
   concept,
-  items,
+  areas,
+  totals,
   periodCode,
 }: {
   concept: IncomeConcept;
-  items: PayrollItemResponse[];
+  areas: PayrollConceptArea[];
+  totals: PayrollItemResponse;
   periodCode: string;
 }) {
-  const grouped = groupByWorkArea(items);
-  const conceptTotal = items.reduce(
-    (sum, item) => sum + concept.getValue(item),
-    0,
-  );
+  const conceptTotal = concept.getValue(totals);
 
   return (
     <View>
@@ -194,7 +194,7 @@ function ConceptSection({
         <Text style={styles.conceptHeaderText}>Concepto: {concept.label}</Text>
       </View>
 
-      {[...grouped.entries()].map(([areaName, areaItems]) => {
+      {areas.map(({ areaName, items: areaItems }) => {
         const [firstItem, ...restItems] = areaItems;
         return (
           <View key={areaName}>
@@ -206,7 +206,6 @@ function ConceptSection({
                 <DataRow
                   item={firstItem}
                   periodCode={periodCode}
-                  conceptLabel={concept.label}
                   getValue={concept.getValue}
                 />
               )}
@@ -216,7 +215,6 @@ function ConceptSection({
                 key={item.ordinary_payroll_id || i}
                 item={item}
                 periodCode={periodCode}
-                conceptLabel={concept.label}
                 getValue={concept.getValue}
               />
             ))}
@@ -230,7 +228,7 @@ function ConceptSection({
         </View>
         <View style={styles.colNombre}>
           <Text style={styles.conceptTotalCell} wrap>
-            Total {concept.label} ({items.length} colaboradores)
+            Total {concept.label} ({countAreaItems(areas)} colaboradores)
           </Text>
         </View>
         {/* <View style={styles.colValor}>
@@ -256,7 +254,8 @@ function ConceptSection({
 }
 
 export function IncomeSummaryPdfDocument({
-  data,
+  areas,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -264,63 +263,41 @@ export function IncomeSummaryPdfDocument({
 }: IncomeSummaryPdfProps) {
   const { urlImage } = useCompanyStore();
 
-  const grandTotal = INCOME_CONCEPTS.reduce((sum, concept) => {
-    return sum + data.reduce((s, item) => s + concept.getValue(item), 0);
-  }, 0);
+  const grandTotal = INCOME_CONCEPTS.reduce(
+    (sum, concept) => sum + concept.getValue(totals),
+    0,
+  );
 
   const periodLabel =
     startDate && endDate
       ? `Período: ${formatDateToSpanishWords(startDate.trim())} al ${formatDateToSpanishWords(endDate.trim())}`
       : undefined;
 
-  INCOME_CONCEPTS.forEach((concept) => {
-    const rows = data
-      .map((item) => ({
-        concepto: concept.label,
-        codigo: item.collaborator?.collaborator_code ?? "—",
-        nombre: item.collaborator?.full_name ?? "—",
-        area: item.collaborator?.work_area ?? "—",
-        valor: concept.getValue(item),
-      }))
-      .filter((row) => row.valor > 0);
-
-    if (rows.length > 0) {
-      console.group(`[Income Summary] ${concept.label}`);
-      console.table(rows);
-      console.groupEnd();
-    }
-  });
-
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.headerContainer} fixed>
-          {urlImage ? (
-            <Image src={urlImage} style={styles.logo} />
-          ) : (
-            <View style={styles.logo} />
-          )}
-          <View style={styles.headerTextBlock}>
-            <Text style={styles.title}>Resumen de Ingresos</Text>
-            <Text style={styles.branchName}>{branchName}</Text>
-            {periodLabel ? (
-              <Text style={styles.periodText}>{periodLabel}</Text>
-            ) : null}
-          </View>
-        </View>
+        <PdfReportHeader
+          styles={styles}
+          logoUrl={urlImage}
+          title={"Resumen de Ingresos"}
+          branchName={branchName}
+          periodLabel={periodLabel}
+        />
 
         <ColumnHeaders />
         {INCOME_CONCEPTS.map((concept) => {
-          const conceptItems = data.filter(
-            (item) => concept.getValue(item) > 0,
+          const conceptAreas = filterAreasByConcept(
+            areas,
+            concept.getValue,
           );
-          if (conceptItems.length === 0) return null;
+          if (conceptAreas.length === 0) return null;
 
           return (
             <ConceptSection
               key={concept.key}
               concept={concept}
-              items={conceptItems}
+              areas={conceptAreas}
+              totals={totals}
               periodCode={formatDate(periodCode)}
             />
           );

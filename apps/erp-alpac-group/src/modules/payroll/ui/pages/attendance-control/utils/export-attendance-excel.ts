@@ -5,17 +5,16 @@ import {
   LOGO_MAX_HEIGHT,
   LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { fitImageInBox, getImageNaturalSize } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 
 export type ExportAttendanceExcelParams = {
   records: AttendanceRecordDto[];
   startDate?: string | null;
   endDate?: string | null;
   identificationNumber?: string;
+  fullName?: string;
   logoUrl?: string | null;
 };
 
@@ -38,6 +37,7 @@ export async function exportAttendanceExcel({
   startDate,
   endDate,
   identificationNumber,
+  fullName,
   logoUrl,
 }: ExportAttendanceExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
@@ -92,6 +92,9 @@ export async function exportAttendanceExcel({
   }
   if (identificationNumber) {
     filterParts.push(`Identificación: ${identificationNumber}`);
+  }
+  if (fullName) {
+    filterParts.push(`Colaborador: ${fullName}`);
   }
 
   ws.mergeCells(2, 1, 2, COL_COUNT - 1);
@@ -182,16 +185,5 @@ export async function exportAttendanceExcel({
 
   const suffix =
     startDate && endDate ? `${startDate}_al_${endDate}` : dayjs().format("YYYY-MM-DD");
-  const buf = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buf], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `control_asistencia_${suffix}.xlsx`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  await downloadWorkbook(wb, `control_asistencia_${suffix}.xlsx`);
 }

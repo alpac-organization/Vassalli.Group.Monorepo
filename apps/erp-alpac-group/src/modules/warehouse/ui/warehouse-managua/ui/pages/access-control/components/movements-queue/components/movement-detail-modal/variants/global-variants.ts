@@ -30,6 +30,18 @@ export const sectionTitleClasses =
 export const fieldsGridClasses =
   "grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3";
 
+// Grids para el detalle reorganizado por secciones.
+export const detailSectionsGridClasses =
+  "grid grid-cols-1 gap-4 items-start sm:grid-cols-2";
+
+export const detailSectionCardClasses =
+  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-[#272b34] sm:p-5";
+
+export const compactSectionFieldsClasses = "grid grid-cols-1 gap-4";
+
+export const wideSectionFieldsClasses =
+  "grid grid-cols-1 gap-4 sm:grid-cols-2";
+
 // Estilos para el scroll en dispositivos móviles.
 export const mobileOnlyScrollClasses = `
   max-md:overflow-y-auto max-md:overflow-x-hidden max-md:overscroll-contain

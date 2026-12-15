@@ -19,5 +19,6 @@ export interface GetDeductionsRequest
     | number
     | string;
   identification_number?: string;
+  full_name?: string;
   has_official_letter?: boolean;
 }

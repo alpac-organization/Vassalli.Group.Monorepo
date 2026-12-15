@@ -162,6 +162,11 @@ export const Entradas = function () {
             filters={filters}
             onApply={handleApplyFilters}
             onClear={handleClearFilters}
+            shortcutsDisabled={
+               Boolean(selectedEntry) ||
+               Boolean(entryToRegister) ||
+               Boolean(entryToAnnul)
+            }
          />
 
          <DataTable
@@ -183,6 +188,15 @@ export const Entradas = function () {
              isOpen={Boolean(selectedEntry)}
              onClose={() => setSelectedEntry(null)}
              entry={selectedEntry}
+             canAnnul={canAnnulEntry}
+             onProcessEntry={(entry) => {
+                setSelectedEntry(null);
+                setEntryToRegister(entry);
+             }}
+             onAnnulEntry={(entry) => {
+                setSelectedEntry(null);
+                setEntryToAnnul(entry);
+             }}
           />
 
           <EntradasRegisterModal
@@ -206,7 +220,7 @@ export const Entradas = function () {
           <AnnulModal
              isOpen={Boolean(entryToAnnul)}
              title={`Anular entrada ${entryToAnnul?.code?.toUpperCase() ?? ""}`.trim()}
-             description="Indique el motivo por el cual no procede la recepción (por ejemplo, diferencia en cantidades o precio respecto a la factura). La entrada quedará cancelada y la requisición asociada quedará como anulada con este motivo."
+             description="Indique el motivo de anulación. Se cancelará la entrada y se anulará la requisición asociada."
              showScopeSelection={false}
              presetReasons={ENTRY_ANNUL_PRESET_REASONS}
              isSubmitting={AnnulInventoryEntry.isPending}

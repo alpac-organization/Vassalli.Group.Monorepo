@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Button, Modal, RadioButton, Textarea } from "@alpac/design-system";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Button, Modal, RadioButton, ScrollArea, Textarea } from "@alpac/design-system";
 import { AlertCircle, CheckCircle2, RotateCcw } from "lucide-react";
 
 import { useAlertState } from "@app/shared/hooks/useAlertState";
@@ -93,7 +93,8 @@ export function AnnulModal({
 		}
 	};
 
-	const handleConfirm = () => {
+	const handleConfirm = useCallback(() => {
+		if (isSubmitting) return;
 		const trimmedReason = reason.trim();
 		if (!trimmedReason) {
 			handleRequestWarning(
@@ -115,19 +116,44 @@ export function AnnulModal({
 			scope,
 			reason: trimmedReason,
 		});
-	};
+	}, [isSubmitting, reason, handleRequestWarning, onConfirm, scope]);
+
+	useEffect(() => {
+		if (!isOpen || isSubmitting || !reason.trim()) return;
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "enter") {
+				event.preventDefault();
+				handleConfirm();
+			}
+		};
+
+		window.addEventListener("keydown", handleKeyDown);
+		return () => window.removeEventListener("keydown", handleKeyDown);
+	}, [isOpen, isSubmitting, reason, handleConfirm]);
+
+	const resolvedConfirmLabel =
+		confirmButtonLabel ??
+		(!showScopeSelection
+			? "Anular solicitud"
+			: scope === 2
+				? "Anular trámite"
+				: "Confirmar retorno");
 
 	return (
 		<Modal
 			isOpen={isOpen}
 			onClose={handleClose}
-			variant="form"
 			size="3xl"
 			title={title}
 			description={description}
-			panelClassName="!max-w-3xl w-[min(calc(100vw-1.5rem),46rem)] rounded-xl sm:!rounded-2xl !p-5 sm:!p-6"
+			panelClassName="!max-w-3xl flex max-h-[calc(100dvh-2rem)] w-[min(calc(100vw-1.5rem),46rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-5 sm:!p-6 [&>div:first-of-type]:shrink-0"
+			contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
 		>
-			<div className="mt-3 flex flex-col gap-5">
+			<div className="-mx-6 mb-4 shrink-0 border-t border-slate-200 dark:border-neutral-600" />
+
+			<ScrollArea contentClassName="pb-2">
+				<div className="flex flex-col gap-5">
 				{AlertComponent}
 
 				{showScopeSelection && (
@@ -290,37 +316,33 @@ export function AnnulModal({
 						minHeight: "105px",
 					}}
 				/>
-
-				<div className="flex flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end dark:border-slate-700/80">
-					<Button
-						type="button"
-						label="Cancelar"
-						onClick={handleClose}
-						disabled={isSubmitting}
-						icon={<RotateCcw size={16} />}
-						isHiddenLabelOnMobile
-						className="h-10! rounded-md! bg-slate-100! px-4! text-[15px]! text-slate-700! hover:bg-slate-200! dark:bg-slate-700! dark:text-slate-200! dark:hover:bg-slate-600!"
-					/>
-					<Button
-						type="button"
-						label={
-							confirmButtonLabel ??
-							(!showScopeSelection
-								? "Anular solicitud"
-								: scope === 2
-									? "Anular trámite"
-									: "Confirmar retorno")
-						}
-						onClick={handleConfirm}
-						isLoading={isSubmitting}
-						disabled={isSubmitting || !reason.trim()}
-						className={
-							isDangerMode
-								? "h-10! rounded-md! bg-red-600! px-5! text-white! hover:bg-red-700! dark:bg-red-600! dark:hover:bg-red-700!"
-								: "h-10! rounded-md! bg-alpac-primary-500! px-5! text-white! hover:bg-alpac-primary-600! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-800!"
-						}
-					/>
 				</div>
+			</ScrollArea>
+
+			<div className="mt-3 flex shrink-0 flex-col-reverse gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:justify-end dark:border-slate-700/80">
+				<Button
+					type="button"
+					size="giant"
+					label="Cancelar"
+					onClick={handleClose}
+					disabled={isSubmitting}
+					icon={<RotateCcw size={16} />}
+					isHiddenLabelOnMobile
+					className="h-11! w-full! rounded-md! bg-slate-500! px-6! text-[15px]! text-white! hover:bg-slate-600! sm:w-auto! dark:bg-slate-700! dark:hover:bg-slate-600!"
+				/>
+				<Button
+					type="button"
+					size="giant"
+					label={`${resolvedConfirmLabel} · Ctrl+Enter`}
+					onClick={handleConfirm}
+					isLoading={isSubmitting}
+					disabled={isSubmitting || !reason.trim()}
+					className={
+						isDangerMode
+							? "h-11! w-full! rounded-md! bg-rose-500/85! px-6! text-[15px]! text-white! hover:bg-rose-500! sm:w-auto! dark:bg-rose-500/75! dark:hover:bg-rose-500!"
+							: "h-11! w-full! rounded-md! bg-alpac-primary-500! px-6! text-[15px]! text-white! hover:bg-alpac-primary-600! sm:w-auto! dark:bg-alpac-primary-700! dark:hover:bg-alpac-primary-600!"
+					}
+				/>
 			</div>
 		</Modal>
 	);

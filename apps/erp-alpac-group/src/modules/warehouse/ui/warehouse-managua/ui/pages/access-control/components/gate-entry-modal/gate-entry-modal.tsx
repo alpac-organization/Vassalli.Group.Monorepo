@@ -34,7 +34,7 @@ const GENERAL_STEP_FIELDS: (keyof GateEntryFormValues)[] = [
   "containerNumber",
   "driverName",
   "driverLicense",
-  "transportista",
+  "transportCompany",
   "sealNumber",
 ];
 
@@ -340,7 +340,12 @@ export function GateEntryModal({
                       <h5 className="m-0! px-2 mb-1">
                         Documentos de Declaración Aduanera
                       </h5>
-                      <CustomsDeclaration register={register} errors={errors} />
+                      <CustomsDeclaration
+                        register={register}
+                        errors={errors}
+                        setValue={setValue}
+                        clearErrors={clearErrors}
+                      />
                     </div>
                   )}
                 </m.div>

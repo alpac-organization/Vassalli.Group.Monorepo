@@ -1,19 +1,16 @@
-import type { GetPayrollReportsAccumulatedResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import type { AccumulatedHistoryReport, GetPayrollReportsAccumulatedResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import {
   C,
   LOGO_MAX_HEIGHT,
-  LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { buildPeriodFileName, downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 export type ExportAccumulatedHistoryExcelParams = {
   data: GetPayrollReportsAccumulatedResponse[];
+  totals: AccumulatedHistoryReport["totals"];
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -33,6 +30,7 @@ const LOGO_COLUMN_INDEX = COL_COUNT;
 
 export async function exportAccumulatedHistoryExcel({
   data,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -40,14 +38,6 @@ export async function exportAccumulatedHistoryExcel({
 }: ExportAccumulatedHistoryExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
 
-  const totalAccumulatedIr = data.reduce(
-    (acc, item) => acc + (item.accumulated_ir ?? 0),
-    0,
-  );
-  const totalSalaryEarned = data.reduce(
-    (acc, item) => acc + (item.salary_earned ?? 0),
-    0,
-  );
 
   const wb = new Workbook();
   wb.creator = "ALPAC ERP";
@@ -130,7 +120,7 @@ export async function exportAccumulatedHistoryExcel({
   }
 
   if (data.length > 0) {
-    const row = ws.addRow(["", "TOTAL", totalAccumulatedIr, totalSalaryEarned]);
+    const row = ws.addRow(["", "TOTAL", totals.accumulated_ir, totals.salary_earned]);
     row.height = 16;
     for (let c = 1; c <= COL_COUNT; c += 1) {
       const cell = row.getCell(c);
@@ -150,49 +140,14 @@ export async function exportAccumulatedHistoryExcel({
     }
   }
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: LOGO_COLUMN_INDEX, row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {}
-  }
+  await appendExcelLogo(wb, ws, logoUrl, LOGO_COLUMN_INDEX);
 
-  const branchLabel = branchName?.trim() || "sin-sucursal";
-  const periodStart = startDate?.trim() || "sin-inicio";
-  const periodEnd = endDate?.trim() || "sin-fin";
-  const fileName =
-    `historial-acumulados-${slugify(branchLabel)}-` +
-    `${slugify(periodStart)}-a-${slugify(periodEnd)}.xlsx`;
-
-  const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  const fileName = buildPeriodFileName({
+    prefix: "historial-acumulados",
+    branchName,
+    startDate,
+    endDate,
   });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = fileName;
-  a.click();
-  URL.revokeObjectURL(url);
+
+  await downloadWorkbook(wb, fileName);
 }

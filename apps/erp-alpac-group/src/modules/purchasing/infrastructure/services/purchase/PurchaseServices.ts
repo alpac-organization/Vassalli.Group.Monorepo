@@ -12,21 +12,15 @@ import type { GetPurchaseRequestPayload } from "@app/modules/purchasing/domain/A
 import type { GetPurchaseRequestProductPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-request-product-payload";
 import type { GetPurchaseRequestDocumentRequest } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-request-document-request";
 import type { ProcessPurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/process-purchase-request-payload";
-import type { ProcessPurchaseOrderEntryPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/process-purchase-order-entry-payload";
+import type { ConfirmPurchaseOrderPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/confirm-purchase-order-payload";
 import type { SendPurchaseRequestToReviewPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/send-purchase-request-review-payload";
 import type { UpdatePurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/update-purchase-request-payload";
 import type { AnnulPurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/annul-purchase-request-payload";
-import type {
-	GetPurchaseOrderReportPayload,
-	GetTransferRequestReportPayload,
-} from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/get-purchase-order-report-payload";
+import type { ConfirmPurchaseOrderResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/confirm-purchase-order-response";
 import type { GetMonthlyPurchaseReportResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-monthly-purchase-report-response";
 import type { GetPurchaseOrderDetailsResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-details-response";
-import type { InventoryEntry } from "@app/modules/Inventory/domain/api-contract/responses/inventory-entries.response";
 import type { PurchaseRequestDocumentResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-request-document-response";
 import type { PurchaseOrderDocumentResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-document-response";
-import type { PurchaseOrderTemplateDto } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-report-response";
-import type { TransferRequestReportDto } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-transfer-request-report-response";
 import type { GetPurchaseOrdersResponseList } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-orders-response";
 import type {
 	GetPurchaseRequestDetailResponse,
@@ -148,41 +142,25 @@ export class PurchaseServices implements IPurchaseServices {
 		return this.apiHandler.get<GetPurchaseOrderDetailsResponse>(url);
 	}
 
-	async GetPurchaseOrderDocument(
+	async GetPurchaseOrderDocument<TResponse = PurchaseOrderDocumentResponse>(
 		params: PurchaseOrderDocumentRequest,
-	): Promise<PurchaseOrderDocumentResponse> {
-		const { company_id, module_code, purchase_order_id, payment_method } =
+	): Promise<TResponse> {
+		const { company_id, module_code, purchase_order_id, document_type } =
 			params;
 		const url = `/companies/${company_id}/modules/${module_code}/purchase-orders/${purchase_order_id}/document-generator`;
-		return this.apiHandler.get<PurchaseOrderDocumentResponse>(url, {
-			params: cleanParams({ payment_method }),
+		return this.apiHandler.get<TResponse>(url, {
+			params: cleanParams({ document_type }),
 		});
 	}
 
-	async ProcessPurchaseOrderEntry(
-		payload: ProcessPurchaseOrderEntryPayload,
-	): Promise<InventoryEntry> {
-		const { company_id, module_code, purchase_order_id, comments } = payload;
-		const url = `/companies/${company_id}/modules/${module_code}/purchase-orders/${purchase_order_id}/process-entry`;
-		return this.apiHandler.post<InventoryEntry>(url, {
-			comments,
+	async ConfirmPurchaseOrder(
+		payload: ConfirmPurchaseOrderPayload,
+	): Promise<ConfirmPurchaseOrderResponse> {
+		const { company_id, module_code, purchase_order_id, items } = payload;
+		const url = `/companies/${company_id}/modules/${module_code}/purchase-orders/${purchase_order_id}/process-order`;
+		return this.apiHandler.post<ConfirmPurchaseOrderResponse>(url, {
+			items,
 		});
-	}
-
-	async GetPurchaseOrderReport(
-		payload: GetPurchaseOrderReportPayload,
-	): Promise<PurchaseOrderTemplateDto> {
-		const { company_id, module_code, purchase_order_id } = payload;
-		const url = `/companies/${company_id}/modules/${module_code}/reports/purchase-order/${purchase_order_id}`;
-		return this.apiHandler.get<PurchaseOrderTemplateDto>(url);
-	}
-
-	async GetTransferRequestReport(
-		payload: GetTransferRequestReportPayload,
-	): Promise<TransferRequestReportDto> {
-		const { company_id, module_code, purchase_order_id } = payload;
-		const url = `/companies/${company_id}/modules/${module_code}/reports/transfer-request/${purchase_order_id}`;
-		return this.apiHandler.get<TransferRequestReportDto>(url);
 	}
 
 	async AnnulPurchaseRequest(

@@ -1,4 +1,4 @@
-import type { PermissionResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/permission-history-response";
+import type { ReportPermission } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control.types";
 
 export type VacationControlAreaRow = {
   rowId: string;
@@ -8,11 +8,22 @@ export type VacationControlAreaRow = {
   beginning_balance: number | null;
   final_balance: number | null;
   show_balances: boolean;
-  permission: PermissionResponse | null;
+  permission: ReportPermission | null;
+};
+
+export type VacationControlAreaData = {
+  areas: {
+    areaName: string;
+    rows: VacationControlAreaRow[];
+    totals: VacationControlAreaTotals;
+    collaborators: number;
+  }[];
+  totals: VacationControlAreaTotals;
+  collaborators: number;
 };
 
 export type VacationControlAreaPdfProps = {
-  rows: VacationControlAreaRow[];
+  report: VacationControlAreaData;
   branchName: string;
   startDate?: string;
   endDate?: string;

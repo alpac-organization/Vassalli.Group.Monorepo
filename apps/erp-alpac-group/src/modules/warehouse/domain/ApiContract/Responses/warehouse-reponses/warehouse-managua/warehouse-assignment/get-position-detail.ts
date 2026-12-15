@@ -13,10 +13,10 @@ export interface ReceptionEntranceInformationDto {
   seal_number?: string | null;
   documentType?: number | string | null;
   document_type?: number | string | null;
-  vehicleExitTime?: string | null;
-  vehicle_exit_time?: string | null;
-  containerExitTime?: string | null;
-  container_exit_time?: string | null;
+  vehicleExit?: string | null;
+  vehicle_exit?: string | null;
+  containerExit?: string | null;
+  container_exit?: string | null;
   createdAt?: string | null;
   created_at?: string | null;
   additionalData?: unknown;

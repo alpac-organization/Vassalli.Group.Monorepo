@@ -1,5 +1,8 @@
 export const gateEntryLabelClassName = "text-black! dark:text-white!";
 
+export const gateEntrySectionTitleClassName =
+  "m-0! text-[13px] sm:text-sm font-bold uppercase tracking-wide text-slate-700 dark:text-slate-200";
+
 export const gateEntryInputClassName =
   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
 

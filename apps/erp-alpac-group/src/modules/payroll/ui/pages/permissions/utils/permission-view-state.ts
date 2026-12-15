@@ -96,7 +96,7 @@ export function derivarUiModalNuevaPermission(
    const datosPerfil = perfil.datos;
    const puestoDeTrabajoColaborador =
       datosPerfil?.work_position?.trim() ||
-      datosPerfil?.working_information?.work_position?.trim() ||
+      datosPerfil?.working_information?.job_position?.trim() ||
       "";
 
    /**
