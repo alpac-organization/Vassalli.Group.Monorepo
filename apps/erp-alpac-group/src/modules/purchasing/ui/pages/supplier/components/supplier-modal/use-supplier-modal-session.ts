@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import type { PaymentMethodType } from "@app/core/enums/payment-method.enum";
 import {
   resolveSupplierType,
   SupplierTypeEnum,
@@ -335,11 +334,6 @@ export const useSupplierModalSession = ({
       updateData: readChanges(),
       productLinks,
       productLinksDirty,
-      formPreferredPaymentMethod:
-        (getValues("supplier_details.preferred_payment_method") as
-          | PaymentMethodType
-          | null
-          | undefined) ?? null,
     });
 
     const hasChanges = Object.keys(payload).some(
@@ -379,7 +373,6 @@ export const useSupplierModalSession = ({
     catalogFullyLoaded,
     companyId,
     getMappedError,
-    getValues,
     handleClose,
     moduleCode,
     onRequestError,

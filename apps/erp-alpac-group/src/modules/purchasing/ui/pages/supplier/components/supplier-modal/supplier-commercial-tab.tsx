@@ -1,4 +1,4 @@
-import { memo, useMemo } from "react";
+import { memo } from "react";
 import { Checkbox, Dropdown, InputText, Textarea } from "@alpac/design-system";
 import {
   Controller,
@@ -44,8 +44,6 @@ const currencyOptions = [
   { value: "NIO", label: "Córdobas (C$)" },
 ];
 
-const emptyPaymentMethods: PaymentMethodType[] = [];
-
 type TrackField = <K extends keyof UpdateSupplierRequest>(
   field: K,
   value: UpdateSupplierRequest[K],
@@ -84,8 +82,6 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
     control,
     name: "supplier_details.exclusive_status",
   });
-  const watchedPaymentMethods = useWatch({ control, name: "payment_methods" });
-  const paymentMethodsWatch = watchedPaymentMethods ?? emptyPaymentMethods;
   const isExclusiveForm =
     Boolean(exclusiveStatusWatch) &&
     exclusiveStatusWatch !== SupplierExclusiveStatusEnum.None.stringValue;
@@ -106,14 +102,6 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
   const hasTaxRetention =
     Boolean(applyIrRetention) || Boolean(applyMunicipalRetention);
   const isTaxExemptSelected = Boolean(isTaxExempt);
-
-  const preferredPaymentMethodOptions = useMemo(
-    () =>
-      PaymentMethodOptions.filter((option) =>
-        paymentMethodsWatch.includes(String(option.value) as PaymentMethodType),
-      ),
-    [paymentMethodsWatch],
-  );
 
   return (
     <div className="flex flex-col gap-6">
@@ -146,14 +134,6 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
                     ) as PaymentMethodType[];
                     field.onChange(next);
                     trackField("payment_methods", next);
-
-                    const currentPreferred = getValues(
-                      "supplier_details.preferred_payment_method",
-                    );
-                    if (currentPreferred && !next.includes(currentPreferred)) {
-                      setValue("supplier_details.preferred_payment_method", null);
-                      trackDetailField("preferred_payment_method", null);
-                    }
                   }}
                   appearance="dark"
                   className={dropdownClassName}
@@ -167,28 +147,14 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
             <Controller
               control={control}
               name="supplier_details.preferred_payment_method"
-              rules={{
-                validate: (value) => {
-                  if (!value) return true;
-                  return (
-                    paymentMethodsWatch.includes(value) ||
-                    "El método preferido debe estar en los métodos de pago seleccionados"
-                  );
-                },
-              }}
               render={({ field }) => (
                 <Dropdown
                   label="Método de pago preferido"
-                  placeholder={
-                    preferredPaymentMethodOptions.length === 0
-                      ? "Seleccione métodos primero"
-                      : "Seleccione..."
-                  }
+                  placeholder="Seleccione..."
                   appearance="dark"
                   optional
-                  options={preferredPaymentMethodOptions}
+                  options={PaymentMethodOptions}
                   value={field.value ?? null}
-                  disabled={preferredPaymentMethodOptions.length === 0}
                   onChange={(value) => {
                     const next =
                       value === null || value === undefined || value === ""

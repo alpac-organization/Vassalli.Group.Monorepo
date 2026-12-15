@@ -1,6 +1,5 @@
 
 import type { CurrencyCode } from "@app/core/enums/currency.enum";
-import type { PaymentMethodType } from "@app/core/enums/payment-method.enum";
 import {
   SupplierExclusiveStatusEnum,
   type SupplierExclusiveStatusOnCreate,
@@ -116,10 +115,7 @@ export const buildCreatePayload = ({
       ),
       is_tax_exempt: Boolean(supplier_details?.is_tax_exempt),
       preferred_payment_method:
-        supplier_details?.preferred_payment_method &&
-        paymentMethods.includes(supplier_details.preferred_payment_method)
-          ? supplier_details.preferred_payment_method
-          : (paymentMethods[0] ?? null),
+        supplier_details?.preferred_payment_method ?? "ACH",
     },
     bank_accounts:
       localBankAccounts.length > 0 ? localBankAccounts : undefined,
@@ -147,7 +143,6 @@ type BuildUpdatePayloadArgs = {
   updateData: Partial<UpdateSupplierRequest>;
   productLinks: CatalogLinkItemForm[];
   productLinksDirty: boolean;
-  formPreferredPaymentMethod: PaymentMethodType | null;
 };
 
 // aqui construye el payload necesario para actualizar un proveedor, de acuerdo al contract de la API.
@@ -158,7 +153,6 @@ export const buildUpdatePayload = ({
   updateData,
   productLinks,
   productLinksDirty,
-  formPreferredPaymentMethod,
 }: BuildUpdatePayloadArgs): {
   payload: UpdateSupplierRequest;
   skippedEmptyProducts: boolean;
@@ -195,27 +189,7 @@ export const buildUpdatePayload = ({
   }
 
   if (payload.payment_methods) {
-    const methods = payload.payment_methods.filter(Boolean);
-    payload.payment_methods = methods;
-    const currentPreferred =
-      payload.supplier_details?.preferred_payment_method ??
-      formPreferredPaymentMethod;
-    const resolvedPreferred =
-      currentPreferred && methods.includes(currentPreferred)
-        ? currentPreferred
-        : (methods[0] ?? undefined);
-
-    if (resolvedPreferred) {
-      payload.supplier_details = {
-        ...(payload.supplier_details ?? {}),
-        preferred_payment_method: resolvedPreferred,
-      };
-    } else if (payload.supplier_details) {
-      const restDetails = { ...payload.supplier_details };
-      delete restDetails.preferred_payment_method;
-      payload.supplier_details =
-        Object.keys(restDetails).length > 0 ? restDetails : undefined;
-    }
+    payload.payment_methods = payload.payment_methods.filter(Boolean);
   }
 
   if (
