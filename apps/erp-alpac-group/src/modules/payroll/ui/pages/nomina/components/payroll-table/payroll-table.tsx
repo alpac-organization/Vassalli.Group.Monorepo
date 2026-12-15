@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, memo } from "react";
 import {
   DataTable,
   Pagination,
@@ -8,7 +8,7 @@ import type { PayrollTableProps } from "@app/modules/payroll/ui/pages/nomina/com
 
 const ClickableDataTable = DataTable as any;
 
-export function PayrollTable({
+function PayrollTableBase({
   rows,
   columns,
   currentPage,
@@ -25,6 +25,11 @@ export function PayrollTable({
     [columns, visibleKeys],
   );
 
+  const visibilityOptions = useMemo(
+    () => columns.map((c) => ({ value: c.key as string, label: c.label })),
+    [columns],
+  );
+
   return (
     <ClickableDataTable
       title="Listado de Nomina"
@@ -33,10 +38,7 @@ export function PayrollTable({
       onRowDoubleClick={onRowDoubleClick}
       toolbarEnd={
         <DataTableColumnVisibility
-          options={columns.map((c) => ({
-            value: c.key as string,
-            label: c.label,
-          }))}
+          options={visibilityOptions}
           selectedValues={visibleKeys}
           onChange={onVisibleKeysChange}
         />
@@ -53,3 +55,5 @@ export function PayrollTable({
     />
   );
 }
+
+export const PayrollTable = memo(PayrollTableBase);

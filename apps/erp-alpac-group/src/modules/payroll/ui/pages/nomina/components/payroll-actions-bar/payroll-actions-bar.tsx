@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Button } from "@alpac/design-system";
 
 const PRIMARY_BUTTON_CLASS =
@@ -18,7 +19,7 @@ type PayrollActionsBarProps = {
   onDownloadTemplate: () => void;
 };
 
-export function PayrollActionsBar({
+function PayrollActionsBarBase({
   isGeneratingReport,
   isDownloadingTemplate,
   onGenerateReports,
@@ -89,3 +90,5 @@ export function PayrollActionsBar({
     </>
   );
 }
+
+export const PayrollActionsBar = memo(PayrollActionsBarBase);
