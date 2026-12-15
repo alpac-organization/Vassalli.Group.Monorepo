@@ -61,6 +61,7 @@ export function usePayrollReportActions({
 
   const runReport = useCallback(
     async <TReport,>({
+      requiresPayroll = true,
       request,
       select,
       isEmpty,
@@ -68,10 +69,13 @@ export function usePayrollReportActions({
       errorMessage,
       render,
     }: RunReportOptions<TReport>): Promise<void> => {
-      if (!companyId || !moduleCode || !filters.payroll_id) return;
-      if (!hasPayrollData) {
-        onError("No hay datos en la tabla de nómina para generar el reporte.");
-        return;
+      if (!companyId || !moduleCode) return;
+      if (requiresPayroll) {
+        if (!filters.payroll_id) return;
+        if (!hasPayrollData) {
+          onError("No hay datos en la tabla de nómina para generar el reporte.");
+          return;
+        }
       }
 
       setIsGenerating(true);
@@ -143,6 +147,7 @@ export function usePayrollReportActions({
         visibleKeys,
         signatures,
         filters,
+        onError,
       };
 
       return PAYROLL_REPORT_DEFINITIONS[action](
@@ -154,6 +159,7 @@ export function usePayrollReportActions({
       runReport,
       downloadBackendPdf,
       filters,
+      onError,
       typePayroll,
       companyName,
       branchName,

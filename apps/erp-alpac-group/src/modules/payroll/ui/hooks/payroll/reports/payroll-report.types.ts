@@ -29,9 +29,11 @@ export type PayrollReportContext = {
   visibleKeys: string[];
   signatures: ReturnType<typeof getSignaturesForPayroll>;
   filters: PayrollReportFilters;
+  onError: (message: string) => void;
 };
 
 export type RunReportOptions<TReport> = {
+  requiresPayroll?: boolean;
   request: Pick<GenerateReportPayrollRequest, "report_type"> &
     Partial<GenerateReportPayrollRequest>;
   select: (

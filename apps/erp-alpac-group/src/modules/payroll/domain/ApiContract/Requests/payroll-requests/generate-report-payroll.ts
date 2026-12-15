@@ -15,6 +15,9 @@ export interface GenerateReportPayrollRequest extends BaseRequest {
   period_end_year?: number;
   christmas_bonus_period_id?: string;
   advance_status?: ChristmasBonusAdvanceStatusCode;
+  /** Mes calendario de los reportes de depreciación */
+  year?: number;
+  month?: number;
 }
 
 export type ReportPayrollType =
@@ -26,6 +29,7 @@ export type ReportPayrollType =
   | "InssMonthly"
   | "IrAndSalaryEarned"
   | "Depreciations"
+  | "DepreciationHistory"
   | "Subsidies"
   | "JudicialSeizures"
   | "ChildSupportGarnishments"
