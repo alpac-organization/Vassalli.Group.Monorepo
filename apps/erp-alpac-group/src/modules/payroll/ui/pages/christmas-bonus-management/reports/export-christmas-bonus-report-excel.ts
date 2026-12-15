@@ -11,32 +11,56 @@ import type { Worksheet } from "exceljs";
 
 const NUMBER_FORMATS = {
   money: "#,##0.00;[Red]-#,##0.00;0.00",
-  number: "#,##0.##",
+  number: "#,##0.####",
 } as const;
+
+type RowStyle = "body" | "header" | "footer" | "totals";
+
+const ROW_FILLS: Partial<Record<RowStyle, string>> = {
+  header: C.headerBg,
+  footer: C.headerBg,
+  totals: C.globalBg,
+};
 
 function addRow(
   ws: Worksheet,
   columns: ReportColumn[],
   cells: ReportCell[],
-  style: "body" | "header" | "totals" = "body",
+  style: RowStyle = "body",
 ): void {
   const row = ws.addRow(cells.map((value) => value ?? ""));
 
   columns.forEach((column, index) => {
     const cell = row.getCell(index + 1);
+    const fill = ROW_FILLS[style];
     cell.border = THIN_BORDER;
     cell.font = { size: 9, bold: style !== "body" };
+    cell.alignment = {
+      vertical: "middle",
+      horizontal: column.type && style !== "header" ? "right" : "left",
+    };
     if (column.type && style !== "header") {
       cell.numFmt = NUMBER_FORMATS[column.type];
     }
-    if (style !== "body") {
-      cell.fill = {
-        type: "pattern",
-        pattern: "solid",
-        fgColor: { argb: style === "header" ? C.headerBg : C.globalBg },
-      };
+    if (fill) {
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
     }
   });
+}
+
+function addGroupTitle(ws: Worksheet, title: string, colCount: number): void {
+  const row = ws.addRow([title]);
+  ws.mergeCells(row.number, 1, row.number, colCount);
+  row.height = 18;
+  const cell = row.getCell(1);
+  cell.font = { bold: true, size: 10, color: { argb: C.areaHeaderText } };
+  cell.alignment = { vertical: "middle" };
+  cell.border = THIN_BORDER;
+  cell.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: C.areaTotalsBg },
+  };
 }
 
 export async function exportChristmasBonusReportExcel(
@@ -54,6 +78,7 @@ export async function exportChristmasBonusReportExcel(
       fitToPage: true,
       fitToWidth: 1,
       fitToHeight: 0,
+      printTitlesRow: "3:3",
     },
     views: [{ state: "frozen", ySplit: 3 }],
   });
@@ -65,6 +90,13 @@ export async function exportChristmasBonusReportExcel(
     report.subtitle,
   );
   report.rows.forEach((cells) => addRow(ws, report.columns, cells));
+
+  report.groups?.forEach((group) => {
+    addGroupTitle(ws, group.title, report.columns.length);
+    group.rows.forEach((cells) => addRow(ws, report.columns, cells));
+    if (group.footer) addRow(ws, report.columns, group.footer, "footer");
+  });
+
   if (report.totals) addRow(ws, report.columns, report.totals, "totals");
 
   if (report.summary) {

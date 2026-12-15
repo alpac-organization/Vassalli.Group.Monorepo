@@ -1,4 +1,4 @@
-import { Dropdown, Pagination } from "@alpac/design-system";
+import { Button, Pagination } from "@alpac/design-system";
 import { RoleEnum } from "@app/core/enums/role.enum";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { ChristmasBonusAdvanceDto } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-advance.response";
@@ -12,13 +12,15 @@ import type { AdvancesFilterFormValues } from "@app/modules/payroll/ui/pages/chr
 import type { AdvancesTabProps } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-tab/advances-tab.types";
 import { AdvancesTable } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-table/advances-table";
 import { RequestAdvanceModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/request-advance-modal/request-advance-modal";
-import { ChristmasBonusReportActions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report-actions";
+import { ChristmasBonusReportsModal } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/christmas-bonus-reports-modal/christmas-bonus-reports-modal";
+import { buildAdvancesFilterItems, splitFilterItems } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-filter-summary";
+import type { ChristmasBonusReportOption, ChristmasBonusReportSelection } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-reports.types";
+import { useChristmasBonusReportRunner } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/use-christmas-bonus-report-runner";
+import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
 import { toAdvancesReportData } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report.utils";
 import { getCurrentCycleStart } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import {
   ADVANCES_DEFAULT_FILTERS,
-  christmasBonusDropdownClassName,
-  christmasBonusLabelClassName,
   christmasBonusPrimaryButtonClassName,
   christmasBonusSecondaryButtonClassName,
   CHRISTMAS_BONUS_PAGE_SIZE,
@@ -37,7 +39,9 @@ export const AdvancesTab = ({
   scopeToUser = false,
 }: AdvancesTabProps) => {
   const { companyId, moduleCode, role, branchId, areaId } = useUserStore();
-  const { isAdministrator, isSupervisor } = useChristmasBonusScope();
+  const { isAdministrator, isSupervisor, canViewReports } =
+    useChristmasBonusScope();
+  const { branchOptions } = useChristmasBonusFilterOptions();
   const { getMappedError } = useMappedError();
   const { AlertComponent, handleRequestSuccess, handleRequestError } =
     useAlertState();
@@ -58,12 +62,7 @@ export const AdvancesTab = ({
     useState<ChristmasBonusAdvanceDto | null>(null);
 
   const currentCycleYear = getCurrentCycleStart().year() + 1;
-  const [reportYear, setReportYear] = useState(String(currentCycleYear));
-  const reportYearOptions = [0, 1, 2, 3].map((offset) => {
-    const year = String(currentCycleYear - offset);
-    return { label: year, value: year };
-  });
-
+  const [isReportsOpen, setIsReportsOpen] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] =
     useState<AdvancesFilterFormValues>(ADVANCES_DEFAULT_FILTERS);
@@ -156,6 +155,65 @@ export const AdvancesTab = ({
     }
   };
 
+  const reportBranchId = isBranchScoped
+    ? (branchId ?? undefined)
+    : appliedFilters.branch_id !== "all"
+      ? appliedFilters.branch_id
+      : undefined;
+  const reportBranchLabel = branchOptions.find(
+    (branch) => branch.value === reportBranchId,
+  )?.label;
+
+  const runReport = useChristmasBonusReportRunner(handleRequestError);
+
+  const reportOptions = useMemo<ChristmasBonusReportOption[]>(
+    () => [
+      {
+        id: "advances",
+        label: "Adelantos de aguinaldo",
+        description: "Adelantos de aguinaldo del ciclo actual.",
+        formats: ["pdf", "excel"],
+        ...splitFilterItems(
+          [
+            { key: "cycle", label: "Ciclo", value: String(currentCycleYear) },
+            ...buildAdvancesFilterItems(appliedFilters, {
+              branchId: reportBranchId,
+              branchLabel: reportBranchLabel,
+            }),
+          ],
+          ["cycle", "branch", "full_name", "identification", "status"],
+        ),
+      },
+    ],
+    [appliedFilters, reportBranchId, reportBranchLabel, currentCycleYear],
+  );
+
+  const handleGenerateReport = useCallback(
+    async ({ formats }: ChristmasBonusReportSelection) => {
+      await runReport({
+        formats,
+        request: {
+          report_type: "ChristmasBonusAdvances",
+          period_end_year: currentCycleYear,
+          branch_id: reportBranchId,
+          area_id: isAreaScoped ? (areaId ?? undefined) : undefined,
+          full_name: appliedFilters.full_name.trim() || undefined,
+          identification_number:
+            appliedFilters.identification_number.trim() || undefined,
+          advance_status:
+            appliedFilters.status !== "all"
+              ? (appliedFilters.status as ChristmasBonusAdvanceStatusEnumMap)
+              : undefined,
+        },
+        toReportData: (response) =>
+          response.christmas_bonus_advances
+            ? toAdvancesReportData(response.christmas_bonus_advances)
+            : null,
+      });
+    },
+    [runReport, currentCycleYear, reportBranchId, isAreaScoped, areaId, appliedFilters],
+  );
+
   const handleApplyFilters = useCallback((values: AdvancesFilterFormValues) => {
     setAppliedFilters(values);
     setPageNumber(1);
@@ -182,44 +240,19 @@ export const AdvancesTab = ({
         showBranchFilter={isAdministrator}
       />
 
-      <ChristmasBonusReportActions
-        label="Reporte de adelantos del ciclo"
-        request={{
-          report_type: "ChristmasBonusAdvances",
-          period_end_year: Number(reportYear),
-          branch_id: isBranchScoped
-            ? (branchId ?? undefined)
-            : appliedFilters.branch_id !== "all"
-              ? appliedFilters.branch_id
-              : undefined,
-          area_id: isAreaScoped ? (areaId ?? undefined) : undefined,
-          full_name: appliedFilters.full_name.trim() || undefined,
-          identification_number:
-            appliedFilters.identification_number.trim() || undefined,
-          advance_status:
-            appliedFilters.status !== "all"
-              ? (appliedFilters.status as ChristmasBonusAdvanceStatusEnumMap)
-              : undefined,
-        }}
-        toReportData={(response) =>
-          response.christmas_bonus_advances
-            ? toAdvancesReportData(response.christmas_bonus_advances)
-            : null
-        }
-        onError={handleRequestError}
-        disabled={!isScopeReady}
-      >
-        <Dropdown
-          label="Año del ciclo"
-          appearance="dark"
-          value={reportYear}
-          onChange={(value) => setReportYear(String(value))}
-          options={reportYearOptions}
-          labelClassName={christmasBonusLabelClassName}
-          valueClassName={christmasBonusLabelClassName}
-          className={christmasBonusDropdownClassName}
-        />
-      </ChristmasBonusReportActions>
+      {canViewReports && (
+        <div className="flex justify-start">
+          <Button
+            type="button"
+            size="giant"
+            label="Generar reportes"
+            styles={{ width: "max-content" }}
+            className={christmasBonusSecondaryButtonClassName}
+            disabled={!isScopeReady}
+            onClick={() => setIsReportsOpen(true)}
+          />
+        </div>
+      )}
 
       <AdvancesTable
         data={GetAdvances.data?.data ?? []}
@@ -303,6 +336,15 @@ export const AdvancesTab = ({
           void handleCancel(observation);
         }}
       />
+
+      {canViewReports && (
+        <ChristmasBonusReportsModal
+          isOpen={isReportsOpen}
+          onClose={() => setIsReportsOpen(false)}
+          options={reportOptions}
+          onConfirm={handleGenerateReport}
+        />
+      )}
 
       {AlertComponent}
     </div>
