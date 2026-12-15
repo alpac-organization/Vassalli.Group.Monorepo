@@ -4,6 +4,7 @@ import { m, LazyMotion, AnimatePresence } from "framer-motion";
 import type { PayrollGenerateReportsModalProps } from "@app/modules/payroll/ui/pages/nomina/components/payroll-generate-reports-modal/types/payroll-generate-reports-modal.types";
 import type { PayrollActionValue } from "@app/modules/payroll/ui/pages/nomina/types/payroll-actions.types";
 import { actionSupportsExcel, actionIsExcelOnly } from "@app/modules/payroll/ui/pages/nomina/constants/payroll-generate-formats.constants";
+import { actionRequiresPayroll } from "@app/modules/payroll/ui/pages/nomina/constants/payroll-report-catalog";
 import { AlertTriangle } from "lucide-react";
 
 const loadFeatures = () =>
@@ -40,12 +41,11 @@ export default function PayrollGenerateReportsModal({
   onTimelineStartDateChange,
   onTimelineEndDateChange,
 }: PayrollGenerateReportsModalProps) {
+  const isLockedByPayroll =
+    confirmDisabled &&
+    (selectedAction === null || actionRequiresPayroll(selectedAction));
   const isExcelOnlyAction =
     selectedAction !== null && actionIsExcelOnly(selectedAction);
-  const isPdfOnlyAction =
-    selectedAction !== null &&
-    !actionSupportsExcel(selectedAction) &&
-    !isExcelOnlyAction;
   const isTimelineAction = selectedAction === "travel_expenses_timeline_report";
   const hasInvalidTimelineRange =
     isTimelineAction &&
@@ -58,7 +58,7 @@ export default function PayrollGenerateReportsModal({
     ? generateExcelChecked
     : generatePdfChecked || generateExcelChecked;
   const canConfirm =
-    !confirmDisabled &&
+    !isLockedByPayroll &&
     !isConfirmLoading &&
     selectedAction !== null &&
     hasAtLeastOneFormat &&

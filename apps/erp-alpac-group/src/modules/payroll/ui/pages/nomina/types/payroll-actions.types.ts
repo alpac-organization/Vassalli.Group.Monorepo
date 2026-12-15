@@ -22,4 +22,6 @@ export type PayrollActionValue =
   | "purisima_report"
   | "travel_expenses_timeline_report"
   | "judicial_seizures_report"
-  | "child_support_garnishments_report";
+  | "child_support_garnishments_report"
+  | "depreciation_report"
+  | "depreciation_history_report";

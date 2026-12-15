@@ -369,12 +369,12 @@ export function InventoryOutputPDF({ data }: { data: any }) {
                 <Text style={styles.value}>
                   {Number(fuelDetail.requested_quantity ?? 0).toLocaleString("es-NI", {
                     minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
+                    maximumFractionDigits: 3,
                   })}{" "}
                   {fuelDetail.unit_measure_symbol ?? ""} (
                   {Number(fuelDetail.requested_quantity_litters ?? 0).toLocaleString("es-NI", {
                     minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
+                    maximumFractionDigits: 3,
                   })}{" "}
                   L)
                 </Text>

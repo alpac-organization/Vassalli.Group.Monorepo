@@ -1,12 +1,12 @@
 import { Image, Text, View, type Styles } from "@react-pdf/renderer";
-import { pdfStyles } from "@app/modules/payroll/ui/pages/depreciation-management/components/depreciation-reports/shared/depreciation-pdf.styles";
+import { pdfStyles } from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report/shared/depreciation-pdf.styles";
 import type {
   PdfColumn,
   PdfFooterProps,
   PdfHeaderProps,
   PdfSummaryItem,
   PdfTableProps,
-} from "@app/modules/payroll/ui/pages/depreciation-management/components/depreciation-reports/shared/depreciation-pdf.types";
+} from "@app/modules/payroll/ui/pages/nomina/components/depreciation-report/shared/depreciation-pdf.types";
 
 export const PdfHeader = ({
   logoUrl,
