@@ -2,14 +2,10 @@ import type { GetPayrollReportsInssInformationResponse } from "@app/modules/payr
 import {
   C,
   LOGO_MAX_HEIGHT,
-  LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { buildDatedFileName, downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 import { buildInssReportPeriodLabel } from "../utils/inss-report.utils";
 
 export type ExportInssReportExcelParams = {
@@ -187,47 +183,7 @@ export async function exportInssReportExcel({
     ws.mergeCells(row.number, 1, row.number, 2);
   }
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: LOGO_COLUMN_INDEX, row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {
-      console.warn("No se pudo agregar el logo en Reporte INSS");
-    }
-  }
+  await appendExcelLogo(wb, ws, logoUrl, LOGO_COLUMN_INDEX);
 
-  const buf = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buf], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  const now = new Date().toISOString().split("T")[0];
-  const branchSlug = slugify(branchName);
-  const typeSlug = isFortnightly ? "quincenal" : "mensual";
-  link.download = `reporte-inss-${typeSlug}-${branchSlug}-${now}.xlsx`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  await downloadWorkbook(wb, buildDatedFileName(`reporte-inss-${isFortnightly ? "quincenal" : "mensual"}`, branchName));
 }

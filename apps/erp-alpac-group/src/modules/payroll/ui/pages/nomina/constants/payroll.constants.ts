@@ -21,3 +21,5 @@ export const payrollTypeOptions = [
   // { label: "Variable", value: "Provided" },
   //  { label: "Prestacionado", value: "Prestacionado" },
 ];
+
+export const PAYROLL_PAGE_SIZE = 10;

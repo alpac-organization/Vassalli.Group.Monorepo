@@ -1,4 +1,5 @@
 import { Button, Modal } from "@alpac/design-system";
+import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { useLiquidation } from "@app/modules/payroll/ui/hooks/liquidation/useLiquidation";
 import { LiquidationDetailSections } from "@app/modules/payroll/ui/pages/termination-process/components/liquidation-detail-sections/liquidation-detail-sections";
 import type { LiquidationDetailModalProps } from "@app/modules/payroll/ui/pages/termination-process/components/liquidation-detail-modal/liquidation-detail-modal.types";
@@ -11,7 +12,7 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { downloadPdfBlob } from "@app/modules/payroll/ui/utils/download-pdf-blob";
+import { downloadBlob } from "@app/modules/payroll/ui/utils/reports/report-file";
 import { BanIcon, FileDown } from "lucide-react";
 import { useEffect, useMemo } from "react";
 
@@ -51,9 +52,9 @@ export const LiquidationDetailModal = ({
         liquidation_id: liquidationId,
       });
       const fileCode = detail.identification_number || detail.liquidation_id;
-      downloadPdfBlob(blob, `ficha-liquidacion-${fileCode}.pdf`);
+      downloadBlob(blob, `ficha-liquidacion-${fileCode}.pdf`);
     } catch (err) {
-      const mapped = getMappedError(err);
+      const mapped = getMappedError(err as ApiErrorResponse);
       handleRequestError(
         mapped.description || "No se pudo descargar la ficha de liquidación en PDF.",
         "Error al descargar PDF",

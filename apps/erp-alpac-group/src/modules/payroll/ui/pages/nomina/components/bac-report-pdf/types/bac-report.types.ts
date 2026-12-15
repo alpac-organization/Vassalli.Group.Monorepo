@@ -6,6 +6,7 @@ export interface BacReportRow {
 
 export interface BacReportPdfProps {
   data: BacReportRow[];
+  total: number;
   startDate?: string;
   endDate?: string;
   branchName: string;

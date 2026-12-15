@@ -6,11 +6,10 @@ import {
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import type { VacationAccrualAreaPdfProps } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-accrual-area.types";
-import type { VacationAccrualAreaRow } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-accrual-area.types";
+import type { VacationAccrualAreaRowApi } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import {
   VACATION_ACCRUAL_AREA_COLUMNS,
-  calcVacationAccrualAreaTotals,
-  groupVacationAccrualAreaByWorkArea,
+  formatVacationAccrualAreaTotals,
 } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-accrual-area.utils";
 import type { VacationAccrualAreaColumnDef } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-accrual-area.utils";
 import {
@@ -23,7 +22,7 @@ function DataRow({
   columns,
   rowKey,
 }: {
-  row: VacationAccrualAreaRow;
+  row: VacationAccrualAreaRowApi;
   columns: VacationAccrualAreaColumnDef[];
   rowKey: string | number;
 }) {
@@ -49,16 +48,15 @@ function DataRow({
 }
 
 export function VacationAccrualAreaPdfDocument({
-  rows,
+  report,
   branchName,
   startDate,
   endDate,
 }: VacationAccrualAreaPdfProps) {
   const { urlImage } = useCompanyStore();
   const columns = VACATION_ACCRUAL_AREA_COLUMNS;
-  const grouped = groupVacationAccrualAreaByWorkArea(rows);
-  const globalTotals = calcVacationAccrualAreaTotals(rows, columns);
-  const totalCollaborators = rows.length;
+  const globalTotals = formatVacationAccrualAreaTotals(report.totals, columns);
+  const totalCollaborators = report.totals.collaborators;
 
   return (
     <Document>
@@ -86,8 +84,8 @@ export function VacationAccrualAreaPdfDocument({
           ))}
         </View>
 
-        {[...grouped.entries()].map(([areaName, areaRows]) => {
-          const totals = calcVacationAccrualAreaTotals(areaRows, columns);
+        {report.areas.map(({ area_name: areaName, rows: areaRows, totals: areaTotals }) => {
+          const totals = formatVacationAccrualAreaTotals(areaTotals, columns);
           const [firstRow, ...restRows] = areaRows;
 
           return (
@@ -100,29 +98,17 @@ export function VacationAccrualAreaPdfDocument({
                   <DataRow
                     row={firstRow}
                     columns={columns}
-                    rowKey={
-                      firstRow.payrollItem.ordinary_payroll_id ??
-                      firstRow.payrollItem.professional_service_payroll_id ??
-                      0
-                    }
+                    rowKey={firstRow.collaborator_id}
                   />
                 )}
               </View>
 
-              {restRows.map((row, i) => (
+              {restRows.map((row) => (
                 <DataRow
-                  key={
-                    row.payrollItem.ordinary_payroll_id ??
-                    row.payrollItem.professional_service_payroll_id ??
-                    i + 1
-                  }
+                  key={row.collaborator_id}
                   row={row}
                   columns={columns}
-                  rowKey={
-                    row.payrollItem.ordinary_payroll_id ??
-                    row.payrollItem.professional_service_payroll_id ??
-                    i + 1
-                  }
+                  rowKey={row.collaborator_id}
                 />
               ))}
 
@@ -130,7 +116,7 @@ export function VacationAccrualAreaPdfDocument({
                 {columns.map((col, colIndex) => {
                   const rawTotal =
                     colIndex === 0
-                      ? `Total ${areaName} (${areaRows.length} colab.)`
+                      ? `Total ${areaName} (${areaTotals.collaborators} colab.)`
                       : (totals[col.key] ?? "");
                   return (
                     <View

@@ -1,21 +1,14 @@
-import type { GetPayrollReportsVacationAccrualResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
-import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
-
-export type VacationAccrualAreaRow = {
-  payrollItem: PayrollItemResponse;
-  accrual: GetPayrollReportsVacationAccrualResponse | null;
-  work_area: string;
-};
+import type { VacationAccrualByAreaReport } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 
 export type VacationAccrualAreaPdfProps = {
-  rows: VacationAccrualAreaRow[];
+  report: VacationAccrualByAreaReport;
   branchName: string;
   startDate?: string;
   endDate?: string;
 };
 
 export type ExportVacationAccrualAreaExcelParams = {
-  rows: VacationAccrualAreaRow[];
+  report: VacationAccrualByAreaReport;
   branchName: string;
   startDate?: string;
   endDate?: string;
