@@ -34,8 +34,18 @@ export interface DriverAuthorizationParseResult {
   warnings: DriverAuthorizationIssue[];
 }
 
+export interface DriverAuthorizationContractContext {
+  contract_id: string;
+  contract_number: string;
+  client_name: string;
+  warehouse_name: string;
+  product_label: string;
+  tons_to_receive: number | null;
+}
+
 export interface DriverAuthorizationList {
   file_name: string;
   imported_at: string;
   records: DriverAuthorizationRecord[];
+  contract_context?: DriverAuthorizationContractContext | null;
 }

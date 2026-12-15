@@ -1,4 +1,5 @@
 import type {
+  DriverAuthorizationContractContext,
   DriverAuthorizationList,
   DriverAuthorizationRecord,
 } from "@app/modules/warehouse/ui/warehouse-corinto/types/driver-authorization.types";
@@ -22,6 +23,7 @@ export interface AuthorizedDriversQuery extends AuthorizedDriversScope {
 export interface SaveAuthorizedDriversPayload extends AuthorizedDriversScope {
   file_name: string;
   records: DriverAuthorizationRecord[];
+  contract_context?: DriverAuthorizationContractContext | null;
 }
 
 /**

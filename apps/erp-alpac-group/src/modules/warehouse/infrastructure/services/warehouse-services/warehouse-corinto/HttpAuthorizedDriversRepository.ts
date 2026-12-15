@@ -141,6 +141,7 @@ export class HttpAuthorizedDriversRepository
       file_name,
       imported_at: new Date().toISOString(),
       records,
+      contract_context: payload.contract_context ?? null,
     };
   }
 

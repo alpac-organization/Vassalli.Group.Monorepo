@@ -1,6 +1,6 @@
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { m } from "framer-motion";
-import { Download, UploadCloud } from "lucide-react";
+import { CheckCircle2, Download, UploadCloud, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -10,16 +10,24 @@ import {
   useTheme,
 } from "@alpac/design-system";
 
+import { ModuleEnum } from "@app/core/enums/module.enum";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { FileUploader } from "@app/shared/components/file-uploader/file-uploader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { useContracts } from "@app/modules/finance/ui/hooks/useContracts";
+import {
+  formatContractProduct,
+  formatContractTons,
+  getAuthorizedReceptionContracts,
+} from "@app/modules/finance/ui/pages/contract-management/utils/contract-management.utils";
 import { useAuthorizedDrivers } from "@app/modules/warehouse/ui/warehouse-corinto/hooks/useAuthorizedDrivers";
 import { downloadDriverAuthorizationTemplate } from "@app/modules/warehouse/ui/warehouse-corinto/utils/driver-authorization.template";
 import { getAuthorizedDriversSummary } from "@app/modules/warehouse/ui/warehouse-corinto/utils/driver-access.mapping";
 
+import { AuthorizedReceptions } from "./components/authorized-receptions/authorized-receptions";
 import { ImportPreview } from "./components/import-preview/import-preview";
 import { SavedList } from "./components/saved-list/saved-list";
 import {
@@ -27,16 +35,18 @@ import {
   secondaryButtonClass,
 } from "./utils/drivers-upload.styles";
 
+import type { ContractDto } from "@app/modules/finance/domain/ApiContract/responses/contract-responses/get-contracts.response";
 import type { DriverAuthorizationParseResult } from "@app/modules/warehouse/ui/warehouse-corinto/types/driver-authorization.types";
 
 export const DriversUploadPage = function () {
   const navigate = useNavigate();
   const { baseUrl } = useBaseUrl();
-  const { moduleBasePath } = useUserStore();
+  const { companyId, moduleBasePath } = useUserStore();
   const { urlImage, neutralUrlImage } = useCompanyStore();
   const { theme } = useTheme();
   const { AlertComponent, handleRequestError, handleRequestSuccess, handleRequestWarning } =
     useAlertState();
+  const { GetContracts } = useContracts();
 
   const {
     list,
@@ -46,6 +56,37 @@ export const DriversUploadPage = function () {
     isLoading,
     source,
   } = useAuthorizedDrivers();
+
+  const contractsQuery = GetContracts({
+    company_id: companyId,
+    module_code: ModuleEnum.FINANCE,
+  });
+
+  const authorizedContracts = useMemo(
+    () => getAuthorizedReceptionContracts(contractsQuery.data?.data ?? []),
+    [contractsQuery.data?.data],
+  );
+
+  const [selectedContractId, setSelectedContractId] = useState<string | null>(
+    null,
+  );
+  const uploaderSectionRef = useRef<HTMLDivElement | null>(null);
+
+  const selectedContract = useMemo(
+    () =>
+      authorizedContracts.find(
+        (contract) => contract.contract_id === selectedContractId,
+      ) ?? null,
+    [authorizedContracts, selectedContractId],
+  );
+
+  const handleSelectContract = useCallback((contract: ContractDto) => {
+    setSelectedContractId(contract.contract_id);
+    uploaderSectionRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+  }, []);
 
   const [parseResult, setParseResult] =
     useState<DriverAuthorizationParseResult | null>(null);
@@ -120,6 +161,19 @@ export const DriversUploadPage = function () {
       await SaveAuthorizedDrivers.mutateAsync({
         file_name: selectedFileName,
         records: parseResult.records,
+        contract_context: selectedContract
+          ? {
+              contract_id: selectedContract.contract_id,
+              contract_number: selectedContract.contract_number,
+              client_name: selectedContract.customer_name,
+              warehouse_name: selectedContract.warehouse_name?.trim() || "",
+              product_label: formatContractProduct(
+                selectedContract.product_to_store,
+                selectedContract.product_presentation,
+              ),
+              tons_to_receive: selectedContract.tons_to_receive ?? null,
+            }
+          : null,
       });
 
       resetUploader();
@@ -144,6 +198,7 @@ export const DriversUploadPage = function () {
     navigate,
     parseResult,
     resetUploader,
+    selectedContract,
     selectedFileName,
   ]);
 
@@ -210,7 +265,18 @@ export const DriversUploadPage = function () {
         </p>
       )}
 
-      <div className={`flex flex-col gap-3 ${cardClassName}`}>
+      <AuthorizedReceptions
+        contracts={authorizedContracts}
+        isLoading={contractsQuery.isLoading}
+        selectedContractId={selectedContract?.contract_id ?? null}
+        loadedContractId={list?.contract_context?.contract_id ?? null}
+        onSelectContract={handleSelectContract}
+      />
+
+      <div
+        ref={uploaderSectionRef}
+        className={`flex flex-col gap-3 ${cardClassName}`}
+      >
         <div className="flex flex-col gap-1">
           <h3 className="flex items-center gap-2 text-base font-semibold text-slate-800 dark:text-slate-100">
             <UploadCloud size={18} />
@@ -220,6 +286,42 @@ export const DriversUploadPage = function () {
             Formatos permitidos: Excel (.xlsx, .xls).
           </p>
         </div>
+
+        {selectedContract && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-300 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-950 dark:border-emerald-700/70 dark:bg-emerald-900/25 dark:text-emerald-200">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 size={16} className="shrink-0" />
+              <span>
+                Recepción seleccionada:{" "}
+                <strong>{selectedContract.contract_number}</strong> · Cliente{" "}
+                <strong>{selectedContract.customer_name}</strong> ·{" "}
+                <strong>
+                  {formatContractTons(selectedContract.tons_to_receive)}
+                </strong>{" "}
+                de{" "}
+                <strong>
+                  {formatContractProduct(
+                    selectedContract.product_to_store,
+                    selectedContract.product_presentation,
+                  )}
+                </strong>{" "}
+                en{" "}
+                <strong>
+                  {selectedContract.warehouse_name?.trim() || "Sin bodega"}
+                </strong>
+                .
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setSelectedContractId(null)}
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 dark:text-emerald-200 dark:hover:bg-emerald-800/40"
+            >
+              <X size={13} /> Quitar
+            </button>
+          </div>
+        )}
 
         <FileUploader
           key={uploaderKey}

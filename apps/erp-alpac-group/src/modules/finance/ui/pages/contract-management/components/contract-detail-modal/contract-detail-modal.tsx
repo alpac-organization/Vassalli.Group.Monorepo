@@ -16,14 +16,22 @@ import {
   CONTRACT_STATUS_BADGE_CLASS,
   CONTRACT_STATUS_LABELS,
 } from "@app/modules/finance/domain/enums/contract-status.enum";
+import {
+  CONTRACT_AUTHORIZATION_BADGE_CLASS,
+  CONTRACT_AUTHORIZATION_LABELS,
+} from "@app/modules/finance/domain/enums/contract-authorization-status.enum";
 import { resolveContractStatus } from "@app/modules/finance/domain/utils/contract-status.util";
 import {
   downloadContractFile,
   formatContractAmount,
   formatFileSize,
 } from "@app/modules/finance/ui/pages/contract-management/utils/contract-pdf.utils";
+import {
+  formatContractProduct,
+  formatContractTons,
+} from "@app/modules/finance/ui/pages/contract-management/utils/contract-management.utils";
 
-import type { ContractDto } from "@app/modules/finance/domain/ApiContract/Responses/contract-responses/get-contracts.response";
+import type { ContractDto } from "@app/modules/finance/domain/ApiContract/responses/contract-responses/get-contracts.response";
 
 interface ContractDetailModalProps {
   isOpen: boolean;
@@ -74,6 +82,7 @@ export const ContractDetailModal = function ({
   if (!contract) return null;
 
   const status = resolveContractStatus(contract);
+  const authStatus = contract.authorization_status ?? "draft";
   const previewUrl = fileUrl ?? contract.document?.file_url ?? null;
 
   const handleDownload = () => {
@@ -109,6 +118,18 @@ export const ContractDetailModal = function ({
                 color="transparent"
                 className={CONTRACT_STATUS_BADGE_CLASS[status]}
               />
+              <Badges
+                label={CONTRACT_AUTHORIZATION_LABELS[authStatus]}
+                color="transparent"
+                className={CONTRACT_AUTHORIZATION_BADGE_CLASS[authStatus]}
+              />
+              {contract.is_sublease && (
+                <Badges
+                  label="Subarriendo"
+                  color="transparent"
+                  className="bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+                />
+              )}
             </div>
             <p className="m-0! mt-1! flex items-center gap-2 text-sm! text-slate-500 dark:text-slate-400">
               <Building2 size={14} /> {contract.customer_name}
@@ -116,7 +137,22 @@ export const ContractDetailModal = function ({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 px-8 py-6 md:grid-cols-4">
+        <div className="grid grid-cols-2 gap-4 px-8 py-6 md:grid-cols-3">
+          <DetailItem
+            label="Bodega"
+            value={contract.warehouse_name?.trim() || "—"}
+          />
+          <DetailItem
+            label="Producto a almacenar"
+            value={formatContractProduct(
+              contract.product_to_store,
+              contract.product_presentation,
+            )}
+          />
+          <DetailItem
+            label="Toneladas a recibir"
+            value={formatContractTons(contract.tons_to_receive)}
+          />
           <DetailItem
             label="Vigencia"
             value={`${formatDate(contract.start_date)} - ${formatDate(
@@ -144,8 +180,16 @@ export const ContractDetailModal = function ({
             }
           />
           {contract.notes && (
-            <div className="col-span-2 md:col-span-4">
+            <div className="col-span-2 md:col-span-3">
               <DetailItem label="Observaciones" value={contract.notes} />
+            </div>
+          )}
+          {contract.authorization_notes && (
+            <div className="col-span-2 md:col-span-3">
+              <DetailItem
+                label="Observación de autorización"
+                value={contract.authorization_notes}
+              />
             </div>
           )}
         </div>

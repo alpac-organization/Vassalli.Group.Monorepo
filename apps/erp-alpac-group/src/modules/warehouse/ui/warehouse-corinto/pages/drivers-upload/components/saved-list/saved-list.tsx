@@ -11,6 +11,7 @@ import {
 } from "@alpac/design-system";
 
 import { formatDate, formatTime } from "@app/shared/utils/string.utils";
+import { formatContractTons } from "@app/modules/finance/ui/pages/contract-management/utils/contract-management.utils";
 
 import {
   DRIVER_STATUS_BADGE_CLASS,
@@ -152,6 +153,15 @@ export const SavedList = function ({ list, onDelete }: SavedListProps) {
               : ""}{" "}
             · {formatDate(list.imported_at)} {formatTime(list.imported_at)}
           </p>
+          {list.contract_context && (
+            <p className="m-0! text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              Contrato {list.contract_context.contract_number} ·{" "}
+              {list.contract_context.client_name} ·{" "}
+              {formatContractTons(list.contract_context.tons_to_receive)} de{" "}
+              {list.contract_context.product_label} en{" "}
+              {list.contract_context.warehouse_name || "Sin bodega"}
+            </p>
+          )}
         </div>
 
         <Button

@@ -1,8 +1,8 @@
 import { warehouseHttpHandler } from "@app/core/adapters";
-import { ContractServices } from "@app/modules/finance/infrastructure/services/contract-services/ContractServices";
-import { LocalContractServices } from "@app/modules/finance/infrastructure/services/contract-services/LocalContractServices";
+import { ContractServices } from "@app/modules/finance/Infrastructure/services/contract-services/ContractServices";
+import { LocalContractServices } from "@app/modules/finance/Infrastructure/services/contract-services/LocalContractServices";
 
-import type { IContractServices } from "@app/modules/finance/application/interfaces/IContractServices";
+import type { IContractServices } from "@app/modules/finance/Application/interfaces/IContractServices";
 
 export type ContractsSource = "local" | "api";
 

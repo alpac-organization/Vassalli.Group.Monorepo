@@ -1,14 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { contractServices } from "@app/modules/finance/infrastructure/services/contract-services/contractServices.factory";
+import { contractServices } from "@app/modules/finance/Infrastructure/services/contract-services/contractServices.factory";
 
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
-import type { GetContractFileRequest } from "@app/modules/finance/application/interfaces/IContractServices";
-import type { ContractDto, GetContractsResponse } from "@app/modules/finance/domain/ApiContract/Responses/contract-responses/get-contracts.response";
-import type { GetContractsRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/get-contracts.request";
-import type { CreateContractRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/create-contract.request";
-import type { PatchContractRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/patch-contract.request";
-import type { DeleteContractRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/delete-contract.request";
+import type { GetContractFileRequest } from "@app/modules/finance/Application/interfaces/IContractServices";
+import type { ContractDto, GetContractsResponse } from "@app/modules/finance/domain/ApiContract/responses/contract-responses/get-contracts.response";
+import type { GetContractsRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/get-contracts.request";
+import type { CreateContractRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/create-contract.request";
+import type { PatchContractRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/patch-contract.request";
+import type { DeleteContractRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/delete-contract.request";
 
 export const contractKeys = {
   all: ["contracts"] as const,

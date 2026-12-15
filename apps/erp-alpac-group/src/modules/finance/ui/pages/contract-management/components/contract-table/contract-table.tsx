@@ -14,10 +14,18 @@ import {
   CONTRACT_STATUS_BADGE_CLASS,
   CONTRACT_STATUS_LABELS,
 } from "@app/modules/finance/domain/enums/contract-status.enum";
+import {
+  CONTRACT_AUTHORIZATION_BADGE_CLASS,
+  CONTRACT_AUTHORIZATION_LABELS,
+} from "@app/modules/finance/domain/enums/contract-authorization-status.enum";
 import { resolveContractStatus } from "@app/modules/finance/domain/utils/contract-status.util";
 import { formatContractAmount } from "@app/modules/finance/ui/pages/contract-management/utils/contract-pdf.utils";
+import {
+  formatContractProduct,
+  formatContractTons,
+} from "@app/modules/finance/ui/pages/contract-management/utils/contract-management.utils";
 
-import type { ContractDto } from "@app/modules/finance/domain/ApiContract/Responses/contract-responses/get-contracts.response";
+import type { ContractDto } from "@app/modules/finance/domain/ApiContract/responses/contract-responses/get-contracts.response";
 
 interface ContractTableProps {
   data: ContractDto[];
@@ -29,6 +37,7 @@ interface ContractTableProps {
   onView: (row: ContractDto) => void;
   onEdit: (row: ContractDto) => void;
   onRenew: (row: ContractDto) => void;
+  onSendToAuthorize: (row: ContractDto) => void;
   onTerminate: (row: ContractDto) => void;
   onDelete: (row: ContractDto) => void;
 }
@@ -46,6 +55,7 @@ export const ContractTable = memo(function ContractTable({
   onView,
   onEdit,
   onRenew,
+  onSendToAuthorize,
   onTerminate,
   onDelete,
 }: ContractTableProps) {
@@ -61,6 +71,37 @@ export const ContractTable = memo(function ContractTable({
         ),
       },
       { key: "customer_name", label: "Cliente" },
+      {
+        key: "warehouse_name",
+        label: "Bodega",
+        render: (row) => (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span>{row.warehouse_name?.trim() || "—"}</span>
+            {row.is_sublease && (
+              <Badges
+                label="Subarriendo"
+                color="transparent"
+                className="bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+              />
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "product_to_store",
+        label: "Producto a almacenar",
+        render: (row) =>
+          formatContractProduct(row.product_to_store, row.product_presentation),
+      },
+      {
+        key: "tons_to_receive",
+        label: "Toneladas",
+        render: (row) => (
+          <span className="whitespace-nowrap tabular-nums">
+            {formatContractTons(row.tons_to_receive)}
+          </span>
+        ),
+      },
       {
         key: "end_date",
         label: "Vigencia",
@@ -81,6 +122,21 @@ export const ContractTable = memo(function ContractTable({
               label={CONTRACT_STATUS_LABELS[status]}
               color="transparent"
               className={CONTRACT_STATUS_BADGE_CLASS[status]}
+            />
+          );
+        },
+      },
+      {
+        key: "authorization_status",
+        label: "Autorización",
+        render: (row) => {
+          const authStatus = row.authorization_status ?? "draft";
+
+          return (
+            <Badges
+              label={CONTRACT_AUTHORIZATION_LABELS[authStatus]}
+              color="transparent"
+              className={CONTRACT_AUTHORIZATION_BADGE_CLASS[authStatus]}
             />
           );
         },
@@ -119,26 +175,41 @@ export const ContractTable = memo(function ContractTable({
       {
         key: "actions",
         label: "Acciones",
-        render: (row) => (
-          <ContextMenu
-            triggerClassName={contextMenuTriggerClassName}
-            items={[
-              { label: "Ver contrato", onClick: () => onView(row) },
-              { label: "Editar", onClick: () => onEdit(row) },
-              { label: "Renovar", onClick: () => onRenew(row) },
-              {
-                label: row.is_terminated
-                  ? "Reactivar contrato"
-                  : "Finalizar contrato",
-                onClick: () => onTerminate(row),
-              },
-              { label: "Eliminar", onClick: () => onDelete(row) },
-            ]}
-          />
-        ),
+        render: (row) => {
+          const authStatus = row.authorization_status ?? "draft";
+          const canSendToAuthorize =
+            !row.is_terminated &&
+            (authStatus === "draft" || authStatus === "rejected");
+
+          return (
+            <ContextMenu
+              triggerClassName={contextMenuTriggerClassName}
+              items={[
+                { label: "Ver contrato", onClick: () => onView(row) },
+                ...(canSendToAuthorize
+                  ? [
+                      {
+                        label: "Enviar a Autorizar",
+                        onClick: () => onSendToAuthorize(row),
+                      },
+                    ]
+                  : []),
+                { label: "Editar", onClick: () => onEdit(row) },
+                { label: "Renovar", onClick: () => onRenew(row) },
+                {
+                  label: row.is_terminated
+                    ? "Reactivar contrato"
+                    : "Finalizar contrato",
+                  onClick: () => onTerminate(row),
+                },
+                { label: "Eliminar", onClick: () => onDelete(row) },
+              ]}
+            />
+          );
+        },
       },
     ],
-    [onDelete, onEdit, onRenew, onTerminate, onView],
+    [onDelete, onEdit, onRenew, onSendToAuthorize, onTerminate, onView],
   );
 
   return (

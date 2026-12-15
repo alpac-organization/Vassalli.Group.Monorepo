@@ -1,4 +1,4 @@
-import type { ContractDto } from "@app/modules/finance/domain/ApiContract/Responses/contract-responses/get-contracts.response";
+import type { ContractDto } from "@app/modules/finance/domain/ApiContract/responses/contract-responses/get-contracts.response";
 
 /** Contrato persistido en el navegador, con su empresa y módulo. */
 export interface StoredContract extends ContractDto {

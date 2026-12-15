@@ -9,6 +9,12 @@ export interface ContractFiltersValues {
 export interface ContractFormValues {
   contract_number: string;
   customer_id: string;
+  customer_name: string;
+  warehouse_id: string;
+  warehouse_name: string;
+  product_to_store: string;
+  product_presentation: string;
+  tons_to_receive: string;
   start_date: string;
   end_date: string;
   amount: string;
@@ -19,4 +25,8 @@ export interface ContractFormValues {
 
 export type ContractFormMode = "create" | "edit" | "renew";
 
-export type ContractConfirmAction = "delete" | "terminate" | "reactivate";
+export type ContractConfirmAction =
+  | "delete"
+  | "terminate"
+  | "reactivate"
+  | "send_authorization";

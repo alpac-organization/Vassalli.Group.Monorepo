@@ -1,12 +1,12 @@
 import { cleanParams } from "@app/shared/utils/object.utils";
 
 import type { IHttpHandler } from "@app/core/ports";
-import type { IContractServices, GetContractFileRequest } from "@app/modules/finance/application/interfaces/IContractServices";
-import type { ContractDto, GetContractsResponse } from "@app/modules/finance/domain/ApiContract/Responses/contract-responses/get-contracts.response";
-import type { GetContractsRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/get-contracts.request";
-import type { CreateContractRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/create-contract.request";
-import type { PatchContractRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/patch-contract.request";
-import type { DeleteContractRequest } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/delete-contract.request";
+import type { IContractServices, GetContractFileRequest } from "@app/modules/finance/Application/interfaces/IContractServices";
+import type { ContractDto, GetContractsResponse } from "@app/modules/finance/domain/ApiContract/responses/contract-responses/get-contracts.response";
+import type { GetContractsRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/get-contracts.request";
+import type { CreateContractRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/create-contract.request";
+import type { PatchContractRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/patch-contract.request";
+import type { DeleteContractRequest } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/delete-contract.request";
 
 /**
  * El listado se filtra y pagina en el cliente, por lo que se solicita una

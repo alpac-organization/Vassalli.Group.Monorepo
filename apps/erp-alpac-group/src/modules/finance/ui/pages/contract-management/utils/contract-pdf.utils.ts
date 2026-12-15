@@ -1,6 +1,6 @@
 import { CONTRACT_CURRENCY_SYMBOLS } from "@app/modules/finance/domain/enums/contract-currency.enum";
 
-import type { ContractDocumentInput } from "@app/modules/finance/domain/ApiContract/Requests/contract-requests/create-contract.request";
+import type { ContractDocumentInput } from "@app/modules/finance/domain/ApiContract/requests/contract-requests/create-contract.request";
 import type { ContractCurrencyType } from "@app/modules/finance/domain/enums/contract-currency.enum";
 
 /** Límite del PDF que se acepta por contrato (10 MB). */

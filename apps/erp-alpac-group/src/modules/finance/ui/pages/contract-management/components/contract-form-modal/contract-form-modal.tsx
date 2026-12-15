@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Button,
@@ -8,6 +8,7 @@ import {
   Textarea,
 } from "@alpac/design-system";
 import {
+  AlertTriangle,
   CalendarDays,
   DollarSign,
   FileSignature,
@@ -28,8 +29,14 @@ import {
   nextDayIsoDate,
   todayIsoDate,
 } from "@app/modules/finance/ui/pages/contract-management/utils/contract-pdf.utils";
+import {
+  CONTRACT_PRODUCT_OPTIONS,
+  SUGAR_PRESENTATION_OPTIONS,
+  findActiveWarehouseContracts,
+  isSugarProduct,
+} from "@app/modules/finance/ui/pages/contract-management/utils/contract-management.utils";
 
-import type { ContractDto } from "@app/modules/finance/domain/ApiContract/Responses/contract-responses/get-contracts.response";
+import type { ContractDto } from "@app/modules/finance/domain/ApiContract/responses/contract-responses/get-contracts.response";
 import type {
   ContractFormMode,
   ContractFormValues,
@@ -39,15 +46,17 @@ interface ContractFormModalProps {
   isOpen: boolean;
   mode: ContractFormMode;
   contract: ContractDto | null;
+  existingContracts: ContractDto[];
   suggestedNumber: string;
   customers: { label: string; value: string }[];
+  warehouses: { label: string; value: string }[];
   isSubmitting?: boolean;
   onClose: () => void;
   onSubmit: (values: ContractFormValues, file: File | null) => void;
 }
 
 const inputClassName =
-  "w-full! rounded-xl! text-[15px]! bg-white! dark:bg-[#2a2f38]! border-slate-200! dark:border-neutral-600!";
+  "w-full! rounded-xl! text-[15px]! text-slate-900! dark:text-white! bg-white! dark:bg-[#2a2f38]! border-slate-200! dark:border-neutral-600!";
 const labelClassName = "text-slate-600! dark:text-slate-300! text-[13px]!";
 
 const TITLES: Record<ContractFormMode, string> = {
@@ -67,6 +76,12 @@ const SUBTITLES: Record<ContractFormMode, string> = {
 const buildEmptyValues = (contractNumber: string): ContractFormValues => ({
   contract_number: contractNumber,
   customer_id: "",
+  customer_name: "",
+  warehouse_id: "",
+  warehouse_name: "",
+  product_to_store: "",
+  product_presentation: "",
+  tons_to_receive: "",
   start_date: todayIsoDate(),
   end_date: addYearsToIsoDate(todayIsoDate(), 1),
   amount: "",
@@ -79,16 +94,50 @@ export const ContractFormModal = function ({
   isOpen,
   mode,
   contract,
+  existingContracts,
   suggestedNumber,
   customers,
+  warehouses,
   isSubmitting = false,
   onClose,
   onSubmit,
 }: ContractFormModalProps) {
-  const { register, control, handleSubmit, reset } =
-    useForm<ContractFormValues>({
-      defaultValues: buildEmptyValues(suggestedNumber),
-    });
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    clearErrors,
+    formState: { errors },
+  } = useForm<ContractFormValues>({
+    defaultValues: buildEmptyValues(suggestedNumber),
+  });
+
+  const selectedProduct = watch("product_to_store");
+  const selectedWarehouse = watch("warehouse_name");
+  const showSugarPresentation = isSugarProduct(selectedProduct);
+  const activeWarehouseConflicts = findActiveWarehouseContracts(
+    existingContracts,
+    selectedWarehouse,
+    mode === "create" ? null : contract?.contract_id,
+  );
+
+  const productOptions =
+    selectedProduct &&
+    !CONTRACT_PRODUCT_OPTIONS.some((option) => option.value === selectedProduct)
+      ? [
+          ...CONTRACT_PRODUCT_OPTIONS,
+          { label: selectedProduct, value: selectedProduct },
+        ]
+      : CONTRACT_PRODUCT_OPTIONS;
+
+  const customersListId = useId();
+  const warehouseDropdownOptions = warehouses.map((warehouse) => ({
+    label: warehouse.label,
+    value: warehouse.label,
+  }));
 
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState("");
@@ -113,6 +162,15 @@ export const ContractFormModal = function ({
       reset({
         contract_number: contract.contract_number,
         customer_id: contract.customer_id,
+        customer_name: contract.customer_name,
+        warehouse_id: contract.warehouse_id ?? "",
+        warehouse_name: contract.warehouse_name ?? "",
+        product_to_store: contract.product_to_store ?? "",
+        product_presentation: contract.product_presentation ?? "",
+        tons_to_receive:
+          contract.tons_to_receive != null
+            ? String(contract.tons_to_receive)
+            : "",
         start_date: nextStart,
         end_date: addYearsToIsoDate(nextStart, 1),
         amount: String(contract.amount),
@@ -126,6 +184,15 @@ export const ContractFormModal = function ({
     reset({
       contract_number: contract.contract_number,
       customer_id: contract.customer_id,
+      customer_name: contract.customer_name,
+      warehouse_id: contract.warehouse_id ?? "",
+      warehouse_name: contract.warehouse_name ?? "",
+      product_to_store: contract.product_to_store ?? "",
+      product_presentation: contract.product_presentation ?? "",
+      tons_to_receive:
+        contract.tons_to_receive != null
+          ? String(contract.tons_to_receive)
+          : "",
       start_date: contract.start_date,
       end_date: contract.end_date,
       amount: String(contract.amount),
@@ -159,6 +226,43 @@ export const ContractFormModal = function ({
   const handleFormSubmit = (values: ContractFormValues) => {
     setFormError("");
 
+    const customerName = values.customer_name.trim();
+
+    if (!customerName) {
+      setFormError("Ingresa el nombre del cliente.");
+      return;
+    }
+
+    const warehouseName = values.warehouse_name.trim();
+
+    if (!warehouseName) {
+      setFormError("Ingresa o selecciona la bodega.");
+      return;
+    }
+
+    const productToStore = values.product_to_store.trim();
+
+    if (!productToStore) {
+      setFormError("Selecciona el producto a almacenar.");
+      return;
+    }
+
+    const productPresentation = isSugarProduct(productToStore)
+      ? values.product_presentation.trim()
+      : "";
+
+    if (isSugarProduct(productToStore) && !productPresentation) {
+      setFormError("Selecciona la presentación del azúcar.");
+      return;
+    }
+
+    const tonsToReceive = Number(values.tons_to_receive.replace(/,/g, "").trim());
+
+    if (!Number.isFinite(tonsToReceive) || tonsToReceive <= 0) {
+      setFormError("La cantidad de toneladas a recibir debe ser mayor que cero.");
+      return;
+    }
+
     const amount = Number(values.amount.replace(/,/g, "").trim());
 
     if (!Number.isFinite(amount) || amount <= 0) {
@@ -178,7 +282,18 @@ export const ContractFormModal = function ({
       return;
     }
 
-    onSubmit({ ...values, amount: String(amount) }, pdfFile);
+    onSubmit(
+      {
+        ...values,
+        customer_name: customerName,
+        warehouse_name: warehouseName,
+        product_to_store: productToStore,
+        product_presentation: productPresentation,
+        tons_to_receive: String(tonsToReceive),
+        amount: String(amount),
+      },
+      pdfFile,
+    );
   };
 
   const existingDocumentName = contract?.document?.file_name ?? "";
@@ -224,48 +339,185 @@ export const ContractFormModal = function ({
               <InputText
                 label="N° de contrato"
                 isRequired
+                error={errors.contract_number?.message}
                 className={inputClassName}
                 labelClassName={labelClassName}
-                {...register("contract_number", { required: true })}
+                {...register("contract_number", {
+                  required: "El número de contrato es obligatorio.",
+                })}
               />
 
-              <Controller
-                name="customer_id"
-                control={control}
-                rules={{ required: true }}
-                render={({ field }) => (
-                  <Dropdown
-                    label="Cliente"
-                    isRequired
-                    options={customers}
-                    value={field.value || null}
-                    onChange={(value) => field.onChange(value ?? "")}
-                    appearance="dark"
-                    className={inputClassName}
-                    labelClassName={labelClassName}
-                    valueClassName="text-black! dark:text-white!"
-                    placeholder="Selecciona un cliente"
-                    disabled={mode === "renew"}
-                  />
+              <div className="w-full">
+                <InputText
+                  label="Cliente"
+                  isRequired
+                  placeholder="Escribe el nombre del cliente"
+                  list={customers.length > 0 ? customersListId : undefined}
+                  autoComplete="off"
+                  disabled={mode === "renew"}
+                  error={errors.customer_name?.message}
+                  className={inputClassName}
+                  labelClassName={labelClassName}
+                  {...register("customer_name", {
+                    required: "El cliente es obligatorio.",
+                    validate: (value) =>
+                      value.trim().length > 0 || "El cliente es obligatorio.",
+                  })}
+                />
+                {customers.length > 0 && (
+                  <datalist id={customersListId}>
+                    {customers.map((customer) => (
+                      <option key={customer.value} value={customer.label} />
+                    ))}
+                  </datalist>
                 )}
-              />
+              </div>
+
+              <div className="w-full">
+                <Controller
+                  name="warehouse_name"
+                  control={control}
+                  rules={{ required: "La bodega es obligatoria." }}
+                  render={({ field }) => (
+                    <Dropdown
+                      label="Bodega"
+                      isRequired
+                      options={warehouseDropdownOptions}
+                      value={field.value || null}
+                      onChange={(value) => field.onChange(String(value ?? ""))}
+                      appearance="dark"
+                      placeholder="Selecciona una bodega"
+                      error={errors.warehouse_name?.message}
+                      className={inputClassName}
+                      labelClassName={labelClassName}
+                      valueClassName="text-black! dark:text-white!"
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="w-full">
+                <Controller
+                  name="product_to_store"
+                  control={control}
+                  rules={{ required: "El producto a almacenar es obligatorio." }}
+                  render={({ field }) => (
+                    <Dropdown
+                      label="Producto a almacenar"
+                      isRequired
+                      options={productOptions}
+                      value={field.value || null}
+                      onChange={(value) => {
+                        const nextProduct = String(value ?? "");
+                        field.onChange(nextProduct);
+                        if (!isSugarProduct(nextProduct)) {
+                          setValue("product_presentation", "");
+                          clearErrors("product_presentation");
+                        }
+                      }}
+                      appearance="dark"
+                      placeholder="Selecciona un producto"
+                      error={errors.product_to_store?.message}
+                      className={inputClassName}
+                      labelClassName={labelClassName}
+                      valueClassName="text-black! dark:text-white!"
+                    />
+                  )}
+                />
+              </div>
+
+              {activeWarehouseConflicts.length > 0 && (
+                <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 dark:border-amber-700/70 dark:bg-amber-900/25 dark:text-amber-200 sm:col-span-2">
+                  <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+                  <span>
+                    <strong>{selectedWarehouse}</strong> ya se encuentra en
+                    arriendo ({activeWarehouseConflicts[0]?.contract_number} ·{" "}
+                    {activeWarehouseConflicts[0]?.customer_name}). Al guardar se
+                    te consultará si deseas subarrendarla.
+                  </span>
+                </div>
+              )}
+
+              {showSugarPresentation && (
+                <div className="w-full">
+                  <Controller
+                    name="product_presentation"
+                    control={control}
+                    rules={{
+                      validate: (value) =>
+                        !showSugarPresentation ||
+                        Boolean(value?.trim()) ||
+                        "Selecciona la presentación del azúcar.",
+                    }}
+                    render={({ field }) => (
+                      <Dropdown
+                        label="Tipo / Presentación de azúcar"
+                        isRequired
+                        options={SUGAR_PRESENTATION_OPTIONS}
+                        value={field.value || null}
+                        onChange={(value) => field.onChange(String(value ?? ""))}
+                        appearance="dark"
+                        placeholder="Selecciona presentación de azúcar"
+                        error={errors.product_presentation?.message}
+                        className={inputClassName}
+                        labelClassName={labelClassName}
+                        valueClassName="text-black! dark:text-white!"
+                      />
+                    )}
+                  />
+                </div>
+              )}
+
+              <div className={showSugarPresentation ? "w-full" : "w-full sm:col-span-2"}>
+                <Controller
+                  name="tons_to_receive"
+                  control={control}
+                  rules={{
+                    required: "La cantidad de toneladas es obligatoria.",
+                  }}
+                  render={({ field }) => (
+                    <InputText
+                      label="Toneladas a recibir"
+                      isRequired
+                      inputMode="decimal"
+                      placeholder="0.00"
+                      suffix="ton"
+                      error={errors.tons_to_receive?.message}
+                      className={inputClassName}
+                      labelClassName={labelClassName}
+                      value={field.value}
+                      onChange={(event) =>
+                        field.onChange(
+                          formatNumberWithDecimals(event.target.value),
+                        )
+                      }
+                    />
+                  )}
+                />
+              </div>
 
               <InputText
                 label="Vigente desde"
                 isRequired
                 type="date"
+                error={errors.start_date?.message}
                 className={inputClassName}
                 labelClassName={labelClassName}
-                {...register("start_date", { required: true })}
+                {...register("start_date", {
+                  required: "La fecha de inicio es obligatoria.",
+                })}
               />
 
               <InputText
                 label="Vigente hasta"
                 isRequired
                 type="date"
+                error={errors.end_date?.message}
                 className={inputClassName}
                 labelClassName={labelClassName}
-                {...register("end_date", { required: true })}
+                {...register("end_date", {
+                  required: "La fecha de fin es obligatoria.",
+                })}
               />
             </div>
           </div>
@@ -278,12 +530,14 @@ export const ContractFormModal = function ({
             <Controller
               name="amount"
               control={control}
-              rules={{ required: true }}
+              rules={{ required: "El monto es obligatorio." }}
               render={({ field }) => (
                 <InputText
                   label="Monto"
                   isRequired
                   inputMode="decimal"
+                  placeholder="0.00"
+                  error={errors.amount?.message}
                   className={inputClassName}
                   labelClassName={labelClassName}
                   value={field.value}

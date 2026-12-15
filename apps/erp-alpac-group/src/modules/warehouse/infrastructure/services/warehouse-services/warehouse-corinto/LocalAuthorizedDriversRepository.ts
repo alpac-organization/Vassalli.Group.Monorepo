@@ -37,6 +37,7 @@ export class LocalAuthorizedDriversRepository
       file_name: payload.file_name,
       imported_at: new Date().toISOString(),
       records: payload.records,
+      contract_context: payload.contract_context ?? null,
     };
 
     saveDriverAuthorizationList(list, this.buildStorageKey(payload));

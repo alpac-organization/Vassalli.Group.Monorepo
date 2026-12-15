@@ -44,7 +44,7 @@ export function ContractFilters({
       className="grid w-full min-w-0 grid-cols-1 items-end gap-3 sm:grid-cols-2 lg:grid-cols-4"
     >
       <InputText
-        label="N° contrato / cliente"
+        label="N° contrato / cliente / bodega"
         labelClassName={labelClassName}
         placeholder="Buscar..."
         value={filters.search}

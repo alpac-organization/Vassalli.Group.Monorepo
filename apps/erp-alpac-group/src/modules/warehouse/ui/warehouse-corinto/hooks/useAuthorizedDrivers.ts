@@ -11,6 +11,7 @@ import { parseDriverAuthorizationExcel } from "@app/modules/warehouse/ui/warehou
 
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type {
+  DriverAuthorizationContractContext,
   DriverAuthorizationList,
   DriverAuthorizationParseResult,
   DriverAuthorizationRecord,
@@ -19,6 +20,7 @@ import type {
 type SaveAuthorizedDriversPayload = {
   file_name: string;
   records: DriverAuthorizationRecord[];
+  contract_context?: DriverAuthorizationContractContext | null;
 };
 
 export const authorizedDriversQueryKey = (
@@ -71,6 +73,7 @@ export const useAuthorizedDrivers = () => {
         module_code: moduleCode,
         file_name: payload.file_name,
         records: payload.records,
+        contract_context: payload.contract_context ?? null,
       }),
     onSuccess: (list) => {
       queryClient.setQueryData(queryKey, list);
