@@ -423,6 +423,44 @@ export interface ChristmasBonusAccrualRow {
   net_available: number;              
 }
 
+export interface DepreciationItemApi {
+  year: number;
+  month: number;
+  collaborator_id: string;
+  collaborator_period_id: string;
+  collaborator_code: string | null;
+  identification_number: string | null;
+  collaborator_full_name: string | null;
+  entry_date: string;
+  departure_date: string | null;
+  branch_id: string;
+  branch_name: string | null;
+  assigned_depreciation_id: string;
+  original_amount: number;
+  original_currency: CurrencyCode;
+  monthly_amount: number;          
+  exchange_rate: number | null;
+  base_days: number;               
+  eligible_days: number;
+  subsidy_deducted_days: number;   
+  gross_amount: number;
+  deduction_amount: number;
+  net_amount: number;
+}
+
+export interface DepreciationMonthReport {
+  year: number;
+  month: number;
+  days_in_month: number;
+  is_current_month: boolean;       
+  exchange_rate: number | null;
+  total_collaborators: number;
+  total_gross_amount: number;
+  total_deduction_amount: number;
+  total_net_amount: number;
+  items: DepreciationItemApi[];
+}
+
 export interface GetPayrollReportsPayloadResponse {
   accumulated_history: GetPayrollReportsAccumulatedResponse[];
   vacation_accruals_history: GetPayrollReportsVacationAccrualResponse[];
@@ -431,7 +469,8 @@ export interface GetPayrollReportsPayloadResponse {
   ir_and_salary_earned?: GetIrAndSalaryEarnedResponse[];
   subsidies_history?: SubsidyHistoryDto[];
   christmas_bonus_accruals: ChristmasBonusAccrualRow[];
-  depreciations: unknown[];
+  depreciation_month: DepreciationMonthReport | null;
+  depreciation_history: DepreciationMonthReport[];
   judicial_seizures: unknown[];
   child_support_garnishments: unknown[];
   indemnifications: unknown[];
