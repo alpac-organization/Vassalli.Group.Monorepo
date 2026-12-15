@@ -9,10 +9,7 @@ import type { VacationControlAreaPdfProps } from "@app/modules/payroll/ui/pages/
 import type { VacationControlAreaRow } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control-area.types";
 import {
   VACATION_CONTROL_AREA_COLUMNS,
-  calcVacationControlAreaTotals,
-  countUniqueCollaboratorsInAreaRows,
   getVacationControlAreaTotalForColumn,
-  groupVacationControlAreaByWorkArea,
 } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-control-area.utils";
 import type { VacationControlAreaColumnDef } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-control-area.utils";
 import {
@@ -41,16 +38,15 @@ function DataRow({
 }
 
 export function VacationControlAreaPdfDocument({
-  rows,
+  report,
   branchName,
   startDate,
   endDate,
 }: VacationControlAreaPdfProps) {
   const { urlImage } = useCompanyStore();
   const columns = VACATION_CONTROL_AREA_COLUMNS;
-  const grouped = groupVacationControlAreaByWorkArea(rows);
-  const globalTotals = calcVacationControlAreaTotals(rows);
-  const totalCollaborators = countUniqueCollaboratorsInAreaRows(rows);
+  const globalTotals = report.totals;
+  const totalCollaborators = report.collaborators;
 
   return (
     <Document>
@@ -78,9 +74,7 @@ export function VacationControlAreaPdfDocument({
           ))}
         </View>
 
-        {[...grouped.entries()].map(([areaName, areaRows]) => {
-          const totals = calcVacationControlAreaTotals(areaRows);
-          const areaCollaborators = countUniqueCollaboratorsInAreaRows(areaRows);
+        {report.areas.map(({ areaName, rows: areaRows, totals, collaborators: areaCollaborators }) => {
           const [firstRow, ...restRows] = areaRows;
 
           return (

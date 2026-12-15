@@ -1,4 +1,10 @@
-import { Document, Page, Text, View, Image } from "@react-pdf/renderer";
+import {
+  Document,
+  Page,
+  Text,
+  View,
+  Image,
+} from "@react-pdf/renderer";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
@@ -7,8 +13,10 @@ import type { AccumulatedHistoryPdfProps } from "@app/modules/payroll/ui/pages/n
 import { getSignaturesForPayroll } from "@app/modules/payroll/ui/pages/nomina/components/check-pdf/utils/getSignatures";
 import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/components/payroll-pdf/utils/payroll-utils";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
+import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
 export function AccumulatedPdfDocument({
   data,
+  totals,
   reviewedBy,
   reviewedSignatureImageSrc,
   startDate,
@@ -25,31 +33,16 @@ export function AccumulatedPdfDocument({
     startDate && endDate
       ? `Fecha de: ${startDate} al ${formatDateToSpanishWords(endDate.trim())}`
       : undefined;
-  const totalAccumulatedIr = data.reduce(
-    (acc, item) => acc + (item.accumulated_ir ?? 0),
-    0,
-  );
-  const totalSalaryEarned = data.reduce(
-    (acc, item) => acc + (item.salary_earned ?? 0),
-    0,
-  );
   return (
     <Document>
       <Page size="A4" style={styles.page}>
-        <View style={styles.headerContainer} fixed>
-          {urlImage ? (
-            <Image src={urlImage} style={styles.logo} />
-          ) : (
-            <View style={styles.logo} />
-          )}
-          <View style={styles.headerTextBlock}>
-            <Text style={styles.title}>Historial de Acumulados</Text>
-            <Text style={styles.branchName}>{branchName}</Text>
-            {periodLabel ? (
-              <Text style={styles.periodText}>{periodLabel}</Text>
-            ) : null}
-          </View>
-        </View>
+        <PdfReportHeader
+          styles={styles}
+          logoUrl={urlImage}
+          title={"Historial de Acumulados"}
+          branchName={branchName}
+          periodLabel={periodLabel}
+        />
 
         <View style={[styles.tableRow, styles.headerRow]} wrap={false} fixed>
           <View style={styles.cellCode}>
@@ -109,12 +102,12 @@ export function AccumulatedPdfDocument({
             </View>
             <View style={styles.cellAmount}>
               <Text style={[styles.cellTextRight, styles.totalCell]} wrap>
-                {formatCurrency(totalAccumulatedIr)}
+                {formatCurrency(totals.accumulated_ir)}
               </Text>
             </View>
             <View style={styles.cellAmount}>
               <Text style={[styles.cellTextRight, styles.totalCell]} wrap>
-                {formatCurrency(totalSalaryEarned)}
+                {formatCurrency(totals.salary_earned)}
               </Text>
             </View>
           </View>

@@ -27,6 +27,9 @@ import {
 import { useSettlementSelection } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-settlement-selection";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
+import { ChristmasBonusReportActions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report-actions";
+import { toAccrualReportData } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report.utils";
+import { useChristmasBonusScope } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-scope";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -42,6 +45,12 @@ export const SettlementsTab = ({
   const { companyId, moduleCode } = useUserStore();
   const { urlImage } = useCompanyStore();
   const { branchOptions } = useChristmasBonusFilterOptions();
+  const {
+    isAdministrator,
+    isSupervisor,
+    supervisorBranchId,
+    isSupervisorReady,
+  } = useChristmasBonusScope();
   const { getMappedError } = useMappedError();
   const { AlertComponent, handleRequestSuccess, handleRequestError } =
     useAlertState();
@@ -57,11 +66,17 @@ export const SettlementsTab = ({
   const [detailId, setDetailId] = useState<string | null>(null);
   const [batchModal, setBatchModal] = useState<BatchModalState | null>(null);
 
+  const effectiveBranchId = isSupervisor
+    ? supervisorBranchId
+    : appliedFilters.branch_id !== "all"
+      ? appliedFilters.branch_id
+      : undefined;
+
   const settlementsFilters = useMemo<GetSettlementsRequest>(
     () => ({
       company_id: companyId,
       module_code: moduleCode,
-      page_number: pageNumber,
+      page_number: isSupervisorReady ? pageNumber : undefined,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
       ...(appliedFilters.full_name.trim() && {
         full_name: appliedFilters.full_name.trim(),
@@ -69,9 +84,7 @@ export const SettlementsTab = ({
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
       }),
-      ...(appliedFilters.branch_id !== "all" && {
-        branch_id: appliedFilters.branch_id,
-      }),
+      ...(effectiveBranchId && { branch_id: effectiveBranchId }),
       ...(appliedFilters.type !== "all" && {
         type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,
       }),
@@ -79,7 +92,14 @@ export const SettlementsTab = ({
         status: appliedFilters.status as ChristmasBonusSettlementStatusEnumMap,
       }),
     }),
-    [companyId, moduleCode, pageNumber, appliedFilters],
+    [
+      companyId,
+      moduleCode,
+      pageNumber,
+      appliedFilters,
+      effectiveBranchId,
+      isSupervisorReady,
+    ],
   );
 
   const { GetSettlements } = useChristmasBonusSettlement({ settlementsFilters });
@@ -114,7 +134,7 @@ export const SettlementsTab = ({
   }, []);
 
   const handleExportExcel = useCallback(async () => {
-    if (!companyId || !moduleCode || isExporting) return;
+    if (!companyId || !moduleCode || isExporting || !isSupervisorReady) return;
 
     setIsExporting(true);
     try {
@@ -124,9 +144,7 @@ export const SettlementsTab = ({
         ...(appliedFilters.identification_number.trim() && {
           identification_number: appliedFilters.identification_number.trim(),
         }),
-        ...(appliedFilters.branch_id !== "all" && {
-          branch_id: appliedFilters.branch_id,
-        }),
+        ...(effectiveBranchId && { branch_id: effectiveBranchId }),
         ...(appliedFilters.type !== "all" && {
           type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,
         }),
@@ -144,10 +162,10 @@ export const SettlementsTab = ({
       if (appliedFilters.identification_number.trim()) {
         summaryParts.push(`Identificación: ${appliedFilters.identification_number.trim()}`);
       }
-      if (appliedFilters.branch_id !== "all") {
+      if (effectiveBranchId) {
         const branchLabel =
-          branchOptions.find((b) => b.value === appliedFilters.branch_id)?.label ??
-          appliedFilters.branch_id;
+          branchOptions.find((b) => b.value === effectiveBranchId)?.label ??
+          effectiveBranchId;
         summaryParts.push(`Sucursal: ${branchLabel}`);
       }
       if (appliedFilters.type !== "all") {
@@ -182,6 +200,8 @@ export const SettlementsTab = ({
     moduleCode,
     isExporting,
     appliedFilters,
+    effectiveBranchId,
+    isSupervisorReady,
     branchOptions,
     urlImage,
     handleRequestError,
@@ -198,8 +218,29 @@ export const SettlementsTab = ({
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
         onExport={handleExportExcel}
+        showBranchFilter={isAdministrator}
         isExporting={isExporting}
         canExport={(GetSettlements.data?.total ?? 0) > 0 && !GetSettlements.isFetching}
+      />
+
+      <ChristmasBonusReportActions
+        label="Acumulado de aguinaldo con neto disponible"
+        request={{
+          report_type: "ChristmasBonusAccrual",
+          branch_id: effectiveBranchId,
+          full_name: appliedFilters.full_name.trim() || undefined,
+          identification_number:
+            appliedFilters.identification_number.trim() || undefined,
+        }}
+        toReportData={(response) =>
+          toAccrualReportData(
+            response.christmas_bonus_accruals ?? [],
+            branchOptions.find((b) => b.value === effectiveBranchId)
+              ?.label ?? "Todas las sucursales",
+          )
+        }
+        onError={handleRequestError}
+        disabled={!isSupervisorReady}
       />
 
       {canPay && (

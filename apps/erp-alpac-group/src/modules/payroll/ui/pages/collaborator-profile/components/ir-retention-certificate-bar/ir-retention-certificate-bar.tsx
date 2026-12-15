@@ -2,8 +2,9 @@ import { useMemo, useState } from "react";
 import { Alert, Button, Dropdown } from "@alpac/design-system";
 import { FileDown } from "lucide-react";
 import { httpHandler } from "@app/core/adapters";
+import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { ReportsServices } from "@app/modules/payroll/infrastructure/services/reports-services/ReportsServices";
-import { downloadPdfBlob } from "@app/modules/payroll/ui/utils/download-pdf-blob";
+import { downloadBlob } from "@app/modules/payroll/ui/utils/reports/report-file";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 
 const reportsServices = new ReportsServices(httpHandler);
@@ -49,9 +50,9 @@ export function IrRetentionCertificateBar({
         fiscal_year: yearNumber,
       });
       const fileCode = collaboratorCode || collaboratorId;
-      downloadPdfBlob(blob, `constancia-ir-${fileCode}-${yearNumber}.pdf`);
+      downloadBlob(blob, `constancia-ir-${fileCode}-${yearNumber}.pdf`);
     } catch (err) {
-      const mapped = getMappedError(err);
+      const mapped = getMappedError(err as ApiErrorResponse);
       setErrorMessage(
         mapped.description || "No se pudo generar la constancia de retención de IR.",
       );

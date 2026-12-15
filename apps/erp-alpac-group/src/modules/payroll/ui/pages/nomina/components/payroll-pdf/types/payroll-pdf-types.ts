@@ -2,8 +2,22 @@ import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Reques
 import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
 import type { PdfSignatory } from "@app/modules/payroll/ui/pages/nomina/types/payroll.types";
 
+
+export type PayrollReportArea = {
+  areaName: string;
+  items: PayrollItemResponse[];
+  totals: PayrollItemResponse;
+  rows: number;
+};
+
+export type PayrollReportData = {
+  areas: PayrollReportArea[];
+  totals: PayrollItemResponse;
+  totalRows: number;
+};
+
 export type PayrollPdfProps = {
-  data: PayrollItemResponse[];
+  report: PayrollReportData;
   branchName: string;
   companyName?: string | null;
   startDate?: string;

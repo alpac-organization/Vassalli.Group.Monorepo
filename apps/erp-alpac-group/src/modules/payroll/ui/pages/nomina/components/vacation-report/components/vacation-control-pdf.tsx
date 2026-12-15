@@ -28,9 +28,7 @@ function CollaboratorPage({
   companyName: string;
   urlImage?: string;
 }) {
-  const vacations = page.permissions.filter(
-    (permission) => permission.type === "Vacation",
-  );
+  const vacations = page.permissions;
   return (
     <Page size="A4" style={styles.page}>
       <View

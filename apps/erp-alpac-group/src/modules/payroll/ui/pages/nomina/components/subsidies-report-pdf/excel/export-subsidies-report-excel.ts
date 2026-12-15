@@ -1,19 +1,16 @@
-import type { SubsidyHistoryDto } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import type { SubsidiesTotals, SubsidyHistoryDto } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import {
   C,
   LOGO_MAX_HEIGHT,
-  LOGO_MAX_WIDTH,
   THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import {
-  fitImageInBox,
-  getImageNaturalSize,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/fit-image-excel";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+} from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { appendExcelLogo } from "@app/modules/payroll/ui/utils/reports/excel-logo";
+import { buildDatedFileName, downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 export type ExportSubsidiesReportExcelParams = {
   data: SubsidyHistoryDto[];
+  totals: SubsidiesTotals;
   branchName: string;
   startDate?: string;
   endDate?: string;
@@ -38,6 +35,7 @@ const LOGO_COLUMN_INDEX = COL_COUNT;
 
 export async function exportSubsidiesReportExcel({
   data,
+  totals,
   branchName,
   startDate,
   endDate,
@@ -45,14 +43,7 @@ export async function exportSubsidiesReportExcel({
 }: ExportSubsidiesReportExcelParams): Promise<void> {
   const { Workbook } = await import("exceljs");
 
-  const totalCompanyAssumed = data.reduce(
-    (acc, item) => acc + (item.company_assumed_amount ?? 0),
-    0,
-  );
-  const totalInssReimbursement = data.reduce(
-    (acc, item) => acc + (item.inss_reimbursement_amount ?? 0),
-    0,
-  );
+  const { total_company_assumed, total_inss_reimbursement } = totals;
 
   const reportTitle = "Empleados de Subsidio";
 
@@ -159,8 +150,8 @@ export async function exportSubsidiesReportExcel({
       "",
       "",
       "",
-      totalCompanyAssumed,
-      totalInssReimbursement,
+      total_company_assumed,
+      total_inss_reimbursement,
     ]);
     row.height = 22;
 
@@ -185,46 +176,7 @@ export async function exportSubsidiesReportExcel({
     ws.mergeCells(row.number, 1, row.number, 2);
   }
 
-  if (logoUrl) {
-    try {
-      const res = await fetch(logoUrl);
-      if (res.ok) {
-        const arrayBuffer = await res.arrayBuffer();
-        const extMatch = logoUrl.match(/\.(\w+)(?:\?.*)?$/);
-        const rawExt = extMatch?.[1]?.toLowerCase() ?? "png";
-        const extension = (rawExt === "jpg" ? "jpeg" : rawExt) as
-          | "png"
-          | "jpeg"
-          | "gif";
-        const imageId = wb.addImage({ buffer: arrayBuffer, extension });
-        const naturalSize = await getImageNaturalSize(arrayBuffer);
-        const logoSize = fitImageInBox(
-          naturalSize.width,
-          naturalSize.height,
-          LOGO_MAX_WIDTH,
-          LOGO_MAX_HEIGHT,
-        );
-        ws.addImage(imageId, {
-          tl: { col: LOGO_COLUMN_INDEX, row: 0 },
-          ext: { width: logoSize.width, height: logoSize.height },
-          editAs: "oneCell",
-        });
-      }
-    } catch {
-      console.warn("No se pudo agregar el logo en Reporte de Subsidios");
-    }
-  }
+  await appendExcelLogo(wb, ws, logoUrl, LOGO_COLUMN_INDEX);
 
-  const buf = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buf], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-  });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  const now = new Date().toISOString().split("T")[0];
-  const branchSlug = slugify(branchName);
-  link.download = `reporte-subsidios-${branchSlug}-${now}.xlsx`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  await downloadWorkbook(wb, buildDatedFileName("reporte-subsidios", branchName));
 }

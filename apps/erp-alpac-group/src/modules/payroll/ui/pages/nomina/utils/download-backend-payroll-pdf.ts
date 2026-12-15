@@ -1,6 +1,6 @@
 import { httpHandler } from "@app/core/adapters";
 import { ReportsServices } from "@app/modules/payroll/infrastructure/services/reports-services/ReportsServices";
-import { downloadPdfBlob } from "@app/modules/payroll/ui/utils/download-pdf-blob";
+import { downloadBlob } from "@app/modules/payroll/ui/utils/reports/report-file";
 import type { PayrollActionValue } from "@app/modules/payroll/ui/pages/nomina/types/payroll-actions.types";
 
 const reportsServices = new ReportsServices(httpHandler);
@@ -16,6 +16,7 @@ type DownloadBackendPayrollPdfParams = {
   >;
   companyId: string;
   moduleCode: string;
+  branchId?: string;
   payrollId?: string;
   identificationNumber?: string;
   areaId?: string;
@@ -27,6 +28,7 @@ export async function downloadBackendPayrollPdf({
   action,
   companyId,
   moduleCode,
+  branchId,
   payrollId,
   identificationNumber,
   areaId,
@@ -37,11 +39,12 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadIndemnificationPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `reporte-indemnizacion-${payrollId || "general"}.pdf`);
+    downloadBlob(blob, `reporte-indemnizacion-${payrollId || "general"}.pdf`);
     return;
   }
 
@@ -52,11 +55,12 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadPurisimaPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `reporte-purisima-${payrollId}.pdf`);
+    downloadBlob(blob, `reporte-purisima-${payrollId}.pdf`);
     return;
   }
 
@@ -67,11 +71,12 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadJudicialSeizuresPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `embargos-judiciales-${payrollId}.pdf`);
+    downloadBlob(blob, `embargos-judiciales-${payrollId}.pdf`);
     return;
   }
 
@@ -82,11 +87,12 @@ export async function downloadBackendPayrollPdf({
     const blob = await reportsServices.downloadChildSupportGarnishmentsPdf({
       company_id: companyId,
       module_code: moduleCode,
+      branch_id: branchId,
       payroll_id: payrollId,
       identification_number: identificationNumber,
       area_id: areaId,
     });
-    downloadPdfBlob(blob, `embargos-alimenticios-${payrollId}.pdf`);
+    downloadBlob(blob, `embargos-alimenticios-${payrollId}.pdf`);
     return;
   }
 
@@ -97,10 +103,11 @@ export async function downloadBackendPayrollPdf({
   const blob = await reportsServices.downloadTravelExpensesTimelinePdf({
     company_id: companyId,
     module_code: moduleCode,
+    branch_id: branchId,
     start_date: startDate,
     end_date: endDate,
     identification_number: identificationNumber,
     area_id: areaId,
   });
-  downloadPdfBlob(blob, `linea-tiempo-viaticos-${startDate}-${endDate}.pdf`);
+  downloadBlob(blob, `linea-tiempo-viaticos-${startDate}-${endDate}.pdf`);
 }

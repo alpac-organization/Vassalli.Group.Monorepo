@@ -1,6 +1,8 @@
 import React from "react";
 import { Document, Page, View, Text, Image } from "@react-pdf/renderer";
 import { styles } from "./utils/employee-receivables.styles";
+import type { EmployeeReceivablesReport } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
+import { formatDate } from "@app/shared/utils/string.utils";
 
 export interface EmployeeReceivableItem {
   codigo: string;
@@ -15,7 +17,7 @@ export interface EmployeeReceivableItem {
     cuotasPagadas: number;
     montoCuotas: number;
     cuotasPendientes: number;
-  };
+  } | null; 
   cordobas: {
     cuotasPagadas: number;
     montoCuotas: number;
@@ -25,6 +27,9 @@ export interface EmployeeReceivableItem {
 
 interface EmployeeReceivablesPdfDocumentProps {
   data: EmployeeReceivableItem[];
+  totals: EmployeeReceivablesReport["totals"];
+  exchangeRate?: number | null;
+  exchangeRateDate?: string | null;
   companyName: string;
   preparedBy?: {
     name: string;
@@ -38,6 +43,9 @@ export const EmployeeReceivablesPdfDocument: React.FC<
   EmployeeReceivablesPdfDocumentProps
 > = ({
   data,
+  totals,
+  exchangeRate,
+  exchangeRateDate,
   companyName,
   preparedBy,
   preparedSignatureImageSrc,
@@ -51,32 +59,6 @@ export const EmployeeReceivablesPdfDocument: React.FC<
     });
   };
 
-  const totalDolaresCuotasPagadas = data.reduce(
-    (sum, item) => sum + (item.dolares.cuotasPagadas || 0),
-    0,
-  );
-  const totalDolaresMontoCuotas = data.reduce(
-    (sum, item) => sum + (item.dolares.montoCuotas || 0),
-    0,
-  );
-  const totalDolaresCuotasPendientes = data.reduce(
-    (sum, item) => sum + (item.dolares.cuotasPendientes || 0),
-    0,
-  );
-
-  const totalCordobasCuotasPagadas = data.reduce(
-    (sum, item) => sum + (item.cordobas.cuotasPagadas || 0),
-    0,
-  );
-  const totalCordobasMontoCuotas = data.reduce(
-    (sum, item) => sum + (item.cordobas.montoCuotas || 0),
-    0,
-  );
-  const totalCordobasCuotasPendientes = data.reduce(
-    (sum, item) => sum + (item.cordobas.cuotasPendientes || 0),
-    0,
-  );
-
   return (
     <Document>
       <Page size="LETTER" orientation="landscape" style={styles.page}>
@@ -85,6 +67,12 @@ export const EmployeeReceivablesPdfDocument: React.FC<
           <View style={styles.headerTextBlock}>
             <Text style={styles.title}>{companyName}</Text>
             <Text style={styles.title}>Saldos por Cobrar a Empleados</Text>
+            {exchangeRate != null ? (
+              <Text style={styles.cellHeader}>
+                Tasa de cambio: C$ {exchangeRate}
+                {exchangeRateDate ? ` (${formatDate(exchangeRateDate)})` : ""}
+              </Text>
+            ) : null}
           </View>
         </View>
 
@@ -174,17 +162,17 @@ export const EmployeeReceivablesPdfDocument: React.FC<
 
             <View style={styles.colMedium}>
               <Text style={styles.cellRight}>
-                {formatNumber(item.dolares.cuotasPagadas)}
+                {item.dolares ? formatNumber(item.dolares.cuotasPagadas) : "—"}
               </Text>
             </View>
             <View style={styles.colMedium}>
               <Text style={styles.cellRight}>
-                {formatNumber(item.dolares.montoCuotas)}
+                {item.dolares ? formatNumber(item.dolares.montoCuotas) : "—"}
               </Text>
             </View>
             <View style={styles.colMedium}>
               <Text style={styles.cellRight}>
-                {formatNumber(item.dolares.cuotasPendientes)}
+                {item.dolares ? formatNumber(item.dolares.cuotasPendientes) : "—"}
               </Text>
             </View>
 
@@ -214,32 +202,32 @@ export const EmployeeReceivablesPdfDocument: React.FC<
           </View>
           <View style={styles.colMedium}>
             <Text style={styles.globalTotalCellRight}>
-              {formatNumber(totalDolaresCuotasPagadas)}
+              {formatNumber(totals.dollars.amount_paid)}
             </Text>
           </View>
           <View style={styles.colMedium}>
             <Text style={styles.globalTotalCellRight}>
-              {formatNumber(totalDolaresMontoCuotas)}
+              {formatNumber(totals.dollars.installment)}
             </Text>
           </View>
           <View style={styles.colMedium}>
             <Text style={styles.globalTotalCellRight}>
-              {formatNumber(totalDolaresCuotasPendientes)}
+              {formatNumber(totals.dollars.balance)}
             </Text>
           </View>
           <View style={styles.colMedium}>
             <Text style={styles.globalTotalCellRight}>
-              {formatNumber(totalCordobasCuotasPagadas)}
+              {formatNumber(totals.cordobas.amount_paid)}
             </Text>
           </View>
           <View style={styles.colMedium}>
             <Text style={styles.globalTotalCellRight}>
-              {formatNumber(totalCordobasMontoCuotas)}
+              {formatNumber(totals.cordobas.installment)}
             </Text>
           </View>
           <View style={styles.colMedium}>
             <Text style={styles.globalTotalCellRight}>
-              {formatNumber(totalCordobasCuotasPendientes)}
+              {formatNumber(totals.cordobas.balance)}
             </Text>
           </View>
         </View>

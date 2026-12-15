@@ -1,10 +1,7 @@
 import type { ExportVacationPermissionsSummaryExcelParams } from "@app/modules/payroll/ui/pages/nomina/components/vacation-permissions-summary/types/vacation-permissions-summary.types";
 import { formatVacationDaysValue } from "@app/modules/payroll/ui/pages/nomina/components/vacation-permissions-summary/utils/build-vacation-permissions-summary.utils";
-import {
-  C,
-  THIN_BORDER,
-} from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/constants/excel-constants";
-import { slugify } from "@app/modules/payroll/ui/pages/nomina/components/payroll-excel/utils/excel-helper";
+import { C, THIN_BORDER } from "@app/modules/payroll/ui/utils/reports/excel-theme";
+import { buildPeriodFileName, downloadWorkbook } from "@app/modules/payroll/ui/utils/reports/report-file";
 
 const TABLE_HEADERS = [
   "Item",
@@ -126,21 +123,12 @@ export async function exportVacationPermissionsSummaryExcel({
     row.getCell(7).alignment = { horizontal: "center", vertical: "middle" };
   }
 
-  const branchLabel = branchName?.trim() || "sin-sucursal";
-  const periodStart = startDate?.trim() || "sin-inicio";
-  const periodEnd = endDate?.trim() || "sin-fin";
-  const fileName =
-    `descargue-vacaciones-${slugify(branchLabel)}-` +
-    `${slugify(periodStart)}-a-${slugify(periodEnd)}.xlsx`;
-
-  const buffer = await wb.xlsx.writeBuffer();
-  const blob = new Blob([buffer], {
-    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  const fileName = buildPeriodFileName({
+    prefix: "descargue-vacaciones",
+    branchName,
+    startDate,
+    endDate,
   });
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = fileName;
-  anchor.click();
-  URL.revokeObjectURL(url);
+
+  await downloadWorkbook(wb, fileName);
 }

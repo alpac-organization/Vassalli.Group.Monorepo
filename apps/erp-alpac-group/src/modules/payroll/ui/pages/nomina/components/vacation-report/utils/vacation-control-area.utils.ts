@@ -1,12 +1,5 @@
-import type { GetPayrollReportsVacationAccrualResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
-import type { PermissionResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/permission-history-response";
-import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll";
-import type {
-  VacationControlAreaRow,
-  VacationControlAreaTotals,
-} from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control-area.types";
+import type { VacationControlAreaRow, VacationControlAreaTotals } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-control-area.types";
 import {
-  buildVacationControlPages,
   formatBalanceValue,
   formatPermissionDaysForTable,
   formatPermissionEndTime,
@@ -14,7 +7,6 @@ import {
   formatPermissionStartTime,
   formatPermissionStatus,
   formatPermissionType,
-  hasPermissionTimeRange,
 } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-control.utils";
 
 const PLACEHOLDER_DASH = "—";
@@ -104,117 +96,6 @@ export const VACATION_CONTROL_AREA_COLUMNS: VacationControlAreaColumnDef[] = [
         : PLACEHOLDER_DASH,
   },
 ];
-
-export function buildVacationControlAreaRows(
-  payrollItems: PayrollItemResponse[],
-  accrualData: GetPayrollReportsVacationAccrualResponse[],
-  permissions: PermissionResponse[],
-): VacationControlAreaRow[] {
-  const pages = buildVacationControlPages(
-    payrollItems,
-    accrualData,
-    permissions,
-  );
-
-  const workAreaByCode = new Map<string, string>();
-  for (const item of payrollItems) {
-    if (!item.collaborator) continue;
-    const code = item.collaborator.collaborator_code?.trim() ?? "";
-    if (!code) continue;
-    workAreaByCode.set(
-      code,
-      item.collaborator.work_area?.trim() || "Sin Área",
-    );
-  }
-
-  const rows: VacationControlAreaRow[] = [];
-
-  for (const page of pages) {
-    const work_area = workAreaByCode.get(page.collaborator_code) ?? "Sin Área";
-    const vacations = page.permissions.filter(
-      (permission) => permission.type === "Vacation",
-    );
-
-    if (vacations.length === 0) {
-      rows.push({
-        rowId: `${page.collaborator_code}-empty`,
-        work_area,
-        collaborator_code: page.collaborator_code,
-        collaborator_fullname: page.collaborator_fullname,
-        beginning_balance: page.beginning_balance,
-        final_balance: page.final_balance,
-        show_balances: true,
-        permission: null,
-      });
-      continue;
-    }
-
-    vacations.forEach((permission, index) => {
-      rows.push({
-        rowId:
-          permission.permit_apllication_id ??
-          `${page.collaborator_code}-${index}`,
-        work_area,
-        collaborator_code: page.collaborator_code,
-        collaborator_fullname: page.collaborator_fullname,
-        beginning_balance: page.beginning_balance,
-        final_balance: page.final_balance,
-        show_balances: index === 0,
-        permission,
-      });
-    });
-  }
-
-  return rows;
-}
-
-export function groupVacationControlAreaByWorkArea(
-  rows: VacationControlAreaRow[],
-): Map<string, VacationControlAreaRow[]> {
-  const map = new Map<string, VacationControlAreaRow[]>();
-  for (const row of rows) {
-    const area = row.work_area;
-    if (!map.has(area)) map.set(area, []);
-    map.get(area)!.push(row);
-  }
-  return new Map([...map.entries()].sort(([a], [b]) => a.localeCompare(b)));
-}
-
-export function countUniqueCollaboratorsInAreaRows(
-  rows: VacationControlAreaRow[],
-): number {
-  return new Set(rows.map((row) => row.collaborator_code)).size;
-}
-
-function sumVacationDays(rows: VacationControlAreaRow[]): number {
-  return rows.reduce((acc, row) => {
-    if (!row.permission || hasPermissionTimeRange(row.permission)) return acc;
-    return acc + (row.permission.amount_days ?? 0);
-  }, 0);
-}
-
-export function calcVacationControlAreaTotals(
-  rows: VacationControlAreaRow[],
-): VacationControlAreaTotals {
-  const seen = new Set<string>();
-  let beginningSum = 0;
-  let finalSum = 0;
-
-  for (const row of rows) {
-    if (seen.has(row.collaborator_code)) continue;
-    seen.add(row.collaborator_code);
-    if (row.beginning_balance != null) beginningSum += row.beginning_balance;
-    if (row.final_balance != null) finalSum += row.final_balance;
-  }
-
-  const daysSum = sumVacationDays(rows);
-
-  return {
-    beginning_balance: formatBalanceValue(beginningSum),
-    final_balance: formatBalanceValue(finalSum),
-    days: String(daysSum),
-  };
-}
 
 export function getVacationControlAreaTotalForColumn(
   totals: VacationControlAreaTotals,
