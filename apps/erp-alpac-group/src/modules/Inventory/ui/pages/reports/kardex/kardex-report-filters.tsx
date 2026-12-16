@@ -48,8 +48,7 @@ export const KardexReportFilters = function (props: {
    const { companyId, moduleCode, role, branchId } = useUserStore();
 
    const isAdministrator = role === RoleEnum.ADMINISTRATOR;
-   const isManager = role === RoleEnum.MANAGER;
-   const canFilterByCostCenter = isAdministrator || isManager;
+   const canFilterByCostCenter = isAdministrator || role === RoleEnum.MANAGER;
 
    const { control, handleSubmit, reset, setValue, getValues } =
       useForm<KardexReportFiltersValues>({
@@ -80,7 +79,7 @@ export const KardexReportFilters = function (props: {
          ? {
               company_id: companyId,
               module_code: moduleCode,
-              ...(isManager ? { only_operational: true } : {}),
+              only_operational: true,
            }
          : undefined,
    });

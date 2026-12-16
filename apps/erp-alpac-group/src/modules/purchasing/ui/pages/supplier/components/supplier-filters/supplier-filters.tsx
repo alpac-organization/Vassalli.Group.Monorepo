@@ -1,6 +1,8 @@
 import { memo } from "react";
-import { Button, Dropdown, InputText } from "@alpac/design-system";
+import { Dropdown, InputText } from "@alpac/design-system";
 import { Controller, useForm } from "react-hook-form";
+import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
+import type { FilterBarItem } from "@app/shared/components/filters/filter-bar/filter-bar.types";
 import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
 import {
   SupplierExclusiveStatusOptions,
@@ -23,6 +25,7 @@ type SupplierFilterForm = {
 type SupplierFiltersProps = {
   onApply: (filters: SupplierFilterValues) => void;
   onClear: () => void;
+  shortcutsDisabled?: boolean;
 };
 
 const defaultFilterForm: SupplierFilterForm = {
@@ -47,8 +50,9 @@ const toOptionalText = (value?: string) => {
 export const SupplierFilters = memo(function SupplierFilters({
   onApply,
   onClear,
+  shortcutsDisabled = false,
 }: SupplierFiltersProps) {
-  const { register, handleSubmit, control, reset } =
+  const { register, handleSubmit, control, reset, getValues } =
     useForm<SupplierFilterForm>({
       defaultValues: defaultFilterForm,
     });
@@ -64,26 +68,23 @@ export const SupplierFilters = memo(function SupplierFilters({
     });
   };
 
+  const handleFormSubmit = (event?: React.FormEvent<HTMLFormElement>) => {
+    if (event) {
+      void handleSubmit(handleApply)(event);
+      return;
+    }
+    handleApply(getValues());
+  };
+
   const handleClear = () => {
     reset(defaultFilterForm);
     onClear();
   };
 
-  return (
-    <>
-      <div className="flex justify-between items-center pt-4 border-t border-t-slate-600 dark:border-t-neutral-600">
-        <div className="flex flex-col justify-center">
-          <h3 className="p-0! m-0!">Filtros</h3>
-          <small className="text-gray-500 dark:text-gray-300">
-            Filtre la lista de proveedores
-          </small>
-        </div>
-      </div>
-
-      <form
-        onSubmit={handleSubmit(handleApply)}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end"
-      >
+  const filterItems: FilterBarItem[] = [
+    {
+      id: "constitution_type",
+      content: (
         <Controller
           name="constitution_type"
           control={control}
@@ -107,7 +108,11 @@ export const SupplierFilters = memo(function SupplierFilters({
             />
           )}
         />
-
+      ),
+    },
+    {
+      id: "exclusive_status",
+      content: (
         <Controller
           name="exclusive_status"
           control={control}
@@ -131,7 +136,11 @@ export const SupplierFilters = memo(function SupplierFilters({
             />
           )}
         />
-
+      ),
+    },
+    {
+      id: "commercial_name",
+      content: (
         <InputText
           label="Nombre o razón social"
           placeholder="Ej. DIMAC o Razón social"
@@ -139,7 +148,11 @@ export const SupplierFilters = memo(function SupplierFilters({
           labelClassName={labelClassName}
           {...register("commercial_name")}
         />
-
+      ),
+    },
+    {
+      id: "identification_number",
+      content: (
         <Controller
           name="identification_number"
           control={control}
@@ -159,22 +172,18 @@ export const SupplierFilters = memo(function SupplierFilters({
             />
           )}
         />
+      ),
+    },
+  ];
 
-        <Button
-          type="submit"
-          size="giant"
-          label="Aplicar filtros"
-          className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-        />
-
-        <Button
-          type="button"
-          size="giant"
-          label="Limpiar filtros"
-          onClick={handleClear}
-          className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-        />
-      </form>
-    </>
+  return (
+    <FilterBar
+      headerTitle="Filtros de búsqueda"
+      headerSubtitle="Utiliza los filtros de búsqueda para una búsqueda más rápida."
+      items={filterItems}
+      onSubmit={handleFormSubmit}
+      onClear={handleClear}
+      shortcutsDisabled={shortcutsDisabled}
+    />
   );
 });

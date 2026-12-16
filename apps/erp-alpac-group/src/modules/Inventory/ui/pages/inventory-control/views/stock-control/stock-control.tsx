@@ -118,11 +118,6 @@ export const StockControl = function(){
          /> 
 
          {/* Filtros de busquedas */}
-         <SectionHeader
-            title="Filtros de búsqueda"
-            subtitle="Utiliza los filtros de busquedas para una busqueda mas rapida."
-         />
-
          <StockControlSectionFilters
             filters={filters}
             onClear={handleClearFilters}

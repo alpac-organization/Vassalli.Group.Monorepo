@@ -7,6 +7,7 @@ import {
 	Dropdown,
 	InputText,
 	Modal,
+	ScrollArea,
 	SectionHeader,
 	Textarea,
 } from "@alpac/design-system";
@@ -647,8 +648,10 @@ export const CreateProductModal = ({
 						? GetTitleModalToEditByProductUsageType[typeProductToRegister]
 						: GetTitleModalByProductUsageType[typeProductToRegister]
 				}
-				variant="form"
+				variant="default"
 				size="7xl"
+				panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+				contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
 				description={
 					isEditMode
 						? "Modifique la información del producto y sus proveedores vinculados."
@@ -657,9 +660,10 @@ export const CreateProductModal = ({
 			>
 				<form
 					onSubmit={handleFormSubmit}
-					className="flex flex-col gap-6"
+					className="flex min-h-0 flex-1 flex-col overflow-hidden"
 					noValidate
 				>
+					<ScrollArea contentClassName="flex flex-col gap-6 pb-4 pr-1">
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<InputText
 							label="Nombre del producto"
@@ -1023,9 +1027,10 @@ export const CreateProductModal = ({
 							message={submitError}
 						/>
 					)}
+					</ScrollArea>
 
 					{!isReadOnly && (
-						<div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+						<div className="mt-2 shrink-0 border-t border-slate-200 pt-4 dark:border-neutral-700 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
 							<Button
 								type="button"
 								size="giant"
