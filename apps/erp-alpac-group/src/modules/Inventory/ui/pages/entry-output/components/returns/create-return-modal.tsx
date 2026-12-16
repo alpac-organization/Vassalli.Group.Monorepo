@@ -153,6 +153,16 @@ const CreateReturnForm = function ({
       return;
     }
 
+    const tooManyDecimals = validItems.find(
+      (row) => !/^\d+(?:[.,]\d{1,3})?$/.test(String(row.returnedQuantity).trim()),
+    );
+    if (tooManyDecimals) {
+      setValidationError(
+        `La cantidad de "${tooManyDecimals.productName}" admite máximo 3 decimales.`,
+      );
+      return;
+    }
+
     const exceeded = validItems.find(
       (row) => Number(row.returnedQuantity) > row.remainingReturnableQuantity,
     );

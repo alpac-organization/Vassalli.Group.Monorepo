@@ -58,7 +58,7 @@ const COST_CENTER_BADGE_CLASS =
 
 const QUANTITY_FORMATTER = new Intl.NumberFormat("es-NI", {
    minimumFractionDigits: 0,
-   maximumFractionDigits: 2,
+   maximumFractionDigits: 3,
 });
 
 const formatUnits = (value?: number | null, symbol?: string | null) => {
