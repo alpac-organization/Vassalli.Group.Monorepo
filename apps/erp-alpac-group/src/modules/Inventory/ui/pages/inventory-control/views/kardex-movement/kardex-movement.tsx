@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { RoleEnum } from "@app/core/enums/role.enum";
-import { DataTable, Pagination, SectionHeader } from "@alpac/design-system";
+import { DataTable, Pagination } from "@alpac/design-system";
 import { toApiDate } from "@app/shared/utils/date.utils";
 import { useKardexMovements } from "@app/modules/Inventory/ui/hooks/useKardexMovements";
 import {
@@ -72,11 +72,6 @@ export const KardexMovement = function () {
 
    return (
       <div className="flex flex-col gap-5">
-         <SectionHeader
-            title="Filtros de búsqueda"
-            subtitle="Utiliza los filtros de búsqueda para localizar movimientos por sucursal, centro de costo, producto o periodo."
-         />
-
          <KardexMovementSectionFilters
             filters={filters}
             onApply={handleApplyFilters}

@@ -57,7 +57,7 @@ export class CollaboratorServices implements ICollaboratorServices {
       try {
          const response =
             await this.apiHandler.get<GetCollaboratorProfileDetailsResponse>(
-               `/companies/${payload.company_id}/modules/${payload.module_code}/collaborators/${payload.identification_number}/details`,
+               `/companies/${payload.company_id}/modules/${payload.module_code}/collaborators/${encodeURIComponent(payload.identification_number)}/details`,
             );
          return response;
       } catch (error) {

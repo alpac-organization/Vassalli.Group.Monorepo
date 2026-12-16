@@ -2,6 +2,7 @@ import { Badges, ContextMenu } from "@alpac/design-system";
 
 import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
 import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
+import { PhysicalCountType } from "@app/modules/Inventory/domain/enums/physical-count-type.enum";
 import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
 
 import type { ContextMenuItem, TableColumn } from "@alpac/design-system";
@@ -51,6 +52,23 @@ export const GetPhysicalCountsColumnsToTable = function ({
                   color="info"
                   className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800/80 dark:text-slate-200 dark:border-slate-700 font-mono text-xs whitespace-nowrap"
                   label={item.physical_count_id.slice(0, 8).toUpperCase()}
+               />
+            );
+         },
+      },
+      {
+         key: "count_type",
+         label: "Tipo",
+         render(item) {
+            const typeMeta =
+               resolveEnumEntry(PhysicalCountType, item.count_type) ??
+               PhysicalCountType.Routine;
+
+            return (
+               <Badges
+                  color="info"
+                  className={`${typeMeta.colorBadge} whitespace-nowrap`}
+                  label={typeMeta.label}
                />
             );
          },

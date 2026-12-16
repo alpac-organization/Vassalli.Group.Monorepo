@@ -336,6 +336,13 @@ export const Supplier = ({
       <SupplierFilters
         onApply={handleApplyFilters}
         onClear={handleClearFilters}
+        shortcutsDisabled={
+          isSupplierModalOpen ||
+          isSupplierDetailModalOpen ||
+          isExclusiveStatusModalOpen ||
+          isSupplierProductsModalOpen ||
+          isLinkProductsModalOpen
+        }
       />
 
       <SupplierTable

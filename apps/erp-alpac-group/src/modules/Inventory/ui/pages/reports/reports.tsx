@@ -22,6 +22,7 @@ import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
+import { RoleEnum } from "@app/core/enums/role.enum";
 
 import {
   REPORT_CATALOG,
@@ -33,7 +34,9 @@ import type { ReportCatalogItem, ReportCategoryId } from "./reports.types";
 export const Reports = function () {
   const navigate = useNavigate();
   const { baseUrl } = useBaseUrl();
-  const { moduleBasePath } = useUserStore();
+  const { moduleBasePath, role } = useUserStore();
+  const canAccessPhysicalCount =
+    role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER;
   const { urlImage, neutralUrlImage } = useCompanyStore();
   const { theme } = useTheme();
   const { AlertComponent } = useAlertState();
@@ -85,6 +88,14 @@ export const Reports = function () {
     }
   };
 
+  const visibleCatalog = useMemo(
+    () =>
+      REPORT_CATALOG.filter(
+        (item) => item.slug !== "physical-count" || canAccessPhysicalCount,
+      ),
+    [canAccessPhysicalCount],
+  );
+
   const categoryCounts = useMemo(() => {
     const counts: Record<ReportCategoryId, number> = {
       existences: 0,
@@ -92,12 +103,12 @@ export const Reports = function () {
       "equipment-outputs": 0,
     };
 
-    for (const item of REPORT_CATALOG) {
+    for (const item of visibleCatalog) {
       counts[item.categoryId] += 1;
     }
 
     return counts;
-  }, []);
+  }, [visibleCatalog]);
 
   const categoryTabs = useMemo(
     () =>
@@ -109,8 +120,8 @@ export const Reports = function () {
   );
 
   const filteredReports = useMemo(
-    () => REPORT_CATALOG.filter((item) => item.categoryId === activeCategory),
-    [activeCategory],
+    () => visibleCatalog.filter((item) => item.categoryId === activeCategory),
+    [activeCategory, visibleCatalog],
   );
 
   return (

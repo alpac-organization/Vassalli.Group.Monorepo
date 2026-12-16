@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { m } from "framer-motion";
+import { Controller, useForm } from "react-hook-form";
 import { useNavigate } from "react-router-dom";
 import {
    CheckCircle2Icon,
@@ -12,9 +13,10 @@ import {
    Breadcrumb,
    Button,
    DataTable,
+   Dropdown,
+   InputText,
    MetricCard,
    SectionHeader,
-   useTheme,
 } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
@@ -23,11 +25,22 @@ import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { StatusTabsOverlay } from "@app/shared/components/status-tabs-overlay/status-tabs-overlay";
+import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
+import type { FilterBarItem } from "@app/shared/components/filters/filter-bar/filter-bar.types";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
 import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
 import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
+import {
+   PHYSICAL_COUNT_TYPE_OPTIONS,
+   PhysicalCountType,
+   type PhysicalCountTypeEnum,
+} from "@app/modules/Inventory/domain/enums/physical-count-type.enum";
+import {
+   dropdownClassName,
+   inputClassName,
+   labelClassName,
+} from "@app/modules/purchasing/ui/pages/supplier/utils/style";
 
 import { GetPhysicalCountsColumnsToTable } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count.variants";
 import { PhysicalCountCreateModal } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-create-modal";
@@ -42,35 +55,54 @@ import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-co
 
 const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandler);
 
-const PHYSICAL_COUNT_STATUS_TABS = [
-   { id: "", label: "Todos", color: "#94a3b8" },
-   { id: "Draft", label: "Borrador", color: "#64748b" },
-   { id: "InProgress", label: "En proceso", color: "#3b82f6" },
-   { id: "Completed", label: "Completado", color: "#22c55e" },
-   { id: "Cancelled", label: "Cancelado", color: "#ef4444" },
-] as const;
+const PHYSICAL_COUNT_STATUS_OPTIONS = [
+   { value: "", label: "Todos" },
+   { value: "Draft", label: "Borrador" },
+   { value: "InProgress", label: "En proceso" },
+   { value: "Completed", label: "Completado" },
+   { value: "Cancelled", label: "Cancelado" },
+];
+
+type PhysicalCountFiltersForm = {
+   search: string;
+   status: string;
+   count_type: PhysicalCountTypeEnum | "";
+};
+
+const DEFAULT_FILTERS: PhysicalCountFiltersForm = {
+   search: "",
+   status: "",
+   count_type: "",
+};
 
 export const PhysicalCountsPage = function () {
    const navigate = useNavigate();
    const { baseUrl } = useBaseUrl();
    const { companyId, moduleCode, moduleBasePath, role } = useUserStore();
-   const { urlImage, neutralUrlImage } = useCompanyStore();
-   const { theme } = useTheme();
+   const { urlImage } = useCompanyStore();
    const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
 
-   const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
+   const canAccessPhysicalCount =
+      role === RoleEnum.ADMINISTRATOR || role === RoleEnum.MANAGER;
    const canDelete = role === RoleEnum.ADMINISTRATOR;
 
    const [physicalCounts, setPhysicalCounts] = useState<PhysicalCountListItem[]>([]);
-   const [statusFilter, setStatusFilter] = useState<string>("");
+   const [appliedFilters, setAppliedFilters] =
+      useState<PhysicalCountFiltersForm>(DEFAULT_FILTERS);
    const [isLoading, setIsLoading] = useState(false);
    const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
-   const [physicalCountToDelete, setPhysicalCountToDelete] = useState<PhysicalCountListItem | null>(null);
+   const [physicalCountToDelete, setPhysicalCountToDelete] =
+      useState<PhysicalCountListItem | null>(null);
    const [isPrintingId, setIsPrintingId] = useState<string | null>(null);
    const [isExportingExcelId, setIsExportingExcelId] = useState<string | null>(null);
 
+   const { control, register, handleSubmit, reset } =
+      useForm<PhysicalCountFiltersForm>({
+         defaultValues: DEFAULT_FILTERS,
+      });
+
    const loadPhysicalCounts = useCallback(async () => {
-      if (!companyId || !moduleCode) return;
+      if (!companyId || !moduleCode || !canAccessPhysicalCount) return;
 
       setIsLoading(true);
       try {
@@ -85,7 +117,7 @@ export const PhysicalCountsPage = function () {
       } finally {
          setIsLoading(false);
       }
-   }, [companyId, moduleCode, handleRequestError]);
+   }, [companyId, moduleCode, canAccessPhysicalCount, handleRequestError]);
 
    useEffect(() => {
       void loadPhysicalCounts();
@@ -146,6 +178,15 @@ export const PhysicalCountsPage = function () {
       [companyId, moduleCode, isExportingExcelId, urlImage, handleRequestError],
    );
 
+   const handleApplyFilters = (values: PhysicalCountFiltersForm) => {
+      setAppliedFilters(values);
+   };
+
+   const handleClearFilters = () => {
+      reset(DEFAULT_FILTERS);
+      setAppliedFilters(DEFAULT_FILTERS);
+   };
+
    const metrics = useMemo(() => {
       let openCount = 0;
       let completedCount = 0;
@@ -174,15 +215,105 @@ export const PhysicalCountsPage = function () {
    }, [physicalCounts]);
 
    const filteredCounts = useMemo(() => {
-      if (!statusFilter) return physicalCounts;
+      const searchLower = appliedFilters.search.trim().toLowerCase();
+      const targetStatus = appliedFilters.status
+         ? resolveEnumEntry(PhysicalCountStatus, appliedFilters.status)
+         : undefined;
+      const targetType = appliedFilters.count_type
+         ? resolveEnumEntry(PhysicalCountType, appliedFilters.count_type)
+         : undefined;
 
-      const targetEntry = resolveEnumEntry(PhysicalCountStatus, statusFilter);
-      if (!targetEntry) return physicalCounts;
+      return physicalCounts.filter((item) => {
+         if (targetStatus) {
+            const itemStatus = resolveEnumEntry(PhysicalCountStatus, item.status);
+            if (itemStatus?.value !== targetStatus.value) return false;
+         }
 
-      return physicalCounts.filter(
-         (item) => resolveEnumEntry(PhysicalCountStatus, item.status)?.value === targetEntry.value,
-      );
-   }, [physicalCounts, statusFilter]);
+         if (targetType) {
+            const itemType = resolveEnumEntry(PhysicalCountType, item.count_type);
+            if (itemType?.value !== targetType.value) return false;
+         }
+
+         if (searchLower) {
+            const code = item.physical_count_id.slice(0, 8).toLowerCase();
+            const notes = (item.notes ?? "").toLowerCase();
+            const creator = (item.created_by_name ?? "").toLowerCase();
+            if (
+               !code.includes(searchLower) &&
+               !notes.includes(searchLower) &&
+               !creator.includes(searchLower)
+            ) {
+               return false;
+            }
+         }
+
+         return true;
+      });
+   }, [appliedFilters, physicalCounts]);
+
+   const filterItems: FilterBarItem[] = [
+      {
+         id: "search",
+         content: (
+            <InputText
+               label="Buscar"
+               placeholder="Código, observaciones o creador..."
+               className={inputClassName}
+               labelClassName={labelClassName}
+               {...register("search")}
+            />
+         ),
+      },
+      {
+         id: "status",
+         content: (
+            <Controller
+               name="status"
+               control={control}
+               render={({ field }) => (
+                  <Dropdown
+                     label="Estado"
+                     value={field.value}
+                     options={PHYSICAL_COUNT_STATUS_OPTIONS}
+                     onChange={(val) => field.onChange(val ? String(val) : "")}
+                     placeholder="Todos"
+                     appearance="dark"
+                     className={dropdownClassName}
+                     labelClassName={labelClassName}
+                  />
+               )}
+            />
+         ),
+      },
+      {
+         id: "count_type",
+         content: (
+            <Controller
+               name="count_type"
+               control={control}
+               render={({ field }) => (
+                  <Dropdown
+                     label="Tipo de levantamiento"
+                     value={field.value}
+                     options={[
+                        { value: "", label: "Todos" },
+                        ...PHYSICAL_COUNT_TYPE_OPTIONS,
+                     ]}
+                     onChange={(val) =>
+                        field.onChange(
+                           (val ? String(val) : "") as PhysicalCountTypeEnum | "",
+                        )
+                     }
+                     placeholder="Todos"
+                     appearance="dark"
+                     className={dropdownClassName}
+                     labelClassName={labelClassName}
+                  />
+               )}
+            />
+         ),
+      },
+   ];
 
    const columns = useMemo(
       () =>
@@ -229,11 +360,21 @@ export const PhysicalCountsPage = function () {
             />
          </div>
 
-         <SectionHeader
-            title="Levantamiento físico"
-            subtitle="Administra, registra conteos físicos de existencias y genera reportes oficiales por sucursal."
-            logoImage={activeLogo}
-         />
+         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <SectionHeader
+               title="Levantamiento físico"
+               subtitle="Administra, registra conteos físicos de existencias y genera reportes oficiales por sucursal."
+            />
+
+            <Button
+               type="button"
+               icon={<PlusSquare size={18} />}
+               size="giant"
+               label="Generar levantamiento"
+               className="w-full! sm:w-auto! shrink-0 rounded-md! px-5! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+               onClick={() => setIsCreateModalOpen(true)}
+            />
+         </div>
 
          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <MetricCard
@@ -266,42 +407,22 @@ export const PhysicalCountsPage = function () {
             />
          </div>
 
-         <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-neutral-700 dark:bg-[#272B34]">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-               <div className="flex flex-col gap-0.5">
-                  <h3 className="m-0 text-base font-semibold text-slate-900 dark:text-white">
-                     Historial de levantamientos
-                  </h3>
-                  <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
-                     Filtra por estado o inicia un nuevo levantamiento físico para tu sucursal.
-                  </p>
-               </div>
+         <FilterBar
+            headerTitle="Filtros de búsqueda"
+            headerSubtitle="Filtra los levantamientos físicos por código, estado o tipo."
+            items={filterItems}
+            onSubmit={handleSubmit(handleApplyFilters)}
+            onClear={handleClearFilters}
+            shortcutsDisabled={isCreateModalOpen || Boolean(physicalCountToDelete)}
+         />
 
-               <Button
-                  type="button"
-                  icon={<PlusSquare size={16} />}
-                  size="medium"
-                  label="Generar levantamiento"
-                  className="w-full! sm:w-auto! rounded-md! text-[14px]! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-                  onClick={() => setIsCreateModalOpen(true)}
-               />
-            </div>
-
-            <div className="relative">
-               <DataTable
-                  title="Levantamientos físicos"
-                  data={filteredCounts}
-                  columns={columns}
-                  isLoading={isLoading}
-                  loadingTitle="Cargando levantamientos físicos..."
-               />
-               <StatusTabsOverlay
-                  tabs={PHYSICAL_COUNT_STATUS_TABS}
-                  activeTab={statusFilter}
-                  onChange={setStatusFilter}
-               />
-            </div>
-         </div>
+         <DataTable
+            title="Levantamientos físicos"
+            data={filteredCounts}
+            columns={columns}
+            isLoading={isLoading}
+            loadingTitle="Cargando levantamientos físicos..."
+         />
 
          <PhysicalCountCreateModal
             isOpen={isCreateModalOpen}

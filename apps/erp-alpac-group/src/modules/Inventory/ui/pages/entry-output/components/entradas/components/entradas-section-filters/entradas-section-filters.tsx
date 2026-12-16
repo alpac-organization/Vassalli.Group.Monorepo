@@ -1,7 +1,8 @@
 import { useEffect, useMemo } from "react";
-import { Controller, useForm } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { Dropdown, InputText } from "@alpac/design-system";
-import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
+import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
+import type { FilterBarItem } from "@app/shared/components/filters/filter-bar/filter-bar.types";
 import { EntryStatus } from "@app/core/enums/entry-status.enum";
 import { RoleEnum } from "@app/core/enums/role.enum";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -38,10 +39,13 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
     handleSubmit,
     reset,
     setValue,
+    getValues,
     register,
   } = useForm<EntradasFilters>({
     defaultValues: props.filters,
   });
+
+  const watchedValues = useWatch({ control });
 
   const { GetBranchesQuery } = useCompanies({
     company_id: isAdministrator ? companyId : "",
@@ -82,7 +86,7 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
     reset(props.filters);
   }, [props.filters, reset]);
 
-  const onSubmit = (values: EntradasFilters) => {
+  const applyValues = (values: EntradasFilters) => {
     const sanitizedValues: EntradasFilters = {
       ...values,
       branch_id: isAdministrator ? values.branch_id || undefined : undefined,
@@ -91,6 +95,14 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
 
     props.onApply(sanitizedValues);
     reset(sanitizedValues);
+  };
+
+  const handleFormSubmit = (event?: React.FormEvent<HTMLFormElement>) => {
+    if (event) {
+      void handleSubmit(applyValues)(event);
+      return;
+    }
+    applyValues(getValues());
   };
 
   const handleClear = () => {
@@ -103,64 +115,19 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
     props.onClear();
   };
 
-  return (
-    <form
-      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
-      onSubmit={handleSubmit(onSubmit)}
-    >
-      {isAdministrator && (
-        <div className="flex flex-col min-w-0">
-          <Controller
-            name="branch_id"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                isLoading={
-                  GetBranchesQuery.isPending || GetBranchesQuery.isFetching
-                }
-                label="Sucursal"
-                value={field.value ?? ""}
-                options={branchOptions}
-                onChange={(value) =>
-                  field.onChange(value ? String(value) : undefined)
-                }
-                placeholder="Todas"
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={dropdownClassName}
-              />
-            )}
-          />
-        </div>
-      )}
+  const clearBranch = () => {
+    setValue("branch_id", undefined);
+    applyValues({ ...getValues(), branch_id: undefined });
+  };
 
-      {canFilterByArea && (
-        <div className="flex flex-col min-w-0">
-          <Controller
-            name="work_area_id"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                isLoading={
-                  GetAreasByCompany.isPending || GetAreasByCompany.isFetching
-                }
-                label="Área de trabajo"
-                value={field.value ?? ""}
-                options={areaOptions}
-                onChange={(value) =>
-                  field.onChange(value ? String(value) : undefined)
-                }
-                placeholder="Todas las áreas"
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={dropdownClassName}
-              />
-            )}
-          />
-        </div>
-      )}
+  const selectedBranchLabel = watchedValues.branch_id
+    ? branchOptions.find((opt) => opt.value === watchedValues.branch_id)?.label
+    : null;
 
-      <div className="flex flex-col min-w-0">
+  const filterItems: FilterBarItem[] = [
+    {
+      id: "entry_code",
+      content: (
         <InputText
           label="Código de entrada"
           placeholder="IE-ALP-MGA-001"
@@ -173,9 +140,11 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
             },
           })}
         />
-      </div>
-
-      <div className="flex flex-col min-w-0">
+      ),
+    },
+    {
+      id: "purchase_request_code",
+      content: (
         <InputText
           label="Código de solicitud de compra"
           placeholder="PR-ALP-MGA-001"
@@ -188,9 +157,11 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
             },
           })}
         />
-      </div>
-
-      <div className="flex flex-col min-w-0">
+      ),
+    },
+    {
+      id: "entry_status",
+      content: (
         <Controller
           name="entry_status"
           control={control}
@@ -211,12 +182,85 @@ export const EntradasSectionFilters = function (props: EntradasSectionFiltersPro
             />
           )}
         />
-      </div>
+      ),
+    },
+    ...(canFilterByArea
+      ? [
+          {
+            id: "work_area_id",
+            content: (
+              <Controller
+                name="work_area_id"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    isLoading={
+                      GetAreasByCompany.isPending || GetAreasByCompany.isFetching
+                    }
+                    label="Área de trabajo"
+                    value={field.value ?? ""}
+                    options={areaOptions}
+                    onChange={(value) =>
+                      field.onChange(value ? String(value) : undefined)
+                    }
+                    placeholder="Seleccione un área"
+                    appearance="dark"
+                    labelClassName={labelClassName}
+                    className={dropdownClassName}
+                  />
+                )}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(isAdministrator
+      ? [
+          {
+            id: "branch_id",
+            activeLabel: selectedBranchLabel
+              ? `Sucursal: ${selectedBranchLabel}`
+              : null,
+            onClear: clearBranch,
+            content: (
+              <Controller
+                name="branch_id"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    isLoading={
+                      GetBranchesQuery.isPending || GetBranchesQuery.isFetching
+                    }
+                    label="Sucursal"
+                    value={field.value ?? ""}
+                    options={branchOptions}
+                    onChange={(value) =>
+                      field.onChange(value ? String(value) : undefined)
+                    }
+                    placeholder="Todas"
+                    appearance="dark"
+                    labelClassName={labelClassName}
+                    className={dropdownClassName}
+                  />
+                )}
+              />
+            ),
+          },
+        ]
+      : []),
+  ];
 
-      <FilterActions
-        onClear={handleClear}
-        shortcutsDisabled={props.shortcutsDisabled}
-      />
-    </form>
+  return (
+    <FilterBar
+      headerTitle="Filtros de búsqueda"
+      headerSubtitle="Utiliza los filtros de búsqueda para una búsqueda más rápida."
+      items={filterItems}
+      onSubmit={handleFormSubmit}
+      onClear={handleClear}
+      onClearAdvanced={clearBranch}
+      shortcutsDisabled={props.shortcutsDisabled}
+      modalTitle="Más filtros de entradas"
+      modalDescription="Selecciona criterios adicionales para filtrar las entradas de inventario."
+    />
   );
 };
