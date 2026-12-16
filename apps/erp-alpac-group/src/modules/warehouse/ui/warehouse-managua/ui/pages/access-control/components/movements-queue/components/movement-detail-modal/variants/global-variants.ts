@@ -32,10 +32,10 @@ export const fieldsGridClasses =
 
 // Grids para el detalle reorganizado por secciones.
 export const detailSectionsGridClasses =
-  "grid grid-cols-1 gap-4 items-start sm:grid-cols-2";
+  "grid grid-cols-1 gap-4 items-stretch sm:grid-cols-2";
 
 export const detailSectionCardClasses =
-  "min-w-0 rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-[#272b34] sm:p-5";
+  "min-w-0 h-full rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-neutral-700 dark:bg-[#272b34] sm:p-5";
 
 export const compactSectionFieldsClasses = "grid grid-cols-1 gap-4";
 

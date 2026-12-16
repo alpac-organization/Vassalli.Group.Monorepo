@@ -23,6 +23,7 @@ export function EditableField<TFieldValues extends FieldValues>({
   label,
   type = "text",
   className = "",
+  valueClassName = "",
   validation = {},
   formMethods,
   isEditing,
@@ -35,6 +36,7 @@ export function EditableField<TFieldValues extends FieldValues>({
   options,
   placeholder,
   compact = false,
+  ariaLabel,
 }: AccessControlEditableFieldProps<TFieldValues>) {
   const {
     register,
@@ -118,6 +120,8 @@ export function EditableField<TFieldValues extends FieldValues>({
     ? missingDataInInputClassName
     : "text-slate-800 dark:text-white!";
 
+  const valueClasses = showMissingStyle ? "" : valueClassName;
+
   const selectedOption = options?.find(
     (o) =>
       String(o.value).toLowerCase() === String(currentValue).toLowerCase() ||
@@ -171,8 +175,8 @@ export function EditableField<TFieldValues extends FieldValues>({
               ) : null}
               <div
                 role="text"
-                aria-label={`${label}: ${displayValue}`}
-                className={`flex items-start w-full box-border min-h-12 py-2.5 px-1 text-[13px] font-semibold leading-snug ${className} ${valueToneClasses}`}
+                aria-label={ariaLabel ? `${ariaLabel}: ${displayValue}` : label ? `${label}: ${displayValue}` : String(displayValue)}
+                className={`flex items-start w-full box-border min-h-12 py-2.5 px-1 text-[13px] font-semibold leading-snug ${className} ${valueToneClasses} ${valueClasses}`}
               >
                 <span className="min-w-0 w-full whitespace-normal wrap-break-word leading-snug">
                   {displayValue}

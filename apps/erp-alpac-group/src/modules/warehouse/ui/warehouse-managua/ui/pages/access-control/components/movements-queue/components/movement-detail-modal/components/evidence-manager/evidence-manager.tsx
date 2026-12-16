@@ -19,12 +19,14 @@ export type EvidenceManagerProps = {
   initialEvidences: string[];
   onSave?: (toAdd: string[], toDelete: string[]) => Promise<void>;
   onPreviewImage: (url: string) => void;
+  globalEditing?: boolean;
 };
 
 export const EvidenceManager = ({
   initialEvidences,
   onSave,
   onPreviewImage,
+  globalEditing = false,
 }: EvidenceManagerProps) => {
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -36,6 +38,14 @@ export const EvidenceManager = ({
       setDraftEvidence([]);
     }
   }, [isEditing]);
+
+  useEffect(() => {
+    if (globalEditing && !isEditing) {
+      startEdit();
+    } else if (!globalEditing && isEditing) {
+      setIsEditing(false);
+    }
+  }, [globalEditing]);
 
   const startEdit = () => {
     setDraftEvidence(
@@ -117,7 +127,13 @@ export const EvidenceManager = ({
   };
 
   return (
-    <div className="flex min-w-0 flex-col">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[12px] font-medium text-slate-500 dark:text-slate-400">
+          {initialEvidences.length} foto{initialEvidences.length === 1 ? "" : "s"}
+        </span>
+      </div>
+
       <input
         ref={fileInputRef}
         type="file"
@@ -128,13 +144,13 @@ export const EvidenceManager = ({
       />
 
       {isEditing ? (
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-start gap-3">
           <div className={horizontalScrollClasses}>
             <div className="flex w-max items-center gap-3">
               {draftEvidence.map((item) => (
                 <div
                   key={item.id}
-                  className="relative h-16 w-16 sm:h-20 sm:w-20 rounded-md border border-slate-300 dark:border-slate-600 overflow-hidden group cursor-pointer shrink-0"
+                  className="relative h-20 w-20 sm:h-24 sm:w-24 rounded-lg border border-slate-300 dark:border-slate-600 overflow-hidden group cursor-pointer shrink-0"
                   onClick={() => onPreviewImage(item.preview)}
                 >
                   <img
@@ -160,7 +176,7 @@ export const EvidenceManager = ({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="h-16 w-16 sm:h-20 sm:w-20 flex flex-col items-center justify-center gap-1 rounded-md border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-gray-500 dark:hover:border-gray-400 hover:bg-gray-50/50 dark:hover:bg-gray-500/10 text-slate-500 dark:text-slate-400 transition-all shrink-0 cursor-pointer"
+                  className="h-20 w-20 sm:h-24 sm:w-24 flex flex-col items-center justify-center gap-1 rounded-lg border-2 border-dashed border-slate-300 dark:border-slate-600 hover:border-gray-500 dark:hover:border-gray-400 hover:bg-gray-50/50 dark:hover:bg-gray-500/10 text-slate-500 dark:text-slate-400 transition-all shrink-0 cursor-pointer"
                   title="Agregar imagen"
                 >
                   <ImagePlus size={18} />
@@ -170,7 +186,7 @@ export const EvidenceManager = ({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2 pt-1">
             <button
               type="button"
               onClick={cancelEdit}
@@ -196,7 +212,7 @@ export const EvidenceManager = ({
           </div>
         </div>
       ) : (
-        <div className="flex min-w-0 items-center gap-3">
+        <div className="flex min-w-0 items-start gap-3">
           <div className={horizontalScrollClasses}>
             <div className="flex w-max items-center gap-3">
               {initialEvidences && initialEvidences.length > 0 ? (
@@ -205,26 +221,29 @@ export const EvidenceManager = ({
                     key={i}
                     src={url}
                     alt={`Evidencia ${i + 1}`}
-                    className="h-16 w-16 sm:h-20 sm:w-20 object-cover rounded-md cursor-pointer border border-slate-300 dark:border-slate-600 hover:opacity-80 transition-opacity shrink-0"
+                    className="h-20 w-20 sm:h-24 sm:w-24 object-cover rounded-lg cursor-pointer border border-slate-300 dark:border-slate-600 hover:opacity-80 transition-opacity shrink-0"
                     onClick={() => onPreviewImage(url)}
                   />
                 ))
               ) : (
-                <span className="shrink-0 text-sm italic text-amber-600 dark:text-amber-500">
-                  Imágenes no registradas
+                <span className="shrink-0 text-sm text-slate-400 dark:text-slate-500">
+                  Sin evidencias registradas
                 </span>
               )}
             </div>
           </div>
 
-          <button
-            type="button"
-            aria-label="Editar evidencia"
-            onClick={startEdit}
-            className="h-[42px] w-[42px] sm:h-[46px] sm:w-[46px] shrink-0 flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
-          >
-            <Pencil size={16} />
-          </button>
+          {globalEditing && (
+            <button
+              type="button"
+              aria-label="Agregar o editar evidencias"
+              onClick={startEdit}
+              className="shrink-0 inline-flex items-center gap-2 rounded-lg border border-slate-200 dark:border-slate-700/50 bg-white dark:bg-[#1e2229] px-3 py-2 text-[12px] font-medium text-slate-600 dark:text-slate-300 hover:text-blue-600 dark:hover:text-white hover:border-cyan-300 dark:hover:border-blue-600 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 transition-all duration-200"
+            >
+              <Pencil size={14} />
+              <span>{initialEvidences.length > 0 ? "Editar" : "Agregar"}</span>
+            </button>
+          )}
         </div>
       )}
     </div>

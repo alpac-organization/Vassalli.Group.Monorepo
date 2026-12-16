@@ -5,4 +5,4 @@ export function isValueMissing(value: unknown): boolean {
 }
 
 export const missingDataInInputClassName =
-  "text-red-600! dark:text-red-400! not-italic! font-normal! text-[14px]! sm:text-[15px]! leading-snug! tracking-tight!";
+  "text-slate-400! dark:text-slate-500! not-italic! font-normal! text-[13px]! sm:text-[14px]! leading-snug! tracking-tight!";
