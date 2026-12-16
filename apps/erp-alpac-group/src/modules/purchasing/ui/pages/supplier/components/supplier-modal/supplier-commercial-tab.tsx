@@ -13,10 +13,7 @@ import {
   PaymentMethodOptions,
   type PaymentMethodType,
 } from "@app/core/enums/payment-method.enum";
-import {
-  SupplierExclusiveStatusEnum,
-  type SupplierExclusiveStatusOnCreate,
-} from "@app/core/enums/supplier-exclusive-status.enum";
+import { SupplierExclusiveStatusEnum } from "@app/core/enums/supplier-exclusive-status.enum";
 import type { CreateSupplierRequest } from "@app/modules/purchasing/domain/ApiContract/Requests/supplier/create-supplier-request";
 import type {
   UpdateSupplierDetailsPayload,
@@ -27,17 +24,6 @@ import {
   inputClassName,
   labelClassName,
 } from "@app/modules/purchasing/ui/pages/supplier/utils/style";
-
-const exclusiveStatusOnCreateOptions = [
-  {
-    value: SupplierExclusiveStatusEnum.None.stringValue,
-    label: SupplierExclusiveStatusEnum.None.label,
-  },
-  {
-    value: SupplierExclusiveStatusEnum.PendingReview.stringValue,
-    label: SupplierExclusiveStatusEnum.PendingReview.label,
-  },
-];
 
 const currencyOptions = [
   { value: "USD", label: "Dólares ($)" },
@@ -375,53 +361,43 @@ export const SupplierCommercialTab = memo(function SupplierCommercialTab({
             Distribución y Exclusividad
           </h4>
           <div className="flex flex-col gap-4">
-            <Checkbox
-              label="Es distribuidor o proveedor exclusivo"
-              checked={isExclusiveForm}
-              onChange={(e) => {
-                const checked = e.target.checked;
-                if (!checked) {
-                  setValue(
-                    "supplier_details.exclusive_status",
-                    SupplierExclusiveStatusEnum.None.stringValue,
-                  );
-                  setValue("supplier_details.exclusive_brands_or_parts", null);
-                  return;
-                }
+            <Controller
+              control={control}
+              name="supplier_details.exclusive_status"
+              render={({ field }) => (
+                <Checkbox
+                  label="Es distribuidor o proveedor exclusivo"
+                  checked={
+                    Boolean(field.value) &&
+                    field.value !== SupplierExclusiveStatusEnum.None.stringValue
+                  }
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    if (!checked) {
+                      field.onChange(
+                        SupplierExclusiveStatusEnum.None.stringValue,
+                      );
+                      setValue("supplier_details.exclusive_brands_or_parts", null);
+                      return;
+                    }
 
-                setValue(
-                  "supplier_details.exclusive_status",
-                  SupplierExclusiveStatusEnum.PendingReview.stringValue,
-                );
-              }}
+                    field.onChange(
+                      SupplierExclusiveStatusEnum.PendingReview.stringValue,
+                    );
+                  }}
+                />
+              )}
             />
 
             {isExclusiveForm ? (
               <>
-                <Controller
-                  control={control}
-                  name="supplier_details.exclusive_status"
-                  render={({ field }) => (
-                    <Dropdown
-                      label="Estado de exclusividad"
-                      placeholder="Seleccione..."
-                      appearance="dark"
-                      options={exclusiveStatusOnCreateOptions}
-                      value={
-                        field.value ??
-                        SupplierExclusiveStatusEnum.None.stringValue
-                      }
-                      onChange={(val) => {
-                        const status = String(
-                          val ?? SupplierExclusiveStatusEnum.None.stringValue,
-                        ) as SupplierExclusiveStatusOnCreate;
-                        field.onChange(status);
-                      }}
-                      className={dropdownClassName}
-                      labelClassName={labelClassName}
-                    />
-                  )}
-                />
+                <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+                  La solicitud de exclusividad se registrará en estado{" "}
+                  <span className="font-medium text-slate-700 dark:text-slate-200">
+                    {SupplierExclusiveStatusEnum.PendingReview.label}
+                  </span>{" "}
+                  para aprobación.
+                </p>
 
                 <Textarea
                   label="Marcas o partes autorizadas en exclusiva"
