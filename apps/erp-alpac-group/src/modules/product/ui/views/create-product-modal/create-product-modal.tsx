@@ -650,7 +650,7 @@ export const CreateProductModal = ({
 				}
 				variant="default"
 				size="7xl"
-				panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+				panelClassName="flex h-[min(calc(100dvh-2rem),56rem)] max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
 				contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
 				description={
 					isEditMode
@@ -663,7 +663,7 @@ export const CreateProductModal = ({
 					className="flex min-h-0 flex-1 flex-col overflow-hidden"
 					noValidate
 				>
-					<ScrollArea contentClassName="flex flex-col gap-6 pb-4 pr-1">
+					<ScrollArea className="min-h-0 flex-1" contentClassName="flex flex-col gap-6 pb-4 pr-1">
 					<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
 						<InputText
 							label="Nombre del producto"

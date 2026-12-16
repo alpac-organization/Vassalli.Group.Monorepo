@@ -1,5 +1,5 @@
 import type { SidebarLink } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
-import {  NotebookIcon } from "lucide-react";
+import { ClipboardCheckIcon, NotebookIcon } from "lucide-react";
 
 export const getManagementRoutes = () => {
 
@@ -10,7 +10,15 @@ export const getManagementRoutes = () => {
       icon: NotebookIcon
    };
 
+   const inventoryAdjustmentsSection: SidebarLink = {
+      id: "inventory-adjustments",
+      label: "Ajustes de Inventario",
+      path: "inventory-adjustments",
+      icon: ClipboardCheckIcon
+   };
+
    return {
-      analyzedQuoteSection
+      analyzedQuoteSection,
+      inventoryAdjustmentsSection
    }
 }

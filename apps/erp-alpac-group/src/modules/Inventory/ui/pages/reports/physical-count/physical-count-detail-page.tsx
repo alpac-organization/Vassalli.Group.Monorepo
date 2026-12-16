@@ -1,16 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { m } from "framer-motion";
 import {
-   ArrowLeftIcon,
-   CalendarIcon,
    CheckCircle2Icon,
+   ClipboardListIcon,
    ClockIcon,
-   FileSpreadsheet,
+   FileDownIcon,
    FileTextIcon,
    MapPinIcon,
    PackageIcon,
    PercentIcon,
-   Printer,
    Save,
    UserCheckIcon,
    UserIcon,
@@ -18,15 +16,14 @@ import {
 import { useNavigate, useParams } from "react-router-dom";
 import {
    Badges,
-   Banner,
    Breadcrumb,
    Button,
+   ContextMenu,
    DataTable,
    InputText,
    MetricCard,
    Pagination,
    SectionHeader,
-   useTheme,
 } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
@@ -39,6 +36,13 @@ import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
 import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
+import { PhysicalCountType } from "@app/modules/Inventory/domain/enums/physical-count-type.enum";
+import { InventoryAdjustmentStatus } from "@app/modules/Inventory/domain/enums/inventory-adjustment.enum";
+import { PhysicalCountAdjustmentModal } from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-adjustment-modal";
+import {
+   PhysicalCountDocumentModal,
+   type PhysicalCountDocumentFormat,
+} from "@app/modules/Inventory/ui/pages/reports/physical-count/physical-count-document-modal";
 import {
    downloadPhysicalCountPdf,
    getPhysicalCountPdfFileName,
@@ -46,13 +50,16 @@ import {
 import { exportPhysicalCountReportExcel } from "@app/modules/Inventory/ui/pages/reports/physical-count/excel/physical-count-report.excel";
 
 import type { UpdatePhysicalCountLineItemType } from "@app/modules/Inventory/application/interfaces/services/IInventoryReportsServices";
-import type { TableColumn } from "@alpac/design-system";
+import type { ContextMenuItem, TableColumn } from "@alpac/design-system";
 import type {
    PhysicalCountLine,
    PhysicalCountLinesPage,
 } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";
 
 const inventoryReportsServices = new InventoryReportsServices(warehouseHttpHandler);
+
+const CONTEXT_MENU_BUTTON_CLASS =
+   "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
 
 const PAGE_SIZE = 30;
 const MAX_OBSERVATIONS_LENGTH = 500;
@@ -134,11 +141,13 @@ const GetPhysicalCountLinesColumnsToTable = function ({
    canEditLine,
    onPhysicalStockChange,
    onObservationsChange,
+   onRequestAdjustment,
 }: {
    drafts: Record<string, PhysicalCountLineDraft>;
    canEditLine: (item: PhysicalCountLine) => boolean;
    onPhysicalStockChange: (lineId: string, value: string) => void;
    onObservationsChange: (lineId: string, value: string) => void;
+   onRequestAdjustment: (item: PhysicalCountLine) => void;
 }): TableColumn<PhysicalCountLine>[] {
    const getDraft = (item: PhysicalCountLine): PhysicalCountLineDraft =>
       drafts[item.physical_count_line_id] ?? {
@@ -277,6 +286,51 @@ const GetPhysicalCountLinesColumnsToTable = function ({
             );
          },
       },
+      {
+         key: "adjustment",
+         label: "Ajuste",
+         render(item) {
+            if (item.adjustment_status) {
+               const statusMeta =
+                  resolveEnumEntry(InventoryAdjustmentStatus, item.adjustment_status) ??
+                  InventoryAdjustmentStatus.PendingReview;
+
+               return (
+                  <Badges
+                     color="info"
+                     className={`${statusMeta.colorBadge} whitespace-nowrap text-xs`}
+                     label={statusMeta.label}
+                  />
+               );
+            }
+
+            const hasDifference =
+               item.physical_stock != null &&
+               item.difference != null &&
+               item.difference !== 0;
+
+            if (!hasDifference) {
+               return <span className="text-sm text-slate-400 dark:text-slate-500">—</span>;
+            }
+
+            const menuItems: ContextMenuItem[] = [
+               {
+                  label:
+                     (item.difference ?? 0) > 0
+                        ? "Generar entrada por ajuste"
+                        : "Solicitar ajuste",
+                  onClick: () => onRequestAdjustment(item),
+               },
+            ];
+
+            return (
+               <ContextMenu
+                  items={menuItems}
+                  triggerClassName={CONTEXT_MENU_BUTTON_CLASS}
+               />
+            );
+         },
+      },
    ];
 };
 
@@ -285,11 +339,8 @@ export const PhysicalCountDetailPage = function () {
    const navigate = useNavigate();
    const { baseUrl } = useBaseUrl();
    const { companyId, moduleCode, moduleBasePath } = useUserStore();
-   const { urlImage, neutralUrlImage } = useCompanyStore();
-   const { theme } = useTheme();
+   const { urlImage } = useCompanyStore();
    const { AlertComponent, handleRequestError, handleRequestSuccess, handleRequestWarning } = useAlertState();
-
-   const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
 
    const [linesPage, setLinesPage] = useState<PhysicalCountLinesPage | null>(null);
    const [page, setPage] = useState(1);
@@ -297,10 +348,11 @@ export const PhysicalCountDetailPage = function () {
    const [isSaving, setIsSaving] = useState(false);
    const [isPrinting, setIsPrinting] = useState(false);
    const [isExportingExcel, setIsExportingExcel] = useState(false);
+   const [isDocumentModalOpen, setIsDocumentModalOpen] = useState(false);
    const [originalLines, setOriginalLines] = useState<Record<string, PhysicalCountLine>>({});
    const [lineDrafts, setLineDrafts] = useState<Record<string, PhysicalCountLineDraft>>({});
+   const [lineForAdjustment, setLineForAdjustment] = useState<PhysicalCountLine | null>(null);
 
-   const shortId = physical_count_id?.slice(0, 8).toUpperCase() || "—";
    const listPath = `${baseUrl}/${moduleBasePath}/reports-management/physical-count`;
 
    const loadLines = useCallback(async () => {
@@ -353,6 +405,10 @@ export const PhysicalCountDetailPage = function () {
 
    const physicalCount = linesPage?.physical_count;
    const statusEntry = physicalCount ? getStatusEntry(physicalCount.status) : undefined;
+   const countTypeLabel = (
+      resolveEnumEntry(PhysicalCountType, physicalCount?.count_type) ??
+      PhysicalCountType.Routine
+   ).label;
 
    const isOpen =
       statusEntry?.value === PhysicalCountStatus.Draft.value ||
@@ -524,6 +580,7 @@ export const PhysicalCountDetailPage = function () {
             canEditLine,
             onPhysicalStockChange: handlePhysicalStockChange,
             onObservationsChange: handleObservationsChange,
+            onRequestAdjustment: setLineForAdjustment,
          }),
       [canEditLine, handleObservationsChange, handlePhysicalStockChange, lineDrafts],
    );
@@ -559,36 +616,24 @@ export const PhysicalCountDetailPage = function () {
                      onClick: (url) => navigate(url),
                   },
                   {
-                     label: shortId,
+                     label: countTypeLabel,
                      url: `${listPath}/${physical_count_id ?? ""}`,
                   },
                ]}
             />
          </div>
 
-         <SectionHeader
-            title={`Levantamiento físico · ${shortId}`}
-            subtitle="Registra las existencias físicas contadas en bodega y verifica las diferencias contra sistema."
-            logoImage={activeLogo}
-         >
-            <div className="flex flex-wrap items-center gap-2">
-               <Button
-                  type="button"
-                  size="small"
-                  label="Volver"
-                  icon={<ArrowLeftIcon size={15} />}
-                  onClick={() => navigate(listPath)}
-                  className="rounded-md! border! border-slate-300! bg-white! text-slate-700! hover:bg-slate-50! dark:border-slate-600! dark:bg-transparent! dark:text-slate-200! dark:hover:bg-slate-800!"
-               />
+         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <SectionHeader
+               title={
+                  physicalCount
+                     ? `Levantamiento físico · ${countTypeLabel}`
+                     : "Levantamiento físico"
+               }
+               subtitle="Registra las existencias físicas contadas en bodega y verifica las diferencias contra sistema."
+            />
 
-               {statusEntry ? (
-                  <Badges
-                     color="info"
-                     className={`${statusEntry.colorBadge} whitespace-nowrap`}
-                     label={statusEntry.label}
-                  />
-               ) : null}
-
+            <div className="flex shrink-0 flex-wrap items-center gap-2">
                {isOpen && unsavedCount > 0 ? (
                   <Badges
                      color="info"
@@ -600,42 +645,30 @@ export const PhysicalCountDetailPage = function () {
                {isOpen ? (
                   <Button
                      type="button"
-                     icon={<Save size={15} />}
-                     size="small"
+                     icon={<Save size={17} />}
+                     size="giant"
                      label="Guardar cambios"
                      onClick={() => void handleSave()}
                      isLoading={isSaving}
                      disabled={unsavedCount === 0 || isSaving}
-                     className="rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+                     className="rounded-md! px-5! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
                   />
                ) : null}
 
                {isCompleted ? (
-                  <>
-                     <Button
-                        type="button"
-                        icon={<Printer size={15} />}
-                        size="small"
-                        label="Imprimir PDF"
-                        onClick={() => void handlePrint()}
-                        isLoading={isPrinting}
-                        disabled={isPrinting || isExportingExcel}
-                        className="rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-                     />
-                     <Button
-                        type="button"
-                        icon={<FileSpreadsheet size={15} />}
-                        size="small"
-                        label="Exportar Excel"
-                        onClick={() => void handleExportExcel()}
-                        isLoading={isExportingExcel}
-                        disabled={isExportingExcel || isPrinting}
-                        className="rounded-md! text-white! bg-emerald-600! hover:bg-emerald-700! dark:bg-emerald-700! dark:hover:bg-emerald-600!"
-                     />
-                  </>
+                  <Button
+                     type="button"
+                     icon={<FileDownIcon size={18} />}
+                     size="giant"
+                     label="Generar documento"
+                     onClick={() => setIsDocumentModalOpen(true)}
+                     isLoading={isPrinting || isExportingExcel}
+                     disabled={isPrinting || isExportingExcel}
+                     className="rounded-md! px-5! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+                  />
                ) : null}
             </div>
-         </SectionHeader>
+         </div>
 
          {physicalCount ? (
             <>
@@ -671,97 +704,79 @@ export const PhysicalCountDetailPage = function () {
                </div>
 
                <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-neutral-700 dark:bg-[#272B34]">
-                  <div className="flex flex-col gap-1.5">
-                     <div className="flex items-center justify-between text-xs font-medium text-slate-600 dark:text-slate-300">
-                        <span>Progreso del levantamiento físico</span>
-                        <span className="tabular-nums font-semibold text-slate-900 dark:text-white">
-                           {physicalCount.completed_lines} / {physicalCount.total_lines} líneas ({progressPercent}%)
-                        </span>
-                     </div>
-                     <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-neutral-700">
-                        <div
-                           className={`h-full rounded-full transition-all duration-300 ${
-                              isCompleted ? "bg-emerald-500" : "bg-alpac-primary-500"
-                           }`}
-                           style={{ width: `${progressPercent}%` }}
-                        />
-                     </div>
-                  </div>
-
                   <SectionHeader
                      title="Información general"
-                     subtitle="Datos de sucursal, responsables y observaciones del levantamiento."
-                     hasBorder
+                     subtitle="Datos de sucursal, tipo de levantamiento, responsables y observaciones."
                   >
-                     <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                        <DetailField
-                           compact
-                           label="Sucursal"
-                           value={physicalCount.branch_name || "—"}
-                           icon={<MapPinIcon size={16} className={ICON_CLASS} aria-hidden />}
-                        />
-                        <DetailField
-                           compact
-                           label="Creado por"
-                           value={physicalCount.created_by_name || "—"}
-                           description={formatDate(physicalCount.created_at)}
-                           avatar={
-                              physicalCount.created_by_name
-                                 ? { label: physicalCount.created_by_name }
-                                 : undefined
-                           }
-                           icon={
-                              physicalCount.created_by_name ? undefined : (
-                                 <UserIcon size={16} className={ICON_CLASS} aria-hidden />
-                              )
-                           }
-                        />
-                        <DetailField
-                           compact
-                           label="Completado por"
-                           value={physicalCount.completed_by_name || "Pendiente"}
-                           description={
-                              physicalCount.completed_at
-                                 ? formatDate(physicalCount.completed_at)
-                                 : undefined
-                           }
-                           icon={<UserCheckIcon size={16} className={ICON_CLASS} aria-hidden />}
-                        />
-                        <DetailField
-                           compact
-                           label="Fecha de creación"
-                           value={formatDate(physicalCount.created_at)}
-                           icon={<CalendarIcon size={16} className={ICON_CLASS} aria-hidden />}
-                        />
-                        {physicalCount.notes ? (
+                     <div className="flex w-full flex-col gap-4">
+                        <div className="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                            <DetailField
                               compact
-                              label="Observaciones"
-                              value={physicalCount.notes}
-                              icon={<FileTextIcon size={16} className={ICON_CLASS} aria-hidden />}
-                              containerClass="col-span-full"
+                              label="Sucursal"
+                              value={physicalCount.branch_name || "—"}
+                              icon={<MapPinIcon size={16} className={ICON_CLASS} aria-hidden />}
                            />
+                           <DetailField
+                              compact
+                              label="Tipo de levantamiento"
+                              value={
+                                 (resolveEnumEntry(PhysicalCountType, physicalCount.count_type) ??
+                                    PhysicalCountType.Routine).label
+                              }
+                              icon={<ClipboardListIcon size={16} className={ICON_CLASS} aria-hidden />}
+                           />
+                           <DetailField
+                              compact
+                              label="Creado por"
+                              value={physicalCount.created_by_name || "—"}
+                              description={formatDate(physicalCount.created_at)}
+                              avatar={
+                                 physicalCount.created_by_name
+                                    ? { label: physicalCount.created_by_name }
+                                    : undefined
+                              }
+                              icon={
+                                 physicalCount.created_by_name ? undefined : (
+                                    <UserIcon size={16} className={ICON_CLASS} aria-hidden />
+                                 )
+                              }
+                           />
+                           <DetailField
+                              compact
+                              label="Completado por"
+                              value={physicalCount.completed_by_name || "Pendiente"}
+                              description={
+                                 physicalCount.completed_at
+                                    ? formatDate(physicalCount.completed_at)
+                                    : undefined
+                              }
+                              avatar={
+                                 physicalCount.completed_by_name
+                                    ? { label: physicalCount.completed_by_name }
+                                    : undefined
+                              }
+                              icon={
+                                 physicalCount.completed_by_name ? undefined : (
+                                    <UserCheckIcon size={16} className={ICON_CLASS} aria-hidden />
+                                 )
+                              }
+                           />
+                        </div>
+
+                        {physicalCount.notes ? (
+                           <div className="border-t border-slate-200/80 pt-3 dark:border-neutral-700/80">
+                              <DetailField
+                                 compact
+                                 label="Observaciones"
+                                 value={physicalCount.notes}
+                                 icon={<FileTextIcon size={16} className={ICON_CLASS} aria-hidden />}
+                              />
+                           </div>
                         ) : null}
                      </div>
                   </SectionHeader>
                </div>
             </>
-         ) : null}
-
-         {isOpen && physicalCount && physicalCount.pending_lines > 0 ? (
-            <Banner
-               variant="info"
-               title="Registro de existencias físicas"
-               description="Ingresa el stock físico contado para cada producto pendiente y presiona «Guardar cambios». Una vez guardado el conteo de una línea, quedará bloqueada para resguardar la trazabilidad."
-            />
-         ) : null}
-
-         {isCompleted ? (
-            <Banner
-               variant="success"
-               title="Levantamiento completado"
-               description="Todas las líneas fueron registradas. Puedes descargar el documento oficial en PDF o Excel desde los botones superiores."
-            />
          ) : null}
 
          <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-4 dark:border-neutral-700 dark:bg-[#272B34]">
@@ -804,6 +819,38 @@ export const PhysicalCountDetailPage = function () {
                }
             />
          </div>
+
+         {physical_count_id ? (
+            <PhysicalCountAdjustmentModal
+               isOpen={Boolean(lineForAdjustment)}
+               physicalCountId={physical_count_id}
+               line={lineForAdjustment}
+               onClose={() => setLineForAdjustment(null)}
+               onCreated={(code) => {
+                  const isSurplusLine = (lineForAdjustment?.difference ?? 0) > 0;
+                  handleRequestSuccess(
+                     isSurplusLine
+                        ? `Entrada por ajuste de inventario (${code}) generada y enviada a Entradas pendientes.`
+                        : `Solicitud de ajuste ${code} enviada a Gerencia correctamente.`,
+                  );
+                  void loadLines();
+               }}
+               onError={handleRequestError}
+            />
+         ) : null}
+
+         <PhysicalCountDocumentModal
+            isOpen={isDocumentModalOpen}
+            onClose={() => setIsDocumentModalOpen(false)}
+            isGenerating={isPrinting || isExportingExcel}
+            onGenerate={async (format: PhysicalCountDocumentFormat) => {
+               if (format === "excel") {
+                  await handleExportExcel();
+               } else {
+                  await handlePrint();
+               }
+            }}
+         />
 
          {AlertComponent}
       </m.div>

@@ -138,6 +138,9 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
    const annulledByEmail = annulledByUser?.email?.trim() || undefined;
    const annulledByAvatar = annulledByUser?.picture_url?.trim() || undefined;
    const isCanceledEntry = current?.entry_status === "CancelEntry";
+   const isAdjustmentEntry = current?.entry_type === "InventoryAdjustment";
+   const isReturnEntry = current?.entry_type === "Return";
+   const hideSupplierAndInvoice = isAdjustmentEntry || isReturnEntry;
    const annulmentReason =
       purchaseRequest?.annulment_reason?.trim() ||
       (isCanceledEntry ? detail?.observations?.trim() : "") ||
@@ -273,7 +276,13 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                <div className="pr-10">
                   <SectionHeader
                      title={current.code ? `Entrada: ${current.code.toUpperCase()}` : "Entrada de inventario"}
-                     subtitle="Resumen general de la entrada de inventario, solicitud de compra y artículos registrados."
+                     subtitle={
+                        isAdjustmentEntry
+                           ? "Resumen de la entrada por ajuste de inventario y artículo pendiente de ingreso."
+                           : isReturnEntry
+                             ? "Resumen de la entrada por devolución y artículos devueltos a inventario."
+                             : "Resumen general de la entrada de inventario, solicitud de compra y artículos registrados."
+                     }
                   >
                      {statusVariant && (
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
@@ -421,7 +430,13 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                               <div className="flex flex-wrap items-center justify-between gap-3">
                                  <SectionHeader
                                     title="Información general"
-                                    subtitle="Datos de la sucursal, área, centro de costo destino y proveedor de la entrada."
+                                    subtitle={
+                                       isAdjustmentEntry
+                                          ? "Datos de la sucursal, área, centro de costo y solicitante del ajuste de inventario."
+                                          : isReturnEntry
+                                            ? "Datos de la sucursal, área, centro de costo y responsables de la devolución."
+                                            : "Datos de la sucursal, área, centro de costo destino y proveedor de la entrada."
+                                    }
                                  />
                                  <Button
                                     type="button"
@@ -458,25 +473,58 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                                        }
                                        icon={<BuildingIcon size={18} className={ICON_CLASS} aria-hidden />}
                                     />
-                                    <DetailField
-                                       label="Proveedor"
-                                       value={displayText(detail.supplier_name)}
-                                       icon={<TruckIcon size={18} className={ICON_CLASS} aria-hidden />}
-                                    />
-                                    <DetailField
-                                       label="Datos de factura"
-                                       value={
-                                          detail.invoice_number?.trim()
-                                             ? `Nº: ${detail.invoice_number.trim()}`
-                                             : EMPTY_VALUE
-                                       }
-                                       description={
-                                          detail.invoice_date
-                                             ? `Fecha: ${formatDate(detail.invoice_date)}`
-                                             : undefined
-                                       }
-                                       icon={<ReceiptTextIcon size={18} className={ICON_CLASS} aria-hidden />}
-                                    />
+                                    {hideSupplierAndInvoice ? (
+                                       isAdjustmentEntry || processedByName ? (
+                                          <DetailField
+                                             label={
+                                                isAdjustmentEntry
+                                                   ? "Ajuste solicitado por"
+                                                   : "Devolución autorizada por"
+                                             }
+                                             value={processedByName || EMPTY_VALUE}
+                                             description={
+                                                detail.processed_at
+                                                   ? `${isAdjustmentEntry ? "Solicitado" : "Autorizado"}: ${formatDateTime(detail.processed_at)}`
+                                                   : undefined
+                                             }
+                                             avatar={
+                                                processedByName
+                                                   ? {
+                                                        label: processedByName,
+                                                        pictureUrl: processedByAvatar,
+                                                     }
+                                                   : undefined
+                                             }
+                                             icon={
+                                                processedByName ? undefined : (
+                                                   <UserIcon size={18} className={ICON_CLASS} aria-hidden />
+                                                )
+                                             }
+                                          />
+                                       ) : null
+                                    ) : (
+                                       <>
+                                          <DetailField
+                                             label="Proveedor"
+                                             value={displayText(detail.supplier_name)}
+                                             icon={<TruckIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                          />
+                                          <DetailField
+                                             label="Datos de factura"
+                                             value={
+                                                detail.invoice_number?.trim()
+                                                   ? `Nº: ${detail.invoice_number.trim()}`
+                                                   : EMPTY_VALUE
+                                             }
+                                             description={
+                                                detail.invoice_date
+                                                   ? `Fecha: ${formatDate(detail.invoice_date)}`
+                                                   : undefined
+                                             }
+                                             icon={<ReceiptTextIcon size={18} className={ICON_CLASS} aria-hidden />}
+                                          />
+                                       </>
+                                    )}
                                     <DetailField
                                        label="Entrada procesada por"
                                        value={registeredByName || "Pendiente de procesar"}

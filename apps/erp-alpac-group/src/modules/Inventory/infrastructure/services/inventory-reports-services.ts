@@ -68,11 +68,14 @@ export class InventoryReportsServices implements IInventoryReportsServices {
    }
 
    async CreatePhysicalCount(payload: PhysicalCountCreateType): Promise<CreatePhysicalCountResponse> {
-      const { company_id, module_code, notes } = payload;
+      const { company_id, module_code, count_type, notes } = payload;
 
       return this.httpClient.post<CreatePhysicalCountResponse>(
          `/companies/${company_id}/modules/${module_code}/reports/physical-counts`,
-         { notes: notes?.trim() || undefined },
+         {
+            count_type: count_type ?? "Routine",
+            notes: notes?.trim() || undefined,
+         },
       );
    }
 

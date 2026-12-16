@@ -1,4 +1,10 @@
-export type KardexMovementTypeEnum = "Buys" | "Exit" | "Returns" | "InitialKardex";
+export type KardexMovementTypeEnum =
+   | "Buys"
+   | "Exit"
+   | "Returns"
+   | "InitialKardex"
+   | "AdjustmentEntry"
+   | "AdjustmentExit";
 
 export interface KardexMovementTypeEnumValues {
    value: number;
@@ -21,5 +27,13 @@ export const KardexMovementType : Record<KardexMovementTypeEnum, KardexMovementT
    InitialKardex: {
       value: 4,
       label: "Kardex Inicial"
+   },
+   AdjustmentEntry: {
+      value: 5,
+      label: "Ajuste Entrada"
+   },
+   AdjustmentExit: {
+      value: 6,
+      label: "Ajuste Salida"
    }
 } as const;
