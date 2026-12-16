@@ -25,6 +25,8 @@ export const KardexMovementTypeColorBadges: Record<KardexMovementTypeEnum, strin
    Exit: "bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800",
    Returns:
       "bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800",
+   InitialKardex:
+      "bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800",
 };
 
 const NUMERIC_CELL_CLASS = "whitespace-nowrap tabular-nums";
