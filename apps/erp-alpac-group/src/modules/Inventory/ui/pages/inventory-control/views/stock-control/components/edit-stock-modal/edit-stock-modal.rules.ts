@@ -4,10 +4,10 @@ export const MAX_STOCK_LEVEL = 99999.99;
 
 const STOCK_NUMBER_FORMATTER = new Intl.NumberFormat("es-NI", {
    minimumFractionDigits: 0,
-   maximumFractionDigits: 2,
+   maximumFractionDigits: 3,
 });
 
-const TWO_DECIMAL_PATTERN = /^-?\d+(?:[.,]\d{1,2})?$/;
+const THREE_DECIMAL_PATTERN = /^-?\d+(?:[.,]\d{1,3})?$/;
 
 const normalizeNumericString = (value: unknown): string => {
    if (value === null || value === undefined) return "";
@@ -25,7 +25,7 @@ export const parseStockInput = (value: unknown): number | undefined => {
 export const hasValidStockDecimals = (value: unknown): boolean => {
    const raw = normalizeNumericString(value);
    if (!raw) return true;
-   return TWO_DECIMAL_PATTERN.test(raw);
+   return THREE_DECIMAL_PATTERN.test(raw);
 };
 
 export const validateMinimumStock = (value: unknown): true | string => {
@@ -44,7 +44,7 @@ export const validateMinimumStock = (value: unknown): true | string => {
    }
 
    if (!hasValidStockDecimals(raw)) {
-      return "El stock mínimo solo permite hasta 2 decimales.";
+      return "El stock mínimo solo permite hasta 3 decimales.";
    }
 
    if (parsed > MAX_STOCK_LEVEL) {
@@ -97,7 +97,7 @@ export const validateMaximumStock = ({
    }
 
    if (!hasValidStockDecimals(raw)) {
-      return "El stock máximo solo permite hasta 2 decimales.";
+      return "El stock máximo solo permite hasta 3 decimales.";
    }
 
    if (parsedMax > MAX_STOCK_LEVEL) {

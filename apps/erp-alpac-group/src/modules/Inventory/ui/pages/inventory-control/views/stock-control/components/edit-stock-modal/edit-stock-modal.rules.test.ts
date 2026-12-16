@@ -9,8 +9,9 @@ describe("edit_stock_modal_inline_rules", () => {
       expect(validateMinimumStock("-1")).toBe(
          "El stock mínimo no puede ser menor a 0.",
       );
-      expect(validateMinimumStock("10.125")).toBe(
-         "El stock mínimo solo permite hasta 2 decimales.",
+      expect(validateMinimumStock("10.125")).toBe(true);
+      expect(validateMinimumStock("10.1255")).toBe(
+         "El stock mínimo solo permite hasta 3 decimales.",
       );
       expect(validateMinimumStock("100000")).toContain(
          "El stock mínimo no puede exceder",

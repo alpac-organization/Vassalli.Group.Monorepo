@@ -18,7 +18,7 @@ const DATE_TIME_FORMATTER = new Intl.DateTimeFormat("es-NI", {
 
 const QUANTITY_FORMATTER = new Intl.NumberFormat("es-NI", {
   minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
+  maximumFractionDigits: 3,
 });
 
 const CURRENCY_FORMATTER = new Intl.NumberFormat("es-NI", {

@@ -56,7 +56,7 @@ const USAGE_BADGE_COLOR =
 
 const NUMBER_FORMATTER = new Intl.NumberFormat("es-NI", {
    minimumFractionDigits: 0,
-   maximumFractionDigits: 2,
+   maximumFractionDigits: 3,
 });
 
 interface EditStockFormValues {

@@ -4,7 +4,7 @@ import type { InventoryStockData } from "@app/modules/Inventory/domain/api-contr
 
 const numberFormatter = new Intl.NumberFormat("es-NI", {
    minimumFractionDigits: 0,
-   maximumFractionDigits: 2,
+   maximumFractionDigits: 3,
 });
 
 // Desde la pantalla de inventario (Control de stock)
