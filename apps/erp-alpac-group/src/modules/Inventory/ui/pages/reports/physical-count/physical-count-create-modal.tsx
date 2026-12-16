@@ -1,12 +1,17 @@
 import { useState } from "react";
-import { Banner, Button, Modal, Textarea } from "@alpac/design-system";
+import { Button, Dropdown, Modal, Textarea } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { InventoryReportsServices } from "@app/modules/Inventory/infrastructure/services/inventory-reports-services";
+import {
+   PHYSICAL_COUNT_TYPE_OPTIONS,
+   type PhysicalCountTypeEnum,
+} from "@app/modules/Inventory/domain/enums/physical-count-type.enum";
 
 import {
+   dropdownClassName,
    inputClassName,
    labelClassName,
 } from "@app/modules/purchasing/ui/pages/supplier/utils/style";
@@ -29,12 +34,14 @@ export const PhysicalCountCreateModal = function ({
    const { companyId, moduleCode } = useUserStore();
    const { AlertComponent, handleRequestError, handleRequestSuccess } = useAlertState();
 
+   const [countType, setCountType] = useState<PhysicalCountTypeEnum>("Routine");
    const [notes, setNotes] = useState("");
    const [isCreating, setIsCreating] = useState(false);
 
    const handleClose = () => {
       if (isCreating) return;
 
+      setCountType("Routine");
       setNotes("");
       onClose();
    };
@@ -47,12 +54,14 @@ export const PhysicalCountCreateModal = function ({
          const payload: PhysicalCountCreateType = {
             company_id: companyId,
             module_code: moduleCode,
+            count_type: countType,
             notes: notes.trim() || undefined,
          };
 
          const response = await inventoryReportsServices.CreatePhysicalCount(payload);
 
          handleRequestSuccess("Levantamiento físico generado correctamente.");
+         setCountType("Routine");
          setNotes("");
          onClose();
          onCreated(response.physical_count_id);
@@ -70,7 +79,7 @@ export const PhysicalCountCreateModal = function ({
          title="Generar levantamiento físico"
          description="Se creará un registro de conteo con las existencias actuales de tu sucursal."
          size="lg"
-         variant="form"
+         variant="default"
       >
          <form
             className="flex flex-col gap-4"
@@ -79,10 +88,18 @@ export const PhysicalCountCreateModal = function ({
                void handleSubmit();
             }}
          >
-            <Banner
-               variant="info"
-               title="Corte inicial de existencias"
-               description="El sistema tomará una fotografía del stock actual de todos los productos activos en tu sucursal para iniciar el conteo físico."
+            <Dropdown
+               label="Tipo de levantamiento"
+               isRequired
+               value={countType}
+               options={PHYSICAL_COUNT_TYPE_OPTIONS}
+               onChange={(value) =>
+                  setCountType((value ? String(value) : "Routine") as PhysicalCountTypeEnum)
+               }
+               appearance="dark"
+               disabled={isCreating}
+               className={dropdownClassName}
+               labelClassName={labelClassName}
             />
 
             <Textarea

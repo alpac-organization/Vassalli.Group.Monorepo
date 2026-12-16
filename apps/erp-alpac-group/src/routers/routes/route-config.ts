@@ -66,7 +66,7 @@ const {
 
 const { quoteAnalisysSection, customerManagementSection, servicesSection } = getFinanceRoutes();
 
-const { analyzedQuoteSection } = getManagementRoutes();
+const { analyzedQuoteSection, inventoryAdjustmentsSection } = getManagementRoutes();
 
 const { 
   inventoryControl, 
@@ -201,7 +201,7 @@ export const routeConfig = {
     [RoleEnum.ADMINISTRATOR]: [quoteAnalisysSection, customerManagementSection, servicesSection],
   },
   [ModuleEnum.MANAGEMENT]: {
-    [RoleEnum.ADMINISTRATOR]: [analyzedQuoteSection],
+    [RoleEnum.ADMINISTRATOR]: [analyzedQuoteSection, inventoryAdjustmentsSection],
   },
   [ModuleEnum.INVENTORY]: {
     [RoleEnum.ADMINISTRATOR]: inventoryAllowedSections,

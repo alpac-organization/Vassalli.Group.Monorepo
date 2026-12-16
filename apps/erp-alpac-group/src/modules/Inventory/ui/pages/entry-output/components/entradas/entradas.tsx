@@ -1,6 +1,6 @@
 import { useCallback, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { DataTable, Pagination, SectionHeader } from "@alpac/design-system";
+import { DataTable, Pagination } from "@alpac/design-system";
 import {
    BadgeDollarSignIcon,
    FileWarningIcon,
@@ -152,11 +152,6 @@ export const Entradas = function () {
          {isGeneratingPdf ? (
             <Loader title="Generando documento PDF..." />
          ) : null}
-
-         <SectionHeader
-            title="Filtros de búsqueda"
-            subtitle="Utiliza los filtros de búsqueda para una búsqueda más rápida."
-         />
 
          <EntradasSectionFilters
             filters={filters}
