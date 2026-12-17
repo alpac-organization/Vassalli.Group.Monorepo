@@ -48,7 +48,6 @@ import { useAlertState } from "@app/shared/hooks/useAlertState";
 import type { CollaboratorModalType } from "./types/collaborator-modal.types";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useJobPositions } from "@app/modules/admin/ui/hooks/job-positions/useJobPositions";
-import { RoleEnum } from "@app/core/enums/role.enum";
 
 const loadFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
@@ -87,12 +86,11 @@ export const CollaboratorPage = function () {
   const location = useLocation();
 
   const { theme } = useTheme();
-  const { companyId, moduleCode, role } = useUserStore();
+  const { companyId, moduleCode } = useUserStore();
   const { urlImage, neutralUrlImage } = useCompanyStore();
 
   const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
   const isProfileView = location.pathname.includes("collaborator-profile");
-  const isAdministrator = role === RoleEnum.ADMINISTRATOR;
 
   const {
     register,
@@ -245,9 +243,6 @@ export const CollaboratorPage = function () {
     setActiveModal("add-collaborator");
   }, []);
 
-  const handleDeactivateCollaborator = useCallback(() => {
-    navigate(`${baseUrl}/proceso-baja?tab=terminations-pending`);
-  }, [baseUrl, navigate]);
 
   const formatNumber = useCallback((value: string) => {
     const number = Number(value);
@@ -379,15 +374,6 @@ export const CollaboratorPage = function () {
                 className="w-full! md:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
                 onClick={handleAddCollaborator}
               />
-              {isAdministrator && (
-                <Button
-                  size="giant"
-                  label="Iniciar Proceso de Baja"
-                  icon={<UserMinus size={20} />}
-                  className="w-full! md:w-auto! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-                  onClick={handleDeactivateCollaborator}
-                />
-              )}
             </div>
           </div>
 
@@ -570,9 +556,9 @@ export const CollaboratorPage = function () {
 
           <AnimatedAlertWrapper open={alertState?.open ?? false}>
             <Alert
-              type={alertState?.type!}
+              type={alertState?.type ?? "error"}
               title={alertState?.title}
-              message={alertState?.message!}
+              message={alertState?.message ?? ""}
               onClose={handleCloseAlert}
             />
           </AnimatedAlertWrapper>

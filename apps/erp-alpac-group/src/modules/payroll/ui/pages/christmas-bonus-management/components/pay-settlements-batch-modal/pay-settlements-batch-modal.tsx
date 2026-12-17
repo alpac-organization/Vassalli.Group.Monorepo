@@ -17,7 +17,6 @@ import {
   christmasBonusSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
 import {
-  getLastClosedCycleYear,
   getTodayDateOnly,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import { groupSkippedItems } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-settlement.utils";
@@ -31,6 +30,7 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 export const PaySettlementsBatchModal = ({
+  endYear,
   settlementIds,
   minPaidAt,
   onClose,
@@ -56,7 +56,6 @@ export const PaySettlementsBatchModal = ({
 
   const isSelectionMode = Boolean(settlementIds?.length);
 
-  const endYear = getLastClosedCycleYear();
   const [paidAt, setPaidAt] = useState(getTodayDateOnly());
   const [result, setResult] = useState<ChristmasBonusPayBatchResultDto | null>(null);
 

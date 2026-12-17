@@ -3,6 +3,7 @@ import { ChristmasBonusSettlementStatusEnum } from "@app/modules/payroll/domain/
 import { ChristmasBonusSettlementTypeEnum } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-type.enum";
 import type { AdvancesFilterFormValues } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/advances-filters/advances-filters.types";
 import type { SettlementsFilterFormValues } from "@app/modules/payroll/ui/pages/christmas-bonus-management/components/settlements-filters/settlements-filters.types";
+import { getCurrentCycleEndYear } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import { resolveEnumValue } from "@app/shared/utils/enum.utils";
 import { getMappedOptionList } from "@app/shared/utils/values.utils";
 
@@ -20,6 +21,7 @@ export const ADVANCES_DEFAULT_FILTERS: AdvancesFilterFormValues = {
   full_name: "",
   identification_number: "",
   branch_id: "all",
+  period_end_year: String(getCurrentCycleEndYear()),
   status: "all",
 };
 
@@ -27,6 +29,7 @@ export const SETTLEMENTS_DEFAULT_FILTERS: SettlementsFilterFormValues = {
   full_name: "",
   identification_number: "",
   branch_id: "all",
+  period_end_year: "all",
   type: "all",
   status: "all",
 };

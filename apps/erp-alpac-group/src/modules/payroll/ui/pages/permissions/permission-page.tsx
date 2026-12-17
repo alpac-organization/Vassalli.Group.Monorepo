@@ -92,7 +92,17 @@ export default function PermissionsPage() {
   const [typeDraft, setTypeDraft] = useState<PermissionTypeFilterValue>("all");
   const [appliedType, setAppliedType] =
     useState<PermissionTypeFilterValue>("all");
-  const [pageNumber, setPageNumber] = useState(1);
+  const [pageState, setPageState] = useState({
+    identification: effectiveIdentification,
+    page: 1,
+  });
+  const pageNumber =
+    pageState.identification === effectiveIdentification ? pageState.page : 1;
+  const setPageNumber = useCallback(
+    (page: number) =>
+      setPageState({ identification: effectiveIdentification, page }),
+    [effectiveIdentification],
+  );
 
   const vacationSaldoPayload = useMemo<UseVacationPayload | undefined>(() => {
     if (!companyId || !moduleCode || !effectiveIdentification) return undefined;
@@ -124,10 +134,6 @@ export default function PermissionsPage() {
     appliedType,
     pageNumber,
   ]);
-
-  useEffect(() => {
-    setPageNumber(1);
-  }, [effectiveIdentification]);
 
   const { GetProfileDetails: viewedProfileQuery } = useCollaborators({
     CollaboratorDetailsPayload: {
@@ -294,7 +300,7 @@ export default function PermissionsPage() {
     setAppliedStatus(filterDraft);
     setAppliedType(typeDraft);
     setPageNumber(1);
-  }, [filterDraft, typeDraft]);
+  }, [filterDraft, typeDraft, setPageNumber]);
 
   const handleClearFilters = useCallback(() => {
     setFilterDraft("all");
@@ -302,11 +308,14 @@ export default function PermissionsPage() {
     setTypeDraft("all");
     setAppliedType("all");
     setPageNumber(1);
-  }, []);
+  }, [setPageNumber]);
 
-  const handlePageChange = useCallback((page: number) => {
-    setPageNumber(page);
-  }, []);
+  const handlePageChange = useCallback(
+    (page: number) => {
+      setPageNumber(page);
+    },
+    [setPageNumber],
+  );
 
   const handleViewDetails = useCallback((item: PermissionResponse) => {
     setSelectedPermissionItem(item);

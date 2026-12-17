@@ -14,7 +14,6 @@ import {
   christmasBonusPrimaryButtonClassName,
   christmasBonusSecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
-import { getLastClosedCycleYear } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { groupSkippedItems } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-settlement.utils";
@@ -25,6 +24,8 @@ import { CheckIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
 export const CalculateSettlementModal = ({
+  endYear,
+  isCycleOpen,
   isOpen,
   onClose,
   onRequestError,
@@ -46,7 +47,6 @@ export const CalculateSettlementModal = ({
   );
   const [selectedBranchId, setSelectedBranchId] = useState("");
 
-  const endYear = getLastClosedCycleYear();
   const [result, setResult] = useState<ChristmasBonusAnnualBatchResultDto | null>(
     null,
   );
@@ -70,7 +70,7 @@ export const CalculateSettlementModal = ({
   };
 
   const handleCalculate = async () => {
-    if (!selectedBranchId) return;
+    if (!selectedBranchId || isCycleOpen) return;
 
     const payload: CalculateAnnualSettlementRequest = {
       company_id: companyId,
@@ -104,7 +104,7 @@ export const CalculateSettlementModal = ({
         buttonCancelClass={christmasBonusSecondaryButtonClassName}
         isLoading={CalculateAnnualSettlement.isPending}
         disabled={CalculateAnnualSettlement.isPending}
-        actionDisabled={!selectedBranchId}
+        actionDisabled={!selectedBranchId || isCycleOpen}
         handleFinalAction={() => {
           void handleCalculate();
         }}
@@ -114,6 +114,12 @@ export const CalculateSettlementModal = ({
             Se calculará el ciclo <strong>{endYear}</strong> (del 01/12/
             {endYear - 1} al 30/11/{endYear}).
           </p>
+          {isCycleOpen && (
+            <p className="font-semibold text-amber-600 dark:text-amber-400">
+              Este ciclo aún no ha cerrado: se podrá calcular desde el 30/11/
+              {endYear}. Para calcular otro, cámbielo en el filtro Ciclo.
+            </p>
+          )}
           <p>
             El cálculo se hará únicamente para los colaboradores de la sucursal
             que seleccione.

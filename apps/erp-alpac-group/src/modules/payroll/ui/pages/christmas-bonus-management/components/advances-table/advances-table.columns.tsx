@@ -36,7 +36,7 @@ const actionsColumn = ({
     if (canPay && row.status === "Approved") {
       items.push({ label: "Pagar adelanto", onClick: () => onPay(row) });
     }
-    if (canCancel && (row.status === "Pending" || row.status === "Approved")) {
+    if (canCancel && row.status === "Pending") {
       items.push({ label: "Cancelar adelanto", onClick: () => onCancel(row) });
     }
 

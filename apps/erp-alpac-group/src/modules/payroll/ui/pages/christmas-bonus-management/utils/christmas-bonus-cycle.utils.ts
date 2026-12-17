@@ -25,6 +25,12 @@ export const getClosedCycleYears = (count = 3): number[] => {
   return Array.from({ length: count }, (_, index) => lastClosedYear - index);
 };
 
+export const getCurrentCycleEndYear = (today: Dayjs = dayjs()): number =>
+  getCurrentCycleStart(today).year() + 1;
+
+export const getCycleRangeLabel = (endYear: number): string =>
+  `Ciclo ${endYear} (01/12/${endYear - 1} – 30/11/${endYear})`;
+
 // Fecha de corte de un ciclo: su 30/11.
 export const getCycleCutoffDateOnly = (endYear: number): string =>
   `${endYear}-11-30`;
