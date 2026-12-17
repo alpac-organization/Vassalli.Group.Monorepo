@@ -315,10 +315,7 @@ const GetPhysicalCountLinesColumnsToTable = function ({
 
             const menuItems: ContextMenuItem[] = [
                {
-                  label:
-                     (item.difference ?? 0) > 0
-                        ? "Generar entrada por ajuste"
-                        : "Solicitar ajuste",
+                  label: "Solicitar ajuste",
                   onClick: () => onRequestAdjustment(item),
                },
             ];
@@ -827,11 +824,8 @@ export const PhysicalCountDetailPage = function () {
                line={lineForAdjustment}
                onClose={() => setLineForAdjustment(null)}
                onCreated={(code) => {
-                  const isSurplusLine = (lineForAdjustment?.difference ?? 0) > 0;
                   handleRequestSuccess(
-                     isSurplusLine
-                        ? `Entrada por ajuste de inventario (${code}) generada y enviada a Entradas pendientes.`
-                        : `Solicitud de ajuste ${code} enviada a Gerencia correctamente.`,
+                     `Solicitud de ajuste ${code} enviada a Gerencia correctamente.`,
                   );
                   void loadLines();
                }}

@@ -19,10 +19,13 @@ import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar"
 import type { FilterBarItem } from "@app/shared/components/filters/filter-bar/filter-bar.types";
 import { InventoryAdjustmentsServices } from "@app/modules/Inventory/infrastructure/services/inventory-adjustments-services";
 import {
+   INVENTORY_ADJUSTMENT_DEDUCTIBLE_OPTIONS,
    INVENTORY_ADJUSTMENT_REASON_OPTIONS,
    INVENTORY_ADJUSTMENT_STATUS_OPTIONS,
+   InventoryAdjustmentDeductibleType,
    InventoryAdjustmentReason,
    InventoryAdjustmentStatus,
+   type InventoryAdjustmentDeductibleTypeEnum,
    type InventoryAdjustmentReasonEnum,
    type InventoryAdjustmentStatusEnum,
 } from "@app/modules/Inventory/domain/enums/inventory-adjustment.enum";
@@ -46,17 +49,27 @@ const contextMenuButton =
 
 type AdjustmentFiltersForm = {
    code: string;
+   movement_type: "" | "entry" | "exit";
    status: InventoryAdjustmentStatusEnum | "";
    reason: InventoryAdjustmentReasonEnum | "";
+   deductible_type: InventoryAdjustmentDeductibleTypeEnum | "";
    count_type: PhysicalCountTypeEnum | "";
 };
 
 const DEFAULT_FILTERS: AdjustmentFiltersForm = {
    code: "",
+   movement_type: "",
    status: "",
    reason: "",
+   deductible_type: "",
    count_type: "",
 };
+
+const MOVEMENT_TYPE_OPTIONS = [
+   { value: "", label: "Todos" },
+   { value: "entry", label: "Ajuste por entrada" },
+   { value: "exit", label: "Ajuste por salida" },
+];
 
 const PAGE_SIZE = 10;
 
@@ -86,8 +99,15 @@ export const InventoryAdjustmentsPage = function () {
             company_id: companyId,
             module_code: moduleCode,
             code: filters.code.trim() || undefined,
+            is_surplus:
+               filters.movement_type === "entry"
+                  ? true
+                  : filters.movement_type === "exit"
+                    ? false
+                    : undefined,
             status: filters.status || undefined,
             reason: filters.reason || undefined,
+            deductible_type: filters.deductible_type || undefined,
             count_type: filters.count_type || undefined,
             page_number: pageNumber,
             page_size: PAGE_SIZE,
@@ -195,6 +215,59 @@ export const InventoryAdjustmentsPage = function () {
          ),
       },
       {
+         id: "movement_type",
+         content: (
+            <Controller
+               name="movement_type"
+               control={control}
+               render={({ field }) => (
+                  <Dropdown
+                     label="Tipo de ajuste"
+                     value={field.value}
+                     options={MOVEMENT_TYPE_OPTIONS}
+                     onChange={(val) =>
+                        field.onChange((val ? String(val) : "") as "" | "entry" | "exit")
+                     }
+                     placeholder="Todos"
+                     appearance="dark"
+                     className={dropdownClassName}
+                     labelClassName={labelClassName}
+                  />
+               )}
+            />
+         ),
+      },
+      {
+         id: "deductible_type",
+         content: (
+            <Controller
+               name="deductible_type"
+               control={control}
+               render={({ field }) => (
+                  <Dropdown
+                     label="Tipo de deducible"
+                     value={field.value}
+                     options={[
+                        { value: "", label: "Todos" },
+                        ...INVENTORY_ADJUSTMENT_DEDUCTIBLE_OPTIONS,
+                     ]}
+                     onChange={(val) =>
+                        field.onChange(
+                           (val ? String(val) : "") as
+                              | InventoryAdjustmentDeductibleTypeEnum
+                              | "",
+                        )
+                     }
+                     placeholder="Todos"
+                     appearance="dark"
+                     className={dropdownClassName}
+                     labelClassName={labelClassName}
+                  />
+               )}
+            />
+         ),
+      },
+      {
          id: "count_type",
          content: (
             <Controller
@@ -275,17 +348,29 @@ export const InventoryAdjustmentsPage = function () {
          },
          {
             key: "reason",
-            label: "Motivo",
+            label: "Concepto",
             render(item) {
                const meta =
                   resolveEnumEntry(InventoryAdjustmentReason, item.reason) ??
                   InventoryAdjustmentReason.PhysicalDifference;
+               const deductibleMeta = item.deductible_type
+                  ? resolveEnumEntry(InventoryAdjustmentDeductibleType, item.deductible_type)
+                  : undefined;
                return (
-                  <Badges
-                     color="info"
-                     className={`${meta.colorBadge} whitespace-nowrap`}
-                     label={meta.label}
-                  />
+                  <div className="flex flex-col items-start gap-1">
+                     <Badges
+                        color="info"
+                        className={`${meta.colorBadge} whitespace-nowrap`}
+                        label={meta.label}
+                     />
+                     {deductibleMeta && (
+                        <Badges
+                           color="info"
+                           className={`${deductibleMeta.colorBadge} whitespace-nowrap text-[11px]`}
+                           label={deductibleMeta.label}
+                        />
+                     )}
+                  </div>
                );
             },
          },

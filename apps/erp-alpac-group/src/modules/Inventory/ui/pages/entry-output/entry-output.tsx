@@ -53,7 +53,7 @@ export const EntryOutput = function () {
               onClick: (url) => navigate(url),
             },
             {
-              label: "Entradas y salidas",
+              label: "Movimientos",
               url: `${baseUrl}/${moduleBasePath}/entry-output`,
               onClick: (url) => {
                 setParam("tab", "entradas");
@@ -71,8 +71,8 @@ export const EntryOutput = function () {
       <div className="flex flex-row justify-between items-start sm:items-center gap-3 min-w-0">
         <div className="flex flex-col justify-center gap-1 sm:gap-2 min-w-0 flex-1">
           <SectionHeader
-            title="Entradas y salidas"
-            subtitle="Consulta las entradas, salidas y devoluciones de inventario."
+            title="Movimientos"
+            subtitle="Consulta las entradas, salidas, devoluciones y ajustes de inventario."
           />
         </div>
 

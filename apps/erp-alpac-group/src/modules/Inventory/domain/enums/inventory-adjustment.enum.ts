@@ -1,7 +1,13 @@
 export type InventoryAdjustmentReasonEnum =
    | "Damage"
    | "Shrinkage"
-   | "PhysicalDifference";
+   | "PhysicalDifference"
+   | "HandlingDispatch";
+
+export type InventoryAdjustmentDeductibleTypeEnum =
+   | "Collaborator"
+   | "Company"
+   | "ThirdParty";
 
 export type InventoryAdjustmentStatusEnum =
    | "PendingReview"
@@ -20,7 +26,7 @@ export const InventoryAdjustmentReason: Record<
 > = {
    Damage: {
       value: 1,
-      label: "Daño o pérdida",
+      label: "Daño / Deterioro / Obsolescencia",
       colorBadge:
          "bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800",
    },
@@ -32,9 +38,39 @@ export const InventoryAdjustmentReason: Record<
    },
    PhysicalDifference: {
       value: 3,
-      label: "Diferencia física",
+      label: "Diferencia en inventario físico",
       colorBadge:
          "bg-indigo-100 text-indigo-800 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-300 dark:border-indigo-800",
+   },
+   HandlingDispatch: {
+      value: 4,
+      label: "Manejo / Despacho de inventario",
+      colorBadge:
+         "bg-orange-100 text-orange-800 border border-orange-200 dark:bg-orange-900/30 dark:text-orange-300 dark:border-orange-800",
+   },
+} as const;
+
+export const InventoryAdjustmentDeductibleType: Record<
+   InventoryAdjustmentDeductibleTypeEnum,
+   EnumBadgeMeta
+> = {
+   Collaborator: {
+      value: 1,
+      label: "Deducible colaborador",
+      colorBadge:
+         "bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800",
+   },
+   Company: {
+      value: 2,
+      label: "Deducible empresa",
+      colorBadge:
+         "bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-300 dark:border-sky-800",
+   },
+   ThirdParty: {
+      value: 3,
+      label: "Deducible terceros",
+      colorBadge:
+         "bg-violet-100 text-violet-800 border border-violet-200 dark:bg-violet-900/30 dark:text-violet-300 dark:border-violet-800",
    },
 } as const;
 
@@ -62,11 +98,22 @@ export const InventoryAdjustmentStatus: Record<
    },
 } as const;
 
+export const reasonRequiresDeductible = (
+   reason?: InventoryAdjustmentReasonEnum | string | null,
+): boolean => reason === "Damage" || reason === "HandlingDispatch";
+
 export const INVENTORY_ADJUSTMENT_REASON_OPTIONS = (
    Object.keys(InventoryAdjustmentReason) as InventoryAdjustmentReasonEnum[]
 ).map((key) => ({
    value: key,
    label: InventoryAdjustmentReason[key].label,
+}));
+
+export const INVENTORY_ADJUSTMENT_DEDUCTIBLE_OPTIONS = (
+   Object.keys(InventoryAdjustmentDeductibleType) as InventoryAdjustmentDeductibleTypeEnum[]
+).map((key) => ({
+   value: key,
+   label: InventoryAdjustmentDeductibleType[key].label,
 }));
 
 export const INVENTORY_ADJUSTMENT_STATUS_OPTIONS = (
