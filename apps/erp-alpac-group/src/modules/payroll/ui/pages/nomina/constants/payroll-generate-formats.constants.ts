@@ -18,6 +18,10 @@ export const PAYROLL_ACTIONS_WITH_EXCEL: readonly PayrollActionValue[] = [
   "monthly_retention_report",
   "depreciation_report",
   "depreciation_history_report",
+  "indemnification_report",
+  "travel_expenses_timeline_report",
+  "judicial_seizures_report",
+  "child_support_garnishments_report",
 ] as const;
 
 export const PAYROLL_ACTIONS_EXCEL_ONLY: readonly PayrollActionValue[] = [

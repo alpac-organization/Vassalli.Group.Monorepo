@@ -19,7 +19,6 @@ export type PayrollActionValue =
   | "subsidies_report"
   | "monthly_retention_report"
   | "indemnification_report"
-  | "purisima_report"
   | "travel_expenses_timeline_report"
   | "judicial_seizures_report"
   | "child_support_garnishments_report"

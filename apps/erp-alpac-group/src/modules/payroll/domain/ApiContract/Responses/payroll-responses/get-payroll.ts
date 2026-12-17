@@ -60,6 +60,7 @@ export interface CollaboratorResponse {
   collaborator_code: string;
   bank_account?: string;
   work_area?: string;
+  cost_center?: string | null;
   job_position?: string;
   identification_number: string;
   entry_date: string;

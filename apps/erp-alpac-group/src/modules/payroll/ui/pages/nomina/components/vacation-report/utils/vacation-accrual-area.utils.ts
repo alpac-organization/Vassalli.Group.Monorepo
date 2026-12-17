@@ -11,6 +11,27 @@ export function formatVacationBalanceNumber(value: number): string {
   return parseFloat(value.toFixed(2)).toString();
 }
 
+function extractDayOfMonth(dateStr?: string): number | null {
+  const trimmed = dateStr?.trim();
+  if (!trimmed) return null;
+  const isoMatch = trimmed.match(/^\d{4}-\d{2}-(\d{2})/);
+  if (isoMatch) return Number(isoMatch[1]);
+  const parsed = new Date(trimmed);
+  return Number.isNaN(parsed.getTime()) ? null : parsed.getUTCDate();
+}
+
+export function isFirstFortnightPeriod(
+  startDate?: string,
+  endDate?: string,
+): boolean {
+  const startDay = extractDayOfMonth(startDate);
+  const endDay = extractDayOfMonth(endDate);
+  if (endDay === 15) return true;
+  if (startDay !== null && startDay >= 16) return false;
+  if (startDay === 1 && (endDay === null || endDay <= 15)) return true;
+  return false;
+}
+
 export type VacationAccrualAreaColumnDef = {
   key: string;
   label: string;
@@ -95,6 +116,17 @@ export const VACATION_ACCRUAL_AREA_COLUMNS: VacationAccrualAreaColumnDef[] = [
   ),
   moneyColumn("indem_value", "Valor INDEM", "indemnification_value"),
 ];
+
+export function getVacationAccrualAreaColumns(
+  isFirstPeriod: boolean,
+): VacationAccrualAreaColumnDef[] {
+  if (!isFirstPeriod) return VACATION_ACCRUAL_AREA_COLUMNS;
+  return VACATION_ACCRUAL_AREA_COLUMNS.map((col) =>
+    col.key === "monthly_salary"
+      ? { ...col, label: "Salario Quincenal" }
+      : col,
+  );
+}
 
 export function formatVacationAccrualAreaTotals(
   totals: VacationAccrualTotalsApi,

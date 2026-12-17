@@ -7,7 +7,7 @@ export function withSoftLineBreaks(value: string): string {
   if (!normalized) return value;
 
   const withSeparatorSpacing = normalized.replace(
-    /([\/\\\-_,.;:$()])/g,
+    /([/\\\-_,.;:$()])/g,
     " $1 ",
   );
 
@@ -89,6 +89,47 @@ export const styles = StyleSheet.create({
     fontSize: 7,
     fontWeight: "bold",
     textTransform: "uppercase",
+  },
+
+  costCenterHeaderRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#e2ecf8",
+    paddingVertical: 3,
+    paddingHorizontal: 10,
+    borderStyle: "solid",
+    borderColor: "#bfbfbf",
+    borderLeftWidth: 1,
+    borderRightWidth: 1,
+    borderBottomWidth: 1,
+  },
+  costCenterHeaderText: {
+    color: "#334155",
+    fontSize: 6.5,
+    fontWeight: "bold",
+    textTransform: "uppercase",
+  },
+  costCenterTotalsRow: {
+    width: "100%",
+    flexDirection: "row",
+    alignItems: "stretch",
+    borderStyle: "solid",
+    borderColor: "#bfbfbf",
+    borderLeftWidth: 1,
+    backgroundColor: "#f1f5f9",
+  },
+  costCenterTotalsCell: {
+    margin: 0,
+    paddingTop: 2,
+    paddingBottom: 2,
+    paddingLeft: 3,
+    paddingRight: 3,
+    width: "100%",
+    fontSize: 5.8,
+    fontWeight: "bold",
+    color: "#334155",
+    lineHeight: 1.2,
   },
 
   areaTotalsRow: {

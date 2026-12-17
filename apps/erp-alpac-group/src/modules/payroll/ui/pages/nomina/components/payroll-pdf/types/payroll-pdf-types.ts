@@ -3,9 +3,17 @@ import type { PayrollItemResponse } from "@app/modules/payroll/domain/ApiContrac
 import type { PdfSignatory } from "@app/modules/payroll/ui/pages/nomina/types/payroll.types";
 
 
+export type PayrollReportCostCenter = {
+  costCenterName: string;
+  items: PayrollItemResponse[];
+  totals: PayrollItemResponse;
+  rows: number;
+};
+
 export type PayrollReportArea = {
   areaName: string;
   items: PayrollItemResponse[];
+  costCenters?: PayrollReportCostCenter[];
   totals: PayrollItemResponse;
   rows: number;
 };

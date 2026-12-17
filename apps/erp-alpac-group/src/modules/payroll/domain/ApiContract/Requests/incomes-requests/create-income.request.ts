@@ -1,4 +1,5 @@
 import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
+import type { WorkedHolidaySourceEnumMap } from "@app/modules/payroll/domain/enums/income-enums/worked-holiday-source.enum";
 
 /**
  * Este payload es para crear ingresos en la nomina
@@ -52,11 +53,6 @@ export interface CreateIncomeRequest extends BaseRequest {
   bonus_payload?: CreateIncomeBonusRequest;
 
   /**
-   * Payload de feriado (modo manual)
-   */
-  holiday_payload?: CreateIncomeHolidayRequest;
-
-  /**
    * Payload de feriado (array enviado al API)
    */
   holiday_income_data?: CreateIncomeHolidayRequest[];
@@ -107,7 +103,16 @@ export interface CreateIncomeBonusRequest {
   identification_number?: string;
 }
 
+export interface WorkedHolidayItemRequest {
+  holiday_id: string;
+  holiday_date: string;
+  is_compensated: boolean;
+  replacement_date: string | null;
+  source: WorkedHolidaySourceEnumMap;
+  observation?: string | null;
+}
+
 export interface CreateIncomeHolidayRequest {
-  identification_number?: string;
-  amount_days: number;
+  identification_number: string;
+  holidays: WorkedHolidayItemRequest[];
 }

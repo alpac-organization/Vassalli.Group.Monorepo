@@ -15,6 +15,12 @@ export type VacationControlAreaData = {
   areas: {
     areaName: string;
     rows: VacationControlAreaRow[];
+    costCenters?: {
+      costCenterName: string;
+      rows: VacationControlAreaRow[];
+      totals: VacationControlAreaTotals;
+      collaborators: number;
+    }[];
     totals: VacationControlAreaTotals;
     collaborators: number;
   }[];
