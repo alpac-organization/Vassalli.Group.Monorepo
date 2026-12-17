@@ -130,10 +130,10 @@ export function UpdateReceptionInformationModal({
 
     reset({
       customer_id: customer?.customer_id || "",
-      package_amount: detail.packages_count ?? 0,
-      merchandise_weight: detail.weight ?? 0,
+      package_amount: detail.total_packages_count ?? 0,
+      merchandise_weight: detail.total_weight ?? 0,
       shipping_company: detail.shipping_company || "",
-      consignee: detail.consignee || "",
+      consignee: detail.consignees?.[0]?.customer?.legal_name || "",
       sender: detail.sender || "",
       is_alerted: Boolean(detail.is_alerted),
       merchandises: [],
