@@ -99,6 +99,23 @@ export async function exportVacationAccrualAreaExcel({
     }
   }
 
+  const writeDataRows = (items: (typeof report.areas)[number]["rows"]) => {
+    for (const item of items) {
+      const row = ws.addRow(
+        columns.map((col) =>
+          col.getValue ? col.getValue(item) : col.render(item),
+        ),
+      );
+      row.height = 14;
+      for (let c = 1; c <= colCount; c++) {
+        const cell = row.getCell(c);
+        cell.font = { size: 8 };
+        cell.alignment = { vertical: "middle" };
+        cell.border = THIN_BORDER;
+      }
+    }
+  };
+
   for (const { area_name: areaName, rows: areaRows, cost_centers: costCenters, totals: areaTotals } of report.areas) {
     {
       const row = ws.addRow([areaName.toUpperCase()]);
@@ -139,20 +156,7 @@ export async function exportVacationAccrualAreaExcel({
           cell.border = THIN_BORDER;
         }
 
-        for (const item of cc.rows) {
-          const row = ws.addRow(
-            columns.map((col) =>
-              col.getValue ? col.getValue(item) : col.render(item),
-            ),
-          );
-          row.height = 14;
-          for (let c = 1; c <= colCount; c++) {
-            const cell = row.getCell(c);
-            cell.font = { size: 8 };
-            cell.alignment = { vertical: "middle" };
-            cell.border = THIN_BORDER;
-          }
-        }
+        writeDataRows(cc.rows);
 
         {
           const totals = rawVacationAccrualAreaTotals(cc.totals, columns);
@@ -180,20 +184,7 @@ export async function exportVacationAccrualAreaExcel({
         }
       }
     } else {
-      for (const item of areaRows) {
-        const row = ws.addRow(
-          columns.map((col) =>
-            col.getValue ? col.getValue(item) : col.render(item),
-          ),
-        );
-        row.height = 14;
-        for (let c = 1; c <= colCount; c++) {
-          const cell = row.getCell(c);
-          cell.font = { size: 8 };
-          cell.alignment = { vertical: "middle" };
-          cell.border = THIN_BORDER;
-        }
-      }
+      writeDataRows(areaRows);
     }
 
     {

@@ -74,7 +74,8 @@ export async function exportIndemnificationExcel({
     sheetName: "Indemnización",
     title: "Reporte de Provisión de Indemnización",
     branchName,
-    periodLabel: buildPeriodSubtitle(startDate, endDate),
+    periodLabel:
+      buildPeriodSubtitle(startDate, endDate) || "Última nómina con provisión",
     logoUrl,
     fileName: buildDatedFileName("reporte-indemnizacion", branchName),
     columns: COLUMNS,

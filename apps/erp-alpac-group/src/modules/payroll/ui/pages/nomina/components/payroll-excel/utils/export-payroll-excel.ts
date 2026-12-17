@@ -88,6 +88,23 @@ export async function exportPayrollExcel({
     }
   }
 
+  const writeDataRows = (items: (typeof report.areas)[number]["items"]) => {
+    for (const item of items) {
+      const row = ws.addRow(
+        activeColumns.map((col) =>
+          col.getValue ? col.getValue(item) : col.render(item),
+        ),
+      );
+      row.height = 14;
+      for (let c = 1; c <= colCount; c++) {
+        const cell = row.getCell(c);
+        cell.font = { size: 8 };
+        cell.alignment = { vertical: "middle" };
+        cell.border = THIN_BORDER;
+      }
+    }
+  };
+
   for (const { areaName, items: areaItems, costCenters, totals: areaTotals, rows: areaCount } of report.areas) {
     {
       const row = ws.addRow([areaName.toUpperCase()]);
@@ -128,20 +145,7 @@ export async function exportPayrollExcel({
           cell.border = THIN_BORDER;
         }
 
-        for (const item of cc.items) {
-          const row = ws.addRow(
-            activeColumns.map((col) =>
-              col.getValue ? col.getValue(item) : col.render(item),
-            ),
-          );
-          row.height = 14;
-          for (let c = 1; c <= colCount; c++) {
-            const cell = row.getCell(c);
-            cell.font = { size: 8 };
-            cell.alignment = { vertical: "middle" };
-            cell.border = THIN_BORDER;
-          }
-        }
+        writeDataRows(cc.items);
 
         {
           const totals = calcAreaTotalsRaw([cc.totals], activeColumns);
@@ -169,20 +173,7 @@ export async function exportPayrollExcel({
         }
       }
     } else {
-      for (const item of areaItems) {
-        const row = ws.addRow(
-          activeColumns.map((col) =>
-            col.getValue ? col.getValue(item) : col.render(item),
-          ),
-        );
-        row.height = 14;
-        for (let c = 1; c <= colCount; c++) {
-          const cell = row.getCell(c);
-          cell.font = { size: 8 };
-          cell.alignment = { vertical: "middle" };
-          cell.border = THIN_BORDER;
-        }
-      }
+      writeDataRows(areaItems);
     }
 
     {

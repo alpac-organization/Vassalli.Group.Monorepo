@@ -7,7 +7,7 @@ export function withSoftLineBreaks(value: string): string {
   if (!normalized) return value;
 
   const withSeparatorSpacing = normalized.replace(
-    /([\/\\\-_,.;:$()])/g,
+    /([/\\\-_,.;:$()])/g,
     " $1 ",
   );
 

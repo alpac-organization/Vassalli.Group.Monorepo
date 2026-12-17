@@ -12,18 +12,22 @@ import {
   Spinner,
   Textarea,
 } from "@alpac/design-system";
-import { CalendarDays, Clock, Plus, Search, Users, X } from "lucide-react";
+import { CalendarDays, Clock, Plus, Users, X } from "lucide-react";
+import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useIncomes } from "@app/modules/payroll/ui/hooks/incomes/useIncomes";
 import { useCollaborators } from "@app/modules/payroll/ui/hooks/collaborator/useCollaborators";
 import type { CollaboratorRequest } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/collaborator.request";
 import type { GetPayrollHolidayManagementRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/get-payroll-holiday-management.request";
 import type { GetCollaboratorsResponse } from "@app/modules/payroll/domain/ApiContract/Responses/collaborator-responses/get-collaborators.response";
+import { isOffboardedStatus } from "@app/modules/payroll/domain/enums/collaborator-enums/collaborator-status.enum";
 import {
   getWorkedHolidaySourceBadgeColor,
   getWorkedHolidaySourceLabel,
 } from "@app/modules/payroll/domain/enums/income-enums/worked-holiday-source.enum";
 import { CollaboratorSummary } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/collaborator-summary";
+import { toApiDate } from "@app/shared/utils/date.utils";
 import {
   formatDate,
   formatIdentificationNumber,
@@ -36,6 +40,7 @@ import type {
 import {
   MAX_HOLIDAY_OBSERVATION_LENGTH,
   buildHolidayIncomePayload,
+  findHolidayAvailability,
   formatMarkTime,
   getReplacementDateBounds,
   isValidReplacementDate,
@@ -47,12 +52,32 @@ const inputClassName =
   "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
 const labelClassName = "text-black! dark:text-white!";
 
+function toggleSetItem(prev: Set<string>, id: string): Set<string> {
+  const normalized = normalizeIdentification(id);
+  const next = new Set(prev);
+  if (next.has(normalized)) next.delete(normalized);
+  else next.add(normalized);
+  return next;
+}
+
+function toggleAllSetItems(prev: Set<string>, ids: string[]): Set<string> {
+  const next = new Set(prev);
+  const allSelected = ids.length > 0 && ids.every((id) => next.has(id));
+  if (allSelected) {
+    ids.forEach((id) => next.delete(id));
+  } else {
+    ids.forEach((id) => next.add(id));
+  }
+  return next;
+}
+
 export const Holiday = ({
   payrollId,
   branchId,
   onPayloadChange,
 }: HolidayProps) => {
   const { companyId, moduleCode, identificationNumber } = useUserStore();
+  const { getMappedError } = useMappedError();
 
   const [selectedHolidayKey, setSelectedHolidayKey] = useState<string>("");
   const [isCompensated, setIsCompensated] = useState<boolean>(false);
@@ -120,10 +145,7 @@ export const Holiday = ({
     const list = GetCollaboratorsQuery.data?.data ?? [];
     return list.filter((col) => {
       const colId = normalizeIdentification(col.identification_number);
-      const status = (col.status ?? "").toLowerCase();
-      return (
-        colId !== selfId && status !== "inactive" && status !== "terminated"
-      );
+      return colId !== selfId && !isOffboardedStatus(col.status);
     });
   }, [
     manualSearchFilters,
@@ -184,16 +206,19 @@ export const Holiday = ({
     );
   }, [selectedHoliday, baseQuery.data, isCompensated, replacementDate]);
 
+  const canEvaluateCandidates = useMemo(() => {
+    if (!selectedHoliday) return false;
+    if (!selectedHoliday.falls_on_sunday) return true;
+    if (!selectedHoliday.is_global) return false;
+    return isCompensated && isReplacementDateValid;
+  }, [selectedHoliday, isCompensated, isReplacementDateValid]);
+
   const detailPayload = useMemo<GetPayrollHolidayManagementRequest | undefined>(
     () => {
-      if (!basePayload || !selectedHoliday) return undefined;
-      if (selectedHoliday.falls_on_sunday) {
-        if (!selectedHoliday.is_global || !isCompensated || !isReplacementDateValid) {
-          return {
-            ...basePayload,
-            holiday_id: selectedHoliday.holiday_id,
-          };
-        }
+      if (!basePayload || !selectedHoliday || !canEvaluateCandidates) {
+        return undefined;
+      }
+      if (selectedHoliday.falls_on_sunday && isCompensated && isReplacementDateValid) {
         return {
           ...basePayload,
           holiday_id: selectedHoliday.holiday_id,
@@ -208,6 +233,7 @@ export const Holiday = ({
     [
       basePayload,
       selectedHoliday,
+      canEvaluateCandidates,
       isCompensated,
       isReplacementDateValid,
       replacementDate,
@@ -221,13 +247,6 @@ export const Holiday = ({
   const activeManagementData = detailQuery.isError
     ? undefined
     : (detailQuery.data ?? baseQuery.data);
-
-  const canEvaluateCandidates = useMemo(() => {
-    if (!selectedHoliday) return false;
-    if (!selectedHoliday.falls_on_sunday) return true;
-    if (!selectedHoliday.is_global) return false;
-    return isCompensated && isReplacementDateValid;
-  }, [selectedHoliday, isCompensated, isReplacementDateValid]);
 
   const holidayContext = useMemo<HolidaySelectionContext | null>(() => {
     if (!selectedHoliday || !canEvaluateCandidates) return null;
@@ -257,10 +276,12 @@ export const Holiday = ({
       return [];
     }
     return activeManagementData.exempt_candidates.filter((c) =>
-      c.holidays.some(
-        (h) =>
-          h.holiday_id === selectedHoliday.holiday_id &&
-          h.holiday_date === selectedHoliday.holiday_date,
+      Boolean(
+        findHolidayAvailability(
+          c,
+          selectedHoliday.holiday_id,
+          selectedHoliday.holiday_date,
+        ),
       ),
     );
   }, [selectedHoliday, activeManagementData, canEvaluateCandidates]);
@@ -301,29 +322,33 @@ export const Holiday = ({
   const availableExemptIds = useMemo(
     () =>
       filteredExemptCandidates
-        .filter((c) => {
-          const av = c.holidays.find(
-            (h) =>
-              h.holiday_id === selectedHoliday?.holiday_id &&
-              h.holiday_date === selectedHoliday?.holiday_date,
-          );
-          return !av?.already_registered;
-        })
+        .filter(
+          (c) =>
+            !findHolidayAvailability(
+              c,
+              selectedHoliday?.holiday_id,
+              selectedHoliday?.holiday_date,
+            )?.already_registered,
+        )
         .map((c) => normalizeIdentification(c.identification_number)),
     [filteredExemptCandidates, selectedHoliday],
   );
 
-  const resetSelections = useCallback(() => {
-    setSelectedBiometricIds(new Set());
-    setSelectedExemptIds(new Set());
-    setManualContingencyEntries([]);
-    setShowManualForm(false);
+  const resetManualForm = useCallback(() => {
     setManualSearchInput("");
     setManualSearchQuery("");
     setFoundManualCollaborator(null);
     setManualObservation("");
     setManualFormError(null);
   }, []);
+
+  const resetSelections = useCallback(() => {
+    setSelectedBiometricIds(new Set());
+    setSelectedExemptIds(new Set());
+    setManualContingencyEntries([]);
+    setShowManualForm(false);
+    resetManualForm();
+  }, [resetManualForm]);
 
   const handleSelectHoliday = useCallback(
     (value: string) => {
@@ -365,53 +390,21 @@ export const Holiday = ({
   ]);
 
   const toggleBiometric = useCallback((id: string) => {
-    const normalized = normalizeIdentification(id);
-    setSelectedBiometricIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(normalized)) next.delete(normalized);
-      else next.add(normalized);
-      return next;
-    });
+    setSelectedBiometricIds((prev) => toggleSetItem(prev, id));
   }, []);
 
   const toggleAllBiometric = useCallback(() => {
-    setSelectedBiometricIds((prev) => {
-      const next = new Set(prev);
-      const allSelected =
-        availableBiometricIds.length > 0 &&
-        availableBiometricIds.every((id) => next.has(id));
-      if (allSelected) {
-        availableBiometricIds.forEach((id) => next.delete(id));
-      } else {
-        availableBiometricIds.forEach((id) => next.add(id));
-      }
-      return next;
-    });
+    setSelectedBiometricIds((prev) =>
+      toggleAllSetItems(prev, availableBiometricIds),
+    );
   }, [availableBiometricIds]);
 
   const toggleExempt = useCallback((id: string) => {
-    const normalized = normalizeIdentification(id);
-    setSelectedExemptIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(normalized)) next.delete(normalized);
-      else next.add(normalized);
-      return next;
-    });
+    setSelectedExemptIds((prev) => toggleSetItem(prev, id));
   }, []);
 
   const toggleAllExempt = useCallback(() => {
-    setSelectedExemptIds((prev) => {
-      const next = new Set(prev);
-      const allSelected =
-        availableExemptIds.length > 0 &&
-        availableExemptIds.every((id) => next.has(id));
-      if (allSelected) {
-        availableExemptIds.forEach((id) => next.delete(id));
-      } else {
-        availableExemptIds.forEach((id) => next.add(id));
-      }
-      return next;
-    });
+    setSelectedExemptIds((prev) => toggleAllSetItems(prev, availableExemptIds));
   }, [availableExemptIds]);
 
   const handleAddManualContingency = useCallback(() => {
@@ -488,11 +481,7 @@ export const Holiday = ({
         observation: trimmedObs,
       },
     ]);
-    setManualSearchInput("");
-    setManualSearchQuery("");
-    setFoundManualCollaborator(null);
-    setManualObservation("");
-    setManualFormError(null);
+    resetManualForm();
     setShowManualForm(false);
   }, [
     foundManualCollaborator,
@@ -501,6 +490,7 @@ export const Holiday = ({
     biometricCandidates,
     exemptCandidates,
     manualContingencyEntries,
+    resetManualForm,
   ]);
 
   const handleRemoveManualContingency = useCallback((id: string) => {
@@ -539,7 +529,10 @@ export const Holiday = ({
       <Alert
         type="error"
         title="Error al cargar feriados"
-        message="No se pudo obtener la configuración de feriados del período actual."
+        message={
+          getMappedError(baseQuery.error).description ||
+          "No se pudo obtener la configuración de feriados del período actual."
+        }
       />
     );
   }
@@ -630,14 +623,7 @@ export const Holiday = ({
                     : undefined
                 }
                 onChange={(val: DatePickerValue) => {
-                  const parsed = val
-                    ? dayjs((val as { $d?: Date })?.$d ?? val)
-                    : null;
-                  const nextIso =
-                    parsed && parsed.isValid()
-                      ? parsed.format("YYYY-MM-DD")
-                      : null;
-                  setReplacementDate(nextIso);
+                  setReplacementDate(toApiDate(val));
                   resetSelections();
                 }}
               />
@@ -656,19 +642,24 @@ export const Holiday = ({
         </div>
       )}
 
-      {holidayContext && (
+      {selectedHoliday && !detailQuery.isFetching && detailQuery.isError && (
+        <Alert
+          type="error"
+          title="Error al consultar marcajes"
+          message={
+            getMappedError(detailQuery.error).description ||
+            "No se pudieron consultar los marcajes biométricos del feriado seleccionado. Intente nuevamente."
+          }
+        />
+      )}
+
+      {holidayContext && (detailQuery.isFetching || !detailQuery.isError) && (
         <div className="flex flex-col gap-4">
           {detailQuery.isFetching ? (
             <div className="flex items-center gap-2 py-4 text-sm text-slate-500 dark:text-slate-400">
               <Spinner size="small" className="text-alpac-primary-500" />
               <span>Consultando marcajes biométricos y disponibilidad...</span>
             </div>
-          ) : detailQuery.isError ? (
-            <Alert
-              type="error"
-              title="Error al consultar marcajes"
-              message="No se pudieron consultar los marcajes biométricos del feriado seleccionado. Intente nuevamente."
-            />
           ) : (
             <div className="flex flex-col gap-4">
               <InputText
@@ -678,6 +669,9 @@ export const Holiday = ({
                 labelClassName={labelClassName}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") e.preventDefault();
+                }}
               />
 
               {/* Candidatos con marcaje biométrico */}
@@ -782,10 +776,10 @@ export const Holiday = ({
                       const normId = normalizeIdentification(
                         candidate.identification_number,
                       );
-                      const availability = candidate.holidays.find(
-                        (h) =>
-                          h.holiday_id === selectedHoliday?.holiday_id &&
-                          h.holiday_date === selectedHoliday?.holiday_date,
+                      const availability = findHolidayAvailability(
+                        candidate,
+                        selectedHoliday?.holiday_id,
+                        selectedHoliday?.holiday_date,
                       );
                       const isRegistered =
                         availability?.already_registered ?? false;
@@ -845,9 +839,7 @@ export const Holiday = ({
                     icon={showManualForm ? <X size={14} /> : <Plus size={14} />}
                     onClick={() => {
                       setShowManualForm((prev) => !prev);
-                      setManualSearchInput("");
-                      setManualSearchQuery("");
-                      setManualFormError(null);
+                      resetManualForm();
                     }}
                     className="rounded-md! border border-slate-300 bg-white! px-3! py-1.5! text-xs! text-slate-700! dark:border-neutral-600 dark:bg-neutral-800! dark:text-slate-200!"
                   />
@@ -867,6 +859,9 @@ export const Holiday = ({
                             setManualSearchInput(e.target.value);
                             setManualFormError(null);
                           }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") e.preventDefault();
+                          }}
                         />
 
                         {GetCollaboratorsQuery.isFetching && (
@@ -882,7 +877,12 @@ export const Holiday = ({
                         {GetCollaboratorsQuery.isError && (
                           <Alert
                             type="error"
-                            message="No se pudo buscar colaboradores por nombre. Intente nuevamente."
+                            message={
+                              getMappedError(
+                                GetCollaboratorsQuery.error as unknown as ApiErrorResponse,
+                              ).description ||
+                              "No se pudo buscar colaboradores por nombre. Intente nuevamente."
+                            }
                           />
                         )}
 
@@ -940,13 +940,7 @@ export const Holiday = ({
                           </div>
                           <button
                             type="button"
-                            onClick={() => {
-                              setFoundManualCollaborator(null);
-                              setManualSearchInput("");
-                              setManualSearchQuery("");
-                              setManualObservation("");
-                              setManualFormError(null);
-                            }}
+                            onClick={resetManualForm}
                             aria-label="Quitar colaborador manual"
                             className="rounded-full p-1.5 text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-white/15"
                           >
@@ -975,7 +969,7 @@ export const Holiday = ({
                             type="button"
                             size="small"
                             label="Agregar a la lista"
-                            icon={<Search size={14} />}
+                            icon={<Plus size={14} />}
                             onClick={handleAddManualContingency}
                             className="rounded-md! bg-alpac-primary-500 px-3! py-1.5! text-xs! text-white!"
                           />

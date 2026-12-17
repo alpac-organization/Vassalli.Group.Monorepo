@@ -1,6 +1,8 @@
 import type { EnumType } from "@app/shared/types/enum.type";
 import { resolveEnumEntry, resolveEnumValue } from "@app/shared/utils/enum.utils";
 
+export type DeductionPaymentStatusCode = "Paid" | "Pending" | "Held";
+
 export const DeductionPaymentStatusEnum: Record<string, EnumType> = {
   Paid: { value: 1, label: "Pagado" },
   Pending: { value: 2, label: "Pendiente" },

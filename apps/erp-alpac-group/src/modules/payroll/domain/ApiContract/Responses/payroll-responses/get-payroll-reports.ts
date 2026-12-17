@@ -1,5 +1,6 @@
 import type { CurrencyCode } from "@app/core/enums/currency.enum";
 import type { ChristmasBonusAdvanceStatusCode } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/generate-report-payroll";
+import type { DeductionPaymentStatusCode } from "@app/modules/payroll/domain/enums/deduction-enums/deduction-payment-status.enum";
 import type { PermissionType } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/permission.types";
 
 export interface GetPayrollReportsAccumulatedResponse {
@@ -492,8 +493,6 @@ export interface DepreciationMonthReport {
   total_net_amount: number;
   items: DepreciationItemApi[];
 }
-
-export type DeductionPaymentStatusCode = "Paid" | "Pending" | "Held";
 
 export interface IndemnificationReportItem {
   collaborator_id: string;

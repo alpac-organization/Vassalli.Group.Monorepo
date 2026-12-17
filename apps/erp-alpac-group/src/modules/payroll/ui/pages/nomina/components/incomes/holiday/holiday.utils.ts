@@ -2,6 +2,7 @@ import dayjs from "dayjs";
 import type { CreateIncomeHolidayRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/create-income.request";
 import type {
   BiometricHolidayCandidateResponse,
+  ExemptHolidayAvailabilityResponse,
   ExemptHolidayCandidateResponse,
 } from "@app/modules/payroll/domain/ApiContract/Responses/incomes-responses/get-payroll-holiday-management.response";
 import type {
@@ -22,6 +23,17 @@ export function normalizeSearchText(value?: string | null): string {
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase()
     .trim();
+}
+
+export function findHolidayAvailability(
+  candidate: ExemptHolidayCandidateResponse,
+  holidayId?: string,
+  holidayDate?: string,
+): ExemptHolidayAvailabilityResponse | undefined {
+  if (!holidayId || !holidayDate) return undefined;
+  return candidate.holidays.find(
+    (h) => h.holiday_id === holidayId && h.holiday_date === holidayDate,
+  );
 }
 
 export function getReplacementDateBounds(
@@ -119,10 +131,10 @@ export function buildHolidayIncomePayload(params: {
   }
 
   for (const candidate of exemptCandidates) {
-    const availability = candidate.holidays.find(
-      (h) =>
-        h.holiday_id === context.holiday.holiday_id &&
-        h.holiday_date === context.holiday.holiday_date,
+    const availability = findHolidayAvailability(
+      candidate,
+      context.holiday.holiday_id,
+      context.holiday.holiday_date,
     );
     if (availability?.already_registered) continue;
 

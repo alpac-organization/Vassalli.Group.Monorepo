@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { FormProvider, Controller, useForm } from "react-hook-form";
+import { FormProvider, Controller, useForm, useWatch } from "react-hook-form";
 import { Button, Dropdown, RadioButton } from "@alpac/design-system";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useIncomes } from "@app/modules/payroll/ui/hooks/incomes/useIncomes";
@@ -61,6 +61,13 @@ const transition = {
 const loadMotionFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
 
+const INCOMES_TYPES: IncomeTypeEnum[] = [
+  IncomeTypeEnum.INCOME_OVERTIME,
+  IncomeTypeEnum.INCOME_COMMISSION,
+  IncomeTypeEnum.INCOME_BONUS,
+  IncomeTypeEnum.INCOME_HOLIDAY,
+];
+
 export const CreateIncomeForm = ({
   payrollId,
   branchId,
@@ -101,12 +108,7 @@ export const CreateIncomeForm = ({
     },
   });
 
-  const INCOMES_TYPES = [
-    IncomeTypeEnum.INCOME_OVERTIME,
-    IncomeTypeEnum.INCOME_COMMISSION,
-    IncomeTypeEnum.INCOME_BONUS,
-    IncomeTypeEnum.INCOME_HOLIDAY,
-  ] as IncomeTypeEnum[];
+  const { isDirty, isValid, errors } = methods.formState;
 
   const { GetIncomeTypes, CreateIncome } = useIncomes({
     incomesTypesPayload: { company_id: companyId! },
@@ -140,12 +142,30 @@ export const CreateIncomeForm = ({
     [apiIncomeTypeOptions],
   );
 
-  const incomeTypeId = methods.watch("type_income_id");
-  const overtimeIncomePayload = methods.watch("overtime_income_data");
-  const overtimeManualPayload = methods.watch("overtime_payload");
-  const holidayIncomePayload = methods.watch("holiday_income_data");
-  const commissionIncomePayload = methods.watch("commissions_payload");
-  const bonusIncomePayload = methods.watch("bonus_payload");
+  const incomeTypeId = useWatch({
+    control: methods.control,
+    name: "type_income_id",
+  });
+  const overtimeIncomePayload = useWatch({
+    control: methods.control,
+    name: "overtime_income_data",
+  });
+  const overtimeManualPayload = useWatch({
+    control: methods.control,
+    name: "overtime_payload",
+  });
+  const holidayIncomePayload = useWatch({
+    control: methods.control,
+    name: "holiday_income_data",
+  });
+  const commissionIncomePayload = useWatch({
+    control: methods.control,
+    name: "commissions_payload",
+  });
+  const bonusIncomePayload = useWatch({
+    control: methods.control,
+    name: "bonus_payload",
+  });
 
   const selectedIncomeTypeCode = useMemo(() => {
     return allIncomeTypeOptions.find((opt) => opt.id === incomeTypeId)?.code;
@@ -184,15 +204,8 @@ export const CreateIncomeForm = ({
   useEffect(() => {
     if (!isHolidayType) {
       methods.setValue("holiday_income_data", undefined);
-      setIsHolidaySelectionValid(false);
     }
   }, [isHolidayType, methods]);
-
-  useEffect(() => {
-    if (!isOvertimeType) {
-      setSelectedInputMethod("manualEntry");
-    }
-  }, [isOvertimeType]);
 
   useEffect(() => {
     if (!isOvertimeType) return;
@@ -278,6 +291,7 @@ export const CreateIncomeForm = ({
     (rows: CreateIncomeHolidayRequest[], isValid: boolean) => {
       methods.setValue("holiday_income_data", rows, {
         shouldDirty: rows.length > 0,
+        shouldValidate: true,
       });
       setIsHolidaySelectionValid(isValid);
     },
@@ -326,19 +340,13 @@ export const CreateIncomeForm = ({
           return;
         }
 
-        const {
-          description: _description,
-          identification_number: _id,
-          ...overtimeRest
-        } = rest;
-
         await CreateIncome.mutateAsync(
           {
-            company_id: overtimeRest.company_id,
-            module_code: overtimeRest.module_code,
-            branch_id: overtimeRest.branch_id,
-            payroll_id: overtimeRest.payroll_id,
-            type_income_id: overtimeRest.type_income_id,
+            company_id: rest.company_id,
+            module_code: rest.module_code,
+            branch_id: rest.branch_id,
+            payroll_id: rest.payroll_id,
+            type_income_id: rest.type_income_id,
             overtime_income_data: validated.rows,
           },
           {
@@ -362,19 +370,13 @@ export const CreateIncomeForm = ({
         return;
       }
 
-      const {
-        description: _description,
-        identification_number: _id,
-        ...overtimeRest
-      } = rest;
-
       await CreateIncome.mutateAsync(
         {
-          company_id: overtimeRest.company_id,
-          module_code: overtimeRest.module_code,
-          branch_id: overtimeRest.branch_id,
-          payroll_id: overtimeRest.payroll_id,
-          type_income_id: overtimeRest.type_income_id,
+          company_id: rest.company_id,
+          module_code: rest.module_code,
+          branch_id: rest.branch_id,
+          payroll_id: rest.payroll_id,
+          type_income_id: rest.type_income_id,
           overtime_income_data: validated.rows,
         },
         {
@@ -399,19 +401,13 @@ export const CreateIncomeForm = ({
         return;
       }
 
-      const {
-        description: _description,
-        identification_number: _id,
-        ...holidayRest
-      } = rest;
-
       await CreateIncome.mutateAsync(
         {
-          company_id: holidayRest.company_id,
-          module_code: holidayRest.module_code,
-          branch_id: holidayRest.branch_id,
-          payroll_id: holidayRest.payroll_id,
-          type_income_id: holidayRest.type_income_id,
+          company_id: rest.company_id,
+          module_code: rest.module_code,
+          branch_id: rest.branch_id,
+          payroll_id: rest.payroll_id,
+          type_income_id: rest.type_income_id,
           holiday_income_data: validated.rows,
         },
         {
@@ -527,8 +523,8 @@ export const CreateIncomeForm = ({
 
   const isSubmitDisabled =
     CreateIncome.isPending ||
-    !methods.formState.isDirty ||
-    !methods.formState.isValid ||
+    !isDirty ||
+    !isValid ||
     !selectedIncomeTypeCode ||
     isSubsidyType ||
     (isOvertimeType && !(hasOvertimeExcelData || hasValidOvertimeManual)) ||
@@ -554,14 +550,17 @@ export const CreateIncomeForm = ({
             appearance="dark"
             value={field.value}
             onChange={(value) => {
+              if (value === field.value) return;
               field.onChange(value);
               setFoundCollaborator(null);
+              setIsHolidaySelectionValid(false);
+              setSelectedInputMethod("manualEntry");
             }}
             options={allIncomeTypeOptions.map((opt) => ({
               value: opt.id,
               label: opt.label,
             }))}
-            error={methods.formState.errors.type_income_id?.message}
+            error={errors.type_income_id?.message}
             labelClassName={labelClassName}
             valueClassName={labelClassName}
             className={inputClassName}

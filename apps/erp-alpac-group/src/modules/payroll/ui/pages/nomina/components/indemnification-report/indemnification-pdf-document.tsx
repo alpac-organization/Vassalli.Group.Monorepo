@@ -85,7 +85,9 @@ export function IndemnificationPdfDocument({
     <TabularPayrollPdfDocument
       title="Reporte de Provisión de Indemnización"
       branchName={branchName}
-      periodLabel={buildPeriodSubtitle(startDate, endDate)}
+      periodLabel={
+        buildPeriodSubtitle(startDate, endDate) || "Última nómina con provisión"
+      }
       logoUrl={logoUrl}
       emptyMessage="No se encontraron registros de indemnización para los filtros seleccionados."
       columns={COLUMNS}
