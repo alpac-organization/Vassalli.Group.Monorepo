@@ -81,7 +81,7 @@ export function CollaboratorProfilePage() {
       ] as TabOption<TabId>[];
 
       if (isAdministrator) {
-         baseTabs.push({ id: "vacation-management" as any, label: "Gestión de Vacaciones" });
+         baseTabs.push({ id: "vacation-management", label: "Gestión de Vacaciones" });
       }
 
       return baseTabs;
