@@ -27,21 +27,63 @@ export interface ReceptionEntranceInformation extends ReceptionEntranceDetail {
 	reception_transport_entrance_information?: ReceptionTransportEntranceDto | null;
 }
 
+export interface CustomerDto {
+	customer_id?: string | null;
+	cif_code?: string | null;
+	legal_name?: string | null;
+	trade_name?: string | null;
+	identification_number?: string | null;
+	customer_type?: string | null;
+	tax_regime?: string | null;
+}
+
+export interface MerchandiseDetailDto {
+	merchandise_id?: string | null;
+	merchandise_name?: string | null;
+	merchandise_presentation_id?: string | null;
+	merchandise_presentation_name?: string | null;
+	merchandise_description?: string | null;
+	quantity?: number | null;
+	weight?: number | null;
+	package_count?: number | null;
+}
+
+export interface OperationalOrderConsigneeDetail {
+	operational_order_consignee_id?: string | null;
+	customer_id?: string | null;
+	customer_name?: string | null;
+	customer_cif?: string | null;
+	customer?: CustomerDto | null;
+	merchandises?: MerchandiseDetailDto[] | null;
+}
+
+export interface ConsolidatedSiblingDetail {
+	operation_order_id?: string | null;
+	document_number?: string | null;
+	status?: OperationalOrderStatusType | null;
+	is_alerted?: boolean | null;
+}
+
 export interface GetOperationalOrderDetailResponse {
 	operation_order_id?: string | null;
 	po_code?: string | null;
 	status?: OperationalOrderStatusType | null;
 	is_alerted?: boolean | null;
-	is_consolidated: boolean | null;
+	is_consolidated?: boolean | null;
 	description?: string | null;
-	policy_number?: string | null;
 	document_number?: string | null;
 	document_type?: DocumentType | number | string | null;
-	weight?: number | null;
-	packages_count?: number | null;
+	total_weight?: number | null;
+	total_packages_count?: number | null;
 	shipping_company?: string | null;
-	consignee?: string | null;
 	sender?: string | null;
+	is_in_transit?: boolean | null;
+	agency_id?: string | null;
+	agency_name?: string | null;
+	consignees?: OperationalOrderConsigneeDetail[] | null;
+	consignees_count?: number | null;
+	billing_mode?: string | null;
+	consolidated_group?: ConsolidatedSiblingDetail[] | null;
 	customer_information?: CustomerInformation | null;
 	cost_center_information?: CostCenterInformation | null;
 	reception_entrance_information?: ReceptionEntranceInformation | null;

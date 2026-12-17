@@ -1,9 +1,10 @@
 import { useMemo } from "react";
-import { Modal } from "@alpac/design-system";
+import { Badges, Modal } from "@alpac/design-system";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useOperationalOrders } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useOperationalOrders";
 import { parseOperationalOrderAdditionalData } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-order-detail-response";
+import { getOperationalOrderStatusLabel } from "@app/modules/warehouse/domain/enums/warehouse-managua/operational-order-status.enum";
 import type { OperationalOrderDetailModalProps } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/types/operational-order-detail-modal.types";
 import { OperationalOrderDetailBody } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/operational-order-detail-body";
 import {
@@ -82,8 +83,19 @@ export function OperationalOrderDetailModal({
 			isOpen={isOpen && Boolean(orderId)}
 			onClose={onClose}
 			variant="default"
-			size="7xl"
-			title={buildDetailModalTitle(detail?.po_code)}
+			size="5xl"
+			title={
+				<div className="flex items-center gap-3">
+					<span>{buildDetailModalTitle(detail?.po_code)}</span>
+					{detail?.status != null && (
+						<Badges
+							label={getOperationalOrderStatusLabel(detail.status)}
+							color="warning"
+							className="bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800 w-fit! px-2.5! py-0.5! text-xs font-semibold"
+						/>
+					)}
+				</div>
+			}
 			description="Consulta la información general, cliente, centro de costo y recepción asociada a la orden."
 			panelClassName={[
 				"flex max-h-[min(94dvh,50rem)] flex-col overflow-hidden",

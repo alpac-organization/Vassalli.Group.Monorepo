@@ -1,12 +1,9 @@
-import { Badges, ContextMenu, type ContextMenuItem, type TableColumn } from "@alpac/design-system";
+import { Badges, type TableColumn } from "@alpac/design-system";
 import type { OperationalOrderListItem } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-orders-response";
 import { getOperationalOrderStatusLabel } from "@app/modules/warehouse/domain/enums/warehouse-managua/operational-order-status.enum";
 import { TransportDocuments, type TransportDocumentType } from "@app/core/enums/document.enum";
 import type { GetOperationsColumnsProps } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operations-table/operation-columns.types";
-import { AlertTriangle, Layers } from "lucide-react";
-
-const contextMenuButton =
-	"rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
+import { AlertTriangle, Eye, Layers } from "lucide-react";
 
 // Traducción de billing_mode (DucaBillingMode)
 const BILLING_MODE_LABELS: Record<string, string> = {
@@ -14,7 +11,7 @@ const BILLING_MODE_LABELS: Record<string, string> = {
 	PerClient: "Por Cliente",
 };
 
-function translateBillingMode(value: string | null | undefined): string {
+export function translateBillingMode(value: string | null | undefined): string {
 	if (!value) return "—";
 	return BILLING_MODE_LABELS[value] ?? value;
 }
@@ -36,7 +33,7 @@ function getConsolidatedGroupColor(receptionCode: string | null | undefined): st
 	return CONSOLIDATED_GROUP_COLORS[hash % CONSOLIDATED_GROUP_COLORS.length];
 }
 
-export function getOperationsColumns({ onViewDetail, onUpdateInfo }: GetOperationsColumnsProps): TableColumn<OperationalOrderListItem>[] {
+export function getOperationsColumns({ onViewDetail }: GetOperationsColumnsProps): TableColumn<OperationalOrderListItem>[] {
 
 	return [
 		{
@@ -129,26 +126,17 @@ export function getOperationsColumns({ onViewDetail, onUpdateInfo }: GetOperatio
 		{
 			key: "actions",
 			label: "Acciones",
-			render: (row) => {
-
-				const items: ContextMenuItem[] = [
-					{
-						label: "Ver detalle",
-						onClick: () => onViewDetail?.(row),
-					},
-					{
-						label: "Registrar / Actualizar",
-						onClick: () => onUpdateInfo?.(row),
-					},
-				];
-
-				return (
-					<ContextMenu
-						items={items}
-						triggerClassName={contextMenuButton}
-					/>
-				)
-			}
+			render: (row) => (
+				<button
+					type="button"
+					onClick={() => onViewDetail?.(row)}
+					className="inline-flex items-center justify-center rounded-md w-9 h-9 border border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-200"
+					aria-label="Ver detalle"
+					title="Ver detalle"
+				>
+					<Eye size={16} />
+				</button>
+			),
 		},
 	];
 }
