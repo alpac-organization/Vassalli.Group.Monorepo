@@ -3,20 +3,69 @@ import type { OperationalOrderListItem } from "@app/modules/warehouse/domain/Api
 import { getOperationalOrderStatusLabel } from "@app/modules/warehouse/domain/enums/warehouse-managua/operational-order-status.enum";
 import { TransportDocuments, type TransportDocumentType } from "@app/core/enums/document.enum";
 import type { GetOperationsColumnsProps } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operations-table/operation-columns.types";
+import { AlertTriangle, Layers } from "lucide-react";
 
 const contextMenuButton =
 	"rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
+
+// Traducción de billing_mode (DucaBillingMode)
+const BILLING_MODE_LABELS: Record<string, string> = {
+	ByAgency: "Por Agencia",
+	PerClient: "Por Cliente",
+};
+
+function translateBillingMode(value: string | null | undefined): string {
+	if (!value) return "—";
+	return BILLING_MODE_LABELS[value] ?? value;
+}
+
+// 4 colores por grupo de recepción (ciclo por hash del reception_code)
+const CONSOLIDATED_GROUP_COLORS = [
+	"bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/40 dark:text-blue-300 dark:border-blue-800",
+	"bg-violet-100 text-violet-700 border-violet-200 dark:bg-violet-900/40 dark:text-violet-300 dark:border-violet-800",
+	"bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-800",
+	"bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800",
+];
+
+function getConsolidatedGroupColor(receptionCode: string | null | undefined): string {
+	if (!receptionCode) return CONSOLIDATED_GROUP_COLORS[0];
+	let hash = 0;
+	for (let i = 0; i < receptionCode.length; i++) {
+		hash = (hash * 31 + receptionCode.charCodeAt(i)) >>> 0;
+	}
+	return CONSOLIDATED_GROUP_COLORS[hash % CONSOLIDATED_GROUP_COLORS.length];
+}
 
 export function getOperationsColumns({ onViewDetail, onUpdateInfo }: GetOperationsColumnsProps): TableColumn<OperationalOrderListItem>[] {
 
 	return [
 		{
+			key: "reception_code",
+			label: "Código Recepción",
+			render: (row) => (
+				<span className="font-semibold text-slate-800 dark:text-slate-100">
+					{row.reception_code || "—"}
+				</span>
+			),
+		},
+		{
 			key: "po_code",
 			label: "Código OP",
 			render: (row) => (
-				<span className="font-semibold text-slate-800 dark:text-slate-100">
-					{row.po_code}
-				</span>
+				<div className="flex flex-col gap-1">
+					{row.is_consolidated && (
+						<span
+							className={`inline-flex items-center gap-1 w-fit px-1.5 py-0.5 rounded text-[10px] font-semibold border ${getConsolidatedGroupColor(row.reception_code)}`}
+							title="Pertenece a un grupo de documentos de la misma recepción"
+						>
+							<Layers size={10} />
+							Consolidado
+						</span>
+					)}
+					<span className="font-semibold text-slate-800 dark:text-slate-100">
+						{row.po_code}
+					</span>
+				</div>
 			),
 		},
 		{
@@ -29,9 +78,21 @@ export function getOperationsColumns({ onViewDetail, onUpdateInfo }: GetOperatio
 			label: "Tipo Documento",
 			render: (row) => {
 				const documentType = row?.document_type;
-				if (!documentType) return "—";
+				const label =
+					documentType
+						? (TransportDocuments[documentType as TransportDocumentType]?.label ?? "—")
+						: "—";
 				return (
-					TransportDocuments[documentType as TransportDocumentType]?.label ?? "—"
+					<div className="flex items-center gap-1.5">
+						<span>{label}</span>
+						{row.is_alerted && (
+							<AlertTriangle
+								size={14}
+								className="text-amber-500 animate-pulse"
+								aria-label="Alerta"
+							/>
+						)}
+					</div>
 				);
 			},
 		},
@@ -45,7 +106,26 @@ export function getOperationsColumns({ onViewDetail, onUpdateInfo }: GetOperatio
 					className="bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800 px-2.5! py-0.5! text-xs font-semibold"
 				/>
 			),
-		},		
+		},
+		{
+			key: "consignees_count",
+			label: "Consignatarios",
+			render: (row) => row.consignees_count ?? "—",
+		},
+		{
+			key: "billing_mode",
+			label: "Modo Facturación",
+			render: (row) => {
+				if (!row.billing_mode) return "—";
+				return (
+					<Badges
+						label={translateBillingMode(row.billing_mode)}
+						color="transparent"
+						className="bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold"
+					/>
+				);
+			},
+		},
 		{
 			key: "actions",
 			label: "Acciones",

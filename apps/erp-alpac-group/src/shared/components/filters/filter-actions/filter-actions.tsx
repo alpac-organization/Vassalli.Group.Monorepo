@@ -62,20 +62,20 @@ export function FilterActions({
 
    return (
       <>
-         <div ref={applyContainerRef} className="flex flex-col min-w-0 sm:min-w-36">
+         <div ref={applyContainerRef} className="flex flex-col min-w-0 w-full sm:w-auto">
             <Button
                type="submit"
                size="giant"
-               className="w-full! px-6! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+               className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
                label={resolvedApplyLabel}
             />
          </div>
 
-         <div className="flex flex-col min-w-0 sm:min-w-36">
+         <div className="flex flex-col min-w-0 w-full sm:w-auto">
             <Button
                type="button"
                size="giant"
-               className="w-full! px-6! text-[14px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
+               className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
                label={resolvedClearLabel}
                onClick={onClear}
             />
