@@ -18,10 +18,12 @@ import type {
 } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-advance.response";
 import type {
   ChristmasBonusAnnualBatchResultDto,
+  ChristmasBonusCycleDto,
   ChristmasBonusPayBatchResultDto,
   ChristmasBonusSettlementDto,
   GetSettlementsResponse,
 } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-settlement.response";
+import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
 import { cleanParams } from "@app/shared/utils/object.utils";
 
 export class ChristmasBonusServices implements IChristmasBonusServices {
@@ -35,7 +37,6 @@ export class ChristmasBonusServices implements IChristmasBonusServices {
     return `/companies/${companyId}/modules/${moduleCode}/christmas-bonus`;
   }
 
-  // ─── Adelantos ──────────────────────────────────────────────────────────────
 
   async getAdvancePreview(
     payload: GetAdvancePreviewRequest,
@@ -137,6 +138,12 @@ export class ChristmasBonusServices implements IChristmasBonusServices {
     return await this.httpHandler.get<GetSettlementsResponse>(url, {
       params: cleanParams(rest),
     });
+  }
+
+  async getCycles(payload: BaseRequest): Promise<ChristmasBonusCycleDto[]> {
+    const { company_id, module_code } = payload;
+    const url = `${this.getBaseUrl(company_id, module_code)}/cycles`;
+    return await this.httpHandler.get<ChristmasBonusCycleDto[]>(url);
   }
 
   async getSettlementDetails(

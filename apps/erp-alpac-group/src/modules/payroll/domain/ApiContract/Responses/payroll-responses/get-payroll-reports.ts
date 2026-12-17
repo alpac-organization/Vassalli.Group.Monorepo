@@ -420,6 +420,8 @@ export interface ChristmasBonusAccrualRow {
   accumulated_amount: number;         
   accumulated_days: number;
   advances_paid_nio: number;          
+  advances_approved_nio: number;
+  child_support_withholding: number;
   net_available: number;              
 }
 

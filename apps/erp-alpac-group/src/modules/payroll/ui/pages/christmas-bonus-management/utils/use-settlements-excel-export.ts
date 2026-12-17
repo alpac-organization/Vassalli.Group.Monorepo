@@ -42,6 +42,9 @@ export function useSettlementsExcelExport({
         ...(fullName && { full_name: fullName }),
         ...(identification && { identification_number: identification }),
         ...(branchId && { branch_id: branchId }),
+        ...(filters.period_end_year !== "all" && {
+          period_end_year: Number(filters.period_end_year),
+        }),
         ...(filters.type !== "all" && {
           type: filters.type as ChristmasBonusSettlementTypeEnumMap,
         }),

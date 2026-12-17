@@ -1,3 +1,4 @@
+import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
 import type { ApproveAdvanceRequest, GetAdvanceDetailsRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/advance-action.request";
 import type { CalculateAnnualSettlementRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/calculate-annual-settlement.request";
 import type { CancelAdvanceRequest } from "@app/modules/payroll/domain/ApiContract/Requests/christmas-bonus-requests/cancel-advance.request";
@@ -16,6 +17,7 @@ import type {
 } from "@app/modules/payroll/domain/ApiContract/Responses/christmas-bonus-responses/christmas-bonus-advance.response";
 import type {
   ChristmasBonusAnnualBatchResultDto,
+  ChristmasBonusCycleDto,
   ChristmasBonusPayBatchResultDto,
   ChristmasBonusSettlementDto,
   GetSettlementsResponse,
@@ -50,4 +52,6 @@ export interface IChristmasBonusServices {
   getSettlements(payload: GetSettlementsRequest): Promise<GetSettlementsResponse>;
 
   getSettlementDetails(payload: GetSettlementDetailsRequest): Promise<ChristmasBonusSettlementDto>;
+
+  getCycles(payload: BaseRequest): Promise<ChristmasBonusCycleDto[]>;
 }
