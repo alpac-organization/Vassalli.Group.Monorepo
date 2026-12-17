@@ -3,7 +3,9 @@ import { IncomesServices } from "@app/modules/payroll/infrastructure/services/in
 import { httpHandler } from "@app/core/adapters";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GetIncomeTypesRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/get-income-types.request";
+import type { GetPayrollHolidayManagementRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/get-payroll-holiday-management.request";
 import type { CreateIncomeRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/create-income.request";
+import type { PayrollHolidayManagementResponse } from "@app/modules/payroll/domain/ApiContract/Responses/incomes-responses/get-payroll-holiday-management.response";
 
 const incomeServices = new IncomesServices(httpHandler);
 
@@ -13,10 +15,10 @@ type IncomeTypesResponse = Awaited<
 
 interface useIncomesProps {
   incomesTypesPayload?: GetIncomeTypesRequest;
+  holidayManagementPayload?: GetPayrollHolidayManagementRequest;
 }
 
 export function useIncomes(props?: useIncomesProps) {
-
   const queryClient = useQueryClient();
 
   const GetIncomeTypes = useQuery<IncomeTypesResponse, ApiErrorResponse>({
@@ -28,9 +30,27 @@ export function useIncomes(props?: useIncomesProps) {
     retry: 1,
   });
 
+  const holidayPayload = props?.holidayManagementPayload;
+  const GetPayrollHolidayManagement = useQuery<
+    PayrollHolidayManagementResponse,
+    ApiErrorResponse
+  >({
+    queryKey: ["payroll-holiday-management", holidayPayload],
+    queryFn: () => incomeServices.GetPayrollHolidayManagement(holidayPayload!),
+    enabled: Boolean(
+      holidayPayload?.company_id &&
+        holidayPayload?.module_code &&
+        holidayPayload?.branch_id &&
+        holidayPayload?.payroll_id,
+    ),
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+
   const CreateIncome = useMutation<void, ApiErrorResponse, CreateIncomeRequest>(
     {
-      mutationFn: (payload: CreateIncomeRequest) => incomeServices.CreateIncome(payload),
+      mutationFn: (payload: CreateIncomeRequest) =>
+        incomeServices.CreateIncome(payload),
       onSuccess: (_data, variables) => {
         queryClient.invalidateQueries({
           queryKey: [
@@ -39,9 +59,12 @@ export function useIncomes(props?: useIncomesProps) {
             variables.module_code,
           ],
         });
+        queryClient.invalidateQueries({
+          queryKey: ["payroll-holiday-management"],
+        });
       },
     },
   );
 
-  return { GetIncomeTypes, CreateIncome };
+  return { GetIncomeTypes, GetPayrollHolidayManagement, CreateIncome };
 }

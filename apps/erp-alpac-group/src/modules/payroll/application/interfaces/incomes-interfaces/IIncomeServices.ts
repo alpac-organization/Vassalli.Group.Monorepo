@@ -1,6 +1,8 @@
 import type { CreateIncomeRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/create-income.request";
 import type { GetIncomeTypesRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/get-income-types.request";
+import type { GetPayrollHolidayManagementRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/get-payroll-holiday-management.request";
 import type { IncomesTypesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/incomes-responses/incomes-types.response";
+import type { PayrollHolidayManagementResponse } from "@app/modules/payroll/domain/ApiContract/Responses/incomes-responses/get-payroll-holiday-management.response";
 
 /**
  * @interface IIncomesServices
@@ -26,4 +28,12 @@ export interface IIncomesServices {
     * @throws {Error} Si hay un error en la solicitud.
     */
    CreateIncome(payload: CreateIncomeRequest): Promise<void>;
+
+   /**
+    * @method GetPayrollHolidayManagement
+    * @description Obtiene los feriados del período, candidatos biométricos, exentos y feriados ya registrados.
+    */
+   GetPayrollHolidayManagement(
+      payload: GetPayrollHolidayManagementRequest,
+   ): Promise<PayrollHolidayManagementResponse>;
 }

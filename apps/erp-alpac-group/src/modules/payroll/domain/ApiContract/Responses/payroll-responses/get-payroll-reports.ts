@@ -131,6 +131,7 @@ export interface PayrollRowCollaborator {
   inss_number: string | null;
   bank_account: string | null;
   work_area: string | null;
+  cost_center?: string | null;
   job_position: string | null;
   entry_date: string | null;
 }
@@ -146,9 +147,16 @@ export interface PayrollRow extends PayrollRowAmounts {
 
 export interface PayrollRowTotals extends PayrollRowAmounts { rows: number; }
 
+export interface PayrollRowsCostCenter {
+  cost_center_name: string;
+  rows: PayrollRow[];
+  totals: PayrollRowTotals;
+}
+
 export interface PayrollRowsArea {
   area_name: string;                    
   rows: PayrollRow[];
+  cost_centers?: PayrollRowsCostCenter[];
   totals: PayrollRowTotals;
 }
 
@@ -163,6 +171,8 @@ export interface PayrollRowsReport {
 
 export interface ConsolidatedAreaRowApi {
   area_name: string;
+  cost_center_name?: string | null;
+  cost_centers?: ConsolidatedAreaRowApi[];
   ordinary_salary: number;
   fixed_travel: number;
   vacations: number;
@@ -235,6 +245,7 @@ export interface VacationAccrualAreaRowApi {
   collaborator_id: string;
   collaborator_code: string | null;
   full_name: string;
+  cost_center?: string | null;
   entry_date: string | null;
   monthly_salary: number;           
   antique: number;
@@ -260,11 +271,21 @@ export interface VacationAccrualTotalsApi {
   indemnification_years: number;
   indemnification_value: number;
 }
+export interface VacationAccrualCostCenterApi {
+  cost_center_name: string;
+  rows: VacationAccrualAreaRowApi[];
+  totals: VacationAccrualTotalsApi;
+}
 export interface VacationAccrualByAreaReport {
   branch_name: string | null;
   start_date: string;
   end_date: string;
-  areas: { area_name: string; rows: VacationAccrualAreaRowApi[]; totals: VacationAccrualTotalsApi }[];
+  areas: {
+    area_name: string;
+    rows: VacationAccrualAreaRowApi[];
+    cost_centers?: VacationAccrualCostCenterApi[];
+    totals: VacationAccrualTotalsApi;
+  }[];
   totals: VacationAccrualTotalsApi;
 }
 
@@ -283,6 +304,7 @@ export interface VacationControlCollaboratorApi {
   collaborator_id: string;
   collaborator_code: string | null;
   full_name: string;
+  cost_center?: string | null;
   beginning_balance: number | null; 
   final_balance: number | null;
   permits: VacationPermitApi[];     
@@ -299,11 +321,21 @@ export interface VacationControlTotalsApi {
   final_balance: number;
   days: number;                    
 }
+export interface VacationControlCostCenterApi {
+  cost_center_name: string;
+  collaborators: VacationControlCollaboratorApi[];
+  totals: VacationControlTotalsApi;
+}
 export interface VacationControlByAreaReport {
   branch_name: string | null;
   start_date: string;
   end_date: string;
-  areas: { area_name: string; collaborators: VacationControlCollaboratorApi[]; totals: VacationControlTotalsApi }[];
+  areas: {
+    area_name: string;
+    collaborators: VacationControlCollaboratorApi[];
+    cost_centers?: VacationControlCostCenterApi[];
+    totals: VacationControlTotalsApi;
+  }[];
   totals: VacationControlTotalsApi;
 }
 
@@ -461,6 +493,95 @@ export interface DepreciationMonthReport {
   items: DepreciationItemApi[];
 }
 
+export type DeductionPaymentStatusCode = "Paid" | "Pending" | "Held";
+
+export interface IndemnificationReportItem {
+  collaborator_id: string;
+  collaborator_code: string | null;
+  collaborator_full_name: string | null;
+  identification_number: string | null;
+  entry_date: string;
+  area_name: string | null;
+  indemnification_years: number;
+  indemnification_seniority: number;
+  indemnification_value: number;
+}
+
+export interface JudicialSeizureReportItem {
+  payroll_id: string;
+  collaborator_id: string;
+  deduction_id: string;
+  collaborator_code: string | null;
+  collaborator_full_name: string | null;
+  identification_number: string | null;
+  description: string | null;
+  percentage: number | null;
+  amount_deducted: number;
+  amount_deducted_in_dollars: number;
+  total_debt: number;
+  total_paid: number;
+  remaining_balance: number;
+  payment_status: DeductionPaymentStatusCode;
+  currency: CurrencyCode;
+}
+
+export interface ChildSupportGarnishmentReportItem {
+  payroll_id: string;
+  collaborator_id: string;
+  deduction_id: string;
+  collaborator_code: string | null;
+  collaborator_full_name: string | null;
+  identification_number: string | null;
+  description: string | null;
+  seizure_act_number: string | null;
+  start_date: string | null;
+  has_official_letter: boolean;
+  official_letter_number: string | null;
+  beneficiary_name: string | null;
+  is_percentage: boolean;
+  percentage: number | null;
+  amount_deducted: number;
+  amount_deducted_in_dollars: number;
+  total_retained: number;
+  payment_status: DeductionPaymentStatusCode;
+  currency: CurrencyCode;
+}
+
+export interface TravelExpenseTimelineItem {
+  payroll_id: string;
+  start_date: string;
+  end_date: string;
+  collaborator_code: string;
+  collaborator_full_name: string;
+  paid_days: number;
+  transport: number;
+  feeding: number;
+  lodging: number;
+  total_paid: number;
+}
+
+export interface IrRetentionMonthRow {
+  month: number;
+  month_name: string;
+  gross_income: number;
+  inss_laboral: number;
+  taxable_base: number;
+  withheld_ir: number;
+}
+
+export interface IrRetentionCertificateReport {
+  company_name: string;
+  company_ruc: string | null;
+  collaborator_id: string;
+  collaborator_code: string;
+  collaborator_full_name: string;
+  identification_number: string;
+  inss_number: string | null;
+  job_position: string | null;
+  fiscal_year: number;
+  months: IrRetentionMonthRow[];
+}
+
 export interface GetPayrollReportsPayloadResponse {
   accumulated_history: GetPayrollReportsAccumulatedResponse[];
   vacation_accruals_history: GetPayrollReportsVacationAccrualResponse[];
@@ -471,10 +592,11 @@ export interface GetPayrollReportsPayloadResponse {
   christmas_bonus_accruals: ChristmasBonusAccrualRow[];
   depreciation_month: DepreciationMonthReport | null;
   depreciation_history: DepreciationMonthReport[];
-  judicial_seizures: unknown[];
-  child_support_garnishments: unknown[];
-  indemnifications: unknown[];
-  purisimas: unknown[];
+  judicial_seizures: JudicialSeizureReportItem[];
+  child_support_garnishments: ChildSupportGarnishmentReportItem[];
+  indemnifications: IndemnificationReportItem[];
+  travel_expenses_timeline: TravelExpenseTimelineItem[];
+  ir_retention_certificate: IrRetentionCertificateReport | null;
   subsidies_totals: SubsidiesTotals | null;
   payroll_rows: PayrollRowsReport | null;
   consolidated_by_area: ConsolidatedByAreaReport | null;

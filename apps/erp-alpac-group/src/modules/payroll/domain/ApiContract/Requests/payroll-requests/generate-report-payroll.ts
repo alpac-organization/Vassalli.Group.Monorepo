@@ -18,6 +18,9 @@ export interface GenerateReportPayrollRequest extends BaseRequest {
   /** Mes calendario de los reportes de depreciación */
   year?: number;
   month?: number;
+  start_date?: string;
+  end_date?: string;
+  collaborator_id?: string;
 }
 
 export type ReportPayrollType =
@@ -25,16 +28,17 @@ export type ReportPayrollType =
   | "Accumulated"
   | "ChristmasBonusAccrual"
   | "TravelExpenses"
+  | "TravelExpensesTimeline"
   | "InssFortnightly"
   | "InssMonthly"
   | "IrAndSalaryEarned"
+  | "IrRetentionCertificate"
   | "Depreciations"
   | "DepreciationHistory"
   | "Subsidies"
   | "JudicialSeizures"
   | "ChildSupportGarnishments"
   | "Indemnification"
-  | "Purisima"
   | "PayrollRows"
   | "ConsolidatedByArea"
   | "MonthlyRetention"

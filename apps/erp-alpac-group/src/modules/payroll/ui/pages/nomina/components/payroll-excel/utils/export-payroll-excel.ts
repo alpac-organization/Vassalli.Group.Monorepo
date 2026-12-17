@@ -88,7 +88,7 @@ export async function exportPayrollExcel({
     }
   }
 
-  for (const { areaName, items: areaItems, totals: areaTotals, rows: areaCount } of report.areas) {
+  for (const { areaName, items: areaItems, costCenters, totals: areaTotals, rows: areaCount } of report.areas) {
     {
       const row = ws.addRow([areaName.toUpperCase()]);
       const rn = row.number;
@@ -104,18 +104,84 @@ export async function exportPayrollExcel({
       cell.alignment = { horizontal: "left", vertical: "middle" };
     }
 
-    for (const item of areaItems) {
-      const row = ws.addRow(
-        activeColumns.map((col) =>
-          col.getValue ? col.getValue(item) : col.render(item),
-        ),
-      );
-      row.height = 14;
-      for (let c = 1; c <= colCount; c++) {
-        const cell = row.getCell(c);
-        cell.font = { size: 8 };
-        cell.alignment = { vertical: "middle" };
-        cell.border = THIN_BORDER;
+    if (costCenters?.length) {
+      for (const cc of costCenters) {
+        {
+          const row = ws.addRow([
+            `  Centro de Costo: ${cc.costCenterName.toUpperCase()}`,
+          ]);
+          const rn = row.number;
+          ws.mergeCells(rn, 1, rn, colCount);
+          row.height = 15;
+          const cell = row.getCell(1);
+          cell.fill = {
+            type: "pattern",
+            pattern: "solid",
+            fgColor: { argb: C.costCenterHeaderBg },
+          };
+          cell.font = {
+            bold: true,
+            size: 8,
+            color: { argb: C.costCenterHeaderText },
+          };
+          cell.alignment = { horizontal: "left", vertical: "middle" };
+          cell.border = THIN_BORDER;
+        }
+
+        for (const item of cc.items) {
+          const row = ws.addRow(
+            activeColumns.map((col) =>
+              col.getValue ? col.getValue(item) : col.render(item),
+            ),
+          );
+          row.height = 14;
+          for (let c = 1; c <= colCount; c++) {
+            const cell = row.getCell(c);
+            cell.font = { size: 8 };
+            cell.alignment = { vertical: "middle" };
+            cell.border = THIN_BORDER;
+          }
+        }
+
+        {
+          const totals = calcAreaTotalsRaw([cc.totals], activeColumns);
+          const label = `Subtotal ${cc.costCenterName} (${cc.rows} colab.)`;
+          const rowData = activeColumns.map((col, i) =>
+            i === 0 ? label : (totals[col.key] ?? ""),
+          );
+          const row = ws.addRow(rowData);
+          row.height = 14;
+          for (let c = 1; c <= colCount; c++) {
+            const cell = row.getCell(c);
+            cell.fill = {
+              type: "pattern",
+              pattern: "solid",
+              fgColor: { argb: C.costCenterTotalsBg },
+            };
+            cell.font = {
+              bold: true,
+              size: 8,
+              color: { argb: C.costCenterTotalsText },
+            };
+            cell.alignment = { vertical: "middle" };
+            cell.border = THIN_BORDER;
+          }
+        }
+      }
+    } else {
+      for (const item of areaItems) {
+        const row = ws.addRow(
+          activeColumns.map((col) =>
+            col.getValue ? col.getValue(item) : col.render(item),
+          ),
+        );
+        row.height = 14;
+        for (let c = 1; c <= colCount; c++) {
+          const cell = row.getCell(c);
+          cell.font = { size: 8 };
+          cell.alignment = { vertical: "middle" };
+          cell.border = THIN_BORDER;
+        }
       }
     }
 

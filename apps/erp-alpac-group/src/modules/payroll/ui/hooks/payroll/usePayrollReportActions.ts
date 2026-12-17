@@ -5,14 +5,9 @@ import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Reques
 import { PayrollServices } from "@app/modules/payroll/infrastructure/services/payroll-services/PayrollServices";
 import type { getSignaturesForPayroll } from "@app/modules/payroll/ui/pages/nomina/components/check-pdf/utils/getSignatures";
 import type { PayrollActionValue } from "@app/modules/payroll/ui/pages/nomina/types/payroll-actions.types";
-import { downloadBackendPayrollPdf } from "@app/modules/payroll/ui/pages/nomina/utils/download-backend-payroll-pdf";
 import type { PayrollReportFilters } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-filters";
-import {
-  isBackendPdfAction,
-  PAYROLL_REPORT_DEFINITIONS,
-} from "@app/modules/payroll/ui/hooks/payroll/reports/payroll-report-registry";
+import { PAYROLL_REPORT_DEFINITIONS } from "@app/modules/payroll/ui/hooks/payroll/reports/payroll-report-registry";
 import type {
-  BackendPdfAction,
   PayrollReportContext,
   PayrollReportFormat,
   ReportRunner,
@@ -103,39 +98,8 @@ export function usePayrollReportActions({
     [companyId, moduleCode, filters, hasPayrollData, onError],
   );
 
-  const downloadBackendPdf = useCallback(
-    async (action: BackendPdfAction) => {
-      if (!companyId || !moduleCode) return;
-
-      setIsGenerating(true);
-      try {
-        await downloadBackendPayrollPdf({
-          action,
-          companyId,
-          moduleCode,
-          branchId: filters.branch_id,
-          payrollId: filters.payroll_id,
-          identificationNumber: filters.identification_number,
-          areaId: filters.area_id,
-          startDate: timelineStartDate,
-          endDate: timelineEndDate,
-        });
-      } catch (error) {
-        onError(
-          getApiErrorMessage(error) ??
-            "Ocurrió un error al descargar el reporte PDF desde el servidor.",
-        );
-      } finally {
-        setIsGenerating(false);
-      }
-    },
-    [companyId, moduleCode, filters, timelineStartDate, timelineEndDate, onError],
-  );
-
   const runAction = useCallback(
     async (action: PayrollActionValue, format: PayrollReportFormat) => {
-      if (isBackendPdfAction(action)) return downloadBackendPdf(action);
-
       const context: PayrollReportContext = {
         isPdf: format === "pdf",
         branch: branchName ?? "",
@@ -144,6 +108,8 @@ export function usePayrollReportActions({
         typePayroll,
         startDate,
         endDate,
+        timelineStartDate,
+        timelineEndDate,
         visibleKeys,
         signatures,
         filters,
@@ -157,7 +123,6 @@ export function usePayrollReportActions({
     },
     [
       runReport,
-      downloadBackendPdf,
       filters,
       onError,
       typePayroll,
@@ -165,6 +130,8 @@ export function usePayrollReportActions({
       branchName,
       startDate,
       endDate,
+      timelineStartDate,
+      timelineEndDate,
       visibleKeys,
       signatures,
     ],

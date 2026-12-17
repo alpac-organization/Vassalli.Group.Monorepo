@@ -20,16 +20,16 @@ import {
   validateOvertimeIncomePayload,
 } from "@app/modules/payroll/ui/pages/nomina/components/incomes/utils/parse-overtime-income-excel";
 
-import {
-  parseHolidayIncomeExcel,
-  validateHolidayIncomePayload,
-} from "@app/modules/payroll/ui/pages/nomina/components/incomes/utils/parse-holiday-income-excel";
+import { validateHolidayIncomePayload } from "@app/modules/payroll/ui/pages/nomina/components/incomes/holiday/holiday.utils";
 
 import type {
   CreateIncomeFormProps,
   IncomeTypeOption,
 } from "@app/modules/payroll/ui/pages/nomina/components/incomes/create-income-form/create-income-form.types";
-import type { CreateIncomeRequest } from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/create-income.request";
+import type {
+  CreateIncomeHolidayRequest,
+  CreateIncomeRequest,
+} from "@app/modules/payroll/domain/ApiContract/Requests/incomes-requests/create-income.request";
 import type { IncomesTypesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/incomes-responses/incomes-types.response";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GetCollaboratorProfileDetailsResponse } from "@app/modules/payroll/domain/ApiContract/Responses/collaborator-responses/get-collaborator-profile.response";
@@ -71,7 +71,7 @@ export const CreateIncomeForm = ({
   const { companyId, moduleCode, identificationNumber, role } = useUserStore();
   const { getMappedError } = useMappedError();
   const [overtimeFileKey, setOvertimeFileKey] = useState(0);
-  const [holidayFileKey, setHolidayFileKey] = useState(0);
+  const [isHolidaySelectionValid, setIsHolidaySelectionValid] = useState(false);
   const [foundCollaborator, setFoundCollaborator] =
     useState<GetCollaboratorProfileDetailsResponse | null>(null);
   const [selectedInputMethod, setSelectedInputMethod] = useState<
@@ -144,7 +144,6 @@ export const CreateIncomeForm = ({
   const overtimeIncomePayload = methods.watch("overtime_income_data");
   const overtimeManualPayload = methods.watch("overtime_payload");
   const holidayIncomePayload = methods.watch("holiday_income_data");
-  const holidayManualPayload = methods.watch("holiday_payload");
   const commissionIncomePayload = methods.watch("commissions_payload");
   const bonusIncomePayload = methods.watch("bonus_payload");
 
@@ -165,8 +164,7 @@ export const CreateIncomeForm = ({
     isCommissionType ||
     isBonusType ||
     isSubsidyType ||
-    ((isOvertimeType || isHolidayType) &&
-      selectedInputMethod === "manualEntry");
+    (isOvertimeType && selectedInputMethod === "manualEntry");
 
   useEffect(() => {
     methods.setValue("payroll_id", payrollId);
@@ -186,15 +184,15 @@ export const CreateIncomeForm = ({
   useEffect(() => {
     if (!isHolidayType) {
       methods.setValue("holiday_income_data", undefined);
-      methods.setValue("holiday_payload", undefined);
+      setIsHolidaySelectionValid(false);
     }
   }, [isHolidayType, methods]);
 
   useEffect(() => {
-    if (!isOvertimeType && !isHolidayType) {
+    if (!isOvertimeType) {
       setSelectedInputMethod("manualEntry");
     }
-  }, [isOvertimeType, isHolidayType]);
+  }, [isOvertimeType]);
 
   useEffect(() => {
     if (!isOvertimeType) return;
@@ -211,22 +209,6 @@ export const CreateIncomeForm = ({
     methods.setValue("overtime_payload", undefined);
     methods.setValue("overtime_income_data", undefined);
   }, [isOvertimeType, selectedInputMethod, methods]);
-
-  useEffect(() => {
-    if (!isHolidayType) return;
-
-    if (selectedInputMethod === "manualEntry") {
-      methods.setValue("holiday_income_data", undefined);
-      methods.setValue("holiday_payload", {
-        identification_number: "",
-        amount_days: 0,
-      });
-      return;
-    }
-
-    methods.setValue("holiday_payload", undefined);
-    methods.setValue("holiday_income_data", undefined);
-  }, [isHolidayType, selectedInputMethod, methods]);
 
   useEffect(() => {
     if (!isCommissionType) {
@@ -255,17 +237,9 @@ export const CreateIncomeForm = ({
         amount_hours: 0,
       });
     }
-
-    if (isHolidayType && selectedInputMethod === "manualEntry") {
-      methods.setValue("holiday_payload", {
-        identification_number: "",
-        amount_days: 0,
-      });
-    }
   }, [
     isCommissionType,
     isOvertimeType,
-    isHolidayType,
     selectedInputMethod,
     methods,
   ]);
@@ -300,34 +274,14 @@ export const CreateIncomeForm = ({
     [methods, onRequestError],
   );
 
-  const handleHolidayFileRemove = useCallback(() => {
-    methods.setValue("holiday_income_data", undefined);
-  }, [methods]);
-
-  const handleHolidayFileSelect = useCallback(
-    async (file: File) => {
-      try {
-        const buffer = await file.arrayBuffer();
-        const result = parseHolidayIncomeExcel(buffer);
-        if (!result.ok) {
-          onRequestError?.(result.error);
-          methods.setValue("holiday_income_data", undefined);
-          setHolidayFileKey((k) => k + 1);
-          return;
-        }
-        methods.setValue("holiday_income_data", result.rows, {
-          shouldValidate: true,
-          shouldDirty: true,
-        });
-      } catch {
-        onRequestError?.(
-          "No se pudo leer el archivo. Intente de nuevo con un .xls o .xlsx válido.",
-        );
-        methods.setValue("holiday_income_data", undefined);
-        setHolidayFileKey((k) => k + 1);
-      }
+  const handleHolidayPayloadChange = useCallback(
+    (rows: CreateIncomeHolidayRequest[], isValid: boolean) => {
+      methods.setValue("holiday_income_data", rows, {
+        shouldDirty: rows.length > 0,
+      });
+      setIsHolidaySelectionValid(isValid);
     },
-    [methods, onRequestError],
+    [methods],
   );
 
   const onSubmit = async (data: CreateIncomeRequest) => {
@@ -439,157 +393,6 @@ export const CreateIncomeForm = ({
     }
 
     if (isHolidayType) {
-      if (selectedInputMethod === "manualEntry") {
-        if (!foundCollaborator) {
-          onRequestError?.(
-            "Debe buscar un colaborador para agregar un ingreso",
-          );
-          return;
-        }
-
-        const amountDays = data.holiday_payload?.amount_days;
-        const identificationNumberValue =
-          foundCollaborator.personal_information?.identification_number
-            ?.replace(/-/g, "")
-            .toUpperCase() ?? "";
-
-        const manualRows = [
-          {
-            identification_number: identificationNumberValue,
-            amount_days: Number(amountDays) || 0,
-          },
-        ];
-
-        const validated = validateHolidayIncomePayload(manualRows);
-        if (!validated.ok) {
-          onRequestError?.(validated.error);
-          return;
-        }
-
-        const {
-          description: _description,
-          identification_number: _id,
-          ...holidayRest
-        } = rest;
-
-        await CreateIncome.mutateAsync(
-          {
-            company_id: holidayRest.company_id,
-            module_code: holidayRest.module_code,
-            branch_id: holidayRest.branch_id,
-            payroll_id: holidayRest.payroll_id,
-            type_income_id: holidayRest.type_income_id,
-            holiday_income_data: validated.rows,
-          },
-          {
-            onSuccess: () => {
-              onRequestSuccess?.("Ingreso registrado correctamente");
-            },
-            onError: (error: ApiErrorResponse) => {
-              const mappedError = getMappedError(error);
-              onRequestError?.(
-                mappedError.description || "Error al registrar el ingreso",
-              );
-            },
-          },
-        );
-        return;
-      }
-
-      const validated = validateHolidayIncomePayload(holiday_income_data);
-      if (!validated.ok) {
-        onRequestError?.(validated.error);
-        return;
-      }
-
-      const {
-        description: _description,
-        identification_number: _id,
-        ...holidayRest
-      } = rest;
-
-      await CreateIncome.mutateAsync(
-        {
-          company_id: holidayRest.company_id,
-          module_code: holidayRest.module_code,
-          branch_id: holidayRest.branch_id,
-          payroll_id: holidayRest.payroll_id,
-          type_income_id: holidayRest.type_income_id,
-          holiday_income_data: validated.rows,
-        },
-        {
-          onSuccess: () => {
-            onRequestSuccess?.("Ingreso registrado correctamente");
-          },
-          onError: (error: ApiErrorResponse) => {
-            const mappedError = getMappedError(error);
-            onRequestError?.(
-              mappedError.description || "Error al registrar el ingreso",
-            );
-          },
-        },
-      );
-      return;
-    }
-
-    if (isHolidayType) {
-      if (selectedInputMethod === "manualEntry") {
-        if (!foundCollaborator) {
-          onRequestError?.(
-            "Debe buscar un colaborador para agregar un ingreso",
-          );
-          return;
-        }
-
-        const amountDays = data.holiday_payload?.amount_days;
-        const identificationNumberValue =
-          foundCollaborator.personal_information?.identification_number
-            ?.replace(/-/g, "")
-            .toUpperCase() ?? "";
-
-        const manualRows = [
-          {
-            identification_number: identificationNumberValue,
-            amount_days: Number(amountDays) || 0,
-          },
-        ];
-
-        const validated = validateHolidayIncomePayload(manualRows);
-        if (!validated.ok) {
-          onRequestError?.(validated.error);
-          return;
-        }
-
-        const {
-          description: _description,
-          identification_number: _id,
-          ...holidayRest
-        } = rest;
-
-        await CreateIncome.mutateAsync(
-          {
-            company_id: holidayRest.company_id,
-            module_code: holidayRest.module_code,
-            branch_id: holidayRest.branch_id,
-            payroll_id: holidayRest.payroll_id,
-            type_income_id: holidayRest.type_income_id,
-            holiday_income_data: validated.rows,
-          },
-          {
-            onSuccess: () => {
-              onRequestSuccess?.("Ingreso registrado correctamente");
-            },
-            onError: (error: ApiErrorResponse) => {
-              const mappedError = getMappedError(error);
-              onRequestError?.(
-                mappedError.description || "Error al registrar el ingreso",
-              );
-            },
-          },
-        );
-        return;
-      }
-
       const validated = validateHolidayIncomePayload(holiday_income_data);
       if (!validated.ok) {
         onRequestError?.(validated.error);
@@ -709,15 +512,9 @@ export const CreateIncomeForm = ({
     !!foundCollaborator &&
     (overtimeManualPayload?.amount_hours ?? 0) > 0;
 
-  const hasValidHolidayManual =
+  const hasHolidayData =
     isHolidayType &&
-    selectedInputMethod === "manualEntry" &&
-    !!foundCollaborator &&
-    (holidayManualPayload?.amount_days ?? 0) > 0;
-
-  const hasHolidayExcelData =
-    isHolidayType &&
-    selectedInputMethod === "excelImport" &&
+    isHolidaySelectionValid &&
     (holidayIncomePayload?.length ?? 0) > 0;
 
   const hasValidCommission =
@@ -735,7 +532,7 @@ export const CreateIncomeForm = ({
     !selectedIncomeTypeCode ||
     isSubsidyType ||
     (isOvertimeType && !(hasOvertimeExcelData || hasValidOvertimeManual)) ||
-    (isHolidayType && !(hasHolidayExcelData || hasValidHolidayManual)) ||
+    (isHolidayType && !hasHolidayData) ||
     (isCommissionType && (!foundCollaborator || !hasValidCommission)) ||
     (isBonusType && (!foundCollaborator || !hasValidBonus));
 
@@ -777,7 +574,7 @@ export const CreateIncomeForm = ({
   const inputMethodSection = (
     <LazyMotion features={loadMotionFeatures} strict>
       <AnimatePresence initial={false}>
-        {(isOvertimeType || isHolidayType) && (
+        {isOvertimeType && (
           <m.div
             key="input-method"
             initial={{ opacity: 0, y: 12, height: 0, overflow: "hidden" }}
@@ -935,28 +732,9 @@ export const CreateIncomeForm = ({
           </m.div>
         )}
 
-        {!!foundCollaborator &&
-          isHolidayType &&
-          selectedInputMethod === "manualEntry" && (
-            <m.div
-              key="holiday-fields"
-              initial={{ opacity: 0, y: 12, height: 0, overflow: "hidden" }}
-              animate={{
-                opacity: 1,
-                y: 0,
-                height: "auto",
-                overflow: "visible",
-              }}
-              exit={{ opacity: 0, y: 8, height: 0, overflow: "hidden" }}
-              transition={formFieldsTransition}
-            >
-              <Holiday />
-            </m.div>
-          )}
-
-        {isHolidayType && selectedInputMethod === "excelImport" && (
+        {isHolidayType && (
           <m.div
-            key="holiday-excel"
+            key="holiday-management"
             initial={{ opacity: 0, y: 12, height: 0, overflow: "hidden" }}
             animate={{
               opacity: 1,
@@ -967,12 +745,10 @@ export const CreateIncomeForm = ({
             exit={{ opacity: 0, y: 8, height: 0, overflow: "hidden" }}
             transition={formFieldsTransition}
           >
-            <FileUploader
-              key={holidayFileKey}
-              title="Cargar archivo de feriados"
-              extensions={["xls", "xlsx"]}
-              onFileSelect={handleHolidayFileSelect}
-              onFileRemove={handleHolidayFileRemove}
+            <Holiday
+              payrollId={payrollId}
+              branchId={branchId}
+              onPayloadChange={handleHolidayPayloadChange}
             />
           </m.div>
         )}

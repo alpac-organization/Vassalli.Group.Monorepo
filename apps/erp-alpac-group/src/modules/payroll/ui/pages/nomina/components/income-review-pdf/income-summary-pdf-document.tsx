@@ -17,6 +17,7 @@ import { withSoftLineBreaks } from "@app/modules/payroll/ui/pages/nomina/compone
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { formatDate } from "@app/shared/utils/string.utils";
 import { PdfReportHeader } from "@app/modules/payroll/ui/utils/reports/pdf-report-header";
+import { INCOME_CONCEPTS } from "@app/modules/payroll/ui/pages/nomina/components/income-review-pdf/constants/income-concepts";
 export type IncomeSummaryPdfProps = {
   areas: PayrollConceptArea[];
   totals: PayrollItemResponse;
@@ -25,66 +26,6 @@ export type IncomeSummaryPdfProps = {
   endDate?: string;
   periodCode?: string;
 };
-
-type IncomeConcept = {
-  key: string;
-  label: string;
-  render: (item: PayrollItemResponse) => string | number;
-  getValue: (item: PayrollItemResponse) => number;
-  unit?: string;
-};
-
-const INCOME_CONCEPTS: IncomeConcept[] = [
-  {
-    key: "transport",
-    label: "TRANSPORTE",
-    render: (item) => formatCurrency(item.transport ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.transport ?? 0,
-    unit: "Día",
-  },
-  {
-    key: "feeding",
-    label: "ALIMENTACION",
-    render: (item) => formatCurrency(item.feeding ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.feeding ?? 0,
-    unit: "Día",
-  },
-  {
-    key: "overtime",
-    label: "HORAS EXTRAS",
-    render: (item) => formatCurrency(item.overtime ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.overtime ?? 0,
-    unit: "Hora",
-  },
-  {
-    key: "vacations",
-    label: "VACACIONES",
-    render: (item) => formatCurrency(item.vacations ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.vacations ?? 0,
-    unit: "Día",
-  },
-  {
-    key: "bonus",
-    label: "BONOS",
-    render: (item) => formatCurrency(item.bonus ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.bonus ?? 0,
-    // unit: "—",
-  },
-  {
-    key: "commissions",
-    label: "COMISIONES",
-    render: (item) => formatCurrency(item.commissions ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.commissions ?? 0,
-    // unit: "—",
-  },
-  {
-    key: "antique",
-    label: "ANTIGÜEDAD",
-    render: (item) => formatCurrency(item.antique ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.antique ?? 0,
-    // unit: "—",
-  },
-];
 
 function ColumnHeaders() {
   return (
