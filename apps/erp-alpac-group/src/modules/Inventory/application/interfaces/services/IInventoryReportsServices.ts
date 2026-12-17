@@ -51,6 +51,7 @@ export type PhysicalCountListType = {
 export type PhysicalCountCreateType = {
    company_id: string;
    module_code: string;
+   count_type?: "Routine" | "Surprise";
    notes?: string;
 };
 

@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from "react";
-import { Controller, useForm } from "react-hook-form";
-import { Dropdown, InputText, SectionHeader } from "@alpac/design-system";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { Dropdown, InputText } from "@alpac/design-system";
 import type { Option } from "@alpac/design-system";
-import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
+import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
+import type { FilterBarItem } from "@app/shared/components/filters/filter-bar/filter-bar.types";
 
 import { RoleEnum } from "@app/core/enums/role.enum";
 import { useUserStore } from "@app/shared/stores/useUserStore";
@@ -56,9 +57,12 @@ export const ReturnsSectionFilters = function ({
   const isManager = role === RoleEnum.MANAGER;
   const canFilterByArea = isAdministrator || isManager;
 
-  const { control, handleSubmit, reset, register } = useForm<ReturnsFiltersValues>({
-    defaultValues: filters,
-  });
+  const { control, handleSubmit, reset, setValue, getValues, register } =
+    useForm<ReturnsFiltersValues>({
+      defaultValues: filters,
+    });
+
+  const watchedValues = useWatch({ control });
 
   const { GetBranchesQuery } = useCompanies({
     company_id: isAdministrator ? companyId : "",
@@ -99,7 +103,7 @@ export const ReturnsSectionFilters = function ({
     reset(filters);
   }, [filters, reset]);
 
-  const onSubmit = (values: ReturnsFiltersValues) => {
+  const applyValues = (values: ReturnsFiltersValues) => {
     const sanitized: ReturnsFiltersValues = {
       branch_id: isAdministrator ? values.branch_id || undefined : undefined,
       work_area_id: canFilterByArea ? values.work_area_id || undefined : undefined,
@@ -112,133 +116,195 @@ export const ReturnsSectionFilters = function ({
     reset(sanitized);
   };
 
+  const handleFormSubmit = (event?: React.FormEvent<HTMLFormElement>) => {
+    if (event) {
+      void handleSubmit(applyValues)(event);
+      return;
+    }
+    applyValues(getValues());
+  };
+
   const handleClear = () => {
     reset(DEFAULT_RETURNS_FILTERS);
     onClear();
   };
 
-  return (
-    <div className="flex flex-col gap-4">
-      <SectionHeader
-        title="Filtros de búsqueda"
-        subtitle="Filtra las devoluciones por código, salida de origen, motivo, estado, área o sucursal."
-      />
+  const handleClearAdvanced = () => {
+    setValue("branch_id", undefined);
+    setValue("work_area_id", undefined);
+    applyValues({
+      ...getValues(),
+      branch_id: undefined,
+      work_area_id: undefined,
+    });
+  };
 
-      <form
-        className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
-        onSubmit={handleSubmit(onSubmit)}
-      >
-        {isAdministrator && (
-          <div className="flex flex-col min-w-0">
-            <Controller
-              name="branch_id"
-              control={control}
-              render={({ field }) => (
-                <Dropdown
-                  isLoading={GetBranchesQuery.isPending || GetBranchesQuery.isFetching}
-                  label="Sucursal"
-                  value={field.value ?? ""}
-                  options={branchOptions}
-                  onChange={(value) => field.onChange(value ? String(value) : undefined)}
-                  placeholder="Todas"
-                  appearance="dark"
-                  labelClassName={labelClassName}
-                  className={dropdownClassName}
-                />
-              )}
-            />
-          </div>
-        )}
+  const clearSingleField = (field: "branch_id" | "work_area_id") => {
+    setValue(field, undefined);
+    applyValues({ ...getValues(), [field]: undefined });
+  };
 
-        {canFilterByArea && (
-          <div className="flex flex-col min-w-0">
-            <Controller
-              name="work_area_id"
-              control={control}
-              render={({ field }) => (
-                <Dropdown
-                  isLoading={GetAreasByCompany.isPending || GetAreasByCompany.isFetching}
-                  label="Área"
-                  value={field.value ?? ""}
-                  options={areaOptions}
-                  onChange={(value) => field.onChange(value ? String(value) : undefined)}
-                  placeholder="Seleccione un área"
-                  appearance="dark"
-                  labelClassName={labelClassName}
-                  className={dropdownClassName}
-                />
-              )}
-            />
-          </div>
-        )}
+  const selectedAreaLabel = watchedValues.work_area_id
+    ? areaOptions.find((opt) => opt.value === watchedValues.work_area_id)?.label
+    : null;
+  const selectedBranchLabel = watchedValues.branch_id
+    ? branchOptions.find((opt) => opt.value === watchedValues.branch_id)?.label
+    : null;
 
-        <div className="flex flex-col min-w-0">
-          <InputText
-            label="Código de devolución"
-            placeholder="Ej. DEV-ALP-CTO-001"
-            className={inputClassName}
-            labelClassName={labelClassName}
-            {...register("code")}
-          />
-        </div>
-
-        <div className="flex flex-col min-w-0">
-          <InputText
-            label="Código de salida"
-            placeholder="Ej. SAL-ALP-CTO-001"
-            className={inputClassName}
-            labelClassName={labelClassName}
-            {...register("output_code")}
-          />
-        </div>
-
-        <div className="flex flex-col min-w-0">
-          <Controller
-            name="reason"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Motivo"
-                value={field.value ?? ""}
-                options={REASON_FILTER_OPTIONS}
-                onChange={(value) =>
-                  field.onChange((value ? String(value) : "") as InventoryReturnReason | "")
-                }
-                placeholder="Todos"
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={dropdownClassName}
-              />
-            )}
-          />
-        </div>
-
-        <div className="flex flex-col min-w-0">
-          <Controller
-            name="status"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Estado"
-                value={field.value ?? ""}
-                options={STATUS_FILTER_OPTIONS}
-                onChange={(value) =>
-                  field.onChange((value ? String(value) : "") as InventoryReturnStatus | "")
-                }
-                placeholder="Todos"
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={dropdownClassName}
-              />
-            )}
-          />
-        </div>
-
-        <FilterActions
-          onClear={handleClear}
-          shortcutsDisabled={shortcutsDisabled}
+  const filterItems: FilterBarItem[] = [
+    {
+      id: "code",
+      content: (
+        <InputText
+          label="Código de devolución"
+          placeholder="Ej. DEV-ALP-CTO-001"
+          className={inputClassName}
+          labelClassName={labelClassName}
+          {...register("code")}
         />
-      </form>
-    </div>
+      ),
+    },
+    {
+      id: "output_code",
+      content: (
+        <InputText
+          label="Código de salida"
+          placeholder="Ej. SAL-ALP-CTO-001"
+          className={inputClassName}
+          labelClassName={labelClassName}
+          {...register("output_code")}
+        />
+      ),
+    },
+    {
+      id: "reason",
+      content: (
+        <Controller
+          name="reason"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Motivo"
+              value={field.value ?? ""}
+              options={REASON_FILTER_OPTIONS}
+              onChange={(value) =>
+                field.onChange(
+                  (value ? String(value) : "") as InventoryReturnReason | "",
+                )
+              }
+              placeholder="Todos"
+              appearance="dark"
+              labelClassName={labelClassName}
+              className={dropdownClassName}
+            />
+          )}
+        />
+      ),
+    },
+    {
+      id: "status",
+      content: (
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Estado"
+              value={field.value ?? ""}
+              options={STATUS_FILTER_OPTIONS}
+              onChange={(value) =>
+                field.onChange(
+                  (value ? String(value) : "") as InventoryReturnStatus | "",
+                )
+              }
+              placeholder="Todos"
+              appearance="dark"
+              labelClassName={labelClassName}
+              className={dropdownClassName}
+            />
+          )}
+        />
+      ),
+    },
+    ...(canFilterByArea
+      ? [
+          {
+            id: "work_area_id",
+            activeLabel: selectedAreaLabel ? `Área: ${selectedAreaLabel}` : null,
+            onClear: () => clearSingleField("work_area_id"),
+            content: (
+              <Controller
+                name="work_area_id"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    isLoading={
+                      GetAreasByCompany.isPending || GetAreasByCompany.isFetching
+                    }
+                    label="Área"
+                    value={field.value ?? ""}
+                    options={areaOptions}
+                    onChange={(value) =>
+                      field.onChange(value ? String(value) : undefined)
+                    }
+                    placeholder="Seleccione un área"
+                    appearance="dark"
+                    labelClassName={labelClassName}
+                    className={dropdownClassName}
+                  />
+                )}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...(isAdministrator
+      ? [
+          {
+            id: "branch_id",
+            activeLabel: selectedBranchLabel
+              ? `Sucursal: ${selectedBranchLabel}`
+              : null,
+            onClear: () => clearSingleField("branch_id"),
+            content: (
+              <Controller
+                name="branch_id"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    isLoading={
+                      GetBranchesQuery.isPending || GetBranchesQuery.isFetching
+                    }
+                    label="Sucursal"
+                    value={field.value ?? ""}
+                    options={branchOptions}
+                    onChange={(value) =>
+                      field.onChange(value ? String(value) : undefined)
+                    }
+                    placeholder="Todas"
+                    appearance="dark"
+                    labelClassName={labelClassName}
+                    className={dropdownClassName}
+                  />
+                )}
+              />
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <FilterBar
+      headerTitle="Filtros de búsqueda"
+      headerSubtitle="Filtra las devoluciones por código, salida de origen, motivo, estado, área o sucursal."
+      items={filterItems}
+      onSubmit={handleFormSubmit}
+      onClear={handleClear}
+      onClearAdvanced={handleClearAdvanced}
+      shortcutsDisabled={shortcutsDisabled}
+      modalTitle="Más filtros de devoluciones"
+      modalDescription="Filtra adicionalmente por área operativa o sucursal."
+    />
   );
 };

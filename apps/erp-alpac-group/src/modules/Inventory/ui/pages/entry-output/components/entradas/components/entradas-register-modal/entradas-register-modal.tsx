@@ -210,7 +210,9 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
 
   const detail = GetInventoryEntryDetailQuery.data ?? null;
   const items = useMemo(() => detail?.items ?? [], [detail?.items]);
-  const isReturnEntry = (detail?.entry_type ?? entry?.entry_type) === "Return";
+  const entryType = detail?.entry_type ?? entry?.entry_type;
+  const isAdjustmentEntry = entryType === "InventoryAdjustment";
+  const isReturnEntry = entryType === "Return" || isAdjustmentEntry;
   const isLoadingDetail =
     GetInventoryEntryDetailQuery.isPending || GetInventoryEntryDetailQuery.isFetching;
 
@@ -447,11 +449,19 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
             }}
             render={({ field }) => (
               <ImageUploader
-                label={isReturnEntry ? "Evidencia de la devolución (Acta / producto)" : "Evidencia de la factura"}
+                label={
+                  isAdjustmentEntry
+                    ? "Evidencia del ajuste de inventario"
+                    : isReturnEntry
+                      ? "Evidencia de la devolución (Acta / producto)"
+                      : "Evidencia de la factura"
+                }
                 description={
-                  isReturnEntry
-                    ? "Adjunta al menos una imagen de la recepción de la devolución. Formatos permitidos: JPG, PNG, WEBP."
-                    : "Adjunta al menos una imagen de la factura. Formatos permitidos: JPG, PNG, WEBP."
+                  isAdjustmentEntry
+                    ? "Adjunta al menos una imagen de respaldo del ajuste de inventario. Formatos permitidos: JPG, PNG, WEBP."
+                    : isReturnEntry
+                      ? "Adjunta al menos una imagen de la recepción de la devolución. Formatos permitidos: JPG, PNG, WEBP."
+                      : "Adjunta al menos una imagen de la factura. Formatos permitidos: JPG, PNG, WEBP."
                 }
                 value={field.value}
                 onChange={(nextImages) => {

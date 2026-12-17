@@ -27,6 +27,10 @@ export const KardexMovementTypeColorBadges: Record<KardexMovementTypeEnum, strin
       "bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800",
    InitialKardex:
       "bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800",
+   AdjustmentEntry:
+      "bg-teal-100 text-teal-800 border border-teal-200 dark:bg-teal-900/30 dark:text-teal-300 dark:border-teal-800",
+   AdjustmentExit:
+      "bg-rose-100 text-rose-800 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-300 dark:border-rose-800",
 };
 
 const NUMERIC_CELL_CLASS = "whitespace-nowrap tabular-nums";
@@ -208,7 +212,7 @@ export const getKardexMovementsColumnsToTable = function (
          key: "entry_units",
          label: "Entrada",
          render(item) {
-            if (item.movement_type === "Exit") {
+            if (item.movement_type === "Exit" || item.movement_type === "AdjustmentExit") {
                return <span className="text-slate-400" />;
             }
             return (
@@ -222,7 +226,7 @@ export const getKardexMovementsColumnsToTable = function (
          key: "exit_units",
          label: "Salida",
          render(item) {
-            if (item.movement_type !== "Exit") {
+            if (item.movement_type !== "Exit" && item.movement_type !== "AdjustmentExit") {
                return <span className="text-slate-400" />;
             }
             return (

@@ -23,6 +23,7 @@ interface CollaboratorProfileWorkingInformation {
   work_phone_number?: string;
   job_position?: string;
   branch?: string;
+  branch_code?: string;
   branch_id?: string;
   cost_center?: string | null;
   cost_center_id?: string | null;

@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useProduct } from "@app/modules/product/ui/hooks/useProduct";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { DataTable, Pagination, SectionHeader } from "@alpac/design-system";
+import { DataTable, Pagination } from "@alpac/design-system";
 
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { CreateProductModal } from "@app/modules/product/ui/views/create-product-modal/create-product-modal";
@@ -121,11 +121,6 @@ export const ProductsAndServicesControl = function () {
 
 	return (
 		<div className="flex flex-col gap-5">
-			<SectionHeader
-				title="Filtros de búsqueda"
-				subtitle="Utiliza los filtros de búsqueda para encontrar más rápido lo que necesitas."
-			/>
-
 			{/* Filtros de búsqueda para productos */}
 			<ProductsAndServicesSectionFilters
 				filters={filters}
