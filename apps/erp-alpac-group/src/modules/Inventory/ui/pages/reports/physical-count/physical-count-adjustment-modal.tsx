@@ -27,7 +27,10 @@ import { formatIdentificationNumber } from "@app/shared/utils/string.utils";
 import { SelectCollaboratorModal } from "@app/shared/components/modals/select-collaborator-modal/select-collaborator-modal";
 import { InventoryAdjustmentsServices } from "@app/modules/Inventory/infrastructure/services/inventory-adjustments-services";
 import {
+   INVENTORY_ADJUSTMENT_DEDUCTIBLE_OPTIONS,
    INVENTORY_ADJUSTMENT_REASON_OPTIONS,
+   reasonRequiresDeductible,
+   type InventoryAdjustmentDeductibleTypeEnum,
    type InventoryAdjustmentReasonEnum,
 } from "@app/modules/Inventory/domain/enums/inventory-adjustment.enum";
 import {
@@ -72,15 +75,13 @@ export const PhysicalCountAdjustmentModal = function ({
 
    const difference = line?.difference ?? 0;
    const isSurplus = difference > 0;
-   const isVolumeProduct =
-      line?.unit_measure_type === "Volume" ||
-      line?.unit_measure_type === 2 ||
-      line?.unit_measure_type === "2";
    const adjustmentQty = Math.abs(difference);
    const unitCost = line?.unit_cost ?? 0;
    const estimatedCost = adjustmentQty * unitCost;
 
    const [reason, setReason] = useState<InventoryAdjustmentReasonEnum | "">("");
+   const [deductibleType, setDeductibleType] =
+      useState<InventoryAdjustmentDeductibleTypeEnum | "">("");
    const [justification, setJustification] = useState("");
    const [selectedCollaborator, setSelectedCollaborator] =
       useState<GetCollaboratorProfileDetailsResponse | null>(null);
@@ -91,6 +92,7 @@ export const PhysicalCountAdjustmentModal = function ({
    useEffect(() => {
       if (isOpen && line) {
          setReason("");
+         setDeductibleType("");
          setJustification("");
          setSelectedCollaborator(null);
          setIsCollaboratorModalOpen(false);
@@ -98,26 +100,43 @@ export const PhysicalCountAdjustmentModal = function ({
       }
    }, [isOpen, line]);
 
-   const reasonOptions = isVolumeProduct
-      ? INVENTORY_ADJUSTMENT_REASON_OPTIONS.filter((opt) => opt.value !== "Damage")
-      : INVENTORY_ADJUSTMENT_REASON_OPTIONS;
-
-   const isDamage = !isSurplus && !isVolumeProduct && reason === "Damage";
-   const effectiveReason: InventoryAdjustmentReasonEnum | "" = isSurplus
-      ? "PhysicalDifference"
-      : reason;
+   const requiresDeductible = reasonRequiresDeductible(reason);
+   const isCollaboratorDeductible =
+      requiresDeductible && deductibleType === "Collaborator";
 
    const canSubmit =
       Boolean(line) &&
-      Boolean(effectiveReason) &&
+      Boolean(reason) &&
       justification.trim().length > 0 &&
-      (!isDamage ||
+      (!requiresDeductible || Boolean(deductibleType)) &&
+      (!isCollaboratorDeductible ||
          (Boolean(selectedCollaborator?.collaborator_id) &&
             chargeJustification.trim().length > 0));
 
+   const handleReasonChange = (value: unknown) => {
+      const next = (value ? String(value) : "") as InventoryAdjustmentReasonEnum | "";
+      setReason(next);
+      if (!reasonRequiresDeductible(next)) {
+         setDeductibleType("");
+         setSelectedCollaborator(null);
+         setChargeJustification("");
+      }
+   };
+
+   const handleDeductibleChange = (value: unknown) => {
+      const next = (value ? String(value) : "") as
+         | InventoryAdjustmentDeductibleTypeEnum
+         | "";
+      setDeductibleType(next);
+      if (next !== "Collaborator") {
+         setSelectedCollaborator(null);
+         setChargeJustification("");
+      }
+   };
+
    const handleSubmit = async (event: React.FormEvent) => {
       event.preventDefault();
-      if (!line || !effectiveReason || !companyId || !moduleCode || !canSubmit || isSubmitting) return;
+      if (!line || !reason || !companyId || !moduleCode || !canSubmit || isSubmitting) return;
 
       setIsSubmitting(true);
       try {
@@ -126,12 +145,17 @@ export const PhysicalCountAdjustmentModal = function ({
             module_code: moduleCode,
             physical_count_id: physicalCountId,
             physical_count_line_id: line.physical_count_line_id,
-            reason: effectiveReason,
+            reason,
+            deductible_type: requiresDeductible
+               ? (deductibleType as InventoryAdjustmentDeductibleTypeEnum)
+               : null,
             justification: justification.trim(),
-            collaborator_id: isDamage
+            collaborator_id: isCollaboratorDeductible
                ? (selectedCollaborator?.collaborator_id ?? null)
                : null,
-            charge_justification: isDamage ? chargeJustification.trim() : null,
+            charge_justification: isCollaboratorDeductible
+               ? chargeJustification.trim()
+               : null,
          });
 
          onCreated(response.code);
@@ -170,16 +194,8 @@ export const PhysicalCountAdjustmentModal = function ({
                   <div className="flex flex-col gap-5">
                      <div className="pr-10">
                         <SectionHeader
-                           title={
-                              isSurplus
-                                 ? "Generar entrada por ajuste de inventario"
-                                 : "Solicitar ajuste de inventario"
-                           }
-                           subtitle={
-                              isSurplus
-                                 ? "Se generará directamente una entrada pendiente por ajuste de inventario al último costo promedio ponderado."
-                                 : "La solicitud será enviada a Gerencia para su evaluación y aprobación."
-                           }
+                           title="Solicitar ajuste de inventario"
+                           subtitle="La solicitud será enviada a Gerencia para su evaluación y aprobación."
                         >
                            {line?.product_code && (
                               <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
@@ -203,8 +219,8 @@ export const PhysicalCountAdjustmentModal = function ({
                                     }
                                     label={
                                        isSurplus
-                                          ? `Sobrante (+${formatUnits(adjustmentQty)})`
-                                          : `Faltante (-${formatUnits(adjustmentQty)})`
+                                          ? `Ajuste por entrada (+${formatUnits(adjustmentQty)})`
+                                          : `Ajuste por salida (-${formatUnits(adjustmentQty)})`
                                     }
                                  />
                               </span>
@@ -254,32 +270,39 @@ export const PhysicalCountAdjustmentModal = function ({
                      )}
 
                      <div className="flex w-full flex-col gap-4">
-                        {!isSurplus && (
+                        <div className={`grid w-full grid-cols-1 gap-4 ${requiresDeductible ? "sm:grid-cols-2" : ""}`}>
                            <Dropdown
-                              label="Motivo del ajuste"
-                              placeholder="Selecciona un motivo"
+                              label="Concepto del ajuste"
+                              placeholder="Selecciona un concepto"
                               isRequired
                               value={reason}
-                              options={reasonOptions}
-                              onChange={(value) =>
-                                 setReason(
-                                    (value ? String(value) : "") as InventoryAdjustmentReasonEnum | "",
-                                 )
-                              }
+                              options={INVENTORY_ADJUSTMENT_REASON_OPTIONS}
+                              onChange={handleReasonChange}
                               appearance="dark"
                               disabled={isSubmitting}
                               className={dropdownClassName}
                               labelClassName={labelClassName}
                            />
-                        )}
+
+                           {requiresDeductible && (
+                              <Dropdown
+                                 label="Tipo de deducible"
+                                 placeholder="Selecciona a quién aplica"
+                                 isRequired
+                                 value={deductibleType}
+                                 options={INVENTORY_ADJUSTMENT_DEDUCTIBLE_OPTIONS}
+                                 onChange={handleDeductibleChange}
+                                 appearance="dark"
+                                 disabled={isSubmitting}
+                                 className={dropdownClassName}
+                                 labelClassName={labelClassName}
+                              />
+                           )}
+                        </div>
 
                         <Textarea
                            label="Justificación del ajuste"
-                           placeholder={
-                              isSurplus
-                                 ? "Describe el motivo del sobrante encontrado en el levantamiento físico..."
-                                 : "Describe el motivo de la diferencia encontrada en el levantamiento físico..."
-                           }
+                           placeholder="Describe el motivo de la diferencia encontrada en el levantamiento físico..."
                            isRequired
                            value={justification}
                            onChange={(e) => setJustification(e.target.value)}
@@ -292,7 +315,7 @@ export const PhysicalCountAdjustmentModal = function ({
                         />
                      </div>
 
-                     {isDamage && (
+                     {isCollaboratorDeductible && (
                         <div className="flex w-full flex-col gap-4 border-t border-slate-200 pt-4 dark:border-neutral-700">
                            <div className="flex flex-col gap-2">
                               <span className={`text-sm font-medium ${labelClassName}`}>
@@ -367,7 +390,7 @@ export const PhysicalCountAdjustmentModal = function ({
 
                            <Textarea
                               label="Justificación del cargo al colaborador"
-                              placeholder="Indica por qué corresponde aplicar el cargo por daño a este colaborador..."
+                              placeholder="Indica por qué corresponde aplicar la deducción por pérdida o daño a este colaborador..."
                               isRequired
                               value={chargeJustification}
                               onChange={(e) => setChargeJustification(e.target.value)}
@@ -395,7 +418,7 @@ export const PhysicalCountAdjustmentModal = function ({
                   <Button
                      type="submit"
                      size="giant"
-                     label={isSurplus ? "Generar entrada por ajuste" : "Enviar a Gerencia"}
+                     label="Enviar a Gerencia"
                      isLoading={isSubmitting}
                      disabled={!canSubmit || isSubmitting}
                      className="w-full! sm:w-auto! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"

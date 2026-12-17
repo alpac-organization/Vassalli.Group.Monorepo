@@ -23,6 +23,7 @@ import {
 } from "@alpac/design-system";
 
 import { warehouseHttpHandler } from "@app/core/adapters";
+import { ModuleEnum } from "@app/core/enums/module.enum";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
@@ -30,8 +31,10 @@ import { formatIdentificationNumber } from "@app/shared/utils/string.utils";
 import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
 import { InventoryAdjustmentsServices } from "@app/modules/Inventory/infrastructure/services/inventory-adjustments-services";
 import {
+   InventoryAdjustmentDeductibleType,
    InventoryAdjustmentReason,
    InventoryAdjustmentStatus,
+   reasonRequiresDeductible,
 } from "@app/modules/Inventory/domain/enums/inventory-adjustment.enum";
 import { PhysicalCountType } from "@app/modules/Inventory/domain/enums/physical-count-type.enum";
 import {
@@ -67,14 +70,16 @@ const formatDateTime = (value?: string | null) => {
 export interface ReviewInventoryAdjustmentModalProps {
    isOpen: boolean;
    item: InventoryAdjustmentRequestItem | null;
+   readOnly?: boolean;
    onClose: () => void;
-   onReviewed: (approved: boolean) => void;
-   onError: (error: unknown, fallback: string) => void;
+   onReviewed?: (approved: boolean) => void;
+   onError?: (error: unknown, fallback: string) => void;
 }
 
 export const ReviewInventoryAdjustmentModal = function ({
    isOpen,
    item,
+   readOnly = false,
    onClose,
    onReviewed,
    onError,
@@ -89,8 +94,11 @@ export const ReviewInventoryAdjustmentModal = function ({
 
    useEffect(() => {
       if (isOpen && item) {
+         const collaboratorChargeable =
+            reasonRequiresDeductible(item.reason) &&
+            item.deductible_type === "Collaborator";
          setReviewComments(item.review_comments ?? "");
-         setApplyDeduction(item.reason === "Damage" ? item.apply_payroll_deduction : false);
+         setApplyDeduction(collaboratorChargeable ? item.apply_payroll_deduction : false);
          setNumberFortnights(String(item.number_fortnights ?? 1));
          setDeductionAmount(String(item.deduction_amount ?? item.total_cost ?? 0));
       }
@@ -99,7 +107,11 @@ export const ReviewInventoryAdjustmentModal = function ({
    if (!item) return null;
 
    const isPending = item.status === "PendingReview";
-   const isDamage = item.reason === "Damage";
+   const isManagementModule = moduleCode === ModuleEnum.MANAGEMENT;
+   const canReview = isPending && !readOnly && isManagementModule;
+   const isCollaboratorDeductible =
+      reasonRequiresDeductible(item.reason) &&
+      item.deductible_type === "Collaborator";
 
    const statusMeta =
       resolveEnumEntry(InventoryAdjustmentStatus, item.status) ??
@@ -107,6 +119,9 @@ export const ReviewInventoryAdjustmentModal = function ({
    const reasonMeta =
       resolveEnumEntry(InventoryAdjustmentReason, item.reason) ??
       InventoryAdjustmentReason.PhysicalDifference;
+   const deductibleMeta = item.deductible_type
+      ? resolveEnumEntry(InventoryAdjustmentDeductibleType, item.deductible_type)
+      : undefined;
    const countTypeMeta =
       resolveEnumEntry(PhysicalCountType, item.count_type) ??
       PhysicalCountType.Routine;
@@ -137,17 +152,22 @@ export const ReviewInventoryAdjustmentModal = function ({
             adjustment_request_id: item.inventory_adjustment_request_id,
             approve,
             review_comments: reviewComments.trim() || undefined,
-            apply_payroll_deduction: approve && isDamage ? applyDeduction : undefined,
+            apply_payroll_deduction:
+               approve && isCollaboratorDeductible ? applyDeduction : undefined,
             number_fortnights:
-               approve && isDamage && applyDeduction ? parsedFortnights : undefined,
+               approve && isCollaboratorDeductible && applyDeduction
+                  ? parsedFortnights
+                  : undefined,
             deduction_amount:
-               approve && isDamage && applyDeduction ? parsedAmount : undefined,
+               approve && isCollaboratorDeductible && applyDeduction
+                  ? parsedAmount
+                  : undefined,
          });
 
-         onReviewed(approve);
+         onReviewed?.(approve);
          onClose();
       } catch (error) {
-         onError(
+         onError?.(
             error,
             approve
                ? "No se pudo aprobar la solicitud de ajuste."
@@ -184,13 +204,23 @@ export const ReviewInventoryAdjustmentModal = function ({
                            />
                         </span>
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
-                           <span>Motivo:</span>
+                           <span>Concepto:</span>
                            <Badges
                               color="info"
                               className={`${reasonMeta.colorBadge} whitespace-nowrap`}
                               label={reasonMeta.label}
                            />
                         </span>
+                        {deductibleMeta && (
+                           <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                              <span>Deducible:</span>
+                              <Badges
+                                 color="info"
+                                 className={`${deductibleMeta.colorBadge} whitespace-nowrap`}
+                                 label={deductibleMeta.label}
+                              />
+                           </span>
+                        )}
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
                            <span>Tipo:</span>
                            <Badges
@@ -210,8 +240,8 @@ export const ReviewInventoryAdjustmentModal = function ({
                               }
                               label={
                                  item.is_surplus
-                                    ? `Entrada (+${formatUnits(item.adjustment_quantity)})`
-                                    : `Salida (-${formatUnits(item.adjustment_quantity)})`
+                                    ? `Ajuste por entrada (+${formatUnits(item.adjustment_quantity)})`
+                                    : `Ajuste por salida (-${formatUnits(item.adjustment_quantity)})`
                               }
                            />
                         </span>
@@ -312,9 +342,9 @@ export const ReviewInventoryAdjustmentModal = function ({
                      </div>
                   </SectionHeader>
 
-                  {isDamage && (
+                  {isCollaboratorDeductible && (
                      <SectionHeader
-                        title="Cobro por daño o pérdida a colaborador"
+                        title="Deducible a colaborador"
                         subtitle="Evaluación de deducción a nómina aplicable al colaborador responsable."
                         hasBorder
                      >
@@ -349,7 +379,7 @@ export const ReviewInventoryAdjustmentModal = function ({
                               )}
                            </div>
 
-                           {isPending && (
+                           {canReview && (
                               <div className="flex flex-col gap-3 border-t border-slate-200/80 pt-3 dark:border-neutral-700/80">
                                  <Checkbox
                                     label="Aplicar cobro vía deducción a nómina al aprobar"
@@ -398,7 +428,7 @@ export const ReviewInventoryAdjustmentModal = function ({
                      </SectionHeader>
                   )}
 
-                  {isPending ? (
+                  {canReview ? (
                      <Textarea
                         label="Comentarios de Gerencia"
                         placeholder="Comentarios de aprobación o motivo obligatorio de rechazo..."
@@ -411,7 +441,7 @@ export const ReviewInventoryAdjustmentModal = function ({
                         className={inputClassName}
                         labelClassName={labelClassName}
                      />
-                  ) : (
+                  ) : !isPending ? (
                      <SectionHeader
                         title="Resolución de Gerencia"
                         subtitle="Detalle de la evaluación y movimientos generados."
@@ -438,19 +468,12 @@ export const ReviewInventoryAdjustmentModal = function ({
                                     )
                                  }
                               />
-                              {item.inventory_entry_code && (
+                              {item.status === "Approved" && (
                                  <DetailField
                                     compact
-                                    label="Entrada generada"
-                                    value={item.inventory_entry_code}
-                                    icon={<FileCheck2Icon size={16} className={ICON_CLASS} aria-hidden />}
-                                 />
-                              )}
-                              {item.inventory_output_code && (
-                                 <DetailField
-                                    compact
-                                    label="Salida generada"
-                                    value={item.inventory_output_code}
+                                    label="Movimiento aplicado"
+                                    value={item.is_surplus ? "Ajuste por entrada" : "Ajuste por salida"}
+                                    description={formatUnits(item.adjustment_quantity)}
                                     icon={<FileCheck2Icon size={16} className={ICON_CLASS} aria-hidden />}
                                  />
                               )}
@@ -477,7 +500,7 @@ export const ReviewInventoryAdjustmentModal = function ({
                            )}
                         </div>
                      </SectionHeader>
-                  )}
+                  ) : null}
                </div>
             </ScrollArea>
 
@@ -485,12 +508,12 @@ export const ReviewInventoryAdjustmentModal = function ({
                <Button
                   type="button"
                   size="giant"
-                  label={isPending ? "Cancelar" : "Cerrar"}
+                  label={canReview ? "Cancelar" : "Cerrar"}
                   onClick={onClose}
                   disabled={isSubmitting}
                   className="w-full! sm:w-auto! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600! hover:bg-slate-50! dark:hover:bg-slate-700/30!"
                />
-               {isPending && (
+               {canReview && (
                   <>
                      <Button
                         type="button"
@@ -507,7 +530,7 @@ export const ReviewInventoryAdjustmentModal = function ({
                         isLoading={isSubmitting}
                         disabled={
                            isSubmitting ||
-                           (isDamage && applyDeduction && parsedAmount <= 0)
+                           (isCollaboratorDeductible && applyDeduction && parsedAmount <= 0)
                         }
                         onClick={() => void handleAction(true)}
                         className="w-full! sm:w-auto! rounded-md! text-white! bg-emerald-600! dark:bg-emerald-700!"
