@@ -98,6 +98,7 @@ function toPayrollItem({
       inss_number: collaborator.inss_number ?? "",
       bank_account: collaborator.bank_account ?? undefined,
       work_area: collaborator.work_area ?? undefined,
+      cost_center: collaborator.cost_center ?? undefined,
       job_position: collaborator.job_position ?? undefined,
       entry_date: collaborator.entry_date ?? "",
     },
@@ -130,6 +131,12 @@ export const toPayrollReportData = (
   areas: report.areas.map((area) => ({
     areaName: area.area_name,
     items: area.rows.map(toPayrollItem),
+    costCenters: area.cost_centers?.map((cc) => ({
+      costCenterName: cc.cost_center_name,
+      items: cc.rows.map(toPayrollItem),
+      totals: toTotalsItem(cc.totals),
+      rows: cc.totals.rows,
+    })),
     totals: toTotalsItem(area.totals),
     rows: area.totals.rows,
   })),
@@ -150,6 +157,8 @@ const toConsolidatedRow = (
   row: ConsolidatedAreaRowApi,
 ): ConsolidatedAreaRow => ({
   areaName: row.area_name,
+  costCenterName: row.cost_center_name ?? null,
+  costCenters: row.cost_centers?.map(toConsolidatedRow),
   ordinarySalary: row.ordinary_salary,
   fixedTravel: row.fixed_travel,
   vacations: row.vacations,
@@ -313,6 +322,14 @@ export const toVacationControlAreaData = (
     rows: area.collaborators.flatMap((collaborator) =>
       toControlAreaRows(collaborator, area.area_name),
     ),
+    costCenters: area.cost_centers?.map((cc) => ({
+      costCenterName: cc.cost_center_name,
+      rows: cc.collaborators.flatMap((collaborator) =>
+        toControlAreaRows(collaborator, area.area_name),
+      ),
+      totals: toControlTotals(cc.totals),
+      collaborators: cc.totals.collaborators,
+    })),
     totals: toControlTotals(area.totals),
     collaborators: area.totals.collaborators,
   })),

@@ -3,11 +3,13 @@ import { Alert, Button, Dropdown } from "@alpac/design-system";
 import { FileDown } from "lucide-react";
 import { httpHandler } from "@app/core/adapters";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
-import { ReportsServices } from "@app/modules/payroll/infrastructure/services/reports-services/ReportsServices";
+import { PayrollServices } from "@app/modules/payroll/infrastructure/services/payroll-services/PayrollServices";
+import { getCompanyLogoUrl } from "@app/modules/payroll/ui/hooks/payroll/reports/payroll-report.helpers";
+import { IrRetentionCertificatePdfDocument } from "@app/modules/payroll/ui/pages/collaborator-profile/components/ir-retention-certificate-bar/ir-retention-certificate-pdf-document";
 import { downloadBlob } from "@app/modules/payroll/ui/utils/reports/report-file";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 
-const reportsServices = new ReportsServices(httpHandler);
+const payrollServices = new PayrollServices(httpHandler);
 
 type IrRetentionCertificateBarProps = {
   collaboratorId: string;
@@ -43,12 +45,29 @@ export function IrRetentionCertificateBar({
     setIsDownloading(true);
     try {
       const yearNumber = Number(fiscalYear) || currentYear;
-      const blob = await reportsServices.downloadIrRetentionCertificatePdf({
+      const response = await payrollServices.generateReportsPayroll({
         company_id: companyId,
         module_code: moduleCode,
+        report_type: "IrRetentionCertificate",
         collaborator_id: collaboratorId,
-        fiscal_year: yearNumber,
+        year: yearNumber,
       });
+
+      const certificate = response.ir_retention_certificate;
+      if (!certificate) {
+        setErrorMessage(
+          "No se encontró información de retenciones IR para el año fiscal seleccionado.",
+        );
+        return;
+      }
+
+      const { pdf } = await import("@react-pdf/renderer");
+      const blob = await pdf(
+        <IrRetentionCertificatePdfDocument
+          data={certificate}
+          logoUrl={getCompanyLogoUrl()}
+        />,
+      ).toBlob();
       const fileCode = collaboratorCode || collaboratorId;
       downloadBlob(blob, `constancia-ir-${fileCode}-${yearNumber}.pdf`);
     } catch (err) {

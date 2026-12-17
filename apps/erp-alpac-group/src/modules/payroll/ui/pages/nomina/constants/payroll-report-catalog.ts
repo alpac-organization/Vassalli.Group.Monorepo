@@ -40,16 +40,17 @@ export const PAYROLL_REPORT_CATALOG: readonly PayrollReportCatalogEntry[] = [
   { value: "monthly_retention_report", label: "Generar Informe de Retenciones Mensual", scopes: ALL_SCOPES, period: "monthly" },
   { value: "payment_requests", label: "Generar Solicitudes de Pago", scopes: ACTIVE_ONLY },
   { value: "subsidies_report", label: "Generar Reporte de Subsidios", scopes: ALL_SCOPES },
-  { value: "indemnification_report", label: "Generar Reporte de Indemnización (PDF)", scopes: ALL_SCOPES },
-  { value: "purisima_report", label: "Generar Reporte de Purísima (PDF)", scopes: ALL_SCOPES },
-  { value: "travel_expenses_timeline_report", label: "Generar Línea de Tiempo de Viáticos (PDF)", scopes: ALL_SCOPES },
-  { value: "judicial_seizures_report", label: "Generar Reporte de Embargos Judiciales (PDF)", scopes: ALL_SCOPES },
-  { value: "child_support_garnishments_report", label: "Generar Reporte de Embargos Alimenticios (PDF)", scopes: ALL_SCOPES },
+  { value: "indemnification_report", label: "Generar Reporte de Indemnización", scopes: ALL_SCOPES },
+  { value: "travel_expenses_timeline_report", label: "Generar Línea de Tiempo de Viáticos", scopes: ALL_SCOPES },
+  { value: "judicial_seizures_report", label: "Generar Reporte de Embargos Judiciales", scopes: ALL_SCOPES },
+  { value: "child_support_garnishments_report", label: "Generar Reporte de Embargos Alimenticios", scopes: ALL_SCOPES },
   { value: "depreciation_report", label: "Generar Reporte de Depreciación del Mes", scopes: ALL_SCOPES },
   { value: "depreciation_history_report", label: "Generar Historial de Depreciación", scopes: ALL_SCOPES },
 ];
 
 export const PAYROLL_INDEPENDENT_ACTIONS: readonly PayrollActionValue[] = [
+  "indemnification_report",
+  "travel_expenses_timeline_report",
   "depreciation_report",
   "depreciation_history_report",
 ];

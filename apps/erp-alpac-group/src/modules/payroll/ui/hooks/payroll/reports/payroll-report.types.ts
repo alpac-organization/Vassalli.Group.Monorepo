@@ -2,21 +2,9 @@ import type { GenerateReportPayrollRequest } from "@app/modules/payroll/domain/A
 import type { PayrollType } from "@app/modules/payroll/domain/ApiContract/Requests/payroll-requests/payroll-process.request";
 import type { GetPayrollReportsPayloadResponse } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import type { getSignaturesForPayroll } from "@app/modules/payroll/ui/pages/nomina/components/check-pdf/utils/getSignatures";
-import type { PayrollActionValue } from "@app/modules/payroll/ui/pages/nomina/types/payroll-actions.types";
 import type { PayrollReportFilters } from "@app/modules/payroll/ui/pages/nomina/utils/payroll-report-filters";
 
 export type PayrollReportFormat = "pdf" | "excel";
-
-export type BackendPdfAction = Extract<
-  PayrollActionValue,
-  | "indemnification_report"
-  | "purisima_report"
-  | "travel_expenses_timeline_report"
-  | "judicial_seizures_report"
-  | "child_support_garnishments_report"
->;
-
-export type ClientReportAction = Exclude<PayrollActionValue, BackendPdfAction>;
 
 export type PayrollReportContext = {
   isPdf: boolean;
@@ -26,6 +14,8 @@ export type PayrollReportContext = {
   typePayroll?: PayrollType | null;
   startDate?: string;
   endDate?: string;
+  timelineStartDate?: string;
+  timelineEndDate?: string;
   visibleKeys: string[];
   signatures: ReturnType<typeof getSignaturesForPayroll>;
   filters: PayrollReportFilters;
