@@ -6,6 +6,7 @@ export type AccessControlEditableFieldProps<TFieldValues extends FieldValues> = 
   label: string;
   type?: "text" | "email" | "tel" | "date" | "number";
   className?: string;
+  valueClassName?: string;
   validation?: Record<string, unknown>;
   formMethods: UseFormReturn<TFieldValues>;
   isEditing: boolean;
@@ -18,4 +19,5 @@ export type AccessControlEditableFieldProps<TFieldValues extends FieldValues> = 
   options?: Option[];
   placeholder?: string;
   compact?: boolean;
+  ariaLabel?: string;
 };
