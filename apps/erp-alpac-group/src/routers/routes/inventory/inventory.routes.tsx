@@ -12,7 +12,7 @@ export const getInventoryRoutes = () => {
 
     const inventoryEntriesAndOutputs: SidebarLink = {
         id:    "entry-output",
-        label: "Entradas y salidas",
+        label: "Movimientos",
         path:  "entry-output",
         icon:  ArrowUpDown
     };
