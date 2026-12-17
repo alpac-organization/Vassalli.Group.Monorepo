@@ -1,5 +1,6 @@
 import type { PhysicalCountTypeEnum } from "@app/modules/Inventory/domain/enums/physical-count-type.enum";
 import type {
+   InventoryAdjustmentDeductibleTypeEnum,
    InventoryAdjustmentReasonEnum,
    InventoryAdjustmentStatusEnum,
 } from "@app/modules/Inventory/domain/enums/inventory-adjustment.enum";
@@ -27,6 +28,7 @@ export interface InventoryAdjustmentRequestItem {
    unit_cost: number;
    total_cost: number;
    reason: InventoryAdjustmentReasonEnum;
+   deductible_type?: InventoryAdjustmentDeductibleTypeEnum | null;
    status: InventoryAdjustmentStatusEnum;
    justification: string;
    collaborator_id: string | null;
@@ -58,6 +60,7 @@ export interface CreateInventoryAdjustmentRequestPayload {
    physical_count_id: string;
    physical_count_line_id: string;
    reason: InventoryAdjustmentReasonEnum;
+   deductible_type?: InventoryAdjustmentDeductibleTypeEnum | null;
    justification: string;
    collaborator_id?: string | null;
    charge_justification?: string | null;
@@ -75,6 +78,8 @@ export interface GetInventoryAdjustmentsRequest {
    physical_count_id?: string;
    status?: InventoryAdjustmentStatusEnum | "";
    reason?: InventoryAdjustmentReasonEnum | "";
+   deductible_type?: InventoryAdjustmentDeductibleTypeEnum | "";
+   is_surplus?: boolean;
    count_type?: PhysicalCountTypeEnum | "";
    code?: string;
    page_number?: number;

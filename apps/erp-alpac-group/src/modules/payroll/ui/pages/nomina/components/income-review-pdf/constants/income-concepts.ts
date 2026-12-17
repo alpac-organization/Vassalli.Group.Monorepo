@@ -56,4 +56,11 @@ export const INCOME_CONCEPTS: IncomeConcept[] = [
     render: (item) => formatCurrency(item.antique ?? 0, "NIO") ?? "—",
     getValue: (item) => item.antique ?? 0,
   },
+  {
+    key: "holiday_pay",
+    label: "FERIADOS",
+    render: (item) => formatCurrency(item.holiday_pay ?? 0, "NIO") ?? "—",
+    getValue: (item) => item.holiday_pay ?? 0,
+    unit: "Día",
+  },
 ];

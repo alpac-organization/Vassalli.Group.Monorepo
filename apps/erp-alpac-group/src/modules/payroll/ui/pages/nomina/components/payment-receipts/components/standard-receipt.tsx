@@ -30,7 +30,7 @@ export function StandardPage({
     { label: "ORDINARIO", value: item.biweekly_salary * 2 },
     { label: "ANTIGUEDAD", value: item.antique ?? 0 },
     { label: "HORAS EXTRAS", value: item.overtime ?? 0 },
-    { label: "FERIADO", value: item.feriado ?? 0 },
+    { label: "FERIADO", value: item.holiday_pay ?? item.feriado ?? 0 },
     { label: "COMISIONES", value: item.commissions ?? 0 },
     { label: "VACACIONES", value: item.vacations ?? 0 },
     { label: "TRANSPORTE", value: item.transport ?? 0 },

@@ -135,33 +135,101 @@ export function PayrollPdfDocument({
           ))}
         </View>
 
-        {report.areas.map(({ areaName, items: areaItems, totals: areaTotals, rows }) => {
+        {report.areas.map(({ areaName, items: areaItems, costCenters, totals: areaTotals, rows }) => {
           const totals = calcAreaTotals([areaTotals], activeColumns);
-          const [firstItem, ...restItems] = areaItems;
 
           return (
             <View key={areaName}>
-              <View wrap={false}>
-                <View style={styles.areaHeaderRow}>
-                  <Text style={styles.areaHeaderText}>{areaName}</Text>
-                </View>
-                {firstItem && (
-                  <DataRow
-                    item={firstItem}
-                    activeColumns={activeColumns}
-                    rowKey={firstItem.ordinary_payroll_id || 0}
-                  />
-                )}
-              </View>
+              {costCenters?.length ? (
+                <>
+                  <View style={styles.areaHeaderRow}>
+                    <Text style={styles.areaHeaderText}>{areaName}</Text>
+                  </View>
 
-              {restItems.map((item, i) => (
-                <DataRow
-                  key={item.ordinary_payroll_id || i + 1}
-                  item={item}
-                  activeColumns={activeColumns}
-                  rowKey={item.ordinary_payroll_id || i + 1}
-                />
-              ))}
+                  {costCenters.map(({ costCenterName, items: ccItems, totals: ccTotalsRaw, rows: ccRows }) => {
+                    const ccTotals = calcAreaTotals([ccTotalsRaw], activeColumns);
+                    const [firstItem, ...restItems] = ccItems;
+
+                    return (
+                      <View key={`${areaName}-${costCenterName}`}>
+                        <View wrap={false}>
+                          <View style={styles.costCenterHeaderRow}>
+                            <Text style={styles.costCenterHeaderText}>
+                              Centro de Costo: {costCenterName}
+                            </Text>
+                          </View>
+                          {firstItem && (
+                            <DataRow
+                              item={firstItem}
+                              activeColumns={activeColumns}
+                              rowKey={firstItem.ordinary_payroll_id || 0}
+                            />
+                          )}
+                        </View>
+
+                        {restItems.map((item, i) => (
+                          <DataRow
+                            key={item.ordinary_payroll_id || i + 1}
+                            item={item}
+                            activeColumns={activeColumns}
+                            rowKey={item.ordinary_payroll_id || i + 1}
+                          />
+                        ))}
+
+                        <View style={styles.costCenterTotalsRow} wrap={false}>
+                          {activeColumns.map((col, colIndex) => {
+                            const rawTotal =
+                              colIndex === totalsLabelColumnIndex
+                                ? `Subtotal ${costCenterName} (${ccRows} colab.)`
+                                : colIndex < totalsLabelColumnIndex
+                                  ? ""
+                                  : (ccTotals[col.key] ?? "");
+                            const displayTotal = withSoftLineBreaks(rawTotal);
+                            return (
+                              <View style={colStyle(col.key)} key={col.key}>
+                                <Text style={styles.costCenterTotalsCell} wrap>
+                                  {displayTotal}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </>
+              ) : (
+                <>
+                  {(() => {
+                    const [firstItem, ...restItems] = areaItems;
+                    return (
+                      <>
+                        <View wrap={false}>
+                          <View style={styles.areaHeaderRow}>
+                            <Text style={styles.areaHeaderText}>{areaName}</Text>
+                          </View>
+                          {firstItem && (
+                            <DataRow
+                              item={firstItem}
+                              activeColumns={activeColumns}
+                              rowKey={firstItem.ordinary_payroll_id || 0}
+                            />
+                          )}
+                        </View>
+
+                        {restItems.map((item, i) => (
+                          <DataRow
+                            key={item.ordinary_payroll_id || i + 1}
+                            item={item}
+                            activeColumns={activeColumns}
+                            rowKey={item.ordinary_payroll_id || i + 1}
+                          />
+                        ))}
+                      </>
+                    );
+                  })()}
+                </>
+              )}
 
               <View style={styles.areaTotalsRow} wrap={false}>
                 {activeColumns.map((col, colIndex) => {

@@ -17,37 +17,44 @@ import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 function DataRow({
   row,
-  isTotal = false,
+  labelOverride,
+  variant = "costCenter",
 }: {
   row: ConsolidatedAreaRow;
-  isTotal?: boolean;
+  labelOverride?: string;
+  variant?: "costCenter" | "areaSubtotal" | "total";
 }) {
+  const rowStyle =
+    variant === "total"
+      ? styles.globalTotalsRow
+      : variant === "areaSubtotal"
+        ? styles.areaSubtotalRow
+        : styles.tableRow;
+
   return (
-    <View
-      style={isTotal ? styles.globalTotalsRow : styles.tableRow}
-      wrap={false}
-    >
+    <View style={rowStyle} wrap={false}>
       {CONSOLIDATED_AREA_COLUMNS.map((column) => {
         const value =
           column.key === "areaName"
-            ? row.areaName
+            ? (labelOverride ?? row.costCenterName ?? row.areaName)
             : formatConsolidatedCellValue(row, column);
         const isArea = column.key === "areaName";
+        const cellStyle =
+          variant === "total"
+            ? isArea
+              ? styles.globalTotalsCellArea
+              : styles.globalTotalsCell
+            : variant === "areaSubtotal"
+              ? isArea
+                ? styles.areaSubtotalCellArea
+                : styles.areaSubtotalCell
+              : isArea
+                ? styles.tableCellCostCenter
+                : styles.tableCell;
+
         return (
           <View style={getPdfColumnStyle(column.key)} key={column.key}>
-            <Text
-              style={
-                isTotal
-                  ? isArea
-                    ? styles.globalTotalsCellArea
-                    : styles.globalTotalsCell
-                  : isArea
-                    ? styles.tableCellArea
-                    : styles.tableCell
-              }
-            >
-              {String(value)}
-            </Text>
+            <Text style={cellStyle}>{String(value)}</Text>
           </View>
         );
       })}
@@ -100,11 +107,36 @@ export function ConsolidatedAreaPdfDocument({
           ))}
         </View>
 
-        {rows.map((row) => (
-          <DataRow key={row.areaName} row={row} />
-        ))}
+        {rows.map((areaRow) => {
+          const costCenters = areaRow.costCenters?.length
+            ? areaRow.costCenters
+            : [areaRow];
 
-        <DataRow row={grandTotal} isTotal />
+          return (
+            <View key={areaRow.areaName}>
+              <View style={styles.areaBannerRow} wrap={false}>
+                <Text style={styles.areaBannerText}>{areaRow.areaName}</Text>
+              </View>
+
+              {costCenters.map((ccRow) => (
+                <DataRow
+                  key={`${areaRow.areaName}-${ccRow.costCenterName ?? ccRow.areaName}`}
+                  row={ccRow}
+                  labelOverride={ccRow.costCenterName ?? ccRow.areaName}
+                  variant="costCenter"
+                />
+              ))}
+
+              <DataRow
+                row={areaRow}
+                labelOverride={`Total ${areaRow.areaName}`}
+                variant="areaSubtotal"
+              />
+            </View>
+          );
+        })}
+
+        <DataRow row={grandTotal} labelOverride={grandTotal.areaName} variant="total" />
 
         <View style={styles.signaturesContainer} wrap={false}>
           <View style={styles.signatureBlock}>
