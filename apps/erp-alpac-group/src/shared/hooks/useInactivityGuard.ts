@@ -26,13 +26,12 @@ export const useInactivityGuard = () => {
       isClosingRef.current = true;
 
       const companyId = useUserStore.getState().companyId;
-      const refreshToken = CookieStorageAdapter.getRefreshToken();
 
-      if (companyId && refreshToken) {
+      if (companyId && CookieStorageAdapter.hasSession()) {
          void inactivityAuthService
             .StartProcessToCloseSession({
                company_id: companyId,
-               refresh_token: refreshToken,
+               refresh_token: "",
             })
             .catch(() => undefined);
       }
