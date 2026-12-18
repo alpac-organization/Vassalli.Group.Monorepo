@@ -1,42 +1,16 @@
-import { ButtonRounded } from "@alpac/design-system";
-import { m, LazyMotion } from "framer-motion"
+import { m, LazyMotion } from "framer-motion";
 import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
-import { SettingSidebar } from "./components/setting-sidebar/setting-sidebar";
-import type { SettingSidebarMenuItem } from "./components/setting-sidebar/types/setting-sidebar.types";
-import { useState } from "react";
 import { Profile } from "./components/profile/profile";
-import { Appearance } from "./components/appearence/appearence";
+import { NotificationsSettings } from "./components/notifications/notifications";
+import { SecuritySettings } from "./components/security/security";
 
 const loadFeatures = () => import("framer-motion").then((res) => res.domAnimation);
 
 export const SettingIndex = () => {
-
     const navigate = useNavigate();
     const { alias_company } = useParams<{ alias_company: string }>();
-
-    const SETTING_ITEMS = [
-        {
-            id: "profile",
-            label: "Perfil",
-            backgroundColor: "#464a55",
-            selectedBackgroundColor: "#2962ff",
-        },
-        {
-            id: "appearance",
-            label: "Apariencia",
-            backgroundColor: "#464a55",
-            selectedBackgroundColor: "#2962ff",
-        },
-    ] as SettingSidebarMenuItem[];
-
-    const [selectedItemId, setSelectedItemId] = useState<string>(SETTING_ITEMS[0]!.id);
-
-    const handleSelectItem = (itemId: string) => {
-        console.log("handleSelectItem", itemId);
-        setSelectedItemId(itemId);
-    };
 
     const handleBack = () => {
         const alias = alias_company ?? CookieStorageAdapter.getCompanyAlias();
@@ -47,56 +21,40 @@ export const SettingIndex = () => {
     return (
         <LazyMotion features={loadFeatures} strict>
             <m.div
-                initial={{ opacity: 0, y: 20 }}
+                initial={{ opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -20 }}
-                transition={{ duration: 0.5 }}
-                className="max-w-330 m-auto flex w-full flex-col gap-4 sm:py-5 md:py-6 lg:py-8">
-
-                <div className="flex w-full flex-col">
-
-                    <div className="flex w-full items-center justify-between">
-
-                        <div className="w-full">
-
-                            <div className="mb-4 flex flex-row items-center justify-start gap-2 sm:mb-5 md:mb-6">
-
-                                <ButtonRounded
-                                    hasIcon
-                                    icon={ArrowLeft}
-                                    iconSize={16}
-                                    className="left-[-70px] md:w-15! h-8! shadow-md rounded-full 
-                                                focus:ring-[#286fe0]! 
-                                                focus:ring-offset-[#1568ed]! 
-                                                bg-[#2962ff]! 
-                                                hover:border-alpac-primary-500!
-                                                text-black! dark:text-white!"
-                                    onClick={handleBack} />
-
-                                <div className="flex flex-col justify-center">
-                                    <h3 className="p-0! m-0!">Configuración</h3>
-                                </div>
-
-                            </div>
-
-                            <div className="flex w-full flex-row gap-2 sm:gap-3 md:gap-4">
-                                <SettingSidebar
-                                    items={SETTING_ITEMS}
-                                    selectedItemId={selectedItemId}
-                                    onSelectItem={handleSelectItem}
-                                />
-                                <div className="w-full min-w-0 flex-1 rounded-md border border-slate-600 bg-[#272b34] p-3 sm:p-4 md:p-5 lg:p-6">
-                                    {selectedItemId === "profile" && <Profile />}
-                                    {selectedItemId === "appearance" && <Appearance />}
-                                </div>
-                            </div>
-                        </div>
-
+                exit={{ opacity: 0, y: -12 }}
+                transition={{ duration: 0.28 }}
+                className="mx-auto flex w-full max-w-5xl flex-col gap-7 px-4 py-6 sm:px-6 lg:py-9"
+            >
+                {/* Header */}
+                <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h1 className="m-0 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                            Configuración de cuenta
+                        </h1>
+                        <p className="m-0 mt-1 text-sm text-slate-500 dark:text-slate-400">
+                            Gestiona tu perfil corporativo, foto de cuenta, notificaciones y seguridad de sesión.
+                        </p>
                     </div>
 
-                </div>
+                    <button
+                        type="button"
+                        onClick={handleBack}
+                        className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-slate-200/90 bg-white/80 px-4 py-2 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:bg-white hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                    >
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Volver al Dashboard</span>
+                    </button>
+                </header>
 
+                {/* Secciones verticales con scroll */}
+                <div className="flex flex-col gap-8 pb-10">
+                    <Profile />
+                    <NotificationsSettings />
+                    <SecuritySettings />
+                </div>
             </m.div>
         </LazyMotion>
-    )
-}
+    );
+};
