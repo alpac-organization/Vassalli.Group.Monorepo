@@ -25,6 +25,16 @@ import type { FaultsTabProps } from "./faults-tab.types";
 
 const PAGE_SIZE = 5;
 
+const EMPTY_FILTERS: FaultsFilterFormValues = {
+	full_name: "",
+	branch_id: "all",
+	code: "",
+	catalog_code: "",
+	severity: "all",
+	status: "all",
+	source: "all",
+};
+
 export const FaultsTab = ({ canWrite = true }: FaultsTabProps) => {
 
 	const { companyId, moduleCode } = useUserStore();
@@ -33,13 +43,7 @@ export const FaultsTab = ({ canWrite = true }: FaultsTabProps) => {
 		useAlertState();
 
 	const [pageNumber, setPageNumber] = useState(1);
-	const [appliedFilters, setAppliedFilters] = useState<FaultsFilterFormValues>({
-		code: "",
-		catalog_code: "",
-		severity: "all",
-		status: "all",
-		source: "all",
-	});
+	const [appliedFilters, setAppliedFilters] = useState<FaultsFilterFormValues>(EMPTY_FILTERS);
 
 	const [isRegisterOpen, setIsRegisterOpen] = useState(false);
 	const [isDetailOpen, setIsDetailOpen] = useState(false);
@@ -60,6 +64,12 @@ export const FaultsTab = ({ canWrite = true }: FaultsTabProps) => {
 			module_code: moduleCode,
 			page_number: pageNumber,
 			page_size: PAGE_SIZE,
+			...(appliedFilters.full_name.trim() && {
+				full_name: appliedFilters.full_name.trim(),
+			}),
+			...(appliedFilters.branch_id !== "all" && {
+				branch_id: appliedFilters.branch_id,
+			}),
 			...(appliedFilters.code.trim() && { code: appliedFilters.code.trim() }),
 			...(appliedFilters.catalog_code.trim() && {
 				catalog_code: appliedFilters.catalog_code.trim(),
@@ -99,13 +109,7 @@ export const FaultsTab = ({ canWrite = true }: FaultsTabProps) => {
 	}, []);
 
 	const handleClearFilters = useCallback(() => {
-		setAppliedFilters({
-			code: "",
-			catalog_code: "",
-			severity: "all",
-			status: "all",
-			source: "all",
-		});
+		setAppliedFilters(EMPTY_FILTERS);
 		setPageNumber(1);
 	}, []);
 

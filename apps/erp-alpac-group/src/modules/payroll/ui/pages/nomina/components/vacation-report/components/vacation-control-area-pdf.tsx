@@ -183,6 +183,26 @@ export function VacationControlAreaPdfDocument({
           })}
         </View>
 
+        <View
+          style={{
+            marginTop: 8,
+            flexDirection: "row",
+            justifyContent: "flex-end",
+            gap: 16,
+          }}
+          wrap={false}
+        >
+          <Text style={{ fontSize: 7.5, fontWeight: "bold", color: "#1e3a5f" }}>
+            {`Total días descansados: ${globalTotals.rest_days}`}
+          </Text>
+          <Text style={{ fontSize: 7.5, fontWeight: "bold", color: "#1e3a5f" }}>
+            {`Total días pagados: ${globalTotals.paid_days}`}
+          </Text>
+          <Text style={{ fontSize: 7.5, fontWeight: "bold", color: "#1e3a5f" }}>
+            {`Total días: ${globalTotals.days}`}
+          </Text>
+        </View>
+
         <Text
           style={{
             position: "absolute",

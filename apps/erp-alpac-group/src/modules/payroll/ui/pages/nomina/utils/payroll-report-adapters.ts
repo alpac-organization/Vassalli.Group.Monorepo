@@ -211,6 +211,9 @@ export const toVacationLeaveSummaryHeader = (
   date: formatDate(report.date),
   concept: report.concept,
   observation: report.observation,
+  totalDays: report.total_days,
+  totalRestDays: report.total_rest_days,
+  totalPaidDays: report.total_paid_days,
 });
 
 export const toVacationLeaveSummaryRows = (
@@ -312,6 +315,8 @@ const toControlTotals = (
   beginning_balance: formatBalanceValue(totals.beginning_balance),
   final_balance: formatBalanceValue(totals.final_balance),
   days: String(totals.days),
+  rest_days: String(totals.rest_days),
+  paid_days: String(totals.paid_days),
 });
 
 export const toVacationControlAreaData = (

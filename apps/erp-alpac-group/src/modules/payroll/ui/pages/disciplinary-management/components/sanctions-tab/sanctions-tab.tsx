@@ -31,6 +31,8 @@ import type { ProcessSanctionAction, ProcessSanctionConfirmCopy, ProcessSanction
 const PAGE_SIZE = 10;
 
 const EMPTY_FILTERS: SanctionsFilterFormValues = {
+  full_name: "",
+  branch_id: "all",
   code: "",
   sanction_type: "all",
   sanction_status: "all",
@@ -98,6 +100,13 @@ export const SanctionsTab = () => {
       page_size: PAGE_SIZE,
     };
 
+    const fullName = appliedFilters.full_name.trim();
+    if (fullName) {
+      filters.full_name = fullName;
+    }
+    if (appliedFilters.branch_id !== "all") {
+      filters.branch_id = appliedFilters.branch_id;
+    }
     const code = appliedFilters.code.trim();
     if (code) {
       filters.code = code;

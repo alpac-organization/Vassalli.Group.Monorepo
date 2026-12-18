@@ -1,4 +1,5 @@
 import { Button, Dropdown, InputText } from "@alpac/design-system";
+import { useBranchFilterOptions } from "@app/modules/payroll/ui/hooks/useBranchFilterOptions";
 import type {
   SanctionsFilterFormValues,
   SanctionsFiltersProps,
@@ -15,6 +16,8 @@ import {
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
 const DEFAULT_VALUES: SanctionsFilterFormValues = {
+  full_name: "",
+  branch_id: "all",
   code: "",
   sanction_type: "all",
   sanction_status: "all",
@@ -24,6 +27,8 @@ export const SanctionsFilters = ({
   onApply,
   onClear,
 }: SanctionsFiltersProps) => {
+  const { branchOptions } = useBranchFilterOptions();
+
   const {
     register,
     handleSubmit,
@@ -49,14 +54,45 @@ export const SanctionsFilters = ({
       <div className="flex flex-col justify-center dark:border-t-neutral-600">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra sanciones por código de instancia, tipo o estado
+          Filtra sanciones por nombre, sucursal, código de instancia, tipo o estado
         </small>
       </div>
 
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-5"
+        className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4"
       >
+        <InputText
+          label="Nombre completo"
+          className={disciplinaryInputClassName}
+          labelClassName={disciplinaryLabelClassName}
+          type="text"
+          placeholder="Ingrese el nombre"
+          {...register("full_name", {
+            required: false,
+            setValueAs: (value: string) =>
+              value ? value.toString().trim() : "",
+          })}
+        />
+
+        <Controller
+          name="branch_id"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Sucursal"
+              appearance="dark"
+              placeholder="Todas las sucursales"
+              value={field.value}
+              onChange={(value) => field.onChange(value)}
+              options={branchOptions}
+              labelClassName={disciplinaryLabelClassName}
+              valueClassName={disciplinaryLabelClassName}
+              className={disciplinaryDropdownClassName}
+            />
+          )}
+        />
+
         <InputText
           label="Código de sanción"
           className={disciplinaryInputClassName}

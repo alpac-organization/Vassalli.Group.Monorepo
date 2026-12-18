@@ -43,6 +43,8 @@ export interface GetFaultsRequest extends BaseRequest {
   severity?: FaultSeverityEnumMap | number;
   status?: FaultStatusEnumMap | number;
   source?: FaultSourceEnumMap | number;
+  branch_id?: string;
+  full_name?: string;
   page_number?: number;
   page_size?: number;
 }

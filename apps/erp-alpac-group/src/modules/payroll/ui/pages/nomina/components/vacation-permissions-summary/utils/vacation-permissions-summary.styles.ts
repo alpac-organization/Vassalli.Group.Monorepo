@@ -191,6 +191,30 @@ export const styles = StyleSheet.create({
     color: "#666666",
     fontSize: 9,
   },
+  summaryRow: {
+    flexDirection: "row" as const,
+    borderBottomWidth: 1,
+    borderBottomColor: "#BFBFBF",
+    borderBottomStyle: "solid" as const,
+    backgroundColor: "#E8F0FE",
+    alignItems: "stretch" as const,
+  },
+  summaryLabelCell: {
+    ...baseCell,
+    flexGrow:
+      COLUMN_FLEX.item +
+      COLUMN_FLEX.collaboratorCode +
+      COLUMN_FLEX.employeeName +
+      COLUMN_FLEX.startDate +
+      COLUMN_FLEX.endDate,
+    alignItems: "flex-end" as const,
+    paddingRight: 8,
+  },
+  summaryText: {
+    fontSize: 8,
+    fontWeight: "bold" as const,
+    color: "#1E3A5F",
+  },
 });
 
 export const LANDSCAPE_PAGE_SIZE: [number, number] = [842, 595];

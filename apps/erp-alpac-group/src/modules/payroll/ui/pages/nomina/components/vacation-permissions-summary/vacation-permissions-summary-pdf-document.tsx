@@ -103,6 +103,40 @@ export function VacationPermissionsSummaryPdfDocument({
               </View>
             ))
           )}
+
+          {rows.length > 0 ? (
+            <>
+              {[
+                { label: "Total días descansados", value: header.totalRestDays },
+                {
+                  label: "Total días de vacaciones pagadas",
+                  value: header.totalPaidDays,
+                },
+                { label: "Total general de días", value: header.totalDays },
+              ].map((summary, idx, arr) => (
+                <View
+                  key={summary.label}
+                  style={[
+                    styles.summaryRow,
+                    idx === arr.length - 1 ? { borderBottomWidth: 0 } : {},
+                  ]}
+                  wrap={false}
+                >
+                  <View style={styles.summaryLabelCell}>
+                    <Text style={styles.summaryText}>{summary.label}</Text>
+                  </View>
+                  <View style={styles.cellDays}>
+                    <Text style={[styles.cellTextCenter, styles.summaryText]}>
+                      {formatVacationDaysValue(summary.value)}
+                    </Text>
+                  </View>
+                  <View style={styles.cellType}>
+                    <Text style={styles.summaryText} />
+                  </View>
+                </View>
+              ))}
+            </>
+          ) : null}
         </View>
       </Page>
     </Document>

@@ -24,6 +24,12 @@ export interface GetSubsidyHistoryRequest {
   collaborator_code?: string;
 
   /**
+   * Nombre completo del colaborador
+   * @optional
+   */
+  full_name?: string;
+
+  /**
    * Id de la sucursal
    * @optional
    */
