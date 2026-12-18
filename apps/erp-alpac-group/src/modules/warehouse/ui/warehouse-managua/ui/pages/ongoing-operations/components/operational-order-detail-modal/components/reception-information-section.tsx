@@ -7,22 +7,16 @@ import {
 	Truck,
 } from "lucide-react";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
-import type { AdditionalDataDocumentNumber } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control-detail";
 import type { ReceptionEntranceInformation } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-order-detail-response";
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/utils/styles";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
-import { ConsolidatedInformationSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/consolidated-information-section";
 
 type ReceptionInformationSectionProps = {
 	receptionInfo: ReceptionEntranceInformation;
-	isConsolidated: boolean | null | undefined;
-	documentNumbers: AdditionalDataDocumentNumber[];
 };
 
 export function ReceptionInformationSection({
 	receptionInfo,
-	isConsolidated,
-	documentNumbers,
 }: ReceptionInformationSectionProps) {
 	const customBranch = receptionInfo.custom_branches_information;
 
@@ -36,14 +30,9 @@ export function ReceptionInformationSection({
 					icon={<ShieldCheck size={18} />}
 				/>
 				<DetailField
-					label="Sello"
+					label="Marchamo"
 					value={receptionInfo.seal_number || "—"}
 					icon={<ShieldCheck size={18} />}
-				/>
-				<DetailField
-					label="Contenedor"
-					value={receptionInfo.container_number || "—"}
-					icon={<Package size={18} />}
 				/>
 				<DetailField
 					label="País de origen"
@@ -80,10 +69,6 @@ export function ReceptionInformationSection({
 				/>
 			</div>
 
-			<ConsolidatedInformationSection
-				isConsolidated={isConsolidated}
-				documentNumbers={documentNumbers}
-			/>
 		</section>
 	);
 }

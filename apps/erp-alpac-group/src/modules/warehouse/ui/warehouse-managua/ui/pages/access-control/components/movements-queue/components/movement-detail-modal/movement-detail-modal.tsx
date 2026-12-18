@@ -29,7 +29,7 @@ import {
   extractCustomBranches,
   type CustomBranch,
 } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/custom-branches-response";
-import { DocumentEnum } from "@app/core/enums/document.enum";
+import { DocumentEnum, TransportDocumentTypeOptions } from "@app/core/enums/document.enum";
 
 const transportUnitOptions = Object.values(TransportUnit).map((unit) => ({
   value: unit.value,
@@ -511,7 +511,24 @@ export function MovementDetailModal({
             </div>
           )}
 
-          <div className={`min-w-0 flex-1 ${compactSectionFieldsClasses}`}>
+          <div className={`min-w-0 flex-1 grid grid-cols-1 gap-4 sm:grid-cols-2`}>
+            <EditableField
+              name="document_type"
+              label="Tipo de documento"
+              formMethods={formMethods}
+              isEditing={isEditingAll}
+              onEditStart={handleEditStart}
+              onEditEnd={handleEditEnd}
+              onConfirmUpdate={onFieldUpdate}
+              allowEdit={false}
+              missingMessage="Tipo no registrado"
+              className={editableFieldInputClasses}
+              options={TransportDocumentTypeOptions.map((o) => ({
+                value: o.value,
+                label: o.label,
+              }))}
+              placeholder="Seleccione tipo"
+            />
             {showCustomsDeclaration && (
               <EditableField
                 name="customs_decaration_number"
@@ -526,6 +543,9 @@ export function MovementDetailModal({
                 missingMessage="Declaración no registrada"
                 className={editableFieldInputClasses}
               />
+            )}
+            {!showCustomsDeclaration && (
+              <div className="hidden sm:block" />
             )}
             <EditableField
               name="custom_branch"
