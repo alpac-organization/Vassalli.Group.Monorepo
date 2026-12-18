@@ -30,12 +30,18 @@ export const useMyProfile = () => {
     mutationFn: (base64Image: string | null) =>
       settingServices.UpdateMyProfilePicture(companyId, base64Image),
     onSuccess: (response) => {
-      const nextUrl = response.picture_url ?? "";
+      const nextUrl =
+        response?.picture_url ??
+        (response as { pictureUrl?: string | null } | undefined)?.pictureUrl ??
+        "";
       useUserStore.setState({ pictureUrl: nextUrl });
       queryClient.setQueryData<MyUserProfileResponse | undefined>(
         ["my-user-profile", companyId],
         (prev) => (prev ? { ...prev, picture_url: nextUrl || null } : prev),
       );
+      void queryClient.invalidateQueries({
+        queryKey: ["my-user-profile", companyId],
+      });
     },
   });
 

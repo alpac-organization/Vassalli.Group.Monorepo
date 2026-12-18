@@ -34,18 +34,6 @@ function getInitials(name?: string | null): string {
   return `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase();
 }
 
-function translateRole(role?: string | null): string {
-  const map: Record<string, string> = {
-    Administrator: "Administrador",
-    Manager: "Gerencia",
-    Supervisor: "Supervisor",
-    User: "Usuario",
-    StandardUser: "Usuario estándar",
-  };
-  if (!role) return "Estándar";
-  return map[role] ?? role;
-}
-
 async function compressImageToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -136,14 +124,12 @@ export const Profile = () => {
   const identification = formatIdentification(
     profile?.identification_number || userStore.identificationNumber,
   );
-  const companyName = profile?.company_name || userStore.companyName || "—";
   const branchName = profile?.branch_name || userStore.branchCode || "No asignada";
   const workAreaName = profile?.work_area_name || "No asignada";
   const costCenterName =
     profile?.cost_center_name || userStore.costCenterName || "No asignado";
   const activePictureUrl =
-    previewUrl ?? profile?.picture_url ?? (userStore.pictureUrl || null);
-  const activeModules = profile?.active_modules ?? [];
+    previewUrl || profile?.picture_url || userStore.pictureUrl || null;
 
   const isUploading = updatePictureMutation.isPending;
 
@@ -171,8 +157,12 @@ export const Profile = () => {
     try {
       const compressedBase64 = await compressImageToBase64(file);
       setPreviewUrl(compressedBase64);
-      await updatePictureMutation.mutateAsync(compressedBase64);
-      setPreviewUrl(null);
+      const result = await updatePictureMutation.mutateAsync(compressedBase64);
+      if (result?.picture_url) {
+        setPreviewUrl(result.picture_url);
+      } else {
+        setPreviewUrl(null);
+      }
       handleRequestSuccess("Tu foto de perfil se actualizó correctamente.");
     } catch (error) {
       setPreviewUrl(null);
@@ -184,11 +174,13 @@ export const Profile = () => {
   };
 
   const handleRemovePicture = async () => {
+    const previousUrl = activePictureUrl;
+    setPreviewUrl(null);
     try {
       await updatePictureMutation.mutateAsync(null);
-      setPreviewUrl(null);
       handleRequestSuccess("Se eliminó tu foto de perfil.");
     } catch (error) {
+      setPreviewUrl(previousUrl);
       handleRequestError(error, "No se pudo eliminar la foto de perfil.");
     }
   };
@@ -218,6 +210,7 @@ export const Profile = () => {
             >
               {activePictureUrl ? (
                 <img
+                  key={activePictureUrl}
                   src={activePictureUrl}
                   alt={fullName}
                   className="h-full w-full rounded-full object-cover"
@@ -347,47 +340,6 @@ export const Profile = () => {
           />
         </div>
       </div>
-
-      {/* Módulos y permisos activos */}
-      {activeModules.length > 0 && (
-        <div className="flex flex-col gap-4 rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-2xs backdrop-blur-xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h3 className="m-0 text-sm font-semibold text-slate-900 dark:text-white">
-                Módulos y accesos activos
-              </h3>
-              <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Permisos habilitados para tu cuenta dentro de {companyName}.
-              </p>
-            </div>
-            <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:ring-blue-500/25">
-              {activeModules.length}{" "}
-              {activeModules.length === 1 ? "módulo" : "módulos"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {activeModules.map((mod) => (
-              <div
-                key={mod.module_code}
-                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200/80 px-3.5 py-2.5 dark:border-slate-700/60"
-              >
-                <div className="min-w-0">
-                  <p className="m-0 truncate text-sm font-semibold text-slate-900 dark:text-white">
-                    {mod.module_name}
-                  </p>
-                  <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    {mod.module_code}
-                  </p>
-                </div>
-                <span className="shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium text-slate-600 ring-1 ring-slate-200/90 dark:text-slate-200 dark:ring-slate-600">
-                  {translateRole(mod.role_type)}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
     </section>
   );
 };
