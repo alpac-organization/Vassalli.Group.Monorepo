@@ -39,4 +39,6 @@ export type VacationControlAreaTotals = {
   beginning_balance: string;
   final_balance: string;
   days: string;
+  rest_days: string;
+  paid_days: string;
 };

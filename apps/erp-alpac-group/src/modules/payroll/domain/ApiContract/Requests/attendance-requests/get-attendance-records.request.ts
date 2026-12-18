@@ -4,6 +4,7 @@ export interface GetAttendanceRecordsRequest {
   end_date: string | null;
   identification_number?: string;
   full_name?: string;
+  branch_id?: string;
   page_number?: number;
   page_size?: number;
 }

@@ -20,5 +20,6 @@ export interface GetDeductionsRequest
     | string;
   identification_number?: string;
   full_name?: string;
+  branch_id?: string;
   has_official_letter?: boolean;
 }

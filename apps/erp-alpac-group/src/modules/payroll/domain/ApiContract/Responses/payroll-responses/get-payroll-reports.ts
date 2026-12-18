@@ -99,6 +99,7 @@ export interface PayrollRowDeductions {
 
 export interface PayrollRowAmounts {
   biweekly_salary: number;
+  proportional_biweekly_salary: number;
   number_of_holidays: number;
   holiday_pay: number;
   number_overtime: number;
@@ -320,7 +321,9 @@ export interface VacationControlTotalsApi {
   collaborators: number;
   beginning_balance: number;
   final_balance: number;
-  days: number;                    
+  days: number;
+  rest_days: number;
+  paid_days: number;
 }
 export interface VacationControlCostCenterApi {
   cost_center_name: string;
@@ -360,6 +363,8 @@ export interface VacationLeaveSummaryReport {
   observation: string;          
   rows: VacationLeaveRowApi[];
   total_days: number;
+  total_rest_days: number;
+  total_paid_days: number;
 }
 
 export interface ReceivableAmountsApi {

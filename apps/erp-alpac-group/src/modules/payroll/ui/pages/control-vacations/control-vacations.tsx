@@ -250,17 +250,42 @@ export default function ControlVacationsPage() {
   }, [hasAppliedFilters, historyPayload]);
 
   const handleApplyFilters = useCallback(
-    (filters: { full_name?: string; identification_number?: string; work_area_id?: number }) => {
+    (filters: {
+      full_name?: string;
+      identification_number?: string;
+      branch_id?: string;
+      work_area_id?: number;
+    }) => {
       setFilterBarSubmitPending(true);
       setFullNameFilter(filters.full_name ?? "");
       setIdentificationFilter(filters.identification_number ?? "");
+      if (filters.branch_id && filters.branch_id !== selectedBranch) {
+        setSelectedBranch(filters.branch_id);
+        setTempSelectedBranch(filters.branch_id);
+        if (selectionStorageKey && selectedVacationType) {
+          const selectionToStore: StoredControlVacationsSelection = {
+            type: selectedVacationType,
+            branch_id: filters.branch_id,
+          };
+          localStorage.setItem(
+            selectionStorageKey,
+            JSON.stringify(selectionToStore),
+          );
+        }
+      }
       setWorkAreaFilter(filters.work_area_id ?? null);
 
       const nextParams = new URLSearchParams(searchParams);
       nextParams.set("page", "1");
       setSearchParams(nextParams);
     },
-    [searchParams, setSearchParams],
+    [
+      searchParams,
+      setSearchParams,
+      selectedBranch,
+      selectionStorageKey,
+      selectedVacationType,
+    ],
   );
 
   const handleClearFilters = useCallback(() => {
@@ -514,6 +539,7 @@ export default function ControlVacationsPage() {
         {selectedVacationType && selectedBranch && (
           <>
             <ControlVacationFiltersBar
+              selectedBranch={selectedBranch}
               isApplyingFilters={
                 filterBarSubmitPending &&
                 GetControlVacationHistoryQuery.isFetching

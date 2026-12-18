@@ -18,14 +18,19 @@ import {
   disciplinaryPrimaryButtonClassName,
   disciplinarySecondaryButtonClassName,
 } from "@app/modules/payroll/ui/pages/disciplinary-management/utils/disciplinary-form.constants";
+import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
+import { useUserStore } from "@app/shared/stores/useUserStore";
 import { toApiDate } from "@app/shared/utils/date.utils";
+import { getMappedOptionList } from "@app/shared/utils/values.utils";
 import dayjs from "dayjs";
+import { useMemo } from "react";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
 
 
 const DEFAULT_VALUES: InternalFilterFormValues = {
   full_name: "",
   identification_number: "",
+  branch_id: "all",
   status: "all",
   source: "all",
   start_date: null,
@@ -39,6 +44,22 @@ export const AbsencesFilters = ({
   canWrite = false,
   onRegisterAbsence,
 }: AbsencesFiltersProps) => {
+  const { companyId } = useUserStore();
+  const { GetBranchesQuery } = useCompanies(
+    companyId ? { company_id: companyId } : undefined,
+  );
+
+  const branchOptions = useMemo(
+    () =>
+      getMappedOptionList({
+        list: GetBranchesQuery.data ?? [],
+        label: (branch) => branch.branch_name,
+        value: (branch) => branch.branch_id,
+        allLabel: "Todas las sucursales",
+      }),
+    [GetBranchesQuery.data],
+  );
+
   const {
     register,
     handleSubmit,
@@ -58,6 +79,7 @@ export const AbsencesFilters = ({
     onApply({
       full_name: values.full_name.trim(),
       identification_number: values.identification_number.trim(),
+      branch_id: values.branch_id,
       status: values.status,
       source: values.source,
       start_date: toApiDate(values.start_date) ?? "",
@@ -76,7 +98,7 @@ export const AbsencesFilters = ({
         <div className="flex flex-col justify-center">
           <h3 className="m-0! p-0!">Filtros</h3>
           <small className="text-gray-500 dark:text-gray-300">
-            Filtra ausencias por nombre, identificación, estado, origen o rango de fechas
+            Filtra ausencias por nombre, identificación, sucursal, estado, origen o rango de fechas
           </small>
         </div>
         {canWrite && (
@@ -113,6 +135,24 @@ export const AbsencesFilters = ({
             labelClassName={disciplinaryLabelClassName}
             placeholder="Buscar por cédula"
             {...register("identification_number")}
+          />
+
+          <Controller
+            name="branch_id"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                label="Sucursal"
+                appearance="dark"
+                placeholder="Todas las sucursales"
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+                options={branchOptions}
+                labelClassName={disciplinaryLabelClassName}
+                valueClassName={disciplinaryLabelClassName}
+                className={disciplinaryDropdownClassName}
+              />
+            )}
           />
 
           <Controller
