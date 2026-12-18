@@ -6,6 +6,7 @@ export type RawClosedPayrollItem = {
   professional_service_payroll_id?: string;
   collaborator_information: CollaboratorResponse | null;
   biweekly_salary: number;
+  proportional_biweekly_salary?: number;
   bonus?: number;
   overtime?: number;
   number_overtime?: number;

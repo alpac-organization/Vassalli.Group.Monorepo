@@ -1,7 +1,8 @@
 import { InputText, Dropdown, Button } from "@alpac/design-system";
 import { Controller, useForm, type SubmitHandler } from "react-hook-form";
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useCatalog } from "@app/modules/catalog/ui/hooks/useCatalog";
+import { useBranchFilterOptions } from "@app/modules/payroll/ui/hooks/useBranchFilterOptions";
 import { CatalogEnum } from "@app/core/enums/catalog.enum";
 import { mapCatalogToOptions } from "@app/shared/utils/catalog.utils";
 import { formatIdentificationNumber } from "@app/shared/utils/string.utils";
@@ -11,32 +12,47 @@ import type { ControlVacationFiltersBarProps } from "./types/control-vacation-fi
 type VacationFilterFields = {
   full_name: string;
   identification_number: string;
+  branch_id: string;
   work_area: number;
 };
 
 const defaultFormValues: VacationFilterFields = {
   full_name: "",
   identification_number: "",
+  branch_id: "",
   work_area: 0,
 };
 
 export function ControlVacationFiltersBar({
+  selectedBranch,
   onApply,
   onClear,
   isApplyingFilters = false,
 }: ControlVacationFiltersBarProps) {
   const { companyId } = useUserStore();
+  const { branchOptions } = useBranchFilterOptions(null);
 
   const {
     register,
     handleSubmit,
     control,
     reset,
+    getValues,
     formState: { errors },
   } = useForm<VacationFilterFields>({
     mode: "onChange",
-    defaultValues: defaultFormValues,
+    defaultValues: {
+      ...defaultFormValues,
+      branch_id: selectedBranch ?? "",
+    },
   });
+
+  useEffect(() => {
+    reset({
+      ...getValues(),
+      branch_id: selectedBranch ?? "",
+    });
+  }, [selectedBranch, reset, getValues]);
 
   const { GetCatalogListQuery: workAreasQuery } = useCatalog({
     company_id: companyId,
@@ -50,14 +66,18 @@ export function ControlVacationFiltersBar({
     onApply({
       full_name: data.full_name?.trim() || undefined,
       identification_number: data.identification_number,
+      branch_id: data.branch_id || undefined,
       work_area_id: data.work_area || undefined,
     });
   };
 
   const handleClearFilters = useCallback(() => {
-    reset(defaultFormValues);
+    reset({
+      ...defaultFormValues,
+      branch_id: selectedBranch ?? "",
+    });
     onClear();
-  }, [reset, onClear]);
+  }, [reset, onClear, selectedBranch]);
 
   return (
     <div className="flex flex-col gap-4">
@@ -72,7 +92,7 @@ export function ControlVacationFiltersBar({
 
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 items-end"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end"
       >
         <div className="flex flex-col">
           <InputText
@@ -105,6 +125,26 @@ export function ControlVacationFiltersBar({
                 e.target.value = formatIdentificationNumber(e.target.value);
               },
             })}
+          />
+        </div>
+
+        <div className="flex flex-col">
+          <Controller
+            name="branch_id"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+                label="Sucursal"
+                placeholder="Seleccione una sucursal"
+                appearance="dark"
+                labelClassName="text-black! dark:text-white!"
+                valueClassName="text-black! dark:text-white!"
+                className="w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!"
+                options={branchOptions}
+              />
+            )}
           />
         </div>
 

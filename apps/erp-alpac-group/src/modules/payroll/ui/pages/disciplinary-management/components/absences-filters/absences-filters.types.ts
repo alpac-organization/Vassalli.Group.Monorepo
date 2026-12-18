@@ -3,6 +3,7 @@ import type { DatePickerValue } from "@alpac/design-system";
 export type AbsencesFilterFormValues = {
   full_name: string;
   identification_number: string;
+  branch_id: string;
   status: string;
   source: string;
   start_date: string;
@@ -12,6 +13,7 @@ export type AbsencesFilterFormValues = {
 export type InternalFilterFormValues = {
   full_name: string;
   identification_number: string;
+  branch_id: string;
   status: string;
   source: string;
   start_date: DatePickerValue | null;

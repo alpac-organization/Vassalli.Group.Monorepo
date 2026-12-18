@@ -17,6 +17,7 @@ export interface PayrollDetailsResponse {
 export type PayrollSourceType = "ordinary" | "professional" | "mixed" | "empty";
 type PayrollItemCommonFields = {
   biweekly_salary: number;
+  proportional_biweekly_salary?: number;
   bonus?: number;
   overtime?: number;
   number_overtime?: number;

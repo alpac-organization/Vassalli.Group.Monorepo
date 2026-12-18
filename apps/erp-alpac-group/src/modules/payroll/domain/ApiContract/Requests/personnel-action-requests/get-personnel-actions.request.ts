@@ -6,6 +6,8 @@ export interface GetPersonnelActionsRequest
     Partial<PaginateBaseRequest> {
   status?: number | null;
   scope?: number | null;
+  branch_id?: string | null;
+  full_name?: string | null;
   start_date?: string | null;
   end_date?: string | null;
 }

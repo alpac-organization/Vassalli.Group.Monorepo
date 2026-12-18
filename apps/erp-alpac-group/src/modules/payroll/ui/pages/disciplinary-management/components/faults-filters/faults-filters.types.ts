@@ -1,4 +1,6 @@
 export type FaultsFilterFormValues = {
+  full_name: string;
+  branch_id: string;
   code: string;
   catalog_code: string;
   severity: string;

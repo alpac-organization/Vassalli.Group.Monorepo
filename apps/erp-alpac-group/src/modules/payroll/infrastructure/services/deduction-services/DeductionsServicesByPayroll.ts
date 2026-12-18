@@ -24,6 +24,7 @@ export class DeductionsServicesByPayroll implements IDeductionsServicesByPayroll
       status,
       identification_number,
       full_name,
+      branch_id,
       has_official_letter,
       page_number,
       page_size,
@@ -37,6 +38,9 @@ export class DeductionsServicesByPayroll implements IDeductionsServicesByPayroll
     }
     if (full_name !== undefined && full_name.trim() !== "") {
       params.full_name = full_name.trim();
+    }
+    if (branch_id !== undefined && branch_id.trim() !== "") {
+      params.branch_id = branch_id.trim();
     }
     if (typeof has_official_letter === "boolean") {
       params.has_official_letter = has_official_letter;

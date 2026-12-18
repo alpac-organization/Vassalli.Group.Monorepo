@@ -23,6 +23,7 @@ import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 const PAGE_SIZE = 10;
 
 type SubsidyHistoryFilterForm = {
+  full_name: string;
   collaborator_code: string;
   branch_id: string;
   area_id: string;
@@ -63,6 +64,7 @@ export const SubsidyHistoryPage = () => {
   } = useForm<SubsidyHistoryFilterForm>({
     mode: "onChange",
     defaultValues: {
+      full_name: "",
       collaborator_code: "",
       branch_id: "",
       area_id: "",
@@ -70,6 +72,7 @@ export const SubsidyHistoryPage = () => {
   });
 
   const [pageNumber, setPageNumber] = useState(1);
+  const [appliedFullName, setAppliedFullName] = useState("");
   const [appliedCollaboratorCode, setAppliedCollaboratorCode] = useState("");
   const [appliedBranchId, setAppliedBranchId] = useState("");
   const [appliedAreaId, setAppliedAreaId] = useState("");
@@ -82,6 +85,9 @@ export const SubsidyHistoryPage = () => {
       module_code: moduleCode,
       page_number: pageNumber,
       page_size: PAGE_SIZE,
+      ...(appliedFullName.trim() && {
+        full_name: appliedFullName.trim(),
+      }),
       ...(appliedCollaboratorCode.trim() && {
         collaborator_code: appliedCollaboratorCode.trim(),
       }),
@@ -92,6 +98,7 @@ export const SubsidyHistoryPage = () => {
     companyId,
     moduleCode,
     pageNumber,
+    appliedFullName,
     appliedCollaboratorCode,
     appliedBranchId,
     appliedAreaId,
@@ -132,6 +139,7 @@ export const SubsidyHistoryPage = () => {
 
   const onSubmit: SubmitHandler<SubsidyHistoryFilterForm> = useCallback(
     (data) => {
+      setAppliedFullName(data.full_name?.trim() ?? "");
       setAppliedCollaboratorCode(data.collaborator_code?.trim() ?? "");
       setAppliedBranchId(data.branch_id || "");
       setAppliedAreaId(data.area_id || "");
@@ -142,10 +150,12 @@ export const SubsidyHistoryPage = () => {
 
   const handleClearFilters = useCallback(() => {
     reset({
+      full_name: "",
       collaborator_code: "",
       branch_id: "",
       area_id: "",
     });
+    setAppliedFullName("");
     setAppliedCollaboratorCode("");
     setAppliedBranchId("");
     setAppliedAreaId("");
@@ -199,15 +209,30 @@ export const SubsidyHistoryPage = () => {
         <div className="flex flex-col justify-center">
           <h3 className="p-0! m-0!">Filtros</h3>
           <small className="text-gray-500 dark:text-gray-300">
-            Filtra por código de colaborador, sucursal o área de trabajo
+            Filtra por nombre, código de colaborador, sucursal o área de trabajo
           </small>
         </div>
       </div>
 
       <form
         onSubmit={handleSubmit(onSubmit)}
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-end"
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end"
       >
+        <div className="flex flex-col">
+          <InputText
+            label="Nombre completo"
+            className={inputClassName}
+            labelClassName={labelClassName}
+            type="text"
+            placeholder="Ingrese el nombre"
+            {...register("full_name", {
+              required: false,
+              setValueAs: (value: string) => value?.trim() ?? "",
+            })}
+            error={errors.full_name?.message}
+          />
+        </div>
+
         <div className="flex flex-col">
           <InputText
             label="Código de colaborador"

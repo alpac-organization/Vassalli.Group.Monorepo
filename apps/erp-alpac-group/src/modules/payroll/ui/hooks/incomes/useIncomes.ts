@@ -27,7 +27,7 @@ export function useIncomes(props?: useIncomesProps) {
     enabled: Boolean(props?.incomesTypesPayload),
     staleTime: 1000 * 60 * 10,
     refetchOnWindowFocus: false,
-    retry: 1,
+    retry: false,
   });
 
   const holidayPayload = props?.holidayManagementPayload;
@@ -44,7 +44,7 @@ export function useIncomes(props?: useIncomesProps) {
         holidayPayload?.payroll_id,
     ),
     refetchOnWindowFocus: false,
-    retry: 1,
+    retry: false,
   });
 
   const CreateIncome = useMutation<void, ApiErrorResponse, CreateIncomeRequest>(

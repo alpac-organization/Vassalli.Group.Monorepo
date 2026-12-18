@@ -12,6 +12,9 @@ export type VacationPermissionsSummaryHeader = {
   date: string;
   concept: string;
   observation: string;
+  totalDays: number;
+  totalRestDays: number;
+  totalPaidDays: number;
 };
 
 export type VacationPermissionsSummaryPdfProps = {

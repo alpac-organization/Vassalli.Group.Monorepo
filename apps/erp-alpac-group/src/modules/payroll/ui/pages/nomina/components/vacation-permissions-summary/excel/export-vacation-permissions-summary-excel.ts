@@ -123,6 +123,38 @@ export async function exportVacationPermissionsSummaryExcel({
     row.getCell(7).alignment = { horizontal: "center", vertical: "middle" };
   }
 
+  if (rows.length > 0) {
+    const summaryRows: [string, number][] = [
+      ["Total días descansados", header.totalRestDays],
+      ["Total días de vacaciones pagadas", header.totalPaidDays],
+      ["Total general de días", header.totalDays],
+    ];
+
+    for (const [label, value] of summaryRows) {
+      const row = ws.addRow([
+        label,
+        "",
+        "",
+        "",
+        "",
+        formatVacationDaysValue(value),
+        "",
+      ]);
+      row.height = 19;
+      applyBorderToRow(row, colCount, true, C.globalBg);
+      for (let c = 1; c <= colCount; c++) {
+        row.getCell(c).font = {
+          size: 9,
+          bold: true,
+          color: { argb: C.globalText },
+        };
+      }
+      ws.mergeCells(row.number, 1, row.number, 5);
+      row.getCell(1).alignment = { horizontal: "right", vertical: "middle" };
+      row.getCell(6).alignment = { horizontal: "center", vertical: "middle" };
+    }
+  }
+
   const fileName = buildPeriodFileName({
     prefix: "descargue-vacaciones",
     branchName,
