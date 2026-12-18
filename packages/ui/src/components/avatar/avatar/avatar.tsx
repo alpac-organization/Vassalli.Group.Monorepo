@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Tooltip } from "../../tooltips";
 import { AvatarProps } from "./avatar.type";
 
@@ -8,6 +8,11 @@ export const Avatar = ({
 
    const refAvatarImage = useRef<HTMLImageElement>(null);
    const [isVisibleTooltip, setIsVisibleTooltip] = useState(false);
+   const [imageFailed, setImageFailed] = useState(false);
+
+   useEffect(() => {
+      setImageFailed(false);
+   }, [pictureUrl]);
 
    function getInitials(fullname?: string): string {
       if (!fullname?.trim()) return "?";
@@ -16,14 +21,18 @@ export const Avatar = ({
       return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
    }
 
+   const showImage = Boolean(pictureUrl?.trim()) && !imageFailed;
+
    return (
       <>
          <div className="flex items-center gap-3 min-w-0">
-            {pictureUrl ? (
+            {showImage ? (
                <img
+                  key={pictureUrl}
                   ref={refAvatarImage}
                   src={pictureUrl}
                   alt={label}
+                  onError={() => setImageFailed(true)}
                   className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-slate-200 dark:ring-neutral-600 cursor-grab"
                   onMouseEnter={() => setIsVisibleTooltip(true)}
                   onMouseLeave={() => setIsVisibleTooltip(false)}
