@@ -1,15 +1,24 @@
 import { Controller, useForm } from "react-hook-form";
 import { useEffect } from "react";
-import { Filter, FilterX } from "lucide-react";
-import { Button, Dropdown, InputText } from "@alpac/design-system";
+import { Dropdown, InputText } from "@alpac/design-system";
+import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 
-import { inputClassName, labelClassName } from "@app/modules/purchasing/ui/pages/supplier/utils/style";
+import {
+  dropdownClassName,
+  inputClassName,
+  labelClassName,
+} from "@app/modules/purchasing/ui/pages/supplier/utils/style";
 import { REQUEST_STATUS_OPTIONS } from "../../utils/request-status";
 
-import type { FuelRequestsFilters, FuelRequestsSectionFiltersProps } from "./fuel-requests-section-filters.types";
+import type {
+  FuelRequestsFilters,
+  FuelRequestsSectionFiltersProps,
+} from "./fuel-requests-section-filters.types";
 
-export const FuelRequestsSectionFilters = function (props: FuelRequestsSectionFiltersProps) {
-  const { register, control, handleSubmit, reset, setValue, formState: { isDirty } } =
+export const FuelRequestsSectionFilters = function (
+  props: FuelRequestsSectionFiltersProps,
+) {
+  const { register, control, handleSubmit, reset, setValue } =
     useForm<FuelRequestsFilters>({
       defaultValues: props.filters,
     });
@@ -37,78 +46,64 @@ export const FuelRequestsSectionFilters = function (props: FuelRequestsSectionFi
 
   return (
     <form
-      className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-5"
+      className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 items-end"
       onSubmit={handleSubmit(onSubmit)}
     >
-      <div className="flex w-full flex-col gap-4 md:flex-row md:flex-nowrap md:items-end md:gap-6">
-        <div className="w-full md:w-44 md:shrink-0">
-          <InputText
-            label="Código de solicitud"
-            placeholder="FR-ALP-MGA-001"
-            className={inputClassName}
-            labelClassName={labelClassName}
-            {...register("code")}
-          />
-        </div>
-
-        <div className="w-full md:w-44 md:shrink-0">
-          <Controller
-            name="status"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Estado"
-                value={field.value ?? ""}
-                options={REQUEST_STATUS_OPTIONS}
-                onChange={(e: any) => field.onChange(e?.target?.value ?? (e || undefined))}
-                placeholder="Todos"
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={inputClassName}
-              />
-            )}
-          />
-        </div>
-
-        <div className="w-full md:w-72 md:shrink-0">
-          <Controller
-            name="equipment_id"
-            control={control}
-            render={({ field }) => (
-              <Dropdown
-                label="Activo Fijo"
-                value={field.value}
-                options={[{ value: "", label: "Todos" }, ...(props.machineryOptions ?? [])]}
-                onChange={(e: any) => field.onChange(e?.target?.value ?? e)}
-                placeholder={props.isMachineryLoading ? "Cargando..." : "Todos"}
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={inputClassName}
-                disabled={props.isMachineryLoading}
-              />
-            )}
-          />
-        </div>
+      <div className="flex flex-col min-w-0">
+        <InputText
+          label="Código de solicitud"
+          placeholder="FR-ALP-MGA-001"
+          className={inputClassName}
+          labelClassName={labelClassName}
+          {...register("code")}
+        />
       </div>
 
-      <section className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:gap-5">
-        <Button
-          icon={<Filter size={15} />}
-          type="submit"
-          size="giant"
-          className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-          label="Aplicar filtros"
-          disabled={!isDirty}
+      <div className="flex flex-col min-w-0">
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Estado"
+              value={field.value ?? ""}
+              options={REQUEST_STATUS_OPTIONS}
+              onChange={(e: any) =>
+                field.onChange(e?.target?.value ?? (e || undefined))
+              }
+              placeholder="Todos"
+              appearance="dark"
+              labelClassName={labelClassName}
+              className={dropdownClassName}
+            />
+          )}
         />
-        <Button
-          icon={<FilterX size={15} />}
-          type="button"
-          size="giant"
-          className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-          label="Limpiar filtros"
-          onClick={handleClear}
+      </div>
+
+      <div className="flex flex-col min-w-0">
+        <Controller
+          name="equipment_id"
+          control={control}
+          render={({ field }) => (
+            <Dropdown
+              label="Activo Fijo"
+              value={field.value}
+              options={[
+                { value: "", label: "Todos" },
+                ...(props.machineryOptions ?? []),
+              ]}
+              onChange={(e: any) => field.onChange(e?.target?.value ?? e)}
+              placeholder={props.isMachineryLoading ? "Cargando..." : "Todos"}
+              appearance="dark"
+              labelClassName={labelClassName}
+              className={dropdownClassName}
+              disabled={props.isMachineryLoading}
+            />
+          )}
         />
-      </section>
+      </div>
+
+      <FilterActions onClear={handleClear} />
     </form>
   );
 };
