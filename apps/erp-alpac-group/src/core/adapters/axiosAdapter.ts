@@ -26,6 +26,7 @@ type ConfigType = {
 
 class AxiosHttpAdapter implements IHttpHandler {
   private instance: AxiosInstance;
+  private apiKey: string;
   private authenticationService?: IAuthenticationServices;
   private static sharedAuthService?: IAuthenticationServices;
   private static sharedRefreshPromise: Promise<LoginResponse | null> | null =
@@ -40,14 +41,15 @@ class AxiosHttpAdapter implements IHttpHandler {
   }
 
   constructor(config?: ConfigType) {
-    const baseURL = config?.baseUrl ?? import.meta.env.VITE_API_URL;
-    const apiKey = config?.apiKey ?? import.meta.env.VITE_API_KEY;
+    const baseURL = config?.baseUrl || import.meta.env.VITE_API_URL;
+    this.apiKey = (config?.apiKey || import.meta.env.VITE_API_KEY || "").trim();
+
     this.instance = axios.create({
       baseURL,
       withCredentials: true,
       headers: {
         "Content-Type": "application/json",
-        "x-api-key": apiKey,
+        ...(this.apiKey ? { "x-api-key": this.apiKey } : {}),
         "x-device-name": getDeviceName(),
       },
     });
@@ -59,8 +61,16 @@ class AxiosHttpAdapter implements IHttpHandler {
       () => this.logout(),
     );
 
-    // Interceptor to request: adjunta X-CSRF-Token en peticiones mutantes (los JWT viajan en cookies HttpOnly)
+    // Interceptor to request: garantiza x-api-key y adjunta X-CSRF-Token en peticiones mutantes (los JWT viajan en cookies HttpOnly)
     this.instance.interceptors.request.use((config) => {
+      if (this.apiKey) {
+        if (typeof config.headers?.set === "function") {
+          config.headers.set("x-api-key", this.apiKey);
+        } else {
+          config.headers["x-api-key"] = this.apiKey;
+        }
+      }
+
       const isLoginRequest = config.url?.includes("/auth/login");
       const method = (config.method ?? "get").toLowerCase();
       const isMutating = ["post", "put", "patch", "delete"].includes(method);
@@ -68,7 +78,11 @@ class AxiosHttpAdapter implements IHttpHandler {
       if (isMutating && !isLoginRequest) {
         const csrfToken = CookieStorageAdapter.getCsrfToken();
         if (csrfToken) {
-          config.headers["X-CSRF-Token"] = csrfToken;
+          if (typeof config.headers?.set === "function") {
+            config.headers.set("X-CSRF-Token", csrfToken);
+          } else {
+            config.headers["X-CSRF-Token"] = csrfToken;
+          }
         }
       }
 
