@@ -37,6 +37,7 @@ export const AbsencesTab = ({ canWrite = true }: AbsencesTabProps) => {
   const [appliedFilters, setAppliedFilters] = useState<AbsencesFilterFormValues>({
     full_name: "",
     identification_number: "",
+    branch_id: "all",
     status: "all",
     source: "all",
     start_date: "",
@@ -62,6 +63,10 @@ export const AbsencesTab = ({ canWrite = true }: AbsencesTabProps) => {
       ...(appliedFilters.identification_number.trim() && {
         identification_number: appliedFilters.identification_number.trim(),
       }),
+      ...(appliedFilters.branch_id &&
+        appliedFilters.branch_id !== "all" && {
+          branch_id: appliedFilters.branch_id,
+        }),
       ...(appliedFilters.status !== "all" && {
         status: appliedFilters.status as AbsenceStatusEnumMap,
       }),
@@ -107,6 +112,7 @@ export const AbsencesTab = ({ canWrite = true }: AbsencesTabProps) => {
     setAppliedFilters({
       full_name: "",
       identification_number: "",
+      branch_id: "all",
       status: "all",
       source: "all",
       start_date: "",

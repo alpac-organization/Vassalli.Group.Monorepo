@@ -244,9 +244,30 @@ export const Holiday = ({
     holidayManagementPayload: detailPayload,
   });
 
-  const activeManagementData = detailQuery.isError
-    ? undefined
-    : (detailQuery.data ?? baseQuery.data);
+  const activeManagementData = detailQuery.data ?? baseQuery.data;
+
+  const biometricWarningMessage = useMemo(() => {
+    if (detailQuery.isFetching) return null;
+    if (detailQuery.isError) {
+      return (
+        getMappedError(detailQuery.error).description ||
+        "No se pudieron consultar los marcajes biométricos. Puedes seleccionar exentos o usar el registro manual por contingencia."
+      );
+    }
+    if (detailQuery.data?.biometric_unavailable) {
+      return (
+        detailQuery.data.biometric_warning ||
+        "No se pudieron consultar los marcajes biométricos. Puedes seleccionar exentos o usar el registro manual por contingencia."
+      );
+    }
+    return null;
+  }, [
+    detailQuery.isFetching,
+    detailQuery.isError,
+    detailQuery.error,
+    detailQuery.data,
+    getMappedError,
+  ]);
 
   const holidayContext = useMemo<HolidaySelectionContext | null>(() => {
     if (!selectedHoliday || !canEvaluateCandidates) return null;
@@ -364,7 +385,7 @@ export const Holiday = ({
   );
 
   useEffect(() => {
-    if (!holidayContext || detailQuery.isError) {
+    if (!holidayContext) {
       onPayloadChange([], false);
       return;
     }
@@ -380,7 +401,6 @@ export const Holiday = ({
     onPayloadChange(rows, rows.length > 0);
   }, [
     holidayContext,
-    detailQuery.isError,
     selectedBiometricIds,
     selectedExemptIds,
     biometricCandidates,
@@ -582,7 +602,7 @@ export const Holiday = ({
         <div className="flex flex-col gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 dark:border-neutral-700 dark:bg-[#1e2229]">
           <Checkbox
             id="holiday-is-compensated"
-            label="Tiene reposición oficial (comunicado MITRAB)"
+            label="Tiene reposición oficial"
             checked={isCompensated}
             labelClassName={labelClassName}
             onChange={(e) => {
@@ -630,7 +650,7 @@ export const Holiday = ({
               {selectedHoliday.suggested_replacement_date && (
                 <div className="flex items-end pb-1">
                   <span className="text-xs text-slate-600 dark:text-slate-300">
-                    Reposición sugerida (Art. 68 CT):{" "}
+                    Reposición sugerida :{" "}
                     <strong>
                       {formatDate(selectedHoliday.suggested_replacement_date)}
                     </strong>
@@ -642,61 +662,57 @@ export const Holiday = ({
         </div>
       )}
 
-      {selectedHoliday && !detailQuery.isFetching && detailQuery.isError && (
-        <Alert
-          type="error"
-          title="Error al consultar marcajes"
-          message={
-            getMappedError(detailQuery.error).description ||
-            "No se pudieron consultar los marcajes biométricos del feriado seleccionado. Intente nuevamente."
-          }
-        />
-      )}
-
-      {holidayContext && (detailQuery.isFetching || !detailQuery.isError) && (
+      {holidayContext && (
         <div className="flex flex-col gap-4">
-          {detailQuery.isFetching ? (
-            <div className="flex items-center gap-2 py-4 text-sm text-slate-500 dark:text-slate-400">
-              <Spinner size="small" className="text-alpac-primary-500" />
-              <span>Consultando marcajes biométricos y disponibilidad...</span>
-            </div>
-          ) : (
-            <div className="flex flex-col gap-4">
-              <InputText
-                label="Buscar colaborador por nombre"
-                placeholder="Escribe el nombre del colaborador..."
-                className={inputClassName}
-                labelClassName={labelClassName}
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") e.preventDefault();
-                }}
-              />
+          <div className="flex flex-col gap-4">
+            <InputText
+              label="Buscar colaborador por nombre"
+              placeholder="Escribe el nombre del colaborador..."
+              className={inputClassName}
+              labelClassName={labelClassName}
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.preventDefault();
+              }}
+            />
 
-              {/* Candidatos con marcaje biométrico */}
-              <div className="rounded-lg border border-slate-200 dark:border-neutral-700">
-                <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-neutral-700 dark:bg-neutral-800/60">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-purple-600 dark:text-purple-400" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
-                      Con marcaje biométrico ({filteredBiometricCandidates.length})
-                    </span>
-                  </div>
-                  {availableBiometricIds.length > 0 && (
-                    <Checkbox
-                      id="select-all-biometric"
-                      label="Seleccionar disponibles"
-                      labelClassName="text-xs! text-slate-600! dark:text-slate-300!"
-                      checked={availableBiometricIds.every((id) =>
-                        selectedBiometricIds.has(id),
-                      )}
-                      onChange={toggleAllBiometric}
-                    />
-                  )}
+            {/* Candidatos con marcaje biométrico */}
+            <div className="rounded-lg border border-slate-200 dark:border-neutral-700">
+              <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3.5 py-2.5 dark:border-neutral-700 dark:bg-neutral-800/60">
+                <div className="flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200">
+                    Con marcaje biométrico ({filteredBiometricCandidates.length})
+                  </span>
                 </div>
+                {!detailQuery.isFetching && availableBiometricIds.length > 0 && (
+                  <Checkbox
+                    id="select-all-biometric"
+                    label="Seleccionar disponibles"
+                    labelClassName="text-xs! text-slate-600! dark:text-slate-300!"
+                    checked={availableBiometricIds.every((id) =>
+                      selectedBiometricIds.has(id),
+                    )}
+                    onChange={toggleAllBiometric}
+                  />
+                )}
+              </div>
 
-                {filteredBiometricCandidates.length === 0 ? (
+              {detailQuery.isFetching ? (
+                <div className="flex items-center gap-2 px-3.5 py-4 text-xs text-slate-500 dark:text-slate-400">
+                  <Spinner size="small" className="text-alpac-primary-500" />
+                  <span>Consultando marcajes biométricos...</span>
+                </div>
+              ) : biometricWarningMessage ? (
+                <div className="p-3">
+                  <Alert
+                    type="warning"
+                    title="Marcajes biométricos no disponibles"
+                    message={biometricWarningMessage}
+                  />
+                </div>
+              ) : filteredBiometricCandidates.length === 0 ? (
                   <p className="px-3.5 py-4 text-xs text-slate-500 dark:text-slate-400">
                     No se encontraron marcajes biométricos para esta fecha.
                   </p>
@@ -1023,7 +1039,6 @@ export const Holiday = ({
                 )}
               </div>
             </div>
-          )}
         </div>
       )}
 

@@ -23,10 +23,13 @@ const PERMISSION_TYPE_ENTRIES: Array<PermissionTypeEntry> = [
   { value: "BereavementLeave", label: "Permiso de fallecimiento" },
 ];
 
-export const PERMISSION_TYPE_LABEL: Record<PermissionType, string> =
-  Object.fromEntries(
+export const PERMISSION_TYPE_LABEL: Record<PermissionType, string> = {
+  ...(Object.fromEntries(
     PERMISSION_TYPE_ENTRIES.map(({ value, label }) => [value, label]),
-  ) as Record<PermissionType, string>;
+  ) as Record<PermissionType, string>),
+  VacationPay: "Vacaciones pagadas",
+  DonatedVacations: "Vacaciones donadas",
+};
 
 export const PERMISSION_TYPE_OPTIONS: Option[] = PERMISSION_TYPE_ENTRIES;
 

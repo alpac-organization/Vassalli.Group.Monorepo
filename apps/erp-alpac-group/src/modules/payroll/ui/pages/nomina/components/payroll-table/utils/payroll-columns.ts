@@ -69,8 +69,13 @@ export const payrollColumns: PayrollColumnDef[] = [
   {
     key: "biweekly_salary",
     label: "Salario Quincenal",
-    render: (item) => formatCurrency(item.biweekly_salary ?? 0, "NIO") ?? "—",
-    getValue: (item) => item.biweekly_salary ?? 0,
+    render: (item) =>
+      formatCurrency(
+        item.proportional_biweekly_salary ?? item.biweekly_salary ?? 0,
+        "NIO",
+      ) ?? "—",
+    getValue: (item) =>
+      item.proportional_biweekly_salary ?? item.biweekly_salary ?? 0,
   },
   {
     key: "total_viaticos",

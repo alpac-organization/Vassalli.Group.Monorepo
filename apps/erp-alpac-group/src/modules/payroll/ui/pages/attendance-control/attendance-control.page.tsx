@@ -2,6 +2,7 @@ import {
    Breadcrumb,
    Button,
    DatePicker,
+   Dropdown,
    InputText,
    Pagination,
    useTheme,
@@ -29,6 +30,7 @@ import type { AttendanceRecordDto } from "@app/modules/payroll/domain/ApiContrac
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { httpHandler } from "@app/core/adapters/axiosAdapter";
 import { AttendanceServices } from "@app/modules/payroll/infrastructure/services/attendance-services/AttendanceServices";
+import { useBranchFilterOptions } from "@app/modules/payroll/ui/hooks/useBranchFilterOptions";
 import { exportAttendanceExcel } from "./utils/export-attendance-excel";
 
 const loadFeatures = () =>
@@ -41,6 +43,7 @@ type AttendanceControlFilterForm = {
    end_date: DatePickerValue | null;
    full_name: string;
    identification_number: string;
+   branch_id: string;
 };
 
 const dropdownClassName =
@@ -64,6 +67,7 @@ export const AttendanceControlPage = () => {
    const { companyId } = useUserStore();
    const { baseUrl } = useBaseUrl();
    const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
+   const { branchOptions } = useBranchFilterOptions();
 
    const {
       register,
@@ -80,6 +84,7 @@ export const AttendanceControlPage = () => {
          end_date: null,
          full_name: "",
          identification_number: "",
+         branch_id: "all",
       },
    });
 
@@ -90,6 +95,7 @@ export const AttendanceControlPage = () => {
    const [appliedEndDate, setAppliedEndDate] = useState<string | null>(null);
    const [appliedFullName, setAppliedFullName] = useState("");
    const [appliedIdentification, setAppliedIdentification] = useState("");
+   const [appliedBranchId, setAppliedBranchId] = useState("all");
    const [startDate, setStartDate] = useState<Date | null>(null);
    const [attendance, setAttendance] = useState<AttendanceRecordDto | null>(null);
    const [isAttendanceDetailModalOpen, setIsAttendanceDetailModalOpen] = useState(false)
@@ -98,6 +104,7 @@ export const AttendanceControlPage = () => {
    const hasAppliedPeriod =
       Boolean(appliedFullName.trim()) ||
       Boolean(appliedIdentification.trim()) ||
+      appliedBranchId !== "all" ||
       Boolean(appliedStartDate && appliedEndDate);
 
    const filters = useMemo<GetAttendanceRecordsRequest>((): GetAttendanceRecordsRequest => {
@@ -114,6 +121,9 @@ export const AttendanceControlPage = () => {
          ...(appliedIdentification.trim() && {
             identification_number: appliedIdentification.trim(),
          }),
+         ...(appliedBranchId !== "all" && {
+            branch_id: appliedBranchId,
+         }),
       };
 
    }, [
@@ -123,6 +133,7 @@ export const AttendanceControlPage = () => {
       appliedEndDate,
       appliedFullName,
       appliedIdentification,
+      appliedBranchId,
    ]);
 
    const {
@@ -144,18 +155,21 @@ export const AttendanceControlPage = () => {
          const fullName = data.full_name?.trim() ?? "";
          const identification =
             data.identification_number?.replace(/-/g, "").trim().toUpperCase() ?? "";
+         const branchId = data.branch_id && data.branch_id !== "all" ? data.branch_id : "all";
          const startDate = toApiDate(data.start_date);
          const endDate = toApiDate(data.end_date);
 
          const hasFullName = Boolean(fullName);
          const hasIdentification = Boolean(identification);
+         const hasBranch = branchId !== "all";
          const hasDateRange = Boolean(startDate && endDate);
 
-         if (!hasFullName && !hasIdentification && !hasDateRange) return;
+         if (!hasFullName && !hasIdentification && !hasBranch && !hasDateRange) return;
 
          setPageNumber(1);
          setAppliedFullName(hasFullName ? fullName : "");
          setAppliedIdentification(hasIdentification ? identification : "");
+         setAppliedBranchId(branchId);
          setAppliedStartDate(hasDateRange ? startDate : null);
          setAppliedEndDate(hasDateRange ? endDate : null);
       },
@@ -168,12 +182,14 @@ export const AttendanceControlPage = () => {
          end_date: null,
          full_name: "",
          identification_number: "",
+         branch_id: "all",
       });
       setPageNumber(1);
       setAppliedStartDate(null);
       setAppliedEndDate(null);
       setAppliedFullName("");
       setAppliedIdentification("");
+      setAppliedBranchId("all");
    }, [reset]);
 
    const handleGenerateReport = useCallback(async () => {
@@ -286,7 +302,7 @@ export const AttendanceControlPage = () => {
                <div className="flex flex-col justify-center">
                   <h3 className="p-0! m-0!">Filtros</h3>
                   <small className="text-gray-500 dark:text-gray-300">
-                     Ingrese nombre, identificación o un rango de fechas para consultar las
+                     Ingrese nombre, identificación, sucursal o un rango de fechas para consultar las
                      marcaciones
                   </small>
                </div>
@@ -294,7 +310,7 @@ export const AttendanceControlPage = () => {
 
             <form
                onSubmit={handleSubmit(onSubmit)}
-               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-end"
+               className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-end"
             >
 
                <div className="flex flex-col">
@@ -348,17 +364,41 @@ export const AttendanceControlPage = () => {
 
                <div className="flex flex-col">
                   <Controller
+                     name="branch_id"
+                     control={control}
+                     render={({ field }) => (
+                        <Dropdown
+                           label="Sucursal"
+                           appearance="dark"
+                           placeholder="Todas las sucursales"
+                           value={field.value}
+                           onChange={(value) => {
+                              field.onChange(value);
+                              trigger(["start_date", "end_date"]);
+                           }}
+                           options={branchOptions}
+                           labelClassName={labelClassName}
+                           valueClassName={labelClassName}
+                           className={dropdownClassName}
+                        />
+                     )}
+                  />
+               </div>
+
+               <div className="flex flex-col">
+                  <Controller
                      name="start_date"
                      control={control}
                      rules={{
                         validate: (value) => {
                            const fullName = getValues("full_name")?.trim();
                            const identification = getValues("identification_number")?.trim();
+                           const branchId = getValues("branch_id");
                            const endDate = getValues("end_date");
 
-                           if (fullName || identification) return true;
+                           if (fullName || identification || (branchId && branchId !== "all")) return true;
                            if (!value && !endDate) {
-                              return "Ingrese nombre, identificación o un rango de fechas.";
+                              return "Ingrese nombre, identificación, sucursal o un rango de fechas.";
                            }
                            if (!value && endDate) {
                               return "La fecha de inicio es requerida.";
@@ -394,11 +434,12 @@ export const AttendanceControlPage = () => {
                         validate: (value) => {
                            const fullName = getValues("full_name")?.trim();
                            const identification = getValues("identification_number")?.trim();
+                           const branchId = getValues("branch_id");
                            const startDate = getValues("start_date");
 
-                           if (fullName || identification) return true;
+                           if (fullName || identification || (branchId && branchId !== "all")) return true;
                            if (!value && !startDate) {
-                              return "Ingrese nombre, identificación o un rango de fechas.";
+                              return "Ingrese nombre, identificación, sucursal o un rango de fechas.";
                            }
                            if (!value && startDate) {
                               return "La fecha de fin es requerida.";

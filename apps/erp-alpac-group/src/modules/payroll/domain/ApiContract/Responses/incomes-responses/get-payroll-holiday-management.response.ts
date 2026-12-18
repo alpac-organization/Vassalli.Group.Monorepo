@@ -62,6 +62,8 @@ export interface PayrollHolidayManagementResponse {
   start_date: string;
   end_date: string;
   holidays: PayrollHolidayDateResponse[];
+  biometric_unavailable?: boolean;
+  biometric_warning?: string | null;
   biometric_candidates: BiometricHolidayCandidateResponse[];
   exempt_candidates: ExemptHolidayCandidateResponse[];
   registered_worked_holidays: RegisteredWorkedHolidayResponse[];

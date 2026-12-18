@@ -91,6 +91,7 @@ export const useDeduction = () => {
         payload.module_code,
         payload.identification_number,
         payload.full_name,
+        payload.branch_id,
         payload.status,
         payload.type,
         payload.has_official_letter,

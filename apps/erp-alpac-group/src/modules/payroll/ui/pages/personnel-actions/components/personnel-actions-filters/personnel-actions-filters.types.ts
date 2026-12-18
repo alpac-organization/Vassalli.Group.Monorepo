@@ -1,6 +1,8 @@
 import type { DatePickerValue } from "@alpac/design-system";
 
 export type PersonnelActionsFilterValues = {
+  full_name: string;
+  branch_id: string;
   status: string;
   scope: string;
   start_date: string | null;
@@ -8,6 +10,8 @@ export type PersonnelActionsFilterValues = {
 };
 
 export type InternalPersonnelActionsFilterForm = {
+  full_name: string;
+  branch_id: string;
   status: string;
   scope: string;
   start_date: DatePickerValue | null;

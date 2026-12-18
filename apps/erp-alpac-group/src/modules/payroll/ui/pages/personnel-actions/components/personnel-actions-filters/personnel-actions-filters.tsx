@@ -3,7 +3,9 @@ import {
   DatePicker,
   type DatePickerValue,
   Dropdown,
+  InputText,
 } from "@alpac/design-system";
+import { useBranchFilterOptions } from "@app/modules/payroll/ui/hooks/useBranchFilterOptions";
 import type {
   InternalPersonnelActionsFilterForm,
   PersonnelActionsFiltersProps,
@@ -12,6 +14,7 @@ import {
   ACTION_SCOPE_FILTER_OPTIONS,
   ACTION_STATUS_FILTER_OPTIONS,
   actionDropdownClassName,
+  actionInputClassName,
   actionLabelClassName,
   actionPrimaryButtonClassName,
   actionSecondaryButtonClassName,
@@ -21,6 +24,8 @@ import dayjs from "dayjs";
 import { Controller, useForm, useWatch, type SubmitHandler } from "react-hook-form";
 
 const DEFAULT_VALUES: InternalPersonnelActionsFilterForm = {
+  full_name: "",
+  branch_id: "all",
   status: "all",
   scope: "all",
   start_date: null,
@@ -32,7 +37,10 @@ export const PersonnelActionsFilters = ({
   onClear,
   isLoading = false,
 }: PersonnelActionsFiltersProps) => {
+  const { branchOptions } = useBranchFilterOptions();
+
   const {
+    register,
     handleSubmit,
     control,
     reset,
@@ -47,6 +55,8 @@ export const PersonnelActionsFilters = ({
 
   const onSubmit: SubmitHandler<InternalPersonnelActionsFilterForm> = (values) => {
     onApply({
+      full_name: values.full_name?.trim() ?? "",
+      branch_id: values.branch_id || "all",
       status: values.status || "all",
       scope: values.scope || "all",
       start_date: toApiDate(values.start_date),
@@ -64,12 +74,43 @@ export const PersonnelActionsFilters = ({
       <div className="flex flex-col justify-center">
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
-          Filtra por estado, alcance o rango de fecha efectiva
+          Filtra por nombre, sucursal, estado, alcance o rango de fecha efectiva
         </small>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
-        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <InputText
+            label="Nombre completo"
+            className={actionInputClassName}
+            labelClassName={actionLabelClassName}
+            type="text"
+            placeholder="Ingrese el nombre"
+            {...register("full_name", {
+              required: false,
+              setValueAs: (value: string) =>
+                value ? value.toString().trim() : "",
+            })}
+          />
+
+          <Controller
+            name="branch_id"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                label="Sucursal"
+                appearance="dark"
+                placeholder="Todas las sucursales"
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+                options={branchOptions}
+                labelClassName={actionLabelClassName}
+                valueClassName={actionLabelClassName}
+                className={actionDropdownClassName}
+              />
+            )}
+          />
+
           <Controller
             name="status"
             control={control}

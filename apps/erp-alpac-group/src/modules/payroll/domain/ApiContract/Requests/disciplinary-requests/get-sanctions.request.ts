@@ -40,6 +40,8 @@ export interface GetSanctionsRequest extends BaseRequest {
   fault_id?: string;
   sanction_type?: SanctionTypeEnumMap | number;
   sanction_status?: SanctionStatusEnumMap | number;
+  branch_id?: string;
+  full_name?: string;
   page_number?: number;
   page_size?: number;
 }

@@ -22,6 +22,8 @@ import { ReviewPersonnelActionModal } from "./components/review-personnel-action
 const PAGE_SIZE = 10;
 
 const EMPTY_FILTERS: PersonnelActionsFilterValues = {
+  full_name: "",
+  branch_id: "all",
   status: "all",
   scope: "all",
   start_date: null,
@@ -62,6 +64,12 @@ export const PersonnelActionsPage = () => {
       module_code: moduleCode,
       page_number: pageNumber,
       page_size: PAGE_SIZE,
+      ...(filterValues.full_name.trim() && {
+        full_name: filterValues.full_name.trim(),
+      }),
+      ...(filterValues.branch_id !== "all" && {
+        branch_id: filterValues.branch_id,
+      }),
       ...(filterValues.status !== "all" && {
         status: parseInt(filterValues.status, 10),
       }),
