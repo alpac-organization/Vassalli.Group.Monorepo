@@ -1,3 +1,4 @@
+import { getCycleRangeLabel } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import { ChristmasBonusAdvanceStatusEnum } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-advance-status.enum";
 import { ChristmasBonusSettlementStatusEnum } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-status.enum";
 import { ChristmasBonusSettlementTypeEnum } from "@app/modules/payroll/domain/enums/christmas-bonus-enums/christmas-bonus-settlement-type.enum";
@@ -37,6 +38,13 @@ export const buildSettlementsFilterItems = (
   ...branchItem(branch),
   ...withValue("full_name", "Nombre", filters.full_name),
   ...withValue("identification", "Identificación", filters.identification_number),
+  ...(filters.period_end_year !== "all"
+    ? withValue(
+        "cycle",
+        "Ciclo",
+        getCycleRangeLabel(Number(filters.period_end_year)),
+      )
+    : []),
   ...(filters.type !== "all"
     ? withValue(
         "type",
@@ -57,6 +65,11 @@ export const buildAdvancesFilterItems = (
   filters: AdvancesFilterFormValues,
   branch: BranchSource,
 ): ChristmasBonusFilterItem[] => [
+  ...withValue(
+    "cycle",
+    "Ciclo",
+    getCycleRangeLabel(Number(filters.period_end_year)),
+  ),
   ...branchItem(branch),
   ...withValue("full_name", "Nombre", filters.full_name),
   ...withValue("identification", "Identificación", filters.identification_number),

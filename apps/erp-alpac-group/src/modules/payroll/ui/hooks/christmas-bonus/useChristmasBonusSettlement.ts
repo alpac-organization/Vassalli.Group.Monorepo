@@ -33,6 +33,21 @@ export const fetchAllChristmasBonusSettlements = (
   );
 
 const SETTLEMENTS_STALE_TIME = 1000 * 60 * 2;
+const CYCLES_STALE_TIME = 1000 * 60 * 30;
+
+export const useChristmasBonusCycles = (companyId?: string, moduleCode?: string) =>
+  useQuery({
+    queryKey: ["christmas-bonus-cycles", companyId, moduleCode],
+    queryFn: () =>
+      christmasBonusServices.getCycles({
+        company_id: companyId!,
+        module_code: moduleCode!,
+      }),
+    staleTime: CYCLES_STALE_TIME,
+    enabled: hasBaseParams({ company_id: companyId, module_code: moduleCode }),
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
 
 export type UseChristmasBonusSettlementProps = {
   settlementsFilters?: GetSettlementsRequest;

@@ -8,7 +8,8 @@ import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import type { VacationAccrualAreaPdfProps } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/types/vacation-accrual-area.types";
 import type { VacationAccrualAreaRowApi } from "@app/modules/payroll/domain/ApiContract/Responses/payroll-responses/get-payroll-reports";
 import {
-  VACATION_ACCRUAL_AREA_COLUMNS,
+  getVacationAccrualAreaColumns,
+  isFirstFortnightPeriod,
   formatVacationAccrualAreaTotals,
 } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-accrual-area.utils";
 import type { VacationAccrualAreaColumnDef } from "@app/modules/payroll/ui/pages/nomina/components/vacation-report/utils/vacation-accrual-area.utils";
@@ -54,7 +55,8 @@ export function VacationAccrualAreaPdfDocument({
   endDate,
 }: VacationAccrualAreaPdfProps) {
   const { urlImage } = useCompanyStore();
-  const columns = VACATION_ACCRUAL_AREA_COLUMNS;
+  const isFirstPeriod = isFirstFortnightPeriod(startDate, endDate);
+  const columns = getVacationAccrualAreaColumns(isFirstPeriod);
   const globalTotals = formatVacationAccrualAreaTotals(report.totals, columns);
   const totalCollaborators = report.totals.collaborators;
 
@@ -84,33 +86,101 @@ export function VacationAccrualAreaPdfDocument({
           ))}
         </View>
 
-        {report.areas.map(({ area_name: areaName, rows: areaRows, totals: areaTotals }) => {
+        {report.areas.map(({ area_name: areaName, rows: areaRows, cost_centers: costCenters, totals: areaTotals }) => {
           const totals = formatVacationAccrualAreaTotals(areaTotals, columns);
-          const [firstRow, ...restRows] = areaRows;
 
           return (
             <View key={areaName}>
-              <View wrap={false}>
-                <View style={styles.areaHeaderRow}>
-                  <Text style={styles.areaHeaderText}>{areaName}</Text>
-                </View>
-                {firstRow && (
-                  <DataRow
-                    row={firstRow}
-                    columns={columns}
-                    rowKey={firstRow.collaborator_id}
-                  />
-                )}
-              </View>
+              {costCenters?.length ? (
+                <>
+                  <View style={styles.areaHeaderRow}>
+                    <Text style={styles.areaHeaderText}>{areaName}</Text>
+                  </View>
 
-              {restRows.map((row) => (
-                <DataRow
-                  key={row.collaborator_id}
-                  row={row}
-                  columns={columns}
-                  rowKey={row.collaborator_id}
-                />
-              ))}
+                  {costCenters.map(({ cost_center_name: costCenterName, rows: ccRows, totals: ccTotalsRaw }) => {
+                    const ccTotals = formatVacationAccrualAreaTotals(ccTotalsRaw, columns);
+                    const [firstRow, ...restRows] = ccRows;
+
+                    return (
+                      <View key={`${areaName}-${costCenterName}`}>
+                        <View wrap={false}>
+                          <View style={styles.costCenterHeaderRow}>
+                            <Text style={styles.costCenterHeaderText}>
+                              Centro de Costo: {costCenterName}
+                            </Text>
+                          </View>
+                          {firstRow && (
+                            <DataRow
+                              row={firstRow}
+                              columns={columns}
+                              rowKey={firstRow.collaborator_id}
+                            />
+                          )}
+                        </View>
+
+                        {restRows.map((row) => (
+                          <DataRow
+                            key={row.collaborator_id}
+                            row={row}
+                            columns={columns}
+                            rowKey={row.collaborator_id}
+                          />
+                        ))}
+
+                        <View style={styles.costCenterTotalsRow} wrap={false}>
+                          {columns.map((col, colIndex) => {
+                            const rawTotal =
+                              colIndex === 0
+                                ? `Subtotal ${costCenterName} (${ccTotalsRaw.collaborators} colab.)`
+                                : (ccTotals[col.key] ?? "");
+                            return (
+                              <View
+                                style={vacationAccrualAreaColStyle(col.key)}
+                                key={col.key}
+                              >
+                                <Text style={styles.costCenterTotalsCell} wrap={false}>
+                                  {rawTotal}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </>
+              ) : (
+                <>
+                  {(() => {
+                    const [firstRow, ...restRows] = areaRows;
+                    return (
+                      <>
+                        <View wrap={false}>
+                          <View style={styles.areaHeaderRow}>
+                            <Text style={styles.areaHeaderText}>{areaName}</Text>
+                          </View>
+                          {firstRow && (
+                            <DataRow
+                              row={firstRow}
+                              columns={columns}
+                              rowKey={firstRow.collaborator_id}
+                            />
+                          )}
+                        </View>
+
+                        {restRows.map((row) => (
+                          <DataRow
+                            key={row.collaborator_id}
+                            row={row}
+                            columns={columns}
+                            rowKey={row.collaborator_id}
+                          />
+                        ))}
+                      </>
+                    );
+                  })()}
+                </>
+              )}
 
               <View style={styles.areaTotalsRow} wrap={false}>
                 {columns.map((col, colIndex) => {

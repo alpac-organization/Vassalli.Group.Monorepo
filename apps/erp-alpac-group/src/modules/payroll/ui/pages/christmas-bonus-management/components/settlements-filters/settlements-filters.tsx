@@ -26,7 +26,7 @@ export const SettlementsFilters = ({
   onClear,
   showBranchFilter = false,
 }: SettlementsFiltersProps) => {
-  const { branchOptions } = useChristmasBonusFilterOptions();
+  const { branchOptions, cycleOptions } = useChristmasBonusFilterOptions();
   const {
     register,
     handleSubmit,
@@ -66,8 +66,8 @@ export const SettlementsFilters = ({
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
           {showBranchFilter
-            ? "Filtra liquidaciones por nombre, identificación, sucursal, tipo o estado"
-            : "Filtra liquidaciones por nombre, identificación, tipo o estado"}
+            ? "Filtra liquidaciones por nombre, identificación, sucursal, ciclo, tipo o estado"
+            : "Filtra liquidaciones por nombre, identificación, ciclo, tipo o estado"}
         </small>
       </div>
 
@@ -115,6 +115,24 @@ export const SettlementsFilters = ({
               )}
             />
           )}
+
+          <Controller
+            name="period_end_year"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                label="Ciclo"
+                appearance="dark"
+                placeholder="Todos los ciclos"
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+                options={cycleOptions}
+                labelClassName={christmasBonusLabelClassName}
+                valueClassName={christmasBonusLabelClassName}
+                className={christmasBonusDropdownClassName}
+              />
+            )}
+          />
 
           <Controller
             name="type"

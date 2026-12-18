@@ -1,4 +1,10 @@
 import {
+  childSupportGarnishmentsReport,
+  indemnificationReport,
+  judicialSeizuresReport,
+  travelExpensesTimelineReport,
+} from "@app/modules/payroll/ui/hooks/payroll/reports/additional-reports";
+import {
   depreciationHistoryReport,
   depreciationReport,
 } from "@app/modules/payroll/ui/hooks/payroll/reports/depreciation-reports";
@@ -15,11 +21,7 @@ import {
   paymentRequests,
   payrollReport,
 } from "@app/modules/payroll/ui/hooks/payroll/reports/payroll-rows-reports";
-import type {
-  BackendPdfAction,
-  ClientReportAction,
-  ReportDefinition,
-} from "@app/modules/payroll/ui/hooks/payroll/reports/payroll-report.types";
+import type { ReportDefinition } from "@app/modules/payroll/ui/hooks/payroll/reports/payroll-report.types";
 import {
   fortnightlyInssReport,
   fortnightlyIrReport,
@@ -36,21 +38,8 @@ import {
 } from "@app/modules/payroll/ui/hooks/payroll/reports/vacation-reports";
 import type { PayrollActionValue } from "@app/modules/payroll/ui/pages/nomina/types/payroll-actions.types";
 
-export const BACKEND_PDF_ACTIONS: readonly BackendPdfAction[] = [
-  "indemnification_report",
-  "purisima_report",
-  "travel_expenses_timeline_report",
-  "judicial_seizures_report",
-  "child_support_garnishments_report",
-];
-
-export const isBackendPdfAction = (
-  action: PayrollActionValue,
-): action is BackendPdfAction =>
-  (BACKEND_PDF_ACTIONS as readonly PayrollActionValue[]).includes(action);
-
 export const PAYROLL_REPORT_DEFINITIONS: Record<
-  ClientReportAction,
+  PayrollActionValue,
   ReportDefinition
 > = {
   report: payrollReport,
@@ -68,6 +57,10 @@ export const PAYROLL_REPORT_DEFINITIONS: Record<
   monthly_ir_report: monthlyIrReport,
   monthly_retention_report: monthlyRetentionReport,
   subsidies_report: subsidiesReport,
+  indemnification_report: indemnificationReport,
+  travel_expenses_timeline_report: travelExpensesTimelineReport,
+  judicial_seizures_report: judicialSeizuresReport,
+  child_support_garnishments_report: childSupportGarnishmentsReport,
   vacation_accrual_area_report: vacationAccrualAreaReport,
   vacation_control_report: vacationControlReport,
   vacation_control_area_report: vacationControlAreaReport,

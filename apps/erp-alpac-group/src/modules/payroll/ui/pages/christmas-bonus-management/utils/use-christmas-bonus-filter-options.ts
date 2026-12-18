@@ -1,11 +1,18 @@
-import { useMemo } from "react";
+import { useCallback, useMemo } from "react";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
-import { getClosedCycleYears } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
+import { useChristmasBonusCycles } from "@app/modules/payroll/ui/hooks/christmas-bonus/useChristmasBonusSettlement";
+import {
+  getClosedCycleYears,
+  getCurrentCycleEndYear,
+  getCycleRangeLabel,
+  getLastClosedCycleYear,
+} from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { getMappedOptionList } from "@app/shared/utils/values.utils";
 
 export const useChristmasBonusFilterOptions = () => {
-  const { companyId } = useUserStore();
+  const { companyId, moduleCode } = useUserStore();
+  const GetCycles = useChristmasBonusCycles(companyId, moduleCode);
 
   const { GetBranchesQuery } = useCompanies(
     companyId ? { company_id: companyId } : undefined,
@@ -22,15 +29,44 @@ export const useChristmasBonusFilterOptions = () => {
     [GetBranchesQuery.data],
   );
 
-  const closedCycleOptions = useMemo(
-    () =>
+  const cycles = useMemo(() => {
+    if (GetCycles.data?.length) {
+      return GetCycles.data.map((cycle) => ({
+        year: cycle.end_year,
+        isOpen: !cycle.is_closed,
+      }));
+    }
+
+    const currentYear = getCurrentCycleEndYear();
+    const lastClosedYear = getLastClosedCycleYear();
+    return [
+      ...(currentYear > lastClosedYear ? [{ year: currentYear, isOpen: true }] : []),
+      ...getClosedCycleYears().map((year) => ({ year, isOpen: false })),
+    ];
+  }, [GetCycles.data]);
+
+  const toCycleOptionList = useCallback(
+    (allLabel?: string) =>
       getMappedOptionList({
-        list: getClosedCycleYears(),
-        label: (year) => String(year),
-        value: (year) => String(year),
+        list: cycles,
+        label: ({ year, isOpen }) =>
+          isOpen
+            ? `${getCycleRangeLabel(year)} · en curso`
+            : getCycleRangeLabel(year),
+        value: ({ year }) => String(year),
+        allLabel,
       }),
-    [],
+    [cycles],
   );
 
-  return { branchOptions, closedCycleOptions };
+  const cycleOptions = useMemo(
+    () => toCycleOptionList("Todos los ciclos"),
+    [toCycleOptionList],
+  );
+  const advanceCycleOptions = useMemo(
+    () => toCycleOptionList(),
+    [toCycleOptionList],
+  );
+
+  return { branchOptions, cycleOptions, advanceCycleOptions };
 };

@@ -73,3 +73,11 @@ export interface ChristmasBonusPayBatchResultDto {
   paid_settlements: ChristmasBonusSettlementDto[];
   skipped_items: ChristmasBonusSkippedPayItemDto[];
 }
+
+export interface ChristmasBonusCycleDto {
+  end_year: number;
+  start_date: string;
+  end_date: string;
+  is_closed: boolean;
+  is_current: boolean;
+}

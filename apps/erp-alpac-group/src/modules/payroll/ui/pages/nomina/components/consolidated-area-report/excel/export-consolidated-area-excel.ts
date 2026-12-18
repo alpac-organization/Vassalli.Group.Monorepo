@@ -33,9 +33,14 @@ function getConsolidatedRawValue(
   return typeof value === "number" ? value : Number(value ?? 0);
 }
 
-function buildRowValues(row: ConsolidatedAreaRow): (string | number)[] {
+function buildRowValues(
+  row: ConsolidatedAreaRow,
+  labelOverride?: string,
+): (string | number)[] {
   return CONSOLIDATED_AREA_COLUMNS.map((column) =>
-    getConsolidatedRawValue(row, column),
+    column.key === "areaName"
+      ? (labelOverride ?? row.areaName)
+      : getConsolidatedRawValue(row, column),
   );
 }
 
@@ -74,6 +79,22 @@ function applyDataCellStyle(cell: {
   border?: unknown;
 }) {
   cell.font = { size: 8 };
+  cell.alignment = { vertical: "middle", horizontal: "right" };
+  cell.border = THIN_BORDER;
+}
+
+function applyAreaSubtotalRowStyle(cell: {
+  fill?: unknown;
+  font?: unknown;
+  alignment?: unknown;
+  border?: unknown;
+}) {
+  cell.fill = {
+    type: "pattern",
+    pattern: "solid",
+    fgColor: { argb: C.areaTotalsBg },
+  };
+  cell.font = { bold: true, size: 8, color: { argb: C.areaTotalsText } };
   cell.alignment = { vertical: "middle", horizontal: "right" };
   cell.border = THIN_BORDER;
 }
@@ -232,16 +253,55 @@ export async function exportConsolidatedAreaExcel({
   writeTwoRowHeaders(ws);
 
   for (const areaRow of rows) {
-    const row = ws.addRow(buildRowValues(areaRow));
-    row.height = 14;
-    for (let c = 1; c <= colCount; c += 1) {
-      const cell = row.getCell(c);
-      const column = CONSOLIDATED_AREA_COLUMNS[c - 1];
-      applyDataCellStyle(cell);
-      applyConsolidatedCellFormat(cell, column);
-      if (c === 1) {
-        cell.alignment = { vertical: "middle", horizontal: "left" };
-        cell.font = { size: 8, bold: true };
+    {
+      const bannerRow = ws.addRow([areaRow.areaName.toUpperCase()]);
+      const rn = bannerRow.number;
+      ws.mergeCells(rn, 1, rn, colCount);
+      bannerRow.height = 15;
+      const cell = bannerRow.getCell(1);
+      cell.fill = {
+        type: "pattern",
+        pattern: "solid",
+        fgColor: { argb: C.areaHeaderBg },
+      };
+      cell.font = { bold: true, size: 8, color: { argb: C.areaHeaderText } };
+      cell.alignment = { horizontal: "left", vertical: "middle" };
+      cell.border = THIN_BORDER;
+    }
+
+    const costCenters = areaRow.costCenters?.length
+      ? areaRow.costCenters
+      : [areaRow];
+
+    for (const ccRow of costCenters) {
+      const label = `  ${ccRow.costCenterName ?? ccRow.areaName}`;
+      const row = ws.addRow(buildRowValues(ccRow, label));
+      row.height = 14;
+      for (let c = 1; c <= colCount; c += 1) {
+        const cell = row.getCell(c);
+        const column = CONSOLIDATED_AREA_COLUMNS[c - 1];
+        applyDataCellStyle(cell);
+        applyConsolidatedCellFormat(cell, column);
+        if (c === 1) {
+          cell.alignment = { vertical: "middle", horizontal: "left" };
+          cell.font = { size: 8 };
+        }
+      }
+    }
+
+    {
+      const row = ws.addRow(
+        buildRowValues(areaRow, `Total ${areaRow.areaName}`),
+      );
+      row.height = 14;
+      for (let c = 1; c <= colCount; c += 1) {
+        const cell = row.getCell(c);
+        const column = CONSOLIDATED_AREA_COLUMNS[c - 1];
+        applyAreaSubtotalRowStyle(cell);
+        applyConsolidatedCellFormat(cell, column);
+        if (c === 1) {
+          cell.alignment = { vertical: "middle", horizontal: "left" };
+        }
       }
     }
   }

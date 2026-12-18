@@ -74,21 +74,76 @@ export function VacationControlAreaPdfDocument({
           ))}
         </View>
 
-        {report.areas.map(({ areaName, rows: areaRows, totals, collaborators: areaCollaborators }) => {
-          const [firstRow, ...restRows] = areaRows;
-
+        {report.areas.map(({ areaName, rows: areaRows, costCenters, totals, collaborators: areaCollaborators }) => {
           return (
             <View key={areaName}>
-              <View wrap={false}>
-                <View style={styles.areaHeaderRow}>
-                  <Text style={styles.areaHeaderText}>{areaName}</Text>
-                </View>
-                {firstRow ? <DataRow row={firstRow} columns={columns} /> : null}
-              </View>
+              {costCenters?.length ? (
+                <>
+                  <View style={styles.areaHeaderRow}>
+                    <Text style={styles.areaHeaderText}>{areaName}</Text>
+                  </View>
 
-              {restRows.map((row) => (
-                <DataRow key={row.rowId} row={row} columns={columns} />
-              ))}
+                  {costCenters.map(({ costCenterName, rows: ccRows, totals: ccTotals }) => {
+                    const [firstRow, ...restRows] = ccRows;
+
+                    return (
+                      <View key={`${areaName}-${costCenterName}`}>
+                        <View wrap={false}>
+                          <View style={styles.costCenterHeaderRow}>
+                            <Text style={styles.costCenterHeaderText}>
+                              Centro de Costo: {costCenterName}
+                            </Text>
+                          </View>
+                          {firstRow ? <DataRow row={firstRow} columns={columns} /> : null}
+                        </View>
+
+                        {restRows.map((row) => (
+                          <DataRow key={row.rowId} row={row} columns={columns} />
+                        ))}
+
+                        <View style={styles.costCenterTotalsRow} wrap={false}>
+                          {columns.map((col, colIndex) => {
+                            const rawTotal =
+                              colIndex === 0
+                                ? `Subtotal ${costCenterName} (${ccTotals.collaborators} colab.)`
+                                : getVacationControlAreaTotalForColumn(ccTotals, col.key);
+                            return (
+                              <View
+                                style={vacationControlAreaColStyle(col.key)}
+                                key={col.key}
+                              >
+                                <Text style={styles.costCenterTotalsCell} wrap={false}>
+                                  {rawTotal}
+                                </Text>
+                              </View>
+                            );
+                          })}
+                        </View>
+                      </View>
+                    );
+                  })}
+                </>
+              ) : (
+                <>
+                  {(() => {
+                    const [firstRow, ...restRows] = areaRows;
+                    return (
+                      <>
+                        <View wrap={false}>
+                          <View style={styles.areaHeaderRow}>
+                            <Text style={styles.areaHeaderText}>{areaName}</Text>
+                          </View>
+                          {firstRow ? <DataRow row={firstRow} columns={columns} /> : null}
+                        </View>
+
+                        {restRows.map((row) => (
+                          <DataRow key={row.rowId} row={row} columns={columns} />
+                        ))}
+                      </>
+                    );
+                  })()}
+                </>
+              )}
 
               <View style={styles.areaTotalsRow} wrap={false}>
                 {columns.map((col, colIndex) => {

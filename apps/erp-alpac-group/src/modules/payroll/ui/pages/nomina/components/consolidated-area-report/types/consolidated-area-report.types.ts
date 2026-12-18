@@ -2,6 +2,8 @@ import type { PdfSignatory } from "@app/modules/payroll/ui/pages/nomina/types/pa
 
 export type ConsolidatedAreaRow = {
   areaName: string;
+  costCenterName?: string | null;
+  costCenters?: ConsolidatedAreaRow[];
   ordinarySalary: number;
   fixedTravel: number;
   vacations: number;
