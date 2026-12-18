@@ -30,7 +30,10 @@ export const useAuth = function () {
     onSuccess: (response) => {
       const companyAlias = response.company_information.alias.toLowerCase();
 
-      // Los tokens viajan en Cookies HttpOnly emitidas por el Backend; aquí solo guardamos el alias visual.
+      // Los tokens JWT/Refresh viajan en Cookies HttpOnly emitidas por el Backend;
+      // aquí solo guardamos el token CSRF (no secreto), el indicador de sesión y el alias visual.
+      CookieStorageAdapter.setCsrfToken(response.csrf_token);
+      CookieStorageAdapter.setSessionActive();
       CookieStorageAdapter.setCompanyAlias(companyAlias);
       useInactivityStore.getState().recordActivity();
 

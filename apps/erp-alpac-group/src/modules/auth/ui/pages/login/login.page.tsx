@@ -158,21 +158,29 @@ export const LoginPage = function () {
       const mappedError = getMappedError(error as ApiErrorResponse);
       const isBlocked = mappedError.typeError === "ERP:USER_BLOCKED";
       const isInactive = mappedError.typeError === "ERP:USER_UNACTIVE";
-      const isInvalidPassword = mappedError.typeError === "ERP:InvalidPassword";
+      const isInvalidPassword =
+        mappedError.typeError === "ERP:InvalidPassword" ||
+        mappedError.typeError === "ERP:InvalidCredentials";
 
       setIsUserBlockedError(isBlocked);
       setErrorTitle(
         isBlocked
-          ? "Cuenta bloqueada definitivamente"
+          ? "Usuario bloqueado"
           : isInactive
             ? "Cuenta inactiva"
             : isInvalidPassword
-              ? "Credenciales incorrectas"
+              ? "Contraseña incorrecta"
               : "Error",
       );
       setShowAuthError(true);
       setIsExiting(false);
-      setErrorMessage(mappedError.description);
+      setErrorMessage(
+        isBlocked
+          ? "El usuario ha sido bloqueado. Comuníquese con el área de IT."
+          : isInvalidPassword
+            ? "Contraseña incorrecta."
+            : mappedError.description,
+      );
       setValue("password", "", {
         shouldDirty: false,
         shouldValidate: false,

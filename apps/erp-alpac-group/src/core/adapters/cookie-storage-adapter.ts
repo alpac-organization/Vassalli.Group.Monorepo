@@ -2,6 +2,7 @@ import Cookies from "js-cookie";
 
 const STORAGE_KEYS = {
    CSRF_TOKEN: "erp_csrf_token",
+   SESSION_ACTIVE: "erp_session_active",
    COMPANY_ALIAS: "company-data",
    USER_DATA: "user-data",
 } as const;
@@ -25,7 +26,16 @@ export const CookieStorageAdapter = {
       });
    },
 
+   setCsrfToken: (token?: string | null) => {
+      if (token) {
+         CookieStorageAdapter.private_save(STORAGE_KEYS.CSRF_TOKEN, token, 7);
+      }
+   },
+
    getCsrfToken: () => Cookies.get(STORAGE_KEYS.CSRF_TOKEN),
+
+   setSessionActive: () =>
+      CookieStorageAdapter.private_save(STORAGE_KEYS.SESSION_ACTIVE, "1", 7),
 
    // Los tokens JWT y Refresh ahora son HttpOnly gestionados exclusivamente por el Backend
    setToken: (_token?: string | null) => undefined,
@@ -52,9 +62,12 @@ export const CookieStorageAdapter = {
       Cookies.remove(STORAGE_KEYS.USER_DATA, { path: COOKIE_PATH }),
 
    hasSession: () => {
-      const csrfToken = Cookies.get(STORAGE_KEYS.CSRF_TOKEN);
+      const hasIndicator = !!(
+         Cookies.get(STORAGE_KEYS.CSRF_TOKEN) ||
+         Cookies.get(STORAGE_KEYS.SESSION_ACTIVE)
+      );
       const alias = Cookies.get(STORAGE_KEYS.COMPANY_ALIAS);
-      return !!(csrfToken && alias);
+      return !!(hasIndicator && alias);
    },
 
    clearAuth: () => {

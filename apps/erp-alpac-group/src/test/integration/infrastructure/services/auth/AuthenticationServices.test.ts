@@ -9,16 +9,21 @@ describe('authentication_services_infrastructure', () => {
    let http_handler_mock: IHttpHandler;
 
    const mock_login_resonse: LoginResponse = {
-      access_token: "accesst_token",
+      csrf_token: "csrf_token",
       company_information: {
          company_id: "",
          alias: "",
          company_name: "almacenadora",
          image_url: "https://"
       },
-      refresh_token: "refresh_token",
       user_id: "0000-0000-0001",
-      user_name: "mockname"
+      user_name: "mockname",
+      email: "mock@test.com",
+      full_name: "Mock User",
+      identification_number: "001-000000-0000A",
+      user_type: "User",
+      area_id: "0000-0000-0002",
+      branch_id: "0000-0000-0003"
    }
 
    beforeEach(() => {
