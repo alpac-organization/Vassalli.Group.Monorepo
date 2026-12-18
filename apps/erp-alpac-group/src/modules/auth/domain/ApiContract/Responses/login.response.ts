@@ -26,14 +26,9 @@ export interface LoginResponse {
    full_name: string;
 
    /**
-    * Token de acceso (JWT). Gestionado en Cookie HttpOnly; puede venir null en el cuerpo JSON.
+    * Token CSRF (no secreto) para enviar en el header X-CSRF-Token en peticiones mutantes.
     */
-   access_token?: string | null;
-
-   /**
-    * Token de renovación. Gestionado en Cookie HttpOnly; puede venir null en el cuerpo JSON.
-    */
-   refresh_token?: string | null;
+   csrf_token?: string | null;
 
    /**
     * Información de la entidad legal a la que el usuario ha ingresado.

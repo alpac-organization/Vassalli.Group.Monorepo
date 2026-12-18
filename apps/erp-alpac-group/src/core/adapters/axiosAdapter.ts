@@ -207,6 +207,9 @@ class AxiosHttpAdapter implements IHttpHandler {
           refresh_token: "",
         });
 
+        CookieStorageAdapter.setCsrfToken(response.csrf_token);
+        CookieStorageAdapter.setSessionActive();
+
         return response;
       } finally {
         AxiosHttpAdapter.sharedRefreshPromise = null;
