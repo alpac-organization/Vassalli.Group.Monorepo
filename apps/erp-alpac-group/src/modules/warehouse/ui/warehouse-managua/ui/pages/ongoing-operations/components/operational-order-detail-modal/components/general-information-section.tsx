@@ -1,10 +1,14 @@
 import { Badges, Dropdown, Modal, Button } from "@alpac/design-system";
 import { Checkbox, InputText, Textarea } from "@alpac/design-system";
 import {
+	Building2,
+	Check,
 	FileSpreadsheet,
 	FileText,
 	Info,
+	Layers,
 	Package,
+	Receipt,
 	Scale,
 	Ship,
 	Truck,
@@ -22,7 +26,7 @@ import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-manag
 import { formatOptionalNumber } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/utils/operational-order-detail.utils";
 import { AlertedMerchandiseBadge } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/alerted-merchandise-badge";
 import { translateBillingMode } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operations-table/operations-columns";
-import { forwardRef, useEffect, useImperativeHandle, useState } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 const BILLING_MODE_OPTIONS = [
 	{ label: "Por Agencia", value: "ByAgency" },
@@ -34,6 +38,7 @@ type GeneralInformationSectionProps = {
 	isEditing?: boolean;
 	onCancel?: () => void;
 	isSaving?: boolean;
+	onDocumentNumberVisibilityChange?: (visible: boolean) => void;
 	onSave?: (values: {
 		description?: string | null;
 		document_number?: string | null;
@@ -68,6 +73,7 @@ export const GeneralInformationSection = forwardRef<
 		detail,
 		isEditing = false,
 		onSave,
+		onDocumentNumberVisibilityChange,
 	},
 	ref,
 ) {
@@ -275,6 +281,22 @@ export const GeneralInformationSection = forwardRef<
 		},
 	}));
 	const isAlerted = Boolean(detail.is_alerted);
+	const documentNumberFieldRef = useRef<HTMLDivElement | null>(null);
+
+	useEffect(() => {
+		const el = documentNumberFieldRef.current;
+		if (!el || !onDocumentNumberVisibilityChange) return;
+
+		onDocumentNumberVisibilityChange(true);
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				onDocumentNumberVisibilityChange(entry.isIntersecting);
+			},
+			{ threshold: 0.1 },
+		);
+		observer.observe(el);
+		return () => observer.disconnect();
+	}, [onDocumentNumberVisibilityChange, detail.operation_order_id]);
 
 	const [documentNumber, setDocumentNumber] = useState(detail.document_number || "");
 	const [shippingCompany, setShippingCompany] = useState(detail.shipping_company || "");
@@ -449,21 +471,23 @@ export const GeneralInformationSection = forwardRef<
 					}
 					icon={<FileSpreadsheet size={18} />}
 				/>
-				<DetailField
-					label="No. Documento"
-					value={
-						isEditing ? (
-							<InputText
-								value={documentNumber}
-								onChange={(e) => setDocumentNumber(e.target.value)}
-								className={inputClass}
-							/>
-						) : (
-							detail.document_number || "—"
-						)
-					}
-					icon={<FileText size={18} />}
-				/>
+				<div ref={documentNumberFieldRef}>
+					<DetailField
+						label="No. Documento"
+						value={
+							isEditing ? (
+								<InputText
+									value={documentNumber}
+									onChange={(e) => setDocumentNumber(e.target.value)}
+									className={inputClass}
+								/>
+							) : (
+								detail.document_number || "—"
+							)
+						}
+						icon={<FileText size={18} />}
+					/>
+				</div>
 				<DetailField
 					label="Naviera / Compañía de envío"
 					value={
@@ -531,12 +555,13 @@ export const GeneralInformationSection = forwardRef<
 					value={
 						isEditing ? (
 							<Textarea
+								rows={6}
 								value={description}
 								onChange={(e) => setDescription(e.target.value)}
 								className={inputClass}
 							/>
 						) : (
-							detail.description || "—"
+							<span className="whitespace-pre-line">{detail.description || "—"}</span>
 						)
 					}
 					icon={<Info size={18} />}
@@ -620,31 +645,60 @@ export const GeneralInformationSection = forwardRef<
 
 			{/* Resumen de operación (solo lectura) */}
 			{!isEditing && (
-			<div className="flex flex-wrap items-center gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 px-3 py-2">
-				<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200">
-					Operación:
-				</span>
-				<Badges
-					label={`Agencia: ${detail.agency_name || detail.agency_id || "—"}`}
-					color="transparent"
-					className="bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold"
-				/>
-				<Badges
-					label={`En tránsito: ${detail.is_in_transit ? "Sí" : "No"}`}
-					color="transparent"
-					className="bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold"
-				/>
-				<Badges
-					label={`Facturación: ${detail.billing_mode ? translateBillingMode(detail.billing_mode) : "—"}`}
-					color="transparent"
-					className="bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold"
-				/>
-				<Badges
-					label={`Consolidado: ${detail.is_consolidated ? "Sí" : "No"}`}
-					color="transparent"
-					className="bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold"
-				/>
-			</div>
+				<div className="grid grid-cols-4 max-[560px]:grid-cols-2 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/40 overflow-hidden">
+					{/* Agencia */}
+					<div className="py-2.5 px-3.5 flex flex-col gap-1 min-w-0">
+						<span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+							<Building2 size={12} className="shrink-0" aria-hidden="true" />
+							Agencia
+						</span>
+						<span className={`text-sm truncate ${detail.agency_name || detail.agency_id ? "font-medium text-slate-800 dark:text-slate-100" : "font-normal text-slate-400 dark:text-slate-500"}`}>
+							{detail.agency_name || detail.agency_id || "Sin asignar"}
+						</span>
+					</div>
+
+					{/* En tránsito */}
+					<div className="py-2.5 px-3.5 flex flex-col gap-1 min-w-0 border-l border-slate-200 dark:border-slate-700">
+						<span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+							<Truck size={12} className="shrink-0" aria-hidden="true" />
+							En tránsito
+						</span>
+						<span className="inline-flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
+							<span className={`size-1.5 rounded-full shrink-0 ${detail.is_in_transit ? "bg-teal-400" : "bg-slate-400 dark:bg-slate-500"}`} aria-hidden="true" />
+							{detail.is_in_transit ? "Sí" : "No"}
+						</span>
+					</div>
+
+					{/* Facturación */}
+					<div className="py-2.5 px-3.5 flex flex-col gap-1 min-w-0 border-l border-slate-200 dark:border-slate-700 max-[560px]:border-l-0 max-[560px]:border-t">
+						<span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+							<Receipt size={12} className="shrink-0" aria-hidden="true" />
+							Facturación
+						</span>
+						<span className={`text-sm truncate ${detail.billing_mode ? "font-medium text-slate-800 dark:text-slate-100" : "font-normal text-slate-400 dark:text-slate-500"}`}>
+							{detail.billing_mode ? translateBillingMode(detail.billing_mode) : "Sin definir"}
+						</span>
+					</div>
+
+					{/* Consolidado */}
+					<div className="py-2.5 px-3.5 flex flex-col gap-1 min-w-0 border-l border-slate-200 dark:border-slate-700 max-[560px]:border-t">
+						<span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+							<Layers size={12} className="shrink-0" aria-hidden="true" />
+							Consolidado
+						</span>
+						{detail.is_consolidated ? (
+							<span className="inline-flex items-center gap-1 w-fit rounded-full px-2 py-0.5 text-xs font-medium bg-indigo-500/18 border border-indigo-400/35 text-indigo-300">
+								<Check size={11} className="shrink-0" aria-hidden="true" />
+								Sí
+							</span>
+						) : (
+							<span className="inline-flex items-center gap-2 text-sm font-medium text-slate-800 dark:text-slate-100">
+								<span className="size-1.5 rounded-full shrink-0 bg-slate-400 dark:bg-slate-500" aria-hidden="true" />
+								No
+							</span>
+						)}
+					</div>
+				</div>
 			)}
 
 			{/* Consignatarios y mercadería */}
@@ -689,11 +743,11 @@ export const GeneralInformationSection = forwardRef<
 			{consigneeDrafts.length > 0 && (
 				<>
 					{/* Encabezados de columnas (una sola vez) */}
-					<div className="grid grid-cols-1 lg:grid-cols-2 gap-4 border-b border-slate-300 dark:border-slate-600 pb-2 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700">
-						<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:pr-4">
+					<div className="grid grid-cols-1 lg:grid-cols-3 gap-4 border-b border-slate-300 dark:border-slate-600 pb-2 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700">
+						<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:col-span-1 lg:pr-4">
 							Clientes
 						</span>
-						<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:pl-4">
+						<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:col-span-2 lg:pl-4">
 							Mercaderías
 						</span>
 					</div>
@@ -702,9 +756,9 @@ export const GeneralInformationSection = forwardRef<
 						{consigneeDrafts.map((consignee, ci) => (
 							<div key={ci}>
 								{/* Fila por consignatario */}
-								<div className="grid grid-cols-1 lg:grid-cols-2 gap-4 py-3 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700">
+								<div className="grid grid-cols-1 lg:grid-cols-3 gap-4 py-3 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700">
 									{/* Columna izquierda: Clientes (2 filas × 2 campos) */}
-									<div className="grid grid-cols-2 gap-x-4 gap-y-2 lg:pr-4">
+									<div className="grid grid-cols-2 gap-x-4 gap-y-2 lg:col-span-1 lg:pr-4">
 										<div className="flex flex-col">
 											<span className="text-[10px] font-bold tracking-wider text-slate-400 dark:text-slate-500">
 												Nombre legal
@@ -811,7 +865,7 @@ export const GeneralInformationSection = forwardRef<
 									</div>
 
 									{/* Columna derecha: Mercaderías */}
-									<div className="flex flex-col gap-2 lg:pl-4">
+									<div className="flex flex-col gap-2 lg:col-span-2 lg:pl-4">
 										{(!consignee.merchandises ||
 											consignee.merchandises.length === 0) && (
 											<p className="text-sm text-slate-500 dark:text-slate-400">

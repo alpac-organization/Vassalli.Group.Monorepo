@@ -115,6 +115,13 @@ export function OngoingOperationsPage() {
 				isOpen={Boolean(detailOrderId)}
 				onClose={() => setDetailOrderId(null)}
 				orderId={detailOrderId}
+				onSuccess={() => {
+					refetch();
+				}}
+				onNavigateToOrder={(id) => {
+					setDetailOrderId(null);
+					setTimeout(() => setDetailOrderId(id), 120);
+				}}
 			/>
 
 			{/* Modal de Registro / Actualización de Información de Recepción */}

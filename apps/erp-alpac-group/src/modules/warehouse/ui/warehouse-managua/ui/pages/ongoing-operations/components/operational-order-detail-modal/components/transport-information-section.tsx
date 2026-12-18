@@ -4,6 +4,7 @@ import type { ReceptionTransportEntranceDto } from "@app/modules/warehouse/domai
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/utils/styles";
 import { resolveTransportUnitLabel } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/utils/operational-order-detail.utils";
 import { Badges } from "@alpac/design-system";
+import { normalizeTransportUnitValue } from "@app/modules/warehouse/domain/enums/warehouse-managua/transport-unit";
 
 type TransportInformationSectionProps = {
 	transportInfo: ReceptionTransportEntranceDto;
@@ -14,6 +15,10 @@ export function TransportInformationSection({
 	transportInfo,
 	containerNumber,
 }: TransportInformationSectionProps) {
+	const unit = normalizeTransportUnitValue(transportInfo.transport_unit);
+	const showContainer = unit === 1 || unit === 3;
+	const gridColsClass = showContainer ? "lg:grid-cols-3" : "lg:grid-cols-2";
+
 	return (
 		<section className="flex flex-col gap-3">
 			<h4 className={`${sectionTitleClassName} flex items-center gap-2`}>
@@ -26,20 +31,22 @@ export function TransportInformationSection({
 			</h4>
 
 			{/* Encabezados de columnas */}
-			<div className="grid grid-cols-1 lg:grid-cols-3 gap-4 border-b border-slate-300 dark:border-slate-600 pb-2 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700">
+			<div className={`grid grid-cols-1 ${gridColsClass} gap-4 border-b border-slate-300 dark:border-slate-600 pb-2 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700`}>
 				<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:pr-4">
 					Vehículo
 				</span>
-				<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:px-4">
-					Contenedor
-				</span>
+				{showContainer && (
+					<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:px-4">
+						Contenedor
+					</span>
+				)}
 				<span className="text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 lg:pl-4">
 					Conductor
 				</span>
 			</div>
 
 			{/* Fila de datos */}
-			<div className="grid grid-cols-1 lg:grid-cols-3 gap-4 py-3 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700">
+			<div className={`grid grid-cols-1 ${gridColsClass} gap-4 py-3 lg:divide-x lg:divide-slate-200 dark:lg:divide-slate-700`}>
 				{/* Columna Vehículo */}
 				<div className="flex flex-col gap-2 lg:pr-4">
 					<DetailField
@@ -63,23 +70,31 @@ export function TransportInformationSection({
 				</div>
 
 				{/* Columna Contenedor */}
-				<div className="flex flex-col gap-2 lg:px-4">
-					<DetailField
-						label="Número"
-						value={containerNumber || "—"}
-						icon={<Package size={18} />}
-					/>
-					<DetailField
-						label="Placa"
-						value={transportInfo.container_plate_number || "—"}
-						icon={<Package size={18} />}
-					/>
-					<DetailField
-						label="Chasis"
-						value={transportInfo.container_chassis_number || "—"}
-						icon={<Package size={18} />}
-					/>
-				</div>
+				{showContainer && (
+					<div className="flex flex-col gap-2 lg:px-4">
+						{containerNumber ? (
+							<DetailField
+								label="Número"
+								value={containerNumber}
+								icon={<Package size={18} />}
+							/>
+						) : null}
+						{transportInfo.container_plate_number ? (
+							<DetailField
+								label="Placa"
+								value={transportInfo.container_plate_number}
+								icon={<Package size={18} />}
+							/>
+						) : null}
+						{transportInfo.container_chassis_number ? (
+							<DetailField
+								label="Chasis"
+								value={transportInfo.container_chassis_number}
+								icon={<Package size={18} />}
+							/>
+						) : null}
+					</div>
+				)}
 
 				{/* Columna Conductor */}
 				<div className="flex flex-col gap-2 lg:pl-4">

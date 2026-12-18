@@ -1,5 +1,7 @@
 import { useMemo, useState } from "react";
 import { Badges, Modal } from "@alpac/design-system";
+import { FileText } from "lucide-react";
+import { SnowfallOverlay } from "@app/shared/components/snowfall-overlay/snowfall-overlay";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useOperationalOrders } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useOperationalOrders";
@@ -19,6 +21,8 @@ export function OperationalOrderDetailModal({
 	isOpen,
 	onClose,
 	orderId,
+	onSuccess,
+	onNavigateToOrder,
 }: OperationalOrderDetailModalProps) {
 	const { companyId, moduleCode } = useUserStore();
 	const { getMappedError } = useMappedError();
@@ -45,6 +49,7 @@ export function OperationalOrderDetailModal({
 
 	const [isEditing, setIsEditing] = useState(false);
 	const [isSaving, setIsSaving] = useState(false);
+	const [isDocumentNumberVisible, setIsDocumentNumberVisible] = useState(true);
 
 	const parsedAdditionalData = useMemo(
 		() =>
@@ -54,7 +59,6 @@ export function OperationalOrderDetailModal({
 		[detail?.reception_entrance_information?.additional_data],
 	);
 
-	const documentNumbers = parsedAdditionalData?.document_numbers ?? [];
 	const evidenceImages = useMemo(
 		() => mapEvidenceImages(parsedAdditionalData),
 		[parsedAdditionalData],
@@ -108,6 +112,7 @@ export function OperationalOrderDetailModal({
 			handleRequestSuccess("Información actualizada correctamente.");
 			setIsEditing(false);
 			refetch();
+			onSuccess?.();
 		} catch (error) {
 			const mapped = getMappedError(error as ApiErrorResponse);
 			handleRequestError(
@@ -138,7 +143,6 @@ export function OperationalOrderDetailModal({
 		return (
 			<OperationalOrderDetailBody
 				detail={detail}
-				documentNumbers={documentNumbers}
 				evidenceImages={evidenceImages}
 				onClose={() => {
 					setIsEditing(false);
@@ -149,6 +153,12 @@ export function OperationalOrderDetailModal({
 				onSave={handleSave}
 				onCancel={() => setIsEditing(false)}
 				isSaving={isSaving}
+				onSelectSibling={(id) => {
+					setIsEditing(false);
+					onClose();
+					setTimeout(() => onNavigateToOrder?.(id), 120);
+				}}
+				onDocumentNumberVisibilityChange={setIsDocumentNumberVisible}
 			/>
 		);
 	};
@@ -162,9 +172,10 @@ export function OperationalOrderDetailModal({
 			}}
 			variant="default"
 			size="5xl"
+			overlay={<SnowfallOverlay />}
 			title={
-				<div className="flex items-center gap-3">
-					<span>{buildDetailModalTitle(detail?.po_code)}</span>
+				<div className="flex items-center gap-3 min-w-0">
+					<span className="truncate">{buildDetailModalTitle(detail?.po_code)}</span>
 					{detail?.status != null && (
 						<Badges
 							label={getOperationalOrderStatusLabel(detail.status)}
@@ -172,6 +183,12 @@ export function OperationalOrderDetailModal({
 							className="bg-amber-100 text-amber-800 border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800 w-fit! px-2.5! py-0.5! text-xs font-semibold"
 						/>
 					)}
+					{!isDocumentNumberVisible && detail?.document_number ? (
+						<span className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-300 whitespace-nowrap">
+							<FileText size={14} className="shrink-0" />
+							<span className="truncate max-w-[220px]">{detail.document_number}</span>
+						</span>
+					) : null}
 				</div>
 			}
 			description="Consulta la información general, cliente, centro de costo y recepción asociada a la orden."

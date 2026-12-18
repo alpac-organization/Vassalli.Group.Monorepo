@@ -27,9 +27,9 @@ export const useOperationalOrders = (props?: UseOperationalOrdersProps) => {
 			payloadOperationalOrders?.company_id &&
 			payloadOperationalOrders?.module_code,
 		),
-		staleTime: 1000 * 60 * 5,
-		refetchOnWindowFocus: false,
-		refetchOnMount: false,
+		staleTime: 0,
+		refetchOnWindowFocus: true,
+		refetchOnMount: "always",
 		retry: 1
 	});
 

@@ -1,6 +1,6 @@
 import { Badges, type TableColumn } from "@alpac/design-system";
 import type { OperationalOrderListItem } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-orders-response";
-import { getOperationalOrderStatusLabel } from "@app/modules/warehouse/domain/enums/warehouse-managua/operational-order-status.enum";
+import { getOperationalOrderStatusLabel, OperationalOrderStatusEnum } from "@app/modules/warehouse/domain/enums/warehouse-managua/operational-order-status.enum";
 import { TransportDocuments, type TransportDocumentType } from "@app/core/enums/document.enum";
 import type { GetOperationsColumnsProps } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operations-table/operation-columns.types";
 import { AlertTriangle, Eye, Layers } from "lucide-react";
@@ -31,6 +31,23 @@ function getConsolidatedGroupColor(receptionCode: string | null | undefined): st
 		hash = (hash * 31 + receptionCode.charCodeAt(i)) >>> 0;
 	}
 	return CONSOLIDATED_GROUP_COLORS[hash % CONSOLIDATED_GROUP_COLORS.length];
+}
+
+const STATUS_BADGE_CLASS_NAMES: Record<string, string> = {
+	[OperationalOrderStatusEnum.Completed.textValue]:
+		"bg-teal-100 text-teal-800 border border-teal-200 dark:bg-teal-900/40 dark:text-teal-200 dark:border-teal-800 px-2.5! py-0.5! text-xs font-semibold",
+	[OperationalOrderStatusEnum.PendingDocument.textValue]:
+		"bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold",
+	[OperationalOrderStatusEnum.Assignment.textValue]:
+		"bg-indigo-100 text-indigo-800 border border-indigo-200 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-800 px-2.5! py-0.5! text-xs font-semibold",
+};
+
+function getStatusBadgeClassName(status: string | null | undefined): string {
+	if (!status) return "bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold";
+	return (
+		STATUS_BADGE_CLASS_NAMES[status] ??
+		"bg-slate-100 text-slate-700 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 px-2.5! py-0.5! text-xs font-semibold"
+	);
 }
 
 export function getOperationsColumns({ onViewDetail }: GetOperationsColumnsProps): TableColumn<OperationalOrderListItem>[] {
@@ -100,7 +117,7 @@ export function getOperationsColumns({ onViewDetail }: GetOperationsColumnsProps
 				<Badges
 					label={getOperationalOrderStatusLabel(row.status)}
 					color="transparent"
-					className="bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800 px-2.5! py-0.5! text-xs font-semibold"
+					className={getStatusBadgeClassName(row.status)}
 				/>
 			),
 		},

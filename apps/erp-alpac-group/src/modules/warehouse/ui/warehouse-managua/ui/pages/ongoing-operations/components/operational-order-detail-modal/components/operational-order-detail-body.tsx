@@ -2,7 +2,6 @@ import { Button } from "@alpac/design-system";
 import { Pencil, XIcon } from "lucide-react";
 import { useRef } from "react";
 import type { ImagePayload } from "@app/shared/components/image-preview-gallery/image-preview-gallery";
-import type { AdditionalDataDocumentNumber } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/access-control/get-access-control-detail";
 import type { GetOperationalOrderDetailResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-order-detail-response";
 import { GeneralInformationSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/general-information-section";
 import { ReceptionInformationSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/reception-information-section";
@@ -12,7 +11,6 @@ import { EvidenceInformationSection } from "@app/modules/warehouse/ui/warehouse-
 
 type OperationalOrderDetailBodyProps = {
 	detail: GetOperationalOrderDetailResponse;
-	documentNumbers: AdditionalDataDocumentNumber[];
 	evidenceImages: ImagePayload[];
 	onClose: () => void;
 	isEditing?: boolean;
@@ -43,11 +41,12 @@ type OperationalOrderDetailBodyProps = {
 	}) => void;
 	onCancel?: () => void;
 	isSaving?: boolean;
+	onSelectSibling?: (orderId: string) => void;
+	onDocumentNumberVisibilityChange?: (visible: boolean) => void;
 };
 
 export function OperationalOrderDetailBody({
 	detail,
-	documentNumbers,
 	evidenceImages,
 	onClose,
 	isEditing = false,
@@ -55,6 +54,8 @@ export function OperationalOrderDetailBody({
 	onSave,
 	onCancel,
 	isSaving = false,
+	onSelectSibling,
+	onDocumentNumberVisibilityChange,
 }: OperationalOrderDetailBodyProps) {
 	const receptionInfo = detail.reception_entrance_information;
 	const transportInfo =
@@ -73,6 +74,7 @@ export function OperationalOrderDetailBody({
 						onSave={onSave}
 						onCancel={onCancel}
 						isSaving={isSaving}
+						onDocumentNumberVisibilityChange={onDocumentNumberVisibilityChange}
 					/>
 					{receptionInfo ? (
 						<ReceptionInformationSection
@@ -86,9 +88,8 @@ export function OperationalOrderDetailBody({
 						/>
 					) : null}
 					<ConsolidatedInformationSection
-						isConsolidated={detail.is_consolidated}
-						documentNumbers={documentNumbers}
 						consolidatedGroup={detail.consolidated_group}
+						onSelectSibling={onSelectSibling}
 					/>
 					<EvidenceInformationSection images={evidenceImages} />
 				</div>

@@ -32,6 +32,8 @@ export interface ModalProps {
   contentClassName?: string;
   closeButtonClassName?: string;
   hideHeader?: boolean;
+  /** Content rendered above the backdrop blur and below the modal panel (e.g. effects). */
+  overlay?: ReactNode;
 }
 export type ModalVariantConfig = {
   icon?: {
