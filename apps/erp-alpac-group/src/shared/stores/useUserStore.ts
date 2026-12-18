@@ -6,6 +6,7 @@ interface UserState {
   email: string;
   userName: string;
   identificationNumber: string;
+  pictureUrl: string;
   companyId: string;
   companyName: string;
   companyAlias: string;
@@ -26,6 +27,7 @@ const initialUserState: UserState = {
   email: '',
   userName: '',
   identificationNumber: '',
+  pictureUrl: '',
   companyId: '',
   companyName: '',
   companyAlias: '',

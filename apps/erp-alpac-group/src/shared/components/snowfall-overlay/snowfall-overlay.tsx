@@ -13,17 +13,9 @@ interface Snowflake {
   isCrystal: boolean;
 }
 
-interface SnowSurface {
-  left: number;
-  top: number;
-  width: number;
-  seed: number;
-}
-
 interface SnowfallOverlayProps {
   flakeCount?: number;
   showStaticSnow?: boolean;
-  showCardSnow?: boolean;
   showSnowman?: boolean;
 }
 
@@ -31,8 +23,6 @@ export const SNOWMAN_BUILT_STORAGE_KEY = "erp_snowman_built_shown";
 
 const STATIC_DRIFT_HEIGHT_PX = 48;
 const SNOWMAN_BUILD_DURATION_SEC = 8.5;
-const CARD_SNOW_START_DELAY_MS = 450; // Espera a que termine la animación de entrada de las cards
-const CARD_SNOW_BUILD_DURATION_SEC = 8;
 const TARGET_FRAME_MS = 1000 / 32; // ~32 FPS: nieve fluida con mitad de uso de CPU/GPU
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -45,7 +35,6 @@ const easeInOutQuad = (t: number) => {
 export const SnowfallOverlay = ({
   flakeCount = 48,
   showStaticSnow = false,
-  showCardSnow = false,
   showSnowman = false,
 }: SnowfallOverlayProps) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -73,9 +62,6 @@ export const SnowfallOverlay = ({
     let lastRenderAt = mountedAt;
     let lastSimAt = mountedAt;
     let isDarkCached = document.documentElement.classList.contains("dark");
-    let surfaces: SnowSurface[] = [];
-    let surfacesReady = false;
-    let scrollScheduled = false;
     let resizeTimeoutId: number | undefined;
 
     // Canvas offscreen para cachear el muñeco y el sprite de copo de nieve cristalino
@@ -128,43 +114,7 @@ export const SnowfallOverlay = ({
       typeof window !== "undefined" &&
       window.sessionStorage.getItem(SNOWMAN_BUILT_STORAGE_KEY) === "1";
     let snowmanProgress = alreadyBuilt ? 1 : 0;
-    let cardSnowProgress = 0;
     let markedBuilt = alreadyBuilt;
-
-    const scanCardSurfaces = () => {
-      if (!showCardSnow) {
-        surfaces = [];
-        return;
-      }
-
-      const cards = document.querySelectorAll<HTMLElement>(
-        '[data-snow-card="true"]',
-      );
-      const found: SnowSurface[] = [];
-
-      for (const el of cards) {
-        const rect = el.getBoundingClientRect();
-        if (
-          rect.width < 60 ||
-          rect.height < 40 ||
-          rect.top < 16 ||
-          rect.top > height - 40 ||
-          rect.right < 0 ||
-          rect.left > width
-        ) {
-          continue;
-        }
-
-        found.push({
-          left: Math.max(4, rect.left + 6),
-          top: rect.top,
-          width: Math.max(0, rect.width - 12),
-          seed: ((rect.left * 13 + rect.top * 7) % 100) / 100,
-        });
-      }
-
-      surfaces = found;
-    };
 
     const resize = () => {
       width = window.innerWidth;
@@ -173,9 +123,6 @@ export const SnowfallOverlay = ({
       canvas.height = height;
       snowmanCacheCanvas = null;
       snowmanCacheKey = "";
-      if (surfacesReady) {
-        scanCardSurfaces();
-      }
     };
 
     const onResize = () => {
@@ -183,15 +130,6 @@ export const SnowfallOverlay = ({
         window.clearTimeout(resizeTimeoutId);
       }
       resizeTimeoutId = window.setTimeout(resize, 120);
-    };
-
-    const onScroll = () => {
-      if (!showCardSnow || !surfacesReady || scrollScheduled) return;
-      scrollScheduled = true;
-      window.requestAnimationFrame(() => {
-        scrollScheduled = false;
-        scanCardSurfaces();
-      });
     };
 
     // Observar cambios de tema (dark/light) sin leer classList en cada frame
@@ -208,22 +146,8 @@ export const SnowfallOverlay = ({
       attributeFilter: ["class"],
     });
 
-    // Esperar a que las cards terminen de animarse al entrar al Dashboard antes de medir
-    const initialScanTimer = window.setTimeout(() => {
-      surfacesReady = true;
-      scanCardSurfaces();
-    }, CARD_SNOW_START_DELAY_MS);
-
-    // Re-escanear una vez más si las cards llegaron por fetch asíncrono
-    const lateScanTimer = window.setTimeout(() => {
-      if (showCardSnow && surfaces.length === 0) {
-        scanCardSurfaces();
-      }
-    }, 1400);
-
     resize();
     window.addEventListener("resize", onResize, { passive: true });
-    window.addEventListener("scroll", onScroll, { passive: true, capture: true });
 
     const maxFlakes = isLowEndDevice ? Math.min(flakeCount, 26) : flakeCount;
     const flakes: Snowflake[] = Array.from({ length: maxFlakes }, (_, i) => {
@@ -279,47 +203,6 @@ export const SnowfallOverlay = ({
       ctx.closePath();
       ctx.fillStyle = grad;
       ctx.fill();
-    };
-
-    const drawCardSnowCaps = (
-      progress: number,
-      isDark: boolean,
-      isMobile: boolean,
-    ) => {
-      if (progress <= 0.01 || surfaces.length === 0) return;
-
-      const eased = easeOutCubic(progress);
-      const capHeight = (isMobile ? 4.5 : 6) * eased;
-      const fill = isDark
-        ? `rgba(248, 250, 252, ${(0.85 * eased).toFixed(3)})`
-        : `rgba(224, 242, 254, ${(0.92 * eased).toFixed(3)})`;
-      const highlight = isDark
-        ? `rgba(255, 255, 255, ${(0.95 * eased).toFixed(3)})`
-        : `rgba(147, 197, 253, ${(0.7 * eased).toFixed(3)})`;
-
-      ctx.fillStyle = fill;
-      ctx.strokeStyle = highlight;
-      ctx.lineWidth = 1;
-
-      for (const s of surfaces) {
-        if (s.width < 24) continue;
-        const segments = Math.max(4, Math.min(7, Math.floor(s.width / 38)));
-        const segW = s.width / segments;
-
-        ctx.beginPath();
-        ctx.moveTo(s.left, s.top + 1);
-        for (let i = 0; i < segments; i++) {
-          const x1 = s.left + i * segW;
-          const x2 = x1 + segW;
-          const midX = (x1 + x2) / 2;
-          const mound =
-            capHeight * (0.65 + 0.35 * Math.sin(i * 1.9 + s.seed * 6.28));
-          ctx.quadraticCurveTo(midX, s.top - mound, x2, s.top + 1);
-        }
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-      }
     };
 
     const drawRollingSnowball = (
@@ -614,13 +497,6 @@ export const SnowfallOverlay = ({
       const dt = Math.min((now - lastSimAt) / 1000, 0.1);
       lastSimAt = now;
 
-      if (showCardSnow && surfacesReady && cardSnowProgress < 1) {
-        cardSnowProgress = Math.min(
-          1,
-          cardSnowProgress + dt / CARD_SNOW_BUILD_DURATION_SEC,
-        );
-      }
-
       if (showSnowman && snowmanProgress < 1) {
         snowmanProgress = Math.min(
           1,
@@ -680,11 +556,6 @@ export const SnowfallOverlay = ({
         }
       }
 
-      // Nieve sutil acumulándose solo arriba de las cards (tras asentarse su entrada)
-      if (showCardSnow && surfacesReady) {
-        drawCardSnowCaps(cardSnowProgress, isDark, isMobile);
-      }
-
       // Banco inferior opcional
       if (showStaticSnow) {
         drawStaticSnowDrift(
@@ -714,16 +585,13 @@ export const SnowfallOverlay = ({
 
     return () => {
       window.cancelAnimationFrame(animationFrameId);
-      window.clearTimeout(initialScanTimer);
-      window.clearTimeout(lateScanTimer);
       if (resizeTimeoutId !== undefined) {
         window.clearTimeout(resizeTimeoutId);
       }
       themeObserver.disconnect();
       window.removeEventListener("resize", onResize);
-      window.removeEventListener("scroll", onScroll, { capture: true });
     };
-  }, [flakeCount, showStaticSnow, showCardSnow, showSnowman]);
+  }, [flakeCount, showStaticSnow, showSnowman]);
 
   return (
     <canvas

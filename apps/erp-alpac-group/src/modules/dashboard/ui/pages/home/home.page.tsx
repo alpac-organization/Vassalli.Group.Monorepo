@@ -141,7 +141,7 @@ export const HomePage = function () {
          exit={{ opacity: 0 }}
          transition={{ duration: 0.3 }}
       >
-         <SnowfallOverlay showStaticSnow={false} showCardSnow showSnowman />
+         <SnowfallOverlay showStaticSnow={false} showSnowman />
          {(obtainActiveModulesByCompanyId.isLoading ||
             startProcessToCloseSession.isPending) && (
                <Loader
@@ -171,7 +171,7 @@ export const HomePage = function () {
                         (modulesAvailables || []).map((module, index) => (
                            <motion.div
                               key={module.module_code || index} // 1. Usar un identificador único real
-                              data-snow-card="true"
+                              className="relative"
                               initial={{ opacity: 0, y: 12 }}
                               animate={{ opacity: 1, y: 0 }}
                               style={{ willChange: 'transform, opacity' }} // 2. Fuerza aceleración por GPU
@@ -181,6 +181,18 @@ export const HomePage = function () {
                                  ease: "backIn",
                               }}
                            >
+                              <svg
+                                 aria-hidden="true"
+                                 viewBox="0 0 220 14"
+                                 fill="none"
+                                 preserveAspectRatio="none"
+                                 className="pointer-events-none absolute -top-1.5 inset-x-3 z-10 h-3 w-[calc(100%-1.5rem)] select-none drop-shadow-[0_1px_2px_rgba(148,163,184,0.35)]"
+                              >
+                                 <path
+                                    d="M0 12 Q18 2 38 9 Q58 1 82 8 Q106 0 132 8 Q156 1 180 9 Q200 3 220 12 Z"
+                                    className="fill-sky-100/95 dark:fill-slate-100/90"
+                                 />
+                              </svg>
                               <DashBoardCard
                                  title={module.module_name}
                                  image={module.image_url}
