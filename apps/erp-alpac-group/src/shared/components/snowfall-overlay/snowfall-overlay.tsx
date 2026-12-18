@@ -163,11 +163,11 @@ export const SnowfallOverlay = ({
       ctx.fill();
     };
 
-    const drawCardSnowCaps = (progress: number, isDark: boolean) => {
+    const drawCardSnowCaps = (progress: number, isDark: boolean, isMobile: boolean) => {
       if (progress <= 0.01 || surfaces.length === 0) return;
 
       const eased = easeOutCubic(progress);
-      const capHeight = 6 * eased;
+      const capHeight = (isMobile ? 4.5 : 6) * eased;
       const fill = isDark
         ? `rgba(248, 250, 252, ${(0.85 * eased).toFixed(3)})`
         : `rgba(224, 242, 254, ${(0.92 * eased).toFixed(3)})`;
@@ -248,26 +248,29 @@ export const SnowfallOverlay = ({
       ctx.restore();
     };
 
-    const drawSnowmanSequence = (progress: number, isDark: boolean) => {
+    const drawSnowmanSequence = (progress: number, isDark: boolean, isMobile: boolean) => {
       if (progress <= 0.005) return;
 
+      const scale = isMobile ? 0.72 : 1;
       const groundY = height;
-      const targetX = Math.max(100, width - Math.min(130, width * 0.12));
+      const targetX = isMobile
+        ? 46
+        : Math.max(100, width - Math.min(130, width * 0.12));
 
-      const r1 = 28;
-      const r2 = 20;
-      const r3 = 13.5;
+      const r1 = 28 * scale;
+      const r2 = 20 * scale;
+      const r3 = 13.5 * scale;
 
-      const baseY = groundY - r1 + 3;
-      const torsoY = baseY - r1 - r2 + 6;
-      const headY = torsoY - r2 - r3 + 5;
+      const baseY = groundY - r1 + 3 * scale;
+      const torsoY = baseY - r1 - r2 + 6 * scale;
+      const headY = torsoY - r2 - r3 + 5 * scale;
 
       // 1) Bola base rodando desde la derecha
       const p1 = easeOutCubic(progress / 0.3);
       const startX1 = width + r1 + 30;
       const x1 = startX1 + (targetX - startX1) * p1;
       const radius1 = r1 * (0.45 + 0.55 * p1);
-      const y1 = groundY - radius1 + 3;
+      const y1 = groundY - radius1 + 3 * scale;
       drawRollingSnowball(x1, y1, radius1, (x1 - startX1) / r1, Math.min(1, progress * 8), isDark);
 
       // 2) Bola media rodando desde la izquierda y subiendo
@@ -277,19 +280,19 @@ export const SnowfallOverlay = ({
         const hopPhase = clamp01((raw2 - 0.72) / 0.28);
 
         const startX2 = -r2 - 30;
-        const approachX2 = targetX - r1 - r2 - 6;
+        const approachX2 = targetX - r1 - r2 - 6 * scale;
         const radius2 = r2 * (0.5 + 0.5 * rollPhase);
 
         let x2: number;
         let y2: number;
         if (hopPhase <= 0) {
           x2 = startX2 + (approachX2 - startX2) * easeInOutQuad(rollPhase);
-          y2 = groundY - radius2 + 5;
+          y2 = groundY - radius2 + 3 * scale;
         } else {
           const eHop = easeOutCubic(hopPhase);
           x2 = approachX2 + (targetX - approachX2) * eHop;
-          const startY = groundY - r2 + 5;
-          y2 = startY + (torsoY - startY) * eHop - Math.sin(hopPhase * Math.PI) * 30;
+          const startY = groundY - r2 + 3 * scale;
+          y2 = startY + (torsoY - startY) * eHop - Math.sin(hopPhase * Math.PI) * 30 * scale;
         }
         drawRollingSnowball(x2, y2, radius2, (x2 - startX2) / r2, 1, isDark);
       }
@@ -301,68 +304,74 @@ export const SnowfallOverlay = ({
         const hopPhase = clamp01((raw3 - 0.68) / 0.32);
 
         const startX3 = width + r3 + 25;
-        const approachX3 = targetX + r1 + r3 + 8;
+        const approachX3 = targetX + r1 + r3 + 8 * scale;
         const radius3 = r3 * (0.55 + 0.45 * rollPhase);
 
         let x3: number;
         let y3: number;
         if (hopPhase <= 0) {
           x3 = startX3 + (approachX3 - startX3) * easeInOutQuad(rollPhase);
-          y3 = groundY - radius3 + 5;
+          y3 = groundY - radius3 + 3 * scale;
         } else {
           const eHop = easeOutCubic(hopPhase);
           x3 = approachX3 + (targetX - approachX3) * eHop;
-          const startY = groundY - r3 + 5;
-          y3 = startY + (headY - startY) * eHop - Math.sin(hopPhase * Math.PI) * 36;
+          const startY = groundY - r3 + 3 * scale;
+          y3 = startY + (headY - startY) * eHop - Math.sin(hopPhase * Math.PI) * 36 * scale;
         }
         drawRollingSnowball(x3, y3, radius3, (x3 - startX3) / r3, 1, isDark);
       }
 
-      // 4) Detalles del muñeco de nieve
+      // 4) Detalles del muñeco de nieve escalados proporcionalmente
       if (progress > 0.82) {
         const detailAlpha = easeOutCubic((progress - 0.82) / 0.18);
         ctx.save();
         ctx.globalAlpha = detailAlpha;
+        ctx.translate(targetX, groundY);
+        ctx.scale(scale, scale);
+
+        const localBaseY = -28 + 3;
+        const localTorsoY = localBaseY - 28 - 20 + 6;
+        const localHeadY = localTorsoY - 20 - 13.5 + 5;
 
         ctx.strokeStyle = "#78350F";
         ctx.lineWidth = 2.6;
         ctx.lineCap = "round";
         ctx.beginPath();
-        ctx.moveTo(targetX - r2 + 2, torsoY - 2);
-        ctx.lineTo(targetX - r2 - 18, torsoY - 12);
-        ctx.moveTo(targetX - r2 - 11, torsoY - 8);
-        ctx.lineTo(targetX - r2 - 15, torsoY - 17);
-        ctx.moveTo(targetX + r2 - 2, torsoY - 2);
-        ctx.lineTo(targetX + r2 + 18, torsoY - 12);
-        ctx.moveTo(targetX + r2 + 11, torsoY - 8);
-        ctx.lineTo(targetX + r2 + 15, torsoY - 17);
+        ctx.moveTo(-18, localTorsoY - 2);
+        ctx.lineTo(-38, localTorsoY - 12);
+        ctx.moveTo(-31, localTorsoY - 8);
+        ctx.lineTo(-35, localTorsoY - 17);
+        ctx.moveTo(18, localTorsoY - 2);
+        ctx.lineTo(38, localTorsoY - 12);
+        ctx.moveTo(31, localTorsoY - 8);
+        ctx.lineTo(35, localTorsoY - 17);
         ctx.stroke();
 
         ctx.fillStyle = "#DC2626";
         ctx.beginPath();
-        ctx.roundRect(targetX - 15, headY + r3 - 3, 30, 6, 3);
+        ctx.roundRect(-15, localHeadY + 10.5, 30, 6, 3);
         ctx.fill();
         ctx.beginPath();
-        ctx.roundRect(targetX + 4, headY + r3 + 1, 6, 14, 2.5);
+        ctx.roundRect(4, localHeadY + 14.5, 6, 14, 2.5);
         ctx.fill();
 
         ctx.fillStyle = "#1E293B";
         for (const dy of [-6, 1.5, 9]) {
           ctx.beginPath();
-          ctx.arc(targetX, torsoY + dy, 2, 0, Math.PI * 2);
+          ctx.arc(0, localTorsoY + dy, 2, 0, Math.PI * 2);
           ctx.fill();
         }
 
         ctx.beginPath();
-        ctx.arc(targetX - 4.5, headY - 2.5, 1.8, 0, Math.PI * 2);
-        ctx.arc(targetX + 4.5, headY - 2.5, 1.8, 0, Math.PI * 2);
+        ctx.arc(-4.5, localHeadY - 2.5, 1.8, 0, Math.PI * 2);
+        ctx.arc(4.5, localHeadY - 2.5, 1.8, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = "#F97316";
         ctx.beginPath();
-        ctx.moveTo(targetX, headY + 0.5);
-        ctx.lineTo(targetX + 11, headY + 3);
-        ctx.lineTo(targetX, headY + 4.2);
+        ctx.moveTo(0, localHeadY + 0.5);
+        ctx.lineTo(11, localHeadY + 3);
+        ctx.lineTo(0, localHeadY + 4.2);
         ctx.closePath();
         ctx.fill();
 
@@ -375,19 +384,19 @@ export const SnowfallOverlay = ({
           [5, 5],
         ]) {
           ctx.beginPath();
-          ctx.arc(targetX + dx, headY + dy, 1.1, 0, Math.PI * 2);
+          ctx.arc(dx, localHeadY + dy, 1.1, 0, Math.PI * 2);
           ctx.fill();
         }
 
         ctx.fillStyle = "#0F172A";
         ctx.beginPath();
-        ctx.roundRect(targetX - 14, headY - r3 - 2, 28, 4, 2);
+        ctx.roundRect(-14, localHeadY - 15.5, 28, 4, 2);
         ctx.fill();
         ctx.beginPath();
-        ctx.roundRect(targetX - 9, headY - r3 - 17, 18, 16, 2.5);
+        ctx.roundRect(-9, localHeadY - 30.5, 18, 16, 2.5);
         ctx.fill();
         ctx.fillStyle = "#DC2626";
-        ctx.fillRect(targetX - 9, headY - r3 - 5.5, 18, 3);
+        ctx.fillRect(-9, localHeadY - 19, 18, 3);
 
         ctx.restore();
       }
@@ -417,10 +426,13 @@ export const SnowfallOverlay = ({
       ctx.clearRect(0, 0, width, height);
 
       const isDark = document.documentElement.classList.contains("dark");
+      const isMobile = width < 640;
       const baseRgb = isDark ? "255, 255, 255" : "125, 175, 235";
+      const activeFlakeLimit = isMobile ? Math.min(flakes.length, 28) : flakes.length;
 
       // Copos cayendo suavemente
-      for (const flake of flakes) {
+      for (let i = 0; i < activeFlakeLimit; i++) {
+        const flake = flakes[i];
         flake.phase += 0.012;
         flake.y += flake.speedY;
         flake.x += flake.speedX + Math.sin(flake.phase) * 0.35;
@@ -443,7 +455,7 @@ export const SnowfallOverlay = ({
 
       // Nieve sutil acumulándose solo arriba de las cards
       if (showCardSnow) {
-        drawCardSnowCaps(cardSnowProgress, isDark);
+        drawCardSnowCaps(cardSnowProgress, isDark, isMobile);
       }
 
       // Banco inferior opcional (desactivado en Dashboard)
@@ -453,7 +465,7 @@ export const SnowfallOverlay = ({
       }
 
       if (showSnowman) {
-        drawSnowmanSequence(snowmanProgress, isDark);
+        drawSnowmanSequence(snowmanProgress, isDark, isMobile);
       }
 
       animationFrameId = window.requestAnimationFrame(render);
