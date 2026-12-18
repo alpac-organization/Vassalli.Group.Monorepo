@@ -85,12 +85,40 @@ export default defineConfig({
       "/api-payroll": {
         target: "https://erp-core-manager-api.onrender.com",
         changeOrigin: true,
+        cookieDomainRewrite: "",
         rewrite: (path) => path.replace(/^\/api-payroll/, "/api/v1"),
+        configure: (proxy) => {
+          proxy.on("proxyRes", (proxyRes) => {
+            const setCookie = proxyRes.headers["set-cookie"];
+            if (Array.isArray(setCookie)) {
+              proxyRes.headers["set-cookie"] = setCookie.map((cookie) =>
+                cookie
+                  .replace(/;\s*Domain=[^;]+/gi, "")
+                  .replace(/;\s*Secure/gi, "")
+                  .replace(/;\s*SameSite=None/gi, "; SameSite=Lax"),
+              );
+            }
+          });
+        },
       },
       "/api-warehouse": {
         target: "https://erp-core-warehouse-api.onrender.com",
         changeOrigin: true,
+        cookieDomainRewrite: "",
         rewrite: (path) => path.replace(/^\/api-warehouse/, "/api/v1"),
+        configure: (proxy) => {
+          proxy.on("proxyRes", (proxyRes) => {
+            const setCookie = proxyRes.headers["set-cookie"];
+            if (Array.isArray(setCookie)) {
+              proxyRes.headers["set-cookie"] = setCookie.map((cookie) =>
+                cookie
+                  .replace(/;\s*Domain=[^;]+/gi, "")
+                  .replace(/;\s*Secure/gi, "")
+                  .replace(/;\s*SameSite=None/gi, "; SameSite=Lax"),
+              );
+            }
+          });
+        },
       },
     },
     host: true
