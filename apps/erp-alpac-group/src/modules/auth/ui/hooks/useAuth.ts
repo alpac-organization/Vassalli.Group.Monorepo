@@ -30,9 +30,7 @@ export const useAuth = function () {
     onSuccess: (response) => {
       const companyAlias = response.company_information.alias.toLowerCase();
 
-      //Guardamos los token que recibimos de backend.
-      CookieStorageAdapter.setToken(response.access_token);
-      CookieStorageAdapter.setRefreshToken(response.refresh_token);
+      // Los tokens viajan en Cookies HttpOnly emitidas por el Backend; aquí solo guardamos el alias visual.
       CookieStorageAdapter.setCompanyAlias(companyAlias);
       useInactivityStore.getState().recordActivity();
 

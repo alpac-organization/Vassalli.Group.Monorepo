@@ -26,16 +26,14 @@ export interface LoginResponse {
    full_name: string;
 
    /**
-    * Token de acceso (JWT) necesario para autorizar peticiones al Backend.
-    * Debe enviarse en el header 'Authorization: Bearer <token>'.
+    * Token de acceso (JWT). Gestionado en Cookie HttpOnly; puede venir null en el cuerpo JSON.
     */
-   access_token: string;
+   access_token?: string | null;
 
    /**
-    * Token secundario para renovar la sesión sin solicitar credenciales nuevamente.
-    * Tiene una vigencia mayor que el access_token.
+    * Token de renovación. Gestionado en Cookie HttpOnly; puede venir null en el cuerpo JSON.
     */
-   refresh_token: string;
+   refresh_token?: string | null;
 
    /**
     * Información de la entidad legal a la que el usuario ha ingresado.
