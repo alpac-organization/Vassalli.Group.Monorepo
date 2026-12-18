@@ -50,6 +50,7 @@ export const useAuth = function () {
         companyName: response.company_information.company_name,
         companyAlias: response.company_information.alias,
         identificationNumber: response.identification_number,
+        pictureUrl: (response as { picture_url?: string | null }).picture_url ?? "",
         userType: response.user_type,
         areaId: response.area_id,
         branchId: response.branch_id,

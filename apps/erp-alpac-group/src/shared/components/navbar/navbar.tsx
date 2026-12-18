@@ -37,7 +37,7 @@ export const Navbar = function ({ user_name, email, urlImage, onLogout, isSettin
                <div className="shrink-0 flex items-center">
                   <div className="relative inline-flex items-center">
                      <img className="h-18 md:h-20 object-contain" src={urlImage} alt="logo" />
-                     <SantaHatBadge className="-top-3.5 -right-2.5 h-10 w-10 md:h-11 md:w-11 rotate-[36deg]" />
+                     <SantaHatBadge className="-top-2.5 -right-2 h-8 w-8 md:-top-3.5 md:-right-2.5 md:h-11 md:w-11 rotate-[36deg]" />
                   </div>
                </div>
 
