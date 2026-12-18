@@ -3,7 +3,11 @@ import type { OperationalOrderStatusType } from "@app/modules/warehouse/domain/e
 export interface OngoingOperationsFilters {
   code: string;
   customer_cif: string;
+  document_number: string;
+  reception_code: string;
+  document_type: string;
   status: OperationalOrderStatusType | "";
+  is_alerted: boolean;
 }
 
 export interface SelectedOperationTarget {

@@ -19,6 +19,7 @@ export const Modal = ({
    contentClassName,
    closeButtonClassName,
    hideHeader,
+   overlay,
 }: ModalProps): React.ReactNode => {
    const [isMounted, setIsMounted] = useState(false);
    const configVariant = MODAL_VARIANTS[variant];
@@ -69,6 +70,11 @@ export const Modal = ({
                      className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm"
                      aria-hidden
                   />
+                  {overlay ? (
+                    <div className="fixed inset-0 pointer-events-none" aria-hidden="true">
+                      {overlay}
+                    </div>
+                  ) : null}
 
                   <div className="fixed inset-0 overflow-y-auto overscroll-contain">
                      <div className="flex min-h-full items-center justify-center p-4">

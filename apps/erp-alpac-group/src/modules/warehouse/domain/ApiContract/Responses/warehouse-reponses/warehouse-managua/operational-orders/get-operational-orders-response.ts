@@ -21,13 +21,23 @@ export interface CostCenterInformation {
 	cost_center_code?: number | string | null;
 }
 
+export interface OperationalOrderStats {
+	pending_documents?: number;
+}
+
 export interface OperationalOrderListItem {
 	operation_order_id: string;
+	reception_code?: string | null;
 	po_code: string;
 	document_number: string | null;
 	document_type: TransportDocumentType | null;
 	status: OperationalOrderStatusType;
 	is_alerted: boolean;
+	is_consolidated: boolean;
+	consignees_count: number;
+	billing_mode?: string | null;
 }
 
-export type GetOperationalOrdersResponse = PaginateBaseResponse<OperationalOrderListItem[]>;
+export type GetOperationalOrdersResponse = PaginateBaseResponse<OperationalOrderListItem> & {
+	stats?: OperationalOrderStats;
+};

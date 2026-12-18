@@ -5,6 +5,9 @@ import type { OperationalOrderStatusType } from "@app/modules/warehouse/domain/e
 export interface GetOperationalOrdersRequest extends BaseRequest {
   code?: string;
   customer_cif?: string;
+  document_number?: string;
+  reception_code?: string;
+  is_alerted?: boolean;
   document_type?: DocumentType | number | string;
   status?: OperationalOrderStatusType | number | string;
   page_number?: number;

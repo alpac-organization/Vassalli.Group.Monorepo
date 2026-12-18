@@ -19,7 +19,11 @@ const PAGE_SIZE = 10;
 const EMPTY_FILTERS: OngoingOperationsFilters = {
 	code: "",
 	customer_cif: "",
+	document_number: "",
+	reception_code: "",
+	document_type: "",
 	status: "",
+	is_alerted: false,
 };
 
 export function OngoingOperationsPage() {
@@ -39,9 +43,18 @@ export function OngoingOperationsPage() {
 			company_id: companyId,
 			module_code: moduleCode,
 			page_size: PAGE_SIZE,
-			code: appliedFilters.code ?? "",
-			customer_cif: appliedFilters.customer_cif ?? "",
-			status: OperationalOrderStatusEnum["PendingDocument"].value,
+			page_number: pageNumber,
+			code: appliedFilters.code || undefined,
+			customer_cif: appliedFilters.customer_cif || undefined,
+			document_number: appliedFilters.document_number || undefined,
+			reception_code: appliedFilters.reception_code || undefined,
+			document_type: appliedFilters.document_type || undefined,
+			is_alerted: appliedFilters.is_alerted ? true : undefined,
+			status: appliedFilters.status
+				? OperationalOrderStatusEnum[
+						appliedFilters.status as keyof typeof OperationalOrderStatusEnum
+					]?.value ?? appliedFilters.status
+				: undefined,
 		}
 	});
 
@@ -79,7 +92,7 @@ export function OngoingOperationsPage() {
 		>
 			{isLoading && <Loader title="Cargando órdenes operacionales..." />}
 
-			<OperationsHeader />
+			<OperationsHeader pendingDocuments={ordersData?.stats?.pending_documents ?? 0} />
 
 			<OperationsFilters
 				onApply={handleApplyFilters}
@@ -102,6 +115,13 @@ export function OngoingOperationsPage() {
 				isOpen={Boolean(detailOrderId)}
 				onClose={() => setDetailOrderId(null)}
 				orderId={detailOrderId}
+				onSuccess={() => {
+					refetch();
+				}}
+				onNavigateToOrder={(id) => {
+					setDetailOrderId(null);
+					setTimeout(() => setDetailOrderId(id), 120);
+				}}
 			/>
 
 			{/* Modal de Registro / Actualización de Información de Recepción */}
