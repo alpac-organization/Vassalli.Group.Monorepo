@@ -31,6 +31,7 @@ import { ManagerForm } from "./components/application-forms/manager-form/manager
 
 import type { ApplicationRequest } from "@app/modules/applications/domain/ApiContract/Requests/application.request";
 import type { GetApplicationsResponse } from "@app/modules/applications/domain/ApiContract/Responses/get-application.response";
+import { useBranchFilterOptions } from "@app/modules/payroll/ui/hooks/useBranchFilterOptions";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 
 const loadFeatures = () =>
@@ -42,6 +43,8 @@ const maxPageSize = 5;
 const initialFilters: ApplicationRequest = {
   companie_id: "",
   module_code: "",
+  full_name: "",
+  branch_id: "all",
   page_size: maxPageSize,
   page_number: 1,
 };
@@ -62,6 +65,7 @@ export const ApplicationsPage = function () {
   const { companyId, moduleCode } = useUserStore();
   const { getMappedError } = useMappedError();
   const { baseUrl } = useBaseUrl();
+  const { branchOptions } = useBranchFilterOptions();
 
   const {
     control,
@@ -85,6 +89,11 @@ export const ApplicationsPage = function () {
       ...filters,
       companie_id: companyId,
       module_code: moduleCode,
+      full_name: filters.full_name?.trim() || undefined,
+      branch_id:
+        filters.branch_id && filters.branch_id !== "all"
+          ? filters.branch_id
+          : undefined,
     },
     {
       enabled: isListEnabled,
@@ -179,7 +188,11 @@ export const ApplicationsPage = function () {
   const isAlertVisible = alertKey !== null && alertKey !== dismissedAlertKey;
 
   const onSubmit: SubmitHandler<ApplicationRequest> = async (data) => {
-    setFilters((prev) => ({ ...prev, ...data }));
+    setFilters((prev) => ({
+      ...prev,
+      ...data,
+      page_number: 1,
+    }));
   };
 
   const handleClearFilters = useCallback(() => {
@@ -254,7 +267,7 @@ export const ApplicationsPage = function () {
             <small className="text-gray-500 dark:text-gray-300">
               {isManager
                 ? "Filtre las solicitudes por identificación de colaborador."
-                : "Filtre las solicitudes por tipo o estado para encontrar información específica."}
+                : "Filtre las solicitudes por nombre, sucursal, tipo o estado para encontrar información específica."}
             </small>
           </div>
         </div>
@@ -283,6 +296,48 @@ export const ApplicationsPage = function () {
                   },
                 })}
                 error={errors.identification_number?.message}
+              />
+            </div>
+          )}
+
+          {isAdministrator && (
+            <div className="flex flex-col">
+              <InputText
+                label="Nombre completo"
+                className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!"
+                labelClassName="text-black! dark:text-white!"
+                type="text"
+                placeholder="Ingrese el nombre"
+                {...register("full_name", {
+                  required: false,
+                  setValueAs: (value: string) =>
+                    value ? value.toString().trim() : "",
+                })}
+              />
+            </div>
+          )}
+
+          {isAdministrator && (
+            <div className="flex flex-col">
+              <Controller
+                name="branch_id"
+                control={control}
+                rules={{
+                  required: false,
+                }}
+                render={({ field }) => (
+                  <Dropdown
+                    value={field.value}
+                    onChange={(value) => field.onChange(value)}
+                    label="Sucursal"
+                    placeholder="Todas las sucursales"
+                    appearance="dark"
+                    labelClassName="text-black! dark:text-white!"
+                    valueClassName="text-black! dark:text-white!"
+                    className="w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!"
+                    options={branchOptions}
+                  />
+                )}
               />
             </div>
           )}
