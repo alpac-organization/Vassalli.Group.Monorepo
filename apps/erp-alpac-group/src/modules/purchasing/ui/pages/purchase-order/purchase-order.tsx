@@ -9,7 +9,8 @@ import {
 	useTheme,
 } from "@alpac/design-system";
 import { RoleEnum } from "@app/core/enums/role.enum";
-import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
+import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
+import type { FilterBarItem } from "@app/shared/components/filters/filter-bar/filter-bar.types";
 import { PriorityLevelOptions } from "@app/modules/purchasing/domain/enums/purchase-request-priority-level.enum";
 import { PurchaseOrderStatusOptions } from "@app/modules/purchasing/domain/enums/purchase-order-status.enum";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
@@ -193,6 +194,109 @@ export const PurchaseOrder = () => {
 		setPageSize(undefined);
 	}, []);
 
+	const handleClearBranchFilter = useCallback(() => {
+		setSelectedBranchId("");
+		setAppliedBranchId("");
+		setPageNumber(DEFAULT_PAGE_NUMBER);
+	}, []);
+
+	const selectedBranchLabel = useMemo(() => {
+		if (!selectedBranchId) return null;
+		return branchOptions.find((opt) => opt.value === selectedBranchId)?.label ?? null;
+	}, [selectedBranchId, branchOptions]);
+
+	const filterItems: FilterBarItem[] = [
+		{
+			id: "purchase_request_code",
+			content: (
+				<InputText
+					label="Código de requisición"
+					placeholder="Ej: ALP-CTO-REQ-07"
+					value={selectedPurchaseRequestCode}
+					onChange={(event) => setSelectedPurchaseRequestCode(event.target.value)}
+					labelClassName={labelClassName}
+					className={inputClassName}
+				/>
+			),
+		},
+		{
+			id: "priority_level",
+			content: (
+				<Dropdown
+					appearance="dark"
+					label="Nivel de prioridad"
+					placeholder="Seleccione una prioridad"
+					options={priorityOptions}
+					value={selectedPriorityLevel}
+					onChange={(value) => setSelectedPriorityLevel(String(value))}
+					labelClassName={labelClassName}
+					valueClassName={labelClassName}
+					className={dropdownClassName}
+				/>
+			),
+		},
+		{
+			id: "status",
+			content: (
+				<Dropdown
+					appearance="dark"
+					label="Estado"
+					placeholder="Seleccione un estado"
+					options={statusOptions}
+					value={selectedStatus}
+					onChange={(value) => setSelectedStatus(String(value))}
+					labelClassName={labelClassName}
+					valueClassName={labelClassName}
+					className={dropdownClassName}
+				/>
+			),
+		},
+		...(canFilterByArea
+			? [
+					{
+						id: "area_id",
+						content: (
+							<Dropdown
+								appearance="dark"
+								label="Área"
+								placeholder="Seleccione un área"
+								options={areaOptions}
+								value={selectedAreaId}
+								onChange={(value) => setSelectedAreaId(String(value))}
+								labelClassName={labelClassName}
+								valueClassName={labelClassName}
+								className={dropdownClassName}
+							/>
+						),
+					},
+				]
+			: []),
+		...(isAdministrator
+			? [
+					{
+						id: "branch_id",
+						activeLabel: selectedBranchLabel
+							? `Sucursal: ${selectedBranchLabel}`
+							: null,
+						onClear: handleClearBranchFilter,
+						content: (
+							<Dropdown
+								appearance="dark"
+								label="Sucursal"
+								placeholder="Todas las sucursales"
+								options={branchOptions}
+								value={selectedBranchId}
+								onChange={(value) => setSelectedBranchId(String(value))}
+								labelClassName={labelClassName}
+								valueClassName={labelClassName}
+								className={dropdownClassName}
+							/>
+						),
+					},
+				]
+			: []),
+	];
+
 	const handlePageChange = useCallback((page: number) => {
 		setPageNumber(page);
 	}, []);
@@ -336,99 +440,24 @@ export const PurchaseOrder = () => {
 				</div>
 			</div>
 
-			<div className="flex justify-between items-center pt-4 border-t border-t-slate-600 dark:border-t-neutral-600">
-				<SectionHeader 
-					title="Filtros de busqueda"
-					subtitle="Filtre la lista de órdenes de compra"
-				/>
-			</div>
-
-			<form
-				onSubmit={(event) => {
-					event.preventDefault();
-					handleApplyFilters();
-				}}
-				className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 items-end"
-			>
-				<div className="flex flex-col min-w-0">
-					<InputText
-						label="Código de requisición"
-						placeholder="Ej: ALP-CTO-REQ-07"
-						value={selectedPurchaseRequestCode}
-						onChange={(event) => setSelectedPurchaseRequestCode(event.target.value)}
-						labelClassName={labelClassName}
-						className={inputClassName}
-					/>
-				</div>
-
-				<div className="flex flex-col min-w-0">
-					<Dropdown
-						appearance="dark"
-						label="Nivel de prioridad"
-						placeholder="Seleccione una prioridad"
-						options={priorityOptions}
-						value={selectedPriorityLevel}
-						onChange={(value) => setSelectedPriorityLevel(String(value))}
-						labelClassName={labelClassName}
-						valueClassName={labelClassName}
-						className={dropdownClassName}
-					/>
-				</div>
-
-				<div className="flex flex-col min-w-0">
-					<Dropdown
-						appearance="dark"
-						label="Estado"
-						placeholder="Seleccione un estado"
-						options={statusOptions}
-						value={selectedStatus}
-						onChange={(value) => setSelectedStatus(String(value))}
-						labelClassName={labelClassName}
-						valueClassName={labelClassName}
-						className={dropdownClassName}
-					/>
-				</div>
-
-				{canFilterByArea ? (
-					<div className="flex flex-col min-w-0">
-						<Dropdown
-							appearance="dark"
-							label="Área"
-							placeholder="Seleccione un área"
-							options={areaOptions}
-							value={selectedAreaId}
-							onChange={(value) => setSelectedAreaId(String(value))}
-							labelClassName={labelClassName}
-							valueClassName={labelClassName}
-							className={dropdownClassName}
-						/>
-					</div>
-				) : null}
-
-				{isAdministrator ? (
-					<div className="flex flex-col min-w-0">
-						<Dropdown
-							appearance="dark"
-							label="Sucursal"
-							placeholder="Todas las sucursales"
-							options={branchOptions}
-							value={selectedBranchId}
-							onChange={(value) => setSelectedBranchId(String(value))}
-							labelClassName={labelClassName}
-							valueClassName={labelClassName}
-							className={dropdownClassName}
-						/>
-					</div>
-				) : null}
-
-				<FilterActions
+			<div className="pt-4 border-t border-t-slate-600 dark:border-t-neutral-600">
+				<FilterBar
+					headerTitle="Filtros de búsqueda"
+					headerSubtitle="Filtre la lista de órdenes de compra"
+					items={filterItems}
+					onSubmit={(event) => {
+						event?.preventDefault();
+						handleApplyFilters();
+					}}
 					onClear={handleClearFilters}
-					onApply={handleApplyFilters}
+					onClearAdvanced={handleClearBranchFilter}
+					modalTitle="Más filtros de órdenes de compra"
+					modalDescription="Filtra adicionalmente las órdenes de compra por sucursal."
 					shortcutsDisabled={
 						isPurchaseOrderDetailsOpen || isProcessOrderModalOpen
 					}
 				/>
-			</form>
+			</div>
 
 			<div className="flex flex-col">
 				<DataTable
