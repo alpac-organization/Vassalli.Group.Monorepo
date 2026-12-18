@@ -39,9 +39,7 @@ export const useMyProfile = () => {
         ["my-user-profile", companyId],
         (prev) => (prev ? { ...prev, picture_url: nextUrl || null } : prev),
       );
-      void queryClient.invalidateQueries({
-        queryKey: ["my-user-profile", companyId],
-      });
+      void queryClient.invalidateQueries();
     },
   });
 
