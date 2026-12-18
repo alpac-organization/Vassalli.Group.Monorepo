@@ -1,5 +1,9 @@
 import { useNavigate } from "react-router-dom";
-import { httpHandler, warehouseHttpHandler } from "@app/core/adapters";
+import {
+  AxiosHttpAdapter,
+  httpHandler,
+  warehouseHttpHandler,
+} from "@app/core/adapters";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { AuthenticationServices } from "@app/modules/auth/infrastructure/services/AuthenticationServices";
@@ -11,6 +15,7 @@ import {
   clearPayrollSelectionStorage,
   clearSessionPersistedStores,
 } from "@app/modules/auth/utils/save-state-storage";
+import { SNOWMAN_BUILT_STORAGE_KEY } from "@app/shared/components/snowfall-overlay/snowfall-overlay";
 
 import type { LoginRequest } from "@app/modules/auth/domain/ApiContract/Requests/login.request";
 import type { LogoutRequest } from "@app/modules/auth/domain/ApiContract/Requests/logout.request";
@@ -30,8 +35,8 @@ export const useAuth = function () {
     onSuccess: (response) => {
       const companyAlias = response.company_information.alias.toLowerCase();
 
-      // Los tokens JWT/Refresh viajan en Cookies HttpOnly emitidas por el Backend;
-      // aquí solo guardamos el token CSRF (no secreto), el indicador de sesión y el alias visual.
+      // RefreshToken vive exclusivamente en Cookie HttpOnly; AccessToken (20 min) solo en memoria RAM.
+      AxiosHttpAdapter.setAccessToken(response.access_token);
       CookieStorageAdapter.setCsrfToken(response.csrf_token);
       CookieStorageAdapter.setSessionActive();
       CookieStorageAdapter.setCompanyAlias(companyAlias);
@@ -70,6 +75,11 @@ export const useAuth = function () {
         predicate: (query) => query.queryKey[0] !== "companies",
       });
 
+      // Permitir que el trineo de Santa salga una única vez al entrar tras un nuevo login
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem(SNOWMAN_BUILT_STORAGE_KEY);
+      }
+
       navigate(`/${companyAlias}/dashboard`, {
         replace: true,
       });
@@ -81,6 +91,10 @@ export const useAuth = function () {
     mutationFn: (payload: LogoutRequest) =>
       authService.StartProcessToCloseSession(payload),
     onSuccess: async () => {
+      AxiosHttpAdapter.clearAccessToken();
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem(SNOWMAN_BUILT_STORAGE_KEY);
+      }
       clearControlVacationsSelectionStorage();
       clearPayrollSelectionStorage();
       clearSessionPersistedStores();
@@ -92,6 +106,10 @@ export const useAuth = function () {
       });
     },
     onError: async () => {
+      AxiosHttpAdapter.clearAccessToken();
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem(SNOWMAN_BUILT_STORAGE_KEY);
+      }
       clearControlVacationsSelectionStorage();
       clearPayrollSelectionStorage();
       clearSessionPersistedStores();

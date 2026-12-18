@@ -1,6 +1,7 @@
 import { LayoutDashboard, X } from "lucide-react";
 import type { SidebarConfig } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
 import { SidebarItem } from "@app/shared/layouts/dashboard-layout/components/Sidebar/SidebarItem";
+import { SantaHatBadge } from "@app/shared/components/santa-hat-badge/santa-hat-badge";
 
 export default function Sidebarlayout({
   logoUrl,
@@ -20,14 +21,17 @@ export default function Sidebarlayout({
     >
       <header className="shrink-0 w-full h-16 border-b border-neutral-700 px-5 flex items-center">
         <div className="flex w-full items-center justify-between">
-          <div className="flex items-center overflow-hidden min-w-0">
-            <img
-              src={logoUrl}
-              alt={nameCompany}
-              className="h-8 w-8 rounded-lg shrink-0"
-            />
+          <div className="flex items-center min-w-0">
+            <div className="relative shrink-0">
+              <img
+                src={logoUrl}
+                alt={nameCompany}
+                className="h-8 w-8 rounded-lg"
+              />
+              <SantaHatBadge className="-top-3.5 -right-2 h-6 w-6 rotate-[36deg]" />
+            </div>
             <span
-              className={`ml-3 text-sm font-bold text-white whitespace-nowrap transition-all duration-300 ${
+              className={`ml-3 text-sm font-bold text-white whitespace-nowrap overflow-hidden transition-all duration-300 ${
                 isOpen ? "opacity-100 w-auto" : "opacity-0 w-0"
               }`}
             >

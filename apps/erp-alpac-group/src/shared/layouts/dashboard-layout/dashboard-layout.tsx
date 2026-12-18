@@ -14,6 +14,7 @@ import useSessionStorageSidebar from "@app/shared/layouts/dashboard-layout/hooks
 import type { SidebarLink } from "./components/Sidebar/types/sidebar.types";
 import { isRouteAuthorized, getAuthorizedPaths } from "./utils/route-authorization.utils";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
+import { SnowfallOverlay } from "@app/shared/components/snowfall-overlay/snowfall-overlay";
 
 const loadFeatures = () => import("framer-motion").then((res) => res.domAnimation);
 
@@ -71,6 +72,7 @@ export const DashboardLayout = () => {
             transition={{ duration: 0.3 }}
             className="flex h-screen text-white overflow-hidden border-t border-slate-900 dark:border-slate-600"
          >
+            <SnowfallOverlay />
             <Sidebarlayout
                setIsOpen={setIsOpenSidebar}
                isOpen={isOpenSidebar}
