@@ -1,5 +1,9 @@
 import { useNavigate } from "react-router-dom";
-import { httpHandler, warehouseHttpHandler } from "@app/core/adapters";
+import {
+  AxiosHttpAdapter,
+  httpHandler,
+  warehouseHttpHandler,
+} from "@app/core/adapters";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { AuthenticationServices } from "@app/modules/auth/infrastructure/services/AuthenticationServices";
@@ -30,8 +34,8 @@ export const useAuth = function () {
     onSuccess: (response) => {
       const companyAlias = response.company_information.alias.toLowerCase();
 
-      // Los tokens JWT/Refresh viajan en Cookies HttpOnly emitidas por el Backend;
-      // aquí solo guardamos el token CSRF (no secreto), el indicador de sesión y el alias visual.
+      // RefreshToken vive exclusivamente en Cookie HttpOnly; AccessToken (20 min) solo en memoria RAM.
+      AxiosHttpAdapter.setAccessToken(response.access_token);
       CookieStorageAdapter.setCsrfToken(response.csrf_token);
       CookieStorageAdapter.setSessionActive();
       CookieStorageAdapter.setCompanyAlias(companyAlias);
@@ -81,6 +85,7 @@ export const useAuth = function () {
     mutationFn: (payload: LogoutRequest) =>
       authService.StartProcessToCloseSession(payload),
     onSuccess: async () => {
+      AxiosHttpAdapter.clearAccessToken();
       clearControlVacationsSelectionStorage();
       clearPayrollSelectionStorage();
       clearSessionPersistedStores();
@@ -92,6 +97,7 @@ export const useAuth = function () {
       });
     },
     onError: async () => {
+      AxiosHttpAdapter.clearAccessToken();
       clearControlVacationsSelectionStorage();
       clearPayrollSelectionStorage();
       clearSessionPersistedStores();
