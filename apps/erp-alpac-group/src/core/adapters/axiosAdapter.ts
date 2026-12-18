@@ -29,9 +29,18 @@ class AxiosHttpAdapter implements IHttpHandler {
   private apiKey: string;
   private authenticationService?: IAuthenticationServices;
   private static sharedAuthService?: IAuthenticationServices;
+  private static inMemoryAccessToken: string | null = null;
   private static sharedRefreshPromise: Promise<LoginResponse | null> | null =
     null;
   private static sharedRefreshIntervalId?: ReturnType<typeof setInterval>;
+
+  public static setAccessToken(token?: string | null) {
+    AxiosHttpAdapter.inMemoryAccessToken = token ?? null;
+  }
+
+  public static clearAccessToken() {
+    AxiosHttpAdapter.inMemoryAccessToken = null;
+  }
 
   public setAuthenticationService(
     authenticationService: IAuthenticationServices,
@@ -72,6 +81,24 @@ class AxiosHttpAdapter implements IHttpHandler {
       }
 
       const isLoginRequest = config.url?.includes("/auth/login");
+      const isRefreshRequest = config.url?.includes("/auth/refresh-token");
+
+      if (
+        AxiosHttpAdapter.inMemoryAccessToken &&
+        !isLoginRequest &&
+        !isRefreshRequest
+      ) {
+        if (typeof config.headers?.set === "function") {
+          config.headers.set(
+            "Authorization",
+            `Bearer ${AxiosHttpAdapter.inMemoryAccessToken}`,
+          );
+        } else {
+          config.headers["Authorization"] =
+            `Bearer ${AxiosHttpAdapter.inMemoryAccessToken}`;
+        }
+      }
+
       const method = (config.method ?? "get").toLowerCase();
       const isMutating = ["post", "put", "patch", "delete"].includes(method);
 
@@ -129,12 +156,29 @@ class AxiosHttpAdapter implements IHttpHandler {
             const response = await this.refreshToken();
 
             if (response) {
-              const updatedCsrf = CookieStorageAdapter.getCsrfToken();
-              if (updatedCsrf) {
-                originalRequest.headers["X-CSRF-Token"] = updatedCsrf;
+              if (response.access_token) {
+                AxiosHttpAdapter.setAccessToken(response.access_token);
+                if (typeof originalRequest.headers?.set === "function") {
+                  originalRequest.headers.set(
+                    "Authorization",
+                    `Bearer ${response.access_token}`,
+                  );
+                } else {
+                  originalRequest.headers["Authorization"] =
+                    `Bearer ${response.access_token}`;
+                }
               }
 
-              // Reintento la peticion original con las nuevas cookies HttpOnly
+              const updatedCsrf = CookieStorageAdapter.getCsrfToken();
+              if (updatedCsrf) {
+                if (typeof originalRequest.headers?.set === "function") {
+                  originalRequest.headers.set("X-CSRF-Token", updatedCsrf);
+                } else {
+                  originalRequest.headers["X-CSRF-Token"] = updatedCsrf;
+                }
+              }
+
+              // Reintento la peticion original con el nuevo token en memoria y cookies HttpOnly
               return this.instance(originalRequest);
             } else {
               throw new Error("No se pudo renovar la sesión");
@@ -185,6 +229,7 @@ class AxiosHttpAdapter implements IHttpHandler {
   }
 
   private logout() {
+    AxiosHttpAdapter.clearAccessToken();
     clearControlVacationsSelectionStorage();
     clearPayrollSelectionStorage();
     clearSessionPersistedStores();
@@ -221,6 +266,7 @@ class AxiosHttpAdapter implements IHttpHandler {
           refresh_token: "",
         });
 
+        AxiosHttpAdapter.setAccessToken(response.access_token);
         CookieStorageAdapter.setCsrfToken(response.csrf_token);
         CookieStorageAdapter.setSessionActive();
 
@@ -259,7 +305,8 @@ class AxiosHttpAdapter implements IHttpHandler {
   }
 }
 
-// Exportamos las instancias singleton con el servicio de autenticacion configurado en ambas
+// Exportamos la clase y las instancias singleton con el servicio de autenticacion configurado en ambas
+export { AxiosHttpAdapter };
 export const httpHandler = new AxiosHttpAdapter();
 
 export const warehouseHttpHandler = new AxiosHttpAdapter({

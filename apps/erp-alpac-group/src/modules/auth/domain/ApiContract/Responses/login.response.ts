@@ -26,6 +26,11 @@ export interface LoginResponse {
    full_name: string;
 
    /**
+    * Token de acceso (JWT, 20 min) mantenido únicamente en memoria RAM (nunca en localStorage ni document.cookie).
+    */
+   access_token?: string | null;
+
+   /**
     * Token CSRF (no secreto) para enviar en el header X-CSRF-Token en peticiones mutantes.
     */
    csrf_token?: string | null;
