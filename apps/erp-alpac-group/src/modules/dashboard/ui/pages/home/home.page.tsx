@@ -16,6 +16,7 @@ import { validateNameAndLastName } from '@app/shared/utils/string.utils';
 import { useCompanyStore } from '@app/shared/stores/useCompanyStore';
 import { useTheme } from '@alpac/design-system';
 import { NotificationSidebar } from '@app/shared/components/notification/notification-sidebar/notification-sidebar';
+import { SnowfallOverlay } from '@app/shared/components/snowfall-overlay/snowfall-overlay';
 import { SettingIndex } from '@app/modules/setting/ui/pages/setting-index/setting-index';
 import { routeConfig } from '@app/routers/routes/route-config';
 
@@ -140,6 +141,7 @@ export const HomePage = function () {
          exit={{ opacity: 0 }}
          transition={{ duration: 0.3 }}
       >
+         <SnowfallOverlay showStaticSnow={false} showCardSnow showSnowman />
          {(obtainActiveModulesByCompanyId.isLoading ||
             startProcessToCloseSession.isPending) && (
                <Loader
@@ -169,6 +171,7 @@ export const HomePage = function () {
                         (modulesAvailables || []).map((module, index) => (
                            <motion.div
                               key={module.module_code || index} // 1. Usar un identificador único real
+                              data-snow-card="true"
                               initial={{ opacity: 0, y: 12 }}
                               animate={{ opacity: 1, y: 0 }}
                               style={{ willChange: 'transform, opacity' }} // 2. Fuerza aceleración por GPU
