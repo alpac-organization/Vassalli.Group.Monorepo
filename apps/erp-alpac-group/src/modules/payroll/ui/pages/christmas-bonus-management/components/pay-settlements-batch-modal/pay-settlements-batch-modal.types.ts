@@ -1,4 +1,5 @@
 export type PaySettlementsBatchModalProps = {
+  endYear: number;
   settlementIds?: string[];
   minPaidAt?: string;
   onClose: () => void;

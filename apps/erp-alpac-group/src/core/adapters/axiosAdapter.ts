@@ -44,6 +44,7 @@ class AxiosHttpAdapter implements IHttpHandler {
     const apiKey = config?.apiKey ?? import.meta.env.VITE_API_KEY;
     this.instance = axios.create({
       baseURL,
+      withCredentials: true,
       headers: {
         "Content-Type": "application/json",
         "x-api-key": apiKey,
@@ -58,18 +59,17 @@ class AxiosHttpAdapter implements IHttpHandler {
       () => this.logout(),
     );
 
-    // Interceptor to request
+    // Interceptor to request: adjunta X-CSRF-Token en peticiones mutantes (los JWT viajan en cookies HttpOnly)
     this.instance.interceptors.request.use((config) => {
-      const token = CookieStorageAdapter.getToken();
-
-      // Verifico si la peticion es para iniciar sesion
       const isLoginRequest = config.url?.includes("/auth/login");
+      const method = (config.method ?? "get").toLowerCase();
+      const isMutating = ["post", "put", "patch", "delete"].includes(method);
 
-      // Verifico si la peticion es para renovar el token
-      const isRefreshTokenRequest = config.url?.includes("/auth/refresh-token");
-
-      if (token && !isLoginRequest && !isRefreshTokenRequest) {
-        config.headers["Authorization"] = `Bearer ${token}`;
+      if (isMutating && !isLoginRequest) {
+        const csrfToken = CookieStorageAdapter.getCsrfToken();
+        if (csrfToken) {
+          config.headers["X-CSRF-Token"] = csrfToken;
+        }
       }
 
       return config;
@@ -111,18 +111,19 @@ class AxiosHttpAdapter implements IHttpHandler {
           originalRequest._retry = true;
 
           try {
-            // Intento renovar el token (compartiendo la promesa en vuelo si hay varios 401 paralelos)
+            // Intento renovar las cookies HttpOnly (compartiendo la promesa en vuelo si hay varios 401 paralelos)
             const response = await this.refreshToken();
 
-            if (response?.access_token) {
-              // Actualizo el token en el header
-              originalRequest.headers["Authorization"] =
-                `Bearer ${response.access_token}`;
+            if (response) {
+              const updatedCsrf = CookieStorageAdapter.getCsrfToken();
+              if (updatedCsrf) {
+                originalRequest.headers["X-CSRF-Token"] = updatedCsrf;
+              }
 
-              // Reintento la peticion original con el nuevo token
+              // Reintento la peticion original con las nuevas cookies HttpOnly
               return this.instance(originalRequest);
             } else {
-              throw new Error("No se pudo renovar el token");
+              throw new Error("No se pudo renovar la sesión");
             }
           } catch (refreshTokenError) {
             this.logout();
@@ -193,10 +194,9 @@ class AxiosHttpAdapter implements IHttpHandler {
 
     const authService =
       this.authenticationService ?? AxiosHttpAdapter.sharedAuthService;
-    const refreshToken = CookieStorageAdapter.getRefreshToken();
     const companyId = useUserStore.getState().companyId;
 
-    if (!refreshToken || !companyId || !authService) {
+    if (!companyId || !authService || !CookieStorageAdapter.hasSession()) {
       return null;
     }
 
@@ -204,11 +204,11 @@ class AxiosHttpAdapter implements IHttpHandler {
       try {
         const response = await authService.StartProcessToRefreshToken({
           company_id: companyId,
-          refresh_token: refreshToken,
+          refresh_token: "",
         });
 
-        CookieStorageAdapter.setToken(response.access_token);
-        CookieStorageAdapter.setRefreshToken(response.refresh_token);
+        CookieStorageAdapter.setCsrfToken(response.csrf_token);
+        CookieStorageAdapter.setSessionActive();
 
         return response;
       } finally {

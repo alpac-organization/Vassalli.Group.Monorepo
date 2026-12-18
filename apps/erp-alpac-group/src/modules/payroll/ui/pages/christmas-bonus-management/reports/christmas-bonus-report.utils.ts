@@ -115,15 +115,17 @@ export const toAdvancesReportData = (
 });
 
 const ACCRUAL_COLUMNS: ReportColumn[] = [
-  { label: "Periodo", width: 24 },
-  { label: "Días elegibles", width: 10, type: "number" },
-  { label: "Días aguinaldo", width: 10, type: "number" },
-  { label: "Salario base", width: 14, type: "money" },
-  { label: "Devengado C$", width: 14, type: "money" },
-  { label: "Devengado US$", width: 13, type: "money" },
-  { label: "Días acumulados", width: 11, type: "number" },
-  { label: "Acumulado C$", width: 14, type: "money" },
-  { label: "Adelantos pagados", width: 14, type: "money" },
+  { label: "Periodo", width: 22 },
+  { label: "Días elegibles", width: 9, type: "number" },
+  { label: "Días aguinaldo", width: 9, type: "number" },
+  { label: "Salario base", width: 13, type: "money" },
+  { label: "Devengado C$", width: 13, type: "money" },
+  { label: "Devengado US$", width: 12, type: "money" },
+  { label: "Días acumulados", width: 10, type: "number" },
+  { label: "Acumulado C$", width: 13, type: "money" },
+  { label: "Adelantos pagados", width: 13, type: "money" },
+  { label: "Adelantos aprobados", width: 13, type: "money" },
+  { label: "Embargo estimado", width: 13, type: "money" },
   {
     label: "Neto disponible",
     width: 14,
@@ -168,6 +170,8 @@ const toAccrualGroup = (rows: ChristmasBonusAccrualRow[]): ReportGroup => {
       "",
       "",
       "",
+      "",
+      "",
     ]),
     footer: [
       `Saldo al ${toDate(latest.covered_to)}`,
@@ -179,6 +183,8 @@ const toAccrualGroup = (rows: ChristmasBonusAccrualRow[]): ReportGroup => {
       latest.accumulated_days,
       latest.accumulated_amount,
       latest.advances_paid_nio,
+      latest.advances_approved_nio,
+      latest.child_support_withholding,
       latest.net_available,
     ],
   };

@@ -25,6 +25,7 @@ import {
   CHRISTMAS_BONUS_PAGE_SIZE,
   SETTLEMENTS_DEFAULT_FILTERS,
 } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus.variants";
+import { getLastClosedCycleYear } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import { useSettlementSelection } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-settlement-selection";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
@@ -71,6 +72,15 @@ export const SettlementsTab = ({
       ? appliedFilters.branch_id
       : undefined;
 
+  const filteredCycleYear =
+    appliedFilters.period_end_year !== "all"
+      ? Number(appliedFilters.period_end_year)
+      : undefined;
+  // Calcular y pagar usan el ciclo filtrado; sin filtro, el último cerrado.
+  const lastClosedYear = getLastClosedCycleYear();
+  const actionCycleYear = filteredCycleYear ?? lastClosedYear;
+  const isActionCycleOpen = actionCycleYear > lastClosedYear;
+
   const settlementsFilters = useMemo<GetSettlementsRequest>(
     () => ({
       company_id: companyId,
@@ -84,6 +94,7 @@ export const SettlementsTab = ({
         identification_number: appliedFilters.identification_number.trim(),
       }),
       ...(effectiveBranchId && { branch_id: effectiveBranchId }),
+      ...(filteredCycleYear && { period_end_year: filteredCycleYear }),
       ...(appliedFilters.type !== "all" && {
         type: appliedFilters.type as ChristmasBonusSettlementTypeEnumMap,
       }),
@@ -97,6 +108,7 @@ export const SettlementsTab = ({
       pageNumber,
       appliedFilters,
       effectiveBranchId,
+      filteredCycleYear,
       isSupervisorReady,
     ],
   );
@@ -158,7 +170,12 @@ export const SettlementsTab = ({
         label: "Acumulado de aguinaldo",
         description: "Acumulado de aguinaldo con neto disponible por colaborador.",
         formats: ["pdf", "excel"],
-        ...splitFilterItems(filterItems, ["branch", "full_name", "identification"]),
+        ...splitFilterItems(filterItems, [
+          "branch",
+          "full_name",
+          "identification",
+          "cycle",
+        ]),
       });
     }
 
@@ -171,6 +188,7 @@ export const SettlementsTab = ({
         "branch",
         "full_name",
         "identification",
+        "cycle",
         "type",
         "status",
       ]),
@@ -187,6 +205,7 @@ export const SettlementsTab = ({
           request: {
             report_type: "ChristmasBonusAccrual",
             branch_id: effectiveBranchId,
+            period_end_year: filteredCycleYear,
             full_name: appliedFilters.full_name.trim() || undefined,
             identification_number:
               appliedFilters.identification_number.trim() || undefined,
@@ -202,7 +221,14 @@ export const SettlementsTab = ({
 
       await exportSettlementsExcel();
     },
-    [runReport, effectiveBranchId, appliedFilters, branchLabel, exportSettlementsExcel],
+    [
+      runReport,
+      effectiveBranchId,
+      filteredCycleYear,
+      appliedFilters,
+      branchLabel,
+      exportSettlementsExcel,
+    ],
   );
 
   return (
@@ -270,7 +296,8 @@ export const SettlementsTab = ({
             <Button
               type="button"
               size="giant"
-              label="Pagar todas del ciclo"
+              label={`Pagar todas del ciclo ${actionCycleYear}`}
+              disabled={isActionCycleOpen}
               className={`${christmasBonusSecondaryButtonClassName} sm:w-auto!`}
               onClick={() => setBatchModal({})}
             />
@@ -297,6 +324,8 @@ export const SettlementsTab = ({
       />
 
       <CalculateSettlementModal
+        endYear={actionCycleYear}
+        isCycleOpen={isActionCycleOpen}
         isOpen={isCalculateOpen}
         onClose={onCalculateClose}
         onRequestError={handleRequestError}
@@ -322,6 +351,7 @@ export const SettlementsTab = ({
 
       {batchModal && (
         <PaySettlementsBatchModal
+          endYear={actionCycleYear}
           settlementIds={batchModal.settlementIds}
           minPaidAt={batchModal.minPaidAt}
           onClose={() => setBatchModal(null)}

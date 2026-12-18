@@ -18,7 +18,6 @@ import type { ChristmasBonusReportOption, ChristmasBonusReportSelection } from "
 import { useChristmasBonusReportRunner } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/use-christmas-bonus-report-runner";
 import { useChristmasBonusFilterOptions } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/use-christmas-bonus-filter-options";
 import { toAdvancesReportData } from "@app/modules/payroll/ui/pages/christmas-bonus-management/reports/christmas-bonus-report.utils";
-import { getCurrentCycleStart } from "@app/modules/payroll/ui/pages/christmas-bonus-management/utils/christmas-bonus-cycle.utils";
 import {
   ADVANCES_DEFAULT_FILTERS,
   christmasBonusPrimaryButtonClassName,
@@ -61,11 +60,12 @@ export const AdvancesTab = ({
   const [cancelTarget, setCancelTarget] =
     useState<ChristmasBonusAdvanceDto | null>(null);
 
-  const currentCycleYear = getCurrentCycleStart().year() + 1;
   const [isReportsOpen, setIsReportsOpen] = useState(false);
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] =
     useState<AdvancesFilterFormValues>(ADVANCES_DEFAULT_FILTERS);
+
+  const selectedCycleYear = Number(appliedFilters.period_end_year);
 
   const advancesFilters = useMemo<GetAdvancesRequest>(
     () => ({
@@ -73,6 +73,7 @@ export const AdvancesTab = ({
       module_code: moduleCode,
       page_number: isScopeReady ? pageNumber : undefined,
       page_size: CHRISTMAS_BONUS_PAGE_SIZE,
+      period_end_year: selectedCycleYear,
       ...(appliedFilters.branch_id !== "all" && {
         branch_id: appliedFilters.branch_id,
       }),
@@ -93,6 +94,7 @@ export const AdvancesTab = ({
       moduleCode,
       pageNumber,
       appliedFilters,
+      selectedCycleYear,
       isBranchScoped,
       isAreaScoped,
       isScopeReady,
@@ -171,21 +173,18 @@ export const AdvancesTab = ({
       {
         id: "advances",
         label: "Adelantos de aguinaldo",
-        description: "Adelantos de aguinaldo del ciclo actual.",
+        description: "Adelantos de aguinaldo del ciclo seleccionado.",
         formats: ["pdf", "excel"],
         ...splitFilterItems(
-          [
-            { key: "cycle", label: "Ciclo", value: String(currentCycleYear) },
-            ...buildAdvancesFilterItems(appliedFilters, {
-              branchId: reportBranchId,
-              branchLabel: reportBranchLabel,
-            }),
-          ],
+          buildAdvancesFilterItems(appliedFilters, {
+            branchId: reportBranchId,
+            branchLabel: reportBranchLabel,
+          }),
           ["cycle", "branch", "full_name", "identification", "status"],
         ),
       },
     ],
-    [appliedFilters, reportBranchId, reportBranchLabel, currentCycleYear],
+    [appliedFilters, reportBranchId, reportBranchLabel],
   );
 
   const handleGenerateReport = useCallback(
@@ -194,7 +193,7 @@ export const AdvancesTab = ({
         formats,
         request: {
           report_type: "ChristmasBonusAdvances",
-          period_end_year: currentCycleYear,
+          period_end_year: selectedCycleYear,
           branch_id: reportBranchId,
           area_id: isAreaScoped ? (areaId ?? undefined) : undefined,
           full_name: appliedFilters.full_name.trim() || undefined,
@@ -211,7 +210,7 @@ export const AdvancesTab = ({
             : null,
       });
     },
-    [runReport, currentCycleYear, reportBranchId, isAreaScoped, areaId, appliedFilters],
+    [runReport, selectedCycleYear, reportBranchId, isAreaScoped, areaId, appliedFilters],
   );
 
   const handleApplyFilters = useCallback((values: AdvancesFilterFormValues) => {

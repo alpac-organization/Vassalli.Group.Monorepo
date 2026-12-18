@@ -158,7 +158,7 @@ export const PermissionPoliciesPage = () => {
     : "Activar política";
 
   const statusModalDescription = pendingStatusPolicy
-    ? `¿Desea ${pendingStatusPolicy.is_active ? "desactivar" : "activar"} la política "${pendingStatusPolicy.permit_application_type_label || "seleccionada"}"?`
+    ? `¿Desea ${pendingStatusPolicy.is_active ? "desactivar" : "activar"} la política "${pendingStatusPolicy.permit_application_type || "seleccionada"}"?`
     : "";
 
   if (!companyId || !moduleCode) {

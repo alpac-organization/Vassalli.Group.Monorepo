@@ -26,16 +26,9 @@ export interface LoginResponse {
    full_name: string;
 
    /**
-    * Token de acceso (JWT) necesario para autorizar peticiones al Backend.
-    * Debe enviarse en el header 'Authorization: Bearer <token>'.
+    * Token CSRF (no secreto) para enviar en el header X-CSRF-Token en peticiones mutantes.
     */
-   access_token: string;
-
-   /**
-    * Token secundario para renovar la sesión sin solicitar credenciales nuevamente.
-    * Tiene una vigencia mayor que el access_token.
-    */
-   refresh_token: string;
+   csrf_token?: string | null;
 
    /**
     * Información de la entidad legal a la que el usuario ha ingresado.

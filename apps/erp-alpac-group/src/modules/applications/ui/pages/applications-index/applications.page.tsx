@@ -37,31 +37,24 @@ const loadFeatures = () =>
   import("framer-motion").then((res) => res.domAnimation);
 
 
+const maxPageSize = 5;
+
+const initialFilters: ApplicationRequest = {
+  companie_id: "",
+  module_code: "",
+  page_size: maxPageSize,
+  page_number: 1,
+};
+
 export const ApplicationsPage = function () {
-  const maxPageSize = 5;
-
-  const initialFilters: ApplicationRequest = {
-    companie_id: "",
-    module_code: "",
-    page_size: maxPageSize,
-    page_number: 1,
-  };
-
   const navigate = useNavigate();
 
   const [filters, setFilters] = useState<ApplicationRequest>(initialFilters);
   // const [isNewPermissionRequestModalOpen, setIsNewPermissionRequestModalOpen] = useState(false);
-  const [showAlert, setShowAlert] = useState<{
-    show: boolean;
-    type: "success" | "error" | "warning" | "info";
-    title: string;
-    message: string;
-  }>({
-    show: false,
-    type: "info",
-    title: "",
-    message: "",
-  });
+  // Clave de la alerta que ya se ocultó (a los 3 s o al limpiar filtros).
+  const [dismissedAlertKey, setDismissedAlertKey] = useState<string | null>(
+    null,
+  );
 
   const { theme } = useTheme();
   const { role } = useUserStore();
@@ -127,18 +120,9 @@ export const ApplicationsPage = function () {
   const queryErrors =
     GetApplicationsQuery.error || GetApplicationDetailQuery.error;
 
-  useEffect(() => {
-    if (isFetching) return;
-
-    if (isError && queryErrors) {
-      const mappedError = getMappedError(queryErrors);
-      setShowAlert({
-        show: true,
-        type: "error",
-        title: "Error al cargar",
-        message: mappedError.description || "Error al cargar las solicitudes",
-      });
-    }
+  // La alerta se deriva del estado de las consultas, sin guardarla en un efecto.
+  const alertContent = useMemo(() => {
+    if (isFetching) return null;
 
     if (
       applicationsData.length === 0 &&
@@ -146,22 +130,53 @@ export const ApplicationsPage = function () {
       isManager &&
       !!filters.identification_number
     ) {
-      setShowAlert({
-        show: true,
-        type: "error",
+      return {
+        type: "error" as const,
         title: "Error",
         message: "No se encontraron solicitudes",
-      });
+      };
     }
 
-    handleCloseAlert();
-  }, [applicationsData, isFetching, isSuccess, isError, queryErrors]);
+    if (isError && queryErrors) {
+      return {
+        type: "error" as const,
+        title: "Error al cargar",
+        message:
+          getMappedError(queryErrors).description ||
+          "Error al cargar las solicitudes",
+      };
+    }
 
-  const handleCloseAlert = useCallback(() => {
-    setTimeout(() => {
-      setShowAlert({ show: false, type: "info", title: "", message: "" });
-    }, 3000);
-  }, []);
+    return null;
+  }, [
+    applicationsData,
+    isFetching,
+    isSuccess,
+    isError,
+    queryErrors,
+    isManager,
+    filters.identification_number,
+    getMappedError,
+  ]);
+
+  // Cada consulta nueva genera una clave nueva, así la alerta vuelve a mostrarse.
+  const alertKey = alertContent
+    ? [
+        alertContent.message,
+        GetApplicationsQuery.dataUpdatedAt,
+        GetApplicationsQuery.errorUpdatedAt,
+        GetApplicationDetailQuery.dataUpdatedAt,
+        GetApplicationDetailQuery.errorUpdatedAt,
+      ].join("|")
+    : null;
+
+  useEffect(() => {
+    if (!alertKey) return;
+    const timer = setTimeout(() => setDismissedAlertKey(alertKey), 3000);
+    return () => clearTimeout(timer);
+  }, [alertKey]);
+
+  const isAlertVisible = alertKey !== null && alertKey !== dismissedAlertKey;
 
   const onSubmit: SubmitHandler<ApplicationRequest> = async (data) => {
     setFilters((prev) => ({ ...prev, ...data }));
@@ -170,13 +185,8 @@ export const ApplicationsPage = function () {
   const handleClearFilters = useCallback(() => {
     reset(initialFilters);
     setFilters(initialFilters);
-    setShowAlert({
-      show: false,
-      type: "info",
-      title: "",
-      message: "",
-    });
-  }, [reset]);
+    setDismissedAlertKey(alertKey);
+  }, [reset, alertKey]);
 
 
   const handlePageChange = useCallback((page: number) => {
@@ -371,11 +381,11 @@ export const ApplicationsPage = function () {
             </div>
           ))}
 
-        <AnimatedAlertWrapper open={showAlert.show}>
+        <AnimatedAlertWrapper open={isAlertVisible}>
           <Alert
-            type={showAlert.type}
-            title={showAlert.title}
-            message={showAlert.message}
+            type={alertContent?.type ?? "info"}
+            title={alertContent?.title ?? ""}
+            message={alertContent?.message ?? ""}
           />
         </AnimatedAlertWrapper>
 

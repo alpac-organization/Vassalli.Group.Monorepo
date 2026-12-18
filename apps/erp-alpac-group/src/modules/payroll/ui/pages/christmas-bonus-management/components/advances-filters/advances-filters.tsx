@@ -25,7 +25,7 @@ export const AdvancesFilters = ({
   onClear,
   showBranchFilter = false,
 }: AdvancesFiltersProps) => {
-  const { branchOptions } = useChristmasBonusFilterOptions();
+  const { branchOptions, advanceCycleOptions } = useChristmasBonusFilterOptions();
 
   const {
     register,
@@ -66,8 +66,8 @@ export const AdvancesFilters = ({
         <h3 className="m-0! p-0!">Filtros</h3>
         <small className="text-gray-500 dark:text-gray-300">
           {showBranchFilter
-            ? "Filtra adelantos por nombre, identificación, sucursal o estado"
-            : "Filtra adelantos por nombre, identificación o estado"}
+            ? "Filtra adelantos por nombre, identificación, sucursal, ciclo o estado"
+            : "Filtra adelantos por nombre, identificación, ciclo o estado"}
         </small>
       </div>
 
@@ -117,6 +117,24 @@ export const AdvancesFilters = ({
               )}
             />
           )}
+
+          <Controller
+            name="period_end_year"
+            control={control}
+            render={({ field }) => (
+              <Dropdown
+                label="Ciclo"
+                appearance="dark"
+                placeholder="Seleccione un ciclo"
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+                options={advanceCycleOptions}
+                labelClassName={christmasBonusLabelClassName}
+                valueClassName={christmasBonusLabelClassName}
+                className={christmasBonusDropdownClassName}
+              />
+            )}
+          />
 
           <Controller
             name="status"
