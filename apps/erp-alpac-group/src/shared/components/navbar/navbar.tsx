@@ -5,6 +5,7 @@ import { useNotification } from "@app/shared/hooks/useNotifications";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { useNotificationSidebarStore } from "@app/shared/stores/useNotificationSidebarStore";
 import { NotificationPermissionBanner } from "../notification/notification-banner/notification-banner";
+import { SantaHatBadge } from "../santa-hat-badge/santa-hat-badge";
 import type { NavbarProps } from "./navbar.types";
 
 export const Navbar = function ({ user_name, email, urlImage, onLogout, isSettingPage }: NavbarProps) {
@@ -34,7 +35,10 @@ export const Navbar = function ({ user_name, email, urlImage, onLogout, isSettin
 
                {/* Logo area */}
                <div className="shrink-0 flex items-center">
-                  <img className="h-18 md:h-20 object-contain" src={urlImage} alt="logo" />
+                  <div className="relative inline-flex items-center">
+                     <img className="h-18 md:h-20 object-contain" src={urlImage} alt="logo" />
+                     <SantaHatBadge className="-top-3.5 -right-2.5 h-10 w-10 md:h-11 md:w-11 rotate-[36deg]" />
+                  </div>
                </div>
 
                {/*Right side actions*/}

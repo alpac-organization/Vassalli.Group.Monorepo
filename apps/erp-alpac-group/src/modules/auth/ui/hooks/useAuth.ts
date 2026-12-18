@@ -15,6 +15,7 @@ import {
   clearPayrollSelectionStorage,
   clearSessionPersistedStores,
 } from "@app/modules/auth/utils/save-state-storage";
+import { SNOWMAN_BUILT_STORAGE_KEY } from "@app/shared/components/snowfall-overlay/snowfall-overlay";
 
 import type { LoginRequest } from "@app/modules/auth/domain/ApiContract/Requests/login.request";
 import type { LogoutRequest } from "@app/modules/auth/domain/ApiContract/Requests/logout.request";
@@ -74,6 +75,11 @@ export const useAuth = function () {
         predicate: (query) => query.queryKey[0] !== "companies",
       });
 
+      // Permitir que el trineo de Santa salga una única vez al entrar tras un nuevo login
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem(SNOWMAN_BUILT_STORAGE_KEY);
+      }
+
       navigate(`/${companyAlias}/dashboard`, {
         replace: true,
       });
@@ -86,6 +92,9 @@ export const useAuth = function () {
       authService.StartProcessToCloseSession(payload),
     onSuccess: async () => {
       AxiosHttpAdapter.clearAccessToken();
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem(SNOWMAN_BUILT_STORAGE_KEY);
+      }
       clearControlVacationsSelectionStorage();
       clearPayrollSelectionStorage();
       clearSessionPersistedStores();
@@ -98,6 +107,9 @@ export const useAuth = function () {
     },
     onError: async () => {
       AxiosHttpAdapter.clearAccessToken();
+      if (typeof window !== "undefined") {
+        window.sessionStorage.removeItem(SNOWMAN_BUILT_STORAGE_KEY);
+      }
       clearControlVacationsSelectionStorage();
       clearPayrollSelectionStorage();
       clearSessionPersistedStores();
