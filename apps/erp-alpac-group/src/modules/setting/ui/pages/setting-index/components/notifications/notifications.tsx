@@ -37,12 +37,11 @@ export const NotificationsSettings = () => {
           </p>
         </div>
 
-        <span className="shrink-0 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-transparent dark:text-slate-400">
+        <span className="shrink-0 rounded-full border border-ui-border bg-white px-2.5 py-0.5 text-[11px] font-medium text-slate-600 dark:border-white/10 dark:bg-transparent dark:text-slate-400">
           Deshabilitado
         </span>
       </div>
 
-      <div className="divide-y divide-slate-300 rounded-2xl border border-slate-400/80 bg-white px-5 py-1 shadow-xs sm:px-6 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
       <div className="divide-y divide-ui-border rounded-2xl border border-ui-border bg-white px-5 py-1 shadow-xs sm:px-6 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
         {NOTIFICATION_CHANNELS.map((item) => (
           <div
