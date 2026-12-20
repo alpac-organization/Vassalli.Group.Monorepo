@@ -182,9 +182,9 @@ export const ContextMenu = ({
 							}}
 
 							className={[
-								"m-0! z-50 min-w-15 overflow-hidden rounded-lg border border-slate-200",
-								"bg-white shadow-[0_4px_20px_rgba(0,0,0,0.08)]",
-								"dark:bg-[#272b34] dark:border-slate-600 dark:shadow-[0_4px_20px_rgba(0,0,0,0.35)]",
+								"m-0! z-50 min-w-15 overflow-hidden rounded-lg border border-ui-border",
+								"bg-white shadow-[0_4px_20px_rgba(0,0,0,0.12)]",
+								"dark:bg-[#272b34] dark:shadow-[0_4px_20px_rgba(0,0,0,0.35)]",
 								position.openUp ? "origin-bottom-right" : "origin-top-right",
 							].join(" ")}
 						>
@@ -194,7 +194,7 @@ export const ContextMenu = ({
 										<li
 											key={`separator-${index}`}
 											role="separator"
-											className="my-1 border-t border-slate-200 dark:border-slate-600"
+											className="my-1 border-t border-ui-border"
 										/>
 									);
 								}
@@ -208,7 +208,7 @@ export const ContextMenu = ({
 										role="none"
 										className={
 											showDivider
-												? "border-b border-slate-200 dark:border-slate-600"
+												? "border-b border-ui-border"
 												: undefined
 										}
 									>
@@ -230,6 +230,10 @@ export const ContextMenu = ({
 			)
 			: null;
 
+	const isTransparentTrigger = Boolean(
+		triggerClassName?.includes("bg-transparent"),
+	);
+
 	return (
 		<div ref={containerRef} className="relative inline-block">
 			<Button
@@ -246,7 +250,14 @@ export const ContextMenu = ({
 
 					setOpen((prev) => !prev);
 				}}
-				className={[triggerClassName].filter(Boolean).join(" ")}
+				className={[
+					isTransparentTrigger
+						? "text-slate-700! border-ui-border! hover:bg-slate-100! hover:border-ui-border-hover! dark:text-white! dark:hover:bg-white/5!"
+						: "",
+					triggerClassName,
+				]
+					.filter(Boolean)
+					.join(" ")}
 				label={triggerLabel ?? ""}
 				icon={triggerIcon ?? <EllipsisVerticalIcon size={20} />}
 			/>

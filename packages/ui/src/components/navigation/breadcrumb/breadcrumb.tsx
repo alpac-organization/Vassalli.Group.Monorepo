@@ -15,7 +15,7 @@ export const Breadcrumb = function (props: BreadcrumbProps): React.ReactElement 
                      <li key={item.label + index} className="flex items-center">
                         {index > 0 && (
                            <svg
-                              className="w-2.5 h-2.5 mx-1"
+                              className="w-2.5 h-2.5 mx-1 text-slate-400 dark:text-slate-400"
                               aria-hidden="true"
                               xmlns="http://www.w3.org/2000/svg"
                               fill="none"
@@ -32,7 +32,7 @@ export const Breadcrumb = function (props: BreadcrumbProps): React.ReactElement 
                         )}
 
                         {isLast ? (
-                           <span className={`${index === 0 ? "" : "ms-1! md:ms-2!"} text-[13px]! cursor-pointer font-medium  dark:text-gray-300!`}>
+                           <span className={`${index === 0 ? "" : "ms-1! md:ms-2!"} text-[13px]! cursor-pointer font-medium text-slate-500 dark:text-gray-300!`}>
                               {item.label}
                            </span>
                         ) : (
@@ -48,10 +48,10 @@ export const Breadcrumb = function (props: BreadcrumbProps): React.ReactElement 
                                                     font-medium 
                                                     underline!
                                                     underline-offset-1!
-                                                    text-white!
+                                                    text-slate-700!
                                                     hover:text-blue-600!
                                                     dark:text-white! 
-                                                    dark:hover:text-white!`}
+                                                    dark:hover:text-blue-300!`}
                            >
                               {index === 0 && (
                                  <svg className="w-3 h-3 me-2.5 -translate-y-[0.03em]!" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20">

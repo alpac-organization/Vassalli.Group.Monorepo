@@ -3,7 +3,7 @@ import { Outlet, useLocation } from "react-router-dom";
 import { TopNavbar } from "@app/shared/layouts/dashboard-layout/components/navbar/top-navbar";
 import { m, LazyMotion, AnimatePresence } from "framer-motion";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { Modal } from "@alpac/design-system";
+import { Modal, useTheme } from "@alpac/design-system";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { useAuth } from "@app/modules/auth/ui/hooks/useAuth";
 import { useNavigate } from "react-router-dom";
@@ -27,7 +27,9 @@ export const DashboardLayout = () => {
    const navigate = useNavigate();
    const mainContentRef = useRef<HTMLElement | null>(null);
    const { companyAlias, moduleCode, role } = useUserStore();
-   const { neutralUrlImage } = useCompanyStore();
+   const { urlImage, neutralUrlImage } = useCompanyStore();
+   const { theme } = useTheme();
+   const activeLogo = theme === "dark" ? neutralUrlImage : urlImage;
 
    const authorizedPaths: SidebarLink[] = getAuthorizedPaths(moduleCode, role);
    const isAuthorizedPath = isRouteAuthorized(location.pathname, authorizedPaths);
@@ -70,13 +72,13 @@ export const DashboardLayout = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.3 }}
-            className="flex h-screen text-white overflow-hidden border-t border-slate-900 dark:border-slate-600"
+            className="flex h-screen bg-[#eef2f6] text-slate-900 dark:bg-[#363a45] dark:text-white overflow-hidden border-t border-ui-border transition-colors duration-300"
          >
             <SnowfallOverlay />
             <Sidebarlayout
                setIsOpen={setIsOpenSidebar}
                isOpen={isOpenSidebar}
-               logoUrl={neutralUrlImage}
+               logoUrl={activeLogo}
                nameCompany={companyAlias}
                items={authorizedPaths}
             />

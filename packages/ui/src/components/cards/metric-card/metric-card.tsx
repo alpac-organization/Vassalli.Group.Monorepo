@@ -19,9 +19,9 @@ export const MetricCard = function (props: MetricCardProps): React.ReactElement 
   if (size === "compact") {
     return (
       <div
-        className={`rounded-lg border border-slate-200 dark:border-slate-700/60 bg-white dark:bg-[#1b1e27] p-3 transition-colors ${className}`}
+        className={`rounded-lg border border-ui-border bg-white shadow-xs dark:shadow-none dark:bg-[#1b1e27] p-3 transition-colors ${className}`}
       >
-        <div className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
           {icon && <div className={`shrink-0 ${iconColor}`}>{icon}</div>}
           <span className="truncate">{title}</span>
         </div>
@@ -46,7 +46,7 @@ export const MetricCard = function (props: MetricCardProps): React.ReactElement 
   return (
     <Fragment>
       <div
-        className={`relative flex flex-col bg-white dark:bg-[#232732] rounded-lg border border-slate-200 dark:border-gray-800 shadow-sm overflow-hidden hover:bg-slate-50 dark:hover:bg-[#282d3a] transition-all h-full ${className}`}
+        className={`relative flex flex-col bg-white dark:bg-[#232732] rounded-lg border border-ui-border shadow-xs overflow-hidden hover:bg-slate-50 dark:hover:bg-[#282d3a] transition-all h-full ${className}`}
       >
         {/* Borde izquierdo */}
         <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${accentColor}`} />
@@ -54,7 +54,7 @@ export const MetricCard = function (props: MetricCardProps): React.ReactElement 
         <div className="p-5 pl-7 flex flex-col h-full justify-between">
           <div>
             <div className="flex justify-between items-start gap-4 mb-3">
-              <span className="text-xs[11px]! font-semibold text-slate-500 dark:text-gray-300 leading-snug line-clamp-2 min-h-5 pr-2">
+              <span className="text-sm font-semibold text-slate-600 dark:text-gray-300 leading-snug line-clamp-2 min-h-5 pr-2">
                 {title}
               </span>
               {icon && (
@@ -69,7 +69,7 @@ export const MetricCard = function (props: MetricCardProps): React.ReactElement 
 
           {trend && (
             <p
-              className="text-xs text-slate-500 dark:text-gray-500 mt-2 truncate"
+              className="text-xs text-slate-500 dark:text-slate-400 mt-2 truncate"
               title={trend}
             >
               {trend}

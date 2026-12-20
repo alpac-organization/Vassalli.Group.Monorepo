@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { Profile } from "./components/profile/profile";
+import { Appearance } from "./components/appearence/appearence";
 import { NotificationsSettings } from "./components/notifications/notifications";
 import { SecuritySettings } from "./components/security/security";
 
@@ -41,7 +42,7 @@ export const SettingIndex = () => {
                     <button
                         type="button"
                         onClick={handleBack}
-                        className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-slate-200/90 bg-white/80 px-4 py-2 text-sm font-medium text-slate-700 shadow-2xs transition-colors hover:bg-white hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
+                        className="inline-flex w-fit cursor-pointer items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:border-slate-400 hover:bg-slate-50 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08] dark:hover:text-white"
                     >
                         <ArrowLeft className="h-4 w-4" />
                         <span>Volver al Dashboard</span>
@@ -51,6 +52,7 @@ export const SettingIndex = () => {
                 {/* Secciones verticales con scroll */}
                 <div className="flex flex-col gap-8 pb-10">
                     <Profile />
+                    <Appearance />
                     <NotificationsSettings />
                     <SecuritySettings />
                 </div>

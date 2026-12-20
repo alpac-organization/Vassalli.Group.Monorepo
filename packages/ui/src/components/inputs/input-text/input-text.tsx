@@ -3,6 +3,19 @@ import { Check, Pencil } from "lucide-react";
 
 import { ErrorTooltip } from "../shared/error-tooltip";
 import { InputProps } from "./input-text.types";
+
+const EXPLICIT_DARK_BG_RE =
+  /(?:^|\s)bg-(?:\[#(?:0|1|2|3)|slate-[789]|neutral-[789]|gray-[789]|zinc-[789]|black)/;
+
+function normalizeInputClassName(className?: string): string {
+  if (!className) return "";
+  if (EXPLICIT_DARK_BG_RE.test(className)) return className;
+  return className.replace(
+    /(^|\s)text-white!?(\s|$)/g,
+    "$1text-slate-900! dark:text-white!$2",
+  );
+}
+
 export const InputText = forwardRef<HTMLInputElement, InputProps>(
   (
     {
@@ -39,7 +52,7 @@ export const InputText = forwardRef<HTMLInputElement, InputProps>(
         {label && (
           <label
             htmlFor={inputId}
-            className={`text-[14px] font-medium  ml-0.5 ${labelClassName || "text-slate-600"}`}
+            className={`text-[14px] font-medium ml-0.5 ${labelClassName || "text-slate-600 dark:text-slate-200"}`}
           >
             {label}
             {isRequired && (
@@ -69,19 +82,19 @@ export const InputText = forwardRef<HTMLInputElement, InputProps>(
               aria-disabled={isInputDisabled}
               type={inputType}
               className={`
-                 w-full box-border bg-white border rounded-[10px] outline-none transition-all
+                 w-full box-border bg-white text-slate-900 dark:bg-[#1e222a] dark:text-white border rounded-[10px] outline-none transition-all
                  h-12 md:h-12 
                  py-2 md:py-2.5
                  text-[14px] md:text-[16px]                  
                  ${prefixNode || icon ? "pl-11 md:pl-12" : "pl-4"}
                  ${suffix || isPassword ? "pr-11 md:pr-12" : "pr-4"}
                  ${isInputDisabled ? "cursor-not-allowed" : ""}
-                 placeholder:text-slate-500
-                 focus:border-blue-600 focus:ring-2 focus:ring-green-50/50
-                 disabled:bg-slate-50 disabled:cursor-not-allowed disabled:hover:border-slate-200
-                 dark:disabled:bg-slate-800/50
-                 ${error ? "border-red-400 ring-red-50" : "border-slate-200 hover:border-blue-300"}                
-                 ${className || ""}
+                 placeholder:text-slate-400 dark:placeholder:text-slate-400
+                 focus:border-blue-600 focus:ring-2 focus:ring-blue-500/15 dark:focus:border-blue-500 dark:focus:ring-blue-500/20
+                 disabled:bg-slate-100 disabled:cursor-not-allowed disabled:hover:border-ui-border
+                 dark:disabled:bg-slate-800/50 dark:disabled:hover:border-ui-border
+                 ${error ? "border-red-400 ring-red-50 dark:border-red-500" : "border-ui-border hover:border-ui-border-hover"}                
+                 ${normalizeInputClassName(className)}
               `}
             />
 
@@ -167,10 +180,10 @@ export const InputText = forwardRef<HTMLInputElement, InputProps>(
               title={isEditing ? "Guardar cambios" : "Editar campo"}
               className={`shrink-0 h-12 w-12 flex items-center justify-center rounded-[10px] border transition-colors duration-200 ${
                 disabled
-                  ? "cursor-not-allowed opacity-60 bg-slate-50 border-slate-200 text-slate-400"
+                  ? "cursor-not-allowed opacity-60 bg-slate-100 border-ui-border text-slate-400 dark:bg-slate-800/50 dark:text-slate-500"
                   : isEditing
-                    ? "bg-blue-50 border-blue-200 text-blue-600 hover:bg-blue-100"
-                    : "bg-white border-slate-200 text-slate-400 hover:text-blue-600 hover:border-blue-300 hover:bg-slate-50"
+                    ? "bg-blue-50 border-blue-400 text-blue-600 hover:bg-blue-100 dark:bg-blue-500/15 dark:border-blue-500/40 dark:text-blue-400 dark:hover:bg-blue-500/25"
+                    : "bg-white border-ui-border text-slate-500 hover:text-blue-600 hover:border-blue-500 hover:bg-slate-50 dark:bg-[#1e222a] dark:text-slate-300 dark:hover:text-blue-400 dark:hover:border-blue-500 dark:hover:bg-slate-800"
               }`}
             >
               {isEditing ? <Check size={20} /> : <Pencil size={20} />}

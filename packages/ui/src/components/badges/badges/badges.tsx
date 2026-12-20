@@ -1,8 +1,8 @@
 import { BadgesProps } from "./badges.types";
 export function Badges({
   label,
-  color,
-  className,
+  color = "",
+  className = "",
   childIcon: Icon,
 }: BadgesProps): React.ReactElement {
   return (

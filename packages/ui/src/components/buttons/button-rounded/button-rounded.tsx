@@ -24,7 +24,7 @@ export const ButtonRounded = forwardRef<HTMLButtonElement, ButtonRoundedProps>((
             isValidElement(Icon) ? (
                Icon
             ) : (
-               <Icon className="text-[#F3F3F3] group-hover:text-white transition-colors" size={iconSize} />
+               <Icon className="text-slate-700 dark:text-[#F3F3F3] group-hover:text-white transition-colors" size={iconSize} />
             )
          )}
          {

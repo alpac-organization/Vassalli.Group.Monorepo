@@ -8,9 +8,11 @@ import {
   useRef,
   useEffect,
   useCallback,
+  useContext,
   type ReactNode,
   type KeyboardEvent,
 } from "react";
+import { ThemeContext } from "../../../providers/theme-provider";
 
 import { createPortal } from "react-dom";
 
@@ -46,11 +48,11 @@ function DropdownSpinner({ className = "" }: { className?: string }) {
 }
 
 function getTriggerBorderRing(isError: boolean, isOpen: boolean, isDarkSurface: boolean) {
-  if (isError) return "border-red-400 ring-red-50 dark:ring-red-900/40";
+  if (isError) return "border-red-400 ring-red-50 dark:border-red-500 dark:ring-red-900/40";
   if (isOpen && isDarkSurface) return "border-blue-500 ring-2 ring-blue-500/25";
-  if (isOpen && !isDarkSurface) return "border-slate-600 hover:border-slate-500";
-  if (!isOpen && isDarkSurface) return "border-blue-200 hover:border-blue-300";
-  return "border-slate-600 hover:border-slate-500";
+  if (isOpen && !isDarkSurface) return "border-blue-500 ring-2 ring-blue-500/20 dark:border-blue-500 dark:ring-blue-500/25";
+  if (!isOpen && isDarkSurface) return "border-ui-border hover:border-ui-border-hover";
+  return "border-ui-border hover:border-ui-border-hover";
 }
 
 function getDropdownAppearance(
@@ -64,7 +66,7 @@ function getDropdownAppearance(
       placeholderClass: "text-slate-400",
       inputPlaceholderClass: "placeholder:text-slate-400",
       valueColorClass: valueClassName ?? "text-white",
-      menuSurface: "bg-[#272b34] border border-slate-600 shadow-xl",
+      menuSurface: "bg-[#272b34] border border-ui-border shadow-xl",
       itemBase: "text-slate-200 hover:bg-slate-700/80",
       itemSelected: "text-blue-400 bg-blue-500/15 font-medium",
       checkIconClass: "text-blue-400",
@@ -72,14 +74,14 @@ function getDropdownAppearance(
   }
 
   return {
-    triggerSurface: `bg-white border ${triggerBorderRing}`,
-    placeholderClass: "text-slate-500",
-    inputPlaceholderClass: "placeholder:text-slate-500",
-    valueColorClass: valueClassName ?? "text-zinc-900",
-    menuSurface: "bg-white border border-slate-200 shadow-xl",
-    itemBase: "text-slate-600 hover:bg-slate-200",
-    itemSelected: "text-blue-600 bg-blue-50 font-medium",
-    checkIconClass: "text-blue-600",
+    triggerSurface: `bg-white dark:bg-[#272b34] border ${triggerBorderRing}`,
+    placeholderClass: "text-slate-500 dark:text-slate-400",
+    inputPlaceholderClass: "placeholder:text-slate-500 dark:placeholder:text-slate-400",
+    valueColorClass: valueClassName ?? "text-zinc-900 dark:text-white",
+    menuSurface: "bg-white dark:bg-[#272b34] border border-ui-border shadow-xl",
+    itemBase: "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-700/80",
+    itemSelected: "text-blue-600 bg-blue-50 dark:text-blue-400 dark:bg-blue-500/15 font-medium",
+    checkIconClass: "text-blue-600 dark:text-blue-400",
   };
 }
 
@@ -162,7 +164,9 @@ type DropdownOptionItemProps = {
 };
 
 function getActiveOptionClass(isDarkSurface: boolean) {
-  return isDarkSurface ? "bg-slate-700/80 text-white" : "bg-slate-100 text-slate-900";
+  return isDarkSurface
+    ? "bg-slate-700/80 text-white"
+    : "bg-slate-100 text-slate-900 dark:bg-slate-700/80 dark:text-white";
 }
 
 function DropdownOptionItem({
@@ -445,7 +449,10 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
       option.label.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const isDarkSurface = appearance === "dark";
+    const themeContext = useContext(ThemeContext);
+    const isDarkSurface = themeContext
+      ? themeContext.theme === "dark"
+      : appearance === "dark";
 
     const triggerBorderRing = getTriggerBorderRing(!!error, isOpen, isDarkSurface);
 
@@ -474,7 +481,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
           }}
           className={`h-7 w-7 flex items-center ml-auto! justify-center rounded-md border transition-colors ${isDarkSurface
             ? "border-slate-500/40 text-slate-300 hover:text-white hover:border-blue-400 hover:bg-blue-500/10"
-            : "border-slate-200 text-slate-500 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50"
+            : "border-slate-200 text-slate-500 hover:text-blue-600 hover:border-blue-300 hover:bg-blue-50 dark:border-slate-500/40 dark:text-slate-300 dark:hover:text-white dark:hover:border-blue-400 dark:hover:bg-blue-500/10"
             }`}
         >
           <svg
@@ -509,7 +516,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
       <div className="flex flex-col gap-1.5 w-full min-w-0" ref={containerRef}>
         {label && (
           <label
-            className={`text-[14px] font-medium ml-0.5 ${labelClassName || "text-slate-600"}`}
+            className={`text-[14px] font-medium ml-0.5 ${labelClassName || "text-slate-600 dark:text-slate-200"}`}
           >
             {label}
             {isRequired && !optional && (
@@ -595,7 +602,7 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
                   setIsOpen(!isOpen);
                 }}
                 animate={{ rotate: isOpen ? 180 : 0 }}
-                className={`w-5 h-5 text-slate-400 shrink-0 ml-2 ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
+                className={`w-5 h-5 text-slate-500 dark:text-slate-400 shrink-0 ml-2 ${disabled ? "cursor-not-allowed" : "cursor-pointer"}`}
                 fill="none"
                 viewBox="0 0 24 24"
                 stroke="currentColor"

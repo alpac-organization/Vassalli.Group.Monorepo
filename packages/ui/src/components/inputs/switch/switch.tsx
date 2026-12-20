@@ -3,7 +3,7 @@ import type { SwitchProps } from "./switch.types";
 
 const baseTrackClass =
    "relative inline-block w-[51px] h-[31px] shrink-0 rounded-[31px] cursor-pointer " +
-   "bg-[#e9e9ea] dark:bg-slate-600 transition-colors duration-300 " +
+   "bg-[#e9e9ea] dark:bg-slate-600 group-has-checked:bg-alpac-primary-500 dark:group-has-checked:bg-blue-500 transition-colors duration-300 " +
    "group-has-focus-visible:outline group-has-focus-visible:outline-2 " +
    "group-has-focus-visible:outline-[#007aff] group-has-focus-visible:outline-offset-2 " +
    "group-has-disabled:opacity-50 group-has-disabled:cursor-not-allowed";

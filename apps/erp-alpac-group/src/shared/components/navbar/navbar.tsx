@@ -23,14 +23,14 @@ export const Navbar = function ({ user_name, email, urlImage, onLogout, isSettin
 
    const settingsIcon = (
       <Settings
-         className="text-[#F3F3F3] group-hover:text-white transition-colors max-md:text-black"
+         className="text-slate-700 dark:text-[#F3F3F3] group-hover:text-white transition-colors"
          size={18}
       />
    );
 
    return (
       <>
-         <nav className="dark:bg-[#272b34] h-24 md:h-28 border-b border-slate-600 flex items-center px-4 border-t">
+         <nav className="bg-white dark:bg-[#272b34] h-24 md:h-28 border-b border-t border-ui-border shadow-[0_1px_3px_rgba(15,23,42,0.05)] dark:shadow-none flex items-center px-4 transition-colors duration-300">
             <div className="container max-w-330 flex h-full justify-between items-center m-auto">
 
                {/* Logo area */}
@@ -46,8 +46,8 @@ export const Navbar = function ({ user_name, email, urlImage, onLogout, isSettin
 
                   {/* User info */}
                   <div className="hidden md:flex flex-col text-right">
-                     <span className="text-white font-medium text-sm">{user_name}</span>
-                     <span className="text-[#89909E] text-xs">{email}</span>
+                     <span className="text-slate-900 dark:text-white font-medium text-sm">{user_name}</span>
+                     <span className="text-slate-500 dark:text-[#89909E] text-xs">{email}</span>
                   </div>
 
                   <ButtonRounded

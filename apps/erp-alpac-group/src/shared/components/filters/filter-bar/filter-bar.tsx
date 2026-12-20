@@ -89,7 +89,7 @@ export function FilterBar({
          </form>
 
          {hasAdvancedFilters && (!headerTitle || activeAdvancedCount > 0) && (
-            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-200/80 pt-3 dark:border-neutral-700/80">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-ui-border pt-3">
                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   {activeAdvancedCount > 0 ? (
                      <>
@@ -166,7 +166,7 @@ export function FilterBar({
                      </p>
                   )}
 
-                  <div className="border-t border-slate-200 dark:border-neutral-700 -mx-6 pt-4 px-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="border-t border-ui-border -mx-6 pt-4 px-6 flex flex-col-reverse gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                      <div>
                         {onClearAdvanced && activeAdvancedCount > 0 && (
                            <button

@@ -4,8 +4,10 @@ export type DatePickerFieldWidth = "small" | "medium" | "large";
 
 type MuiSlotProps = NonNullable<MuiDatePickerProps["slotProps"]>;
 
-const outlineSlate600 = "oklch(44.6% 0.043 257.281)";
-const outlineNeutral600 = "oklch(44.6% 0.043 257.281)";
+const lightOutline = "#c2ccd9";
+const lightOutlineHover = "#94a3b8";
+const lightOutlineFocus = "#2563eb";
+const darkOutline = "oklch(44.6% 0.043 257.281)";
 
 const fieldWidthClass: Record<DatePickerFieldWidth, string> = {
    small: "w-full max-w-[156px] sm:w-[156px]",
@@ -14,11 +16,11 @@ const fieldWidthClass: Record<DatePickerFieldWidth, string> = {
 };
 
 const calendarPaperSx = {
-   bgcolor: "#272b34",
-   color: "#fff",
-   border: "1px solid #3e4451",
+   bgcolor: "#ffffff",
+   color: "#0f172a",
+   border: "1px solid #e2e8f0",
    "& .MuiPickersDay-root": {
-      color: "#ffffff",
+      color: "#0f172a",
    },
    "& .MuiPickersDay-root.Mui-disabled": {
       color: "#94a3b8 !important",
@@ -29,32 +31,62 @@ const calendarPaperSx = {
    },
    "& .MuiPickersDay-root.Mui-selected": {
       color: "#ffffff !important",
-      backgroundColor: "rgba(0, 79, 158, 0.35)",
+      backgroundColor: "#004f9e",
    },
    "& .MuiPickersDay-root.Mui-selected .MuiTypography-root": {
       color: "#ffffff !important",
    },
    "& .MuiPickersDay-root:hover": {
-      backgroundColor: "rgba(255, 255, 255, 0.08)",
+      backgroundColor: "rgba(15, 23, 42, 0.06)",
    },
    "& .MuiDayCalendar-weekDayLabel": {
-      color: "rgba(255, 255, 255, 0.75)",
+      color: "#64748b",
    },
    "& .MuiPickersCalendarHeader-label, & .MuiPickersArrowSwitcher-button": {
-      color: "#ffffff",
+      color: "#0f172a",
    },
    "& .MuiPickersCalendarHeader-switchViewButton": {
-      color: "#ffffff",
+      color: "#0f172a",
    },
    "& .MuiPickersCalendarHeader-switchViewButton .MuiSvgIcon-root": {
-      color: "#ffffff",
+      color: "#0f172a",
       fill: "currentColor",
    },
    "& .MuiPickersYear-yearButton, & .MuiPickersMonth-monthButton": {
-      color: "#ffffff",
+      color: "#0f172a",
    },
    "& .MuiPickersYear-yearButton.Mui-disabled, & .MuiPickersMonth-monthButton.Mui-disabled": {
       color: "#94a3b8 !important",
+   },
+   "[data-theme='dark'] &": {
+      bgcolor: "#272b34",
+      color: "#ffffff",
+      border: "1px solid #3e4451",
+   },
+   "[data-theme='dark'] & .MuiPickersDay-root": {
+      color: "#ffffff",
+   },
+   "[data-theme='dark'] & .MuiPickersDay-root.Mui-selected": {
+      color: "#ffffff !important",
+      backgroundColor: "rgba(0, 79, 158, 0.35)",
+   },
+   "[data-theme='dark'] & .MuiPickersDay-root:hover": {
+      backgroundColor: "rgba(255, 255, 255, 0.08)",
+   },
+   "[data-theme='dark'] & .MuiDayCalendar-weekDayLabel": {
+      color: "rgba(255, 255, 255, 0.75)",
+   },
+   "[data-theme='dark'] & .MuiPickersCalendarHeader-label, [data-theme='dark'] & .MuiPickersArrowSwitcher-button": {
+      color: "#ffffff",
+   },
+   "[data-theme='dark'] & .MuiPickersCalendarHeader-switchViewButton": {
+      color: "#ffffff",
+   },
+   "[data-theme='dark'] & .MuiPickersCalendarHeader-switchViewButton .MuiSvgIcon-root": {
+      color: "#ffffff",
+   },
+   "[data-theme='dark'] & .MuiPickersYear-yearButton, [data-theme='dark'] & .MuiPickersMonth-monthButton": {
+      color: "#ffffff",
    },
 } as const;
 
@@ -63,26 +95,26 @@ function buildTextFieldClassName(fieldWidth: DatePickerFieldWidth) {
       fieldWidthClass[fieldWidth],
       "!text-[14px]",
       "[&_.MuiOutlinedInput-root]:!h-12 [&_.MuiOutlinedInput-root]:!min-h-12 [&_.MuiOutlinedInput-root]:!max-h-12 [&_.MuiOutlinedInput-root]:!items-center",
-      "[&_.MuiOutlinedInput-notchedOutline]:!border-slate-600",
-      "[&_.MuiOutlinedInput-root:hover_.MuiOutlinedInput-notchedOutline]:!border-slate-600",
+      "[&_.MuiOutlinedInput-root]:!bg-white dark:[&_.MuiOutlinedInput-root]:!bg-[#1e222a]",
+      "[&_.MuiOutlinedInput-notchedOutline]:!border-ui-border",
+      "[&_.MuiOutlinedInput-root:hover_.MuiOutlinedInput-notchedOutline]:!border-ui-border-hover",
       "dark:[&_.MuiOutlinedInput-notchedOutline]:!border-neutral-600",
-      "dark:[&_.MuiOutlinedInput-root:hover_.MuiOutlinedInput-notchedOutline]:!border-neutral-600",
-      "[&_.MuiOutlinedInput-root.Mui-focused_.MuiOutlinedInput-notchedOutline]:!border-slate-600",
-      "dark:[&_.MuiOutlinedInput-root.Mui-focused_.MuiOutlinedInput-notchedOutline]:!border-neutral-600",
-      "dark:[&_.MuiOutlinedInput-root]:!bg-[#1e222a]",
-      "[&_.MuiOutlinedInput-input]:!text-white !text-[14px]",
-      "[&_.MuiInputLabel-root]:!text-white [&_.MuiInputLabel-root]:!text-[14px]",
-      "[&_.MuiInputLabel-root.Mui-focused]:!text-white",
-      "[&_.MuiOutlinedInput-input::placeholder]:!text-white/80",
-      "[&_.MuiSvgIcon-root]:!text-white",
-      "[&_.MuiIconButton-root]:!text-white",
+      "dark:[&_.MuiOutlinedInput-root:hover_.MuiOutlinedInput-notchedOutline]:!border-neutral-500",
+      "[&_.MuiOutlinedInput-root.Mui-focused_.MuiOutlinedInput-notchedOutline]:!border-blue-600",
+      "dark:[&_.MuiOutlinedInput-root.Mui-focused_.MuiOutlinedInput-notchedOutline]:!border-neutral-500",
+      "[&_.MuiOutlinedInput-input]:!text-slate-900 dark:[&_.MuiOutlinedInput-input]:!text-white !text-[14px]",
+      "[&_.MuiInputLabel-root]:!text-slate-600 dark:[&_.MuiInputLabel-root]:!text-white [&_.MuiInputLabel-root]:!text-[14px]",
+      "[&_.MuiInputLabel-root.Mui-focused]:!text-blue-600 dark:[&_.MuiInputLabel-root.Mui-focused]:!text-white",
+      "[&_.MuiOutlinedInput-input::placeholder]:!text-slate-400 dark:[&_.MuiOutlinedInput-input::placeholder]:!text-white/80",
+      "[&_.MuiSvgIcon-root]:!text-slate-600 dark:[&_.MuiSvgIcon-root]:!text-white",
+      "[&_.MuiIconButton-root]:!text-slate-600 dark:[&_.MuiIconButton-root]:!text-white",
       "[&_.MuiInputBase-root.Mui-disabled]:!cursor-not-allowed",
       "[&_.MuiInputBase-input.Mui-disabled]:!cursor-not-allowed",
    ].join(" ");
 }
 
 const textFieldSxBase = {
-   color: "#ffffff",
+   color: "#0f172a",
    fontSize: 14,
    "& .MuiInputBase-root.Mui-disabled": {
       cursor: "not-allowed !important",
@@ -100,46 +132,71 @@ const textFieldSxBase = {
       minHeight: 48,
       height: 48,
       maxHeight: 48,
+      backgroundColor: "#ffffff",
    },
    "& .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-notchedOutline": {
-      borderColor: `${outlineSlate600} !important`,
+      borderColor: `${lightOutline} !important`,
+      borderWidth: "1px !important",
    },
    "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-root:hover .MuiPickersOutlinedInput-notchedOutline":
    {
-      borderColor: `${outlineSlate600} !important`,
+      borderColor: `${lightOutlineHover} !important`,
    },
    "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, & .MuiPickersOutlinedInput-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
    {
-      borderColor: `${outlineSlate600} !important`,
+      borderColor: `${lightOutlineFocus} !important`,
       borderWidth: "1px !important",
    },
-   "[data-theme=dark] & .MuiOutlinedInput-notchedOutline, [data-theme=dark] & .MuiPickersOutlinedInput-notchedOutline":
-   {
-      borderColor: `${outlineNeutral600} !important`,
+   "[data-theme='dark'] &": {
+      color: "#ffffff",
    },
-   "[data-theme=dark] & .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline, [data-theme=dark] & .MuiPickersOutlinedInput-root:hover .MuiPickersOutlinedInput-notchedOutline":
-   {
-      borderColor: `${outlineNeutral600} !important`,
+   "[data-theme='dark'] & .MuiOutlinedInput-root, [data-theme='dark'] & .MuiPickersOutlinedInput-root": {
+      backgroundColor: "#1e222a",
    },
-   "[data-theme=dark] & .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, [data-theme=dark] & .MuiPickersOutlinedInput-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
+   "[data-theme='dark'] & .MuiOutlinedInput-notchedOutline, [data-theme='dark'] & .MuiPickersOutlinedInput-notchedOutline":
    {
-      borderColor: `${outlineNeutral600} !important`,
+      borderColor: `${darkOutline} !important`,
+   },
+   "[data-theme='dark'] & .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline, [data-theme='dark'] & .MuiPickersOutlinedInput-root:hover .MuiPickersOutlinedInput-notchedOutline":
+   {
+      borderColor: `${darkOutline} !important`,
+   },
+   "[data-theme='dark'] & .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline, [data-theme='dark'] & .MuiPickersOutlinedInput-root.Mui-focused .MuiPickersOutlinedInput-notchedOutline":
+   {
+      borderColor: `${darkOutline} !important`,
       borderWidth: "1px !important",
    },
-   "& .MuiOutlinedInput-input": { fontSize: 14 },
-   "& .MuiInputLabel-root": { fontSize: 14 },
+   "& .MuiOutlinedInput-input": { fontSize: 14, color: "#0f172a" },
+   "& .MuiInputLabel-root": { fontSize: 14, color: "#475569" },
    "& .MuiInputLabel-root.Mui-focused": {
+      color: "#2563eb !important",
+   },
+   "& .MuiPickersSectionList-root": { color: "#0f172a", fontSize: 14 },
+   "& .MuiPickersSectionList-section": { color: "#0f172a", fontSize: 14 },
+   "& .MuiPickersSectionList-sectionContent": { color: "#0f172a", fontSize: 14 },
+   "& .MuiPickersInputBase-root": { color: "#0f172a", fontSize: 14 },
+   "& .MuiPickersSectionList-section.Mui-selected, & .MuiPickersSectionList-section[aria-selected='true']": {
+      backgroundColor: "rgba(37, 99, 235, 0.14)",
+      color: "#0f172a !important",
+   },
+   "& .MuiPickersSectionList-section.Mui-selected .MuiTypography-root, & .MuiPickersSectionList-section[aria-selected='true'] .MuiTypography-root":
+   {
+      color: "#0f172a !important",
+   },
+   "[data-theme='dark'] & .MuiOutlinedInput-input": { color: "#ffffff" },
+   "[data-theme='dark'] & .MuiInputLabel-root": { color: "#ffffff" },
+   "[data-theme='dark'] & .MuiInputLabel-root.Mui-focused": {
       color: "#ffffff !important",
    },
-   "& .MuiPickersSectionList-root": { color: "#ffffff", fontSize: 14 },
-   "& .MuiPickersSectionList-section": { color: "#ffffff", fontSize: 14 },
-   "& .MuiPickersSectionList-sectionContent": { color: "#ffffff", fontSize: 14 },
-   "& .MuiPickersInputBase-root": { color: "#ffffff", fontSize: 14 },
-   "& .MuiPickersSectionList-section.Mui-selected, & .MuiPickersSectionList-section[aria-selected='true']": {
+   "[data-theme='dark'] & .MuiPickersSectionList-root": { color: "#ffffff" },
+   "[data-theme='dark'] & .MuiPickersSectionList-section": { color: "#ffffff" },
+   "[data-theme='dark'] & .MuiPickersSectionList-sectionContent": { color: "#ffffff" },
+   "[data-theme='dark'] & .MuiPickersInputBase-root": { color: "#ffffff" },
+   "[data-theme='dark'] & .MuiPickersSectionList-section.Mui-selected, [data-theme='dark'] & .MuiPickersSectionList-section[aria-selected='true']": {
       backgroundColor: "rgba(82, 82, 82, 0.35)",
       color: "#ffffff !important",
    },
-   "& .MuiPickersSectionList-section.Mui-selected .MuiTypography-root, & .MuiPickersSectionList-section[aria-selected='true'] .MuiTypography-root":
+   "[data-theme='dark'] & .MuiPickersSectionList-section.Mui-selected .MuiTypography-root, [data-theme='dark'] & .MuiPickersSectionList-section[aria-selected='true'] .MuiTypography-root":
    {
       color: "#ffffff !important",
    },
@@ -147,40 +204,63 @@ const textFieldSxBase = {
 
 const sharedSlotProps = {
    openPickerButton: {
-      sx: { color: "#ffffff" },
+      sx: {
+         color: "#475569",
+         "[data-theme='dark'] &": { color: "#ffffff" },
+      },
    },
    openPickerIcon: {
-      sx: { color: "#ffffff", fill: "currentColor" },
+      sx: {
+         color: "#475569",
+         fill: "currentColor",
+         "[data-theme='dark'] &": { color: "#ffffff" },
+      },
    },
    day: {
       sx: {
-         color: "#ffffff",
+         color: "#0f172a",
          "&.Mui-disabled": {
             color: "#94a3b8 !important",
             opacity: 0.5,
          },
          "&.Mui-selected": {
             color: "#ffffff",
-            backgroundColor: "rgba(0, 79, 158, 0.35)",
+            backgroundColor: "#004f9e",
          },
          "&:hover": {
-            backgroundColor: "rgba(255, 255, 255, 0.08)",
+            backgroundColor: "rgba(15, 23, 42, 0.06)",
          },
          "& .MuiTypography-root": {
             color: "inherit",
+         },
+         "[data-theme='dark'] &": {
+            color: "#ffffff",
+         },
+         "[data-theme='dark'] &.Mui-selected": {
+            color: "#ffffff",
+            backgroundColor: "rgba(0, 79, 158, 0.35)",
+         },
+         "[data-theme='dark'] &:hover": {
+            backgroundColor: "rgba(255, 255, 255, 0.08)",
          },
       },
    },
    toolbar: {
       sx: {
-         color: "#ffffff",
-         "& .MuiTypography-root": { color: "#ffffff" },
-         "& .MuiPickersToolbarText-root": { color: "#ffffff" },
+         color: "#0f172a",
+         "& .MuiTypography-root": { color: "#0f172a" },
+         "& .MuiPickersToolbarText-root": { color: "#0f172a" },
+         "[data-theme='dark'] &": { color: "#ffffff" },
+         "[data-theme='dark'] & .MuiTypography-root": { color: "#ffffff" },
+         "[data-theme='dark'] & .MuiPickersToolbarText-root": { color: "#ffffff" },
       },
    },
    actionBar: {
       sx: {
          "& .MuiButton-root": {
+            color: "#004f9e",
+         },
+         "[data-theme='dark'] & .MuiButton-root": {
             color: "#ffffff",
          },
       },
@@ -192,11 +272,11 @@ const sharedSlotProps = {
       },
    },
    desktopPaper: {
-      className: "rounded-md shadow-lg dark:bg-[#272b34] dark:text-white",
+      className: "rounded-md shadow-lg bg-white text-slate-900 dark:bg-[#272b34] dark:text-white",
       sx: calendarPaperSx,
    },
    mobilePaper: {
-      className: "rounded-md shadow-lg dark:bg-[#272b34] dark:text-white",
+      className: "rounded-md shadow-lg bg-white text-slate-900 dark:bg-[#272b34] dark:text-white",
       sx: calendarPaperSx,
    },
 } as const;

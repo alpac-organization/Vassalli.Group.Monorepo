@@ -2,11 +2,11 @@ import type { ButtonProps, ButtonSize } from "./button.type";
 import type { Company } from "../../../types/company";
 
 const backgroundProperties: Record<Company, string> = {
-   ALPAC: `bg-alpac-primary-500 dark:bg-alpac-primary-700`,
-   AMINSA: `bg-aminsa-primary-500 dark:bg-aminsa-primary-900`,
-   AVASA: `bg-avasa-primary-500 dark:bg-avasa-primary-700`,
-   VIGEMSA: `bg-vigemsa-primary-500 dark:bg-vigemsa-primary-700`,
-   TMN: `bg-tmn-primary-500 dark:bg-tmn-primary-700`,
+   ALPAC: `bg-alpac-primary-500 hover:bg-alpac-primary-600 dark:bg-alpac-primary-700`,
+   AMINSA: `bg-aminsa-primary-500 hover:bg-aminsa-primary-600 dark:bg-aminsa-primary-700`,
+   AVASA: `bg-avasa-primary-500 hover:bg-avasa-primary-600 dark:bg-avasa-primary-700`,
+   VIGEMSA: `bg-vigemsa-primary-500 hover:bg-vigemsa-primary-600 dark:bg-vigemsa-primary-700`,
+   TMN: `bg-tmn-primary-500 hover:bg-tmn-primary-600 dark:bg-tmn-primary-700`,
 }
 
 const sizes: Record<ButtonSize, string> = {

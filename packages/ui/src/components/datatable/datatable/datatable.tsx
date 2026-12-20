@@ -55,10 +55,10 @@ export function DataTable<T>({
 	return (
 		<div
 			className="flex h-full min-h-0 w-full flex-col
-      				rounded-lg border border-slate-600
-      				hover:border-neutral-600 bg-white dark:bg-[#272b34]">
+      				rounded-lg border border-ui-border shadow-xs dark:shadow-none
+      				dark:hover:border-ui-border-hover bg-white dark:bg-[#272b34]">
 			{title && (
-				<div className="flex flex-wrap items-center justify-between gap-3 p-6 border-b-2 border-slate-600 dark:border-neutral-600">
+				<div className="flex flex-wrap items-center justify-between gap-3 p-6 border-b border-ui-border">
 					<h2
 						className="
                         p-0!
@@ -101,8 +101,8 @@ export function DataTable<T>({
 					}}
 				>
 					<table className="w-full text-left border-collapse whitespace-nowrap">
-						<thead className="border-b-2 border-slate-600 dark:border-neutral-600">
-							<tr className="dark:bg-[#272b34]">
+						<thead className="border-b border-ui-border">
+							<tr className="bg-slate-100/90 dark:bg-[#272b34]">
 								{columns.map((column) => (
 									<th
 										key={column.key as string}
@@ -119,7 +119,7 @@ export function DataTable<T>({
 								)}
 							</tr>
 						</thead>
-						<tbody className="divide-y divide-slate-600 dark:divide-neutral-600">
+						<tbody className="divide-y divide-ui-border">
 							{isLoading
 								? Array.from({ length: LOADING_ROWS }).map((_, rowIndex) => (
 									<tr key={`skeleton-${rowIndex}`} aria-hidden="true">
@@ -144,7 +144,7 @@ export function DataTable<T>({
 									const baseRowClass =
 										rowClassName !== undefined
 											? rowClassName
-											: `hover:bg-neutral-50/80 dark:hover:bg-[#363a45] ${onRowClick !== undefined ||
+											: `hover:bg-slate-100/80 dark:hover:bg-[#363a45] ${onRowClick !== undefined ||
 												onRowDoubleClick !== undefined
 												? "cursor-pointer"
 												: ""
@@ -164,9 +164,10 @@ export function DataTable<T>({
 												>
 													{column.render
 														? column.render(item)
-														: (item !== undefined
-															? (item as any)[column.key]
-															: "—") || "—"}
+														: (() => {
+															const value = item !== undefined ? (item as any)[column.key] : undefined;
+															return value !== undefined && value !== null && value !== "" ? value : "—";
+														})()}
 												</td>
 											))}
 
@@ -205,7 +206,7 @@ export function DataTable<T>({
 			)}
 
 			{(pagination !== undefined || toolbarEnd !== undefined) && (
-				<div className="md:hidden w-full border-t-2 border-slate-600 px-6 py-4 dark:border-neutral-600">
+				<div className="md:hidden w-full border-t border-ui-border px-6 py-4">
 					<div className="flex w-full flex-col gap-3">
 						{toolbarEnd !== undefined && (
 							<div className="flex w-full justify-center">{toolbarEnd}</div>

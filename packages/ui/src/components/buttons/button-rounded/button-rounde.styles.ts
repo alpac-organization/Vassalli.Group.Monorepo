@@ -5,9 +5,9 @@ export const ButtonRoundedStyles = `
     justify-center 
     gap-2 h-12 w-20 
     md:w-45 px-3 md:px-5 
-    bg-transparent border 
-    border-[#3E4552] rounded-full
-    text-[#89909E] font-medium text-sm
+    bg-white dark:bg-transparent border 
+    border-ui-border rounded-full
+    text-slate-700 dark:text-[#89909E] font-medium text-sm
     hover:bg-alpac-secondary-500 
     hover:border-alpac-secondary-700 
     hover:text-white 
@@ -19,5 +19,5 @@ export const ButtonRoundedStyles = `
     focus:ring-2 
     focus:ring-[#EF4444] 
     focus:ring-offset-2 
-    focus:ring-offset-[#1A1D24]
+    focus:ring-offset-white dark:focus:ring-offset-[#1A1D24]
 `

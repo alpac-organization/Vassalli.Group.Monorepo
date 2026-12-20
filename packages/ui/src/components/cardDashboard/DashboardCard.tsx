@@ -4,7 +4,7 @@ import { CardDasboardProps } from "./card/card.dashboard.type";
 import { CardContent } from "./card/CardContent";
 import { CardHeader } from "./card/CardHeader";
 import imageDark from "../../assets/image-dark.svg";
-import imageLigth from "../../assets/image-dark.svg";
+import imageLight from "../../assets/image-light.svg";
 
 export const DashBoardCard = ({
   title,
@@ -13,7 +13,7 @@ export const DashBoardCard = ({
   onClick,
 }: CardDasboardProps) => {
   const { theme } = useTheme();
-  const defaultImage = theme === "dark" ? imageDark : imageLigth;
+  const defaultImage = theme === "dark" ? imageDark : imageLight;
 
   const handleKeyEvent = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -26,7 +26,7 @@ export const DashBoardCard = ({
 
   return (
     <Card
-      className="cursor-pointer group flex flex-col h-full"
+      className="cursor-pointer group flex flex-col h-full min-h-60"
       onClick={onClick}
       role="button"
       tabIndex={0}
@@ -42,13 +42,13 @@ export const DashBoardCard = ({
         />
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-1">
-        <h3 className="text-sm font-semibold text-neutral-200 group-hover:text-white transition-colors">
+      <CardContent className="flex flex-1 flex-col gap-2 p-5!">
+        <h3 className="m-0 text-base font-semibold leading-snug text-slate-900 group-hover:text-alpac-primary-500 dark:text-neutral-100 dark:group-hover:text-white transition-colors">
           {title}
         </h3>
 
         {description && (
-          <p className="text-xs text-neutral-400 leading-relaxed line-clamp-2">
+          <p className="m-0 text-[13px] text-slate-500 dark:text-neutral-400 leading-relaxed line-clamp-2">
             {description}
           </p>
         )}

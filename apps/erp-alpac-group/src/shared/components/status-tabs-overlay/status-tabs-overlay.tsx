@@ -11,7 +11,7 @@ export function StatusTabsOverlay({ tabs, activeTab, onChange }: StatusTabsOverl
               key={tab.id}
               type="button"
               onClick={() => onChange(tab.id)}
-              className="min-h-0 shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors text-slate-300 hover:text-white"
+              className="min-h-0 shrink-0 whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white"
               style={{ borderColor: active ? tab.color : "transparent" }}
             >
               <span

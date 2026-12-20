@@ -72,8 +72,8 @@ export const HeaderHome = function ({ company_name, username }: HeaderProps) {
       </header>
 
       <div className="max-w-330 m-auto p-3">
-        <div className="h-px w-full bg-slate-200 dark:bg-slate-600 my-4"></div>
-        <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest mb-6">
+        <div className="h-px w-full bg-ui-border my-4"></div>
+        <h3 className="text-sm font-bold text-slate-500 dark:text-slate-400 uppercase tracking-widest mb-6">
           Módulos disponibles
         </h3>
       </div>

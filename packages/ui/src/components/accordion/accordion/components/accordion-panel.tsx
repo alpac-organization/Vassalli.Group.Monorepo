@@ -53,7 +53,7 @@ export function AccordionPanel({
 
   return (
     <div
-      className={`overflow-hidden h-fit rounded-lg border border-slate-200 bg-white dark:border-slate-600/50 dark:bg-[#272b34] ${className}`}
+      className={`overflow-hidden h-fit rounded-lg border border-ui-border bg-white shadow-xs dark:shadow-none dark:bg-[#272b34] ${className}`}
     >
       {hasHeaderSlots ? (
         <div className={`${headerWithSlotsClassName} ${triggerClassName}`}>

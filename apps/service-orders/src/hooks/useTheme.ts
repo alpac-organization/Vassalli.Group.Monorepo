@@ -2,37 +2,47 @@ import { useEffect, useState } from "react"
 
 export type ThemeValues = 'light' | 'dark';
 
-export const useTheme = function(){
-
-   const [theme, setTheme] = useState<ThemeValues>(() => {
-      if (typeof localStorage !== 'undefined') {
-         return localStorage.getItem('theme') === 'dark' ? 'dark' : 'light';
+function getInitialTheme(): ThemeValues {
+   if (typeof window === 'undefined') {
+      return 'dark';
+   }
+   try {
+      const saved = window.localStorage.getItem('theme');
+      if (saved === 'light' || saved === 'dark') {
+         return saved;
       }
-      return 'light';
-   });
+   } catch {
+      // Ignore storage access errors
+   }
+   const attr = document.documentElement.getAttribute('data-theme');
+   if (attr === 'light' || attr === 'dark') {
+      return attr;
+   }
+   return 'dark';
+}
+
+export const useTheme = function () {
+
+   const [theme, setTheme] = useState<ThemeValues>(getInitialTheme);
 
    useEffect(() => {
       const root = document.documentElement;
-      
+
       let metaTheme = document.querySelector('meta[name="theme-color"]');
       if (!metaTheme) {
          metaTheme = document.createElement('meta');
          metaTheme.setAttribute('name', 'theme-color');
          document.head.appendChild(metaTheme);
       }
-      
-      if (theme === 'dark') {
-         root.setAttribute('data-theme', 'dark');
-         localStorage.setItem('theme', 'dark');
-         // metaTheme.setAttribute('content', '#0a0a0a'); // Color barra móvil oscuro
-      }
-      else {
-         // 2. Cambiamos el atributo data-theme a "light"
-         root.setAttribute('data-theme', 'light');
-         localStorage.setItem('theme', 'light');
-         // metaTheme.setAttribute('content', '#ffffff');
-      }
 
+      root.setAttribute('data-theme', theme);
+      root.style.colorScheme = theme;
+      try {
+         localStorage.setItem('theme', theme);
+      } catch {
+         // Ignore storage access errors
+      }
+      metaTheme.setAttribute('content', theme === 'dark' ? '#272b34' : '#ffffff');
    }, [theme]);
 
    const toggleTheme = () => {

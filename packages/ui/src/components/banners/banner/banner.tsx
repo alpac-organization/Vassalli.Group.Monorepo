@@ -9,9 +9,9 @@ export const Banner = ({
   const Icon = config.icon;
 
   return (
-    <div className="dark flex min-h-0 w-full max-w-full flex-col mb-10 text-slate-100">
+    <div className="flex min-h-0 w-full max-w-full flex-col mb-10 text-slate-900 dark:text-slate-100">
       <div
-        className={`relative overflow-hidden rounded-2xl border bg-linear-to-br to-transparent p-6 shadow-2xl backdrop-blur-md ${config.base}`}
+        className={`relative overflow-hidden rounded-2xl border bg-linear-to-br to-white/60 dark:to-transparent p-6 shadow-sm dark:shadow-2xl backdrop-blur-md ${config.base}`}
       >
         <div
           className={`absolute -right-4 -top-4 h-24 w-24 rounded-full blur-3xl opacity-20 ${config.iconBg}`}
@@ -29,7 +29,7 @@ export const Banner = ({
               {title}
             </h3>
 
-            <div className="text-sm leading-relaxed text-slate-300">
+            <div className="text-sm leading-relaxed text-slate-600 dark:text-slate-300">
               {description}
             </div>
           </div>

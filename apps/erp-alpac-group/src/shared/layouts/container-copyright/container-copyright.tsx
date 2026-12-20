@@ -11,7 +11,7 @@ export const ContainerCopyright = () => {
         </AnimatePresence>
       </main>
 
-      <footer className="w-full py-4 block mt-auto border-t border-t-slate-600">
+      <footer className="w-full py-4 block mt-auto bg-white/70 dark:bg-transparent border-t border-t-ui-border">
         <div className="container mx-auto px-4 text-center">
           <CopyRight />
         </div>

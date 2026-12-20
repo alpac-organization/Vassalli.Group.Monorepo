@@ -67,7 +67,7 @@ export const Button = function (props: ButtonProps): React.ReactElement {
               {tooltip?.trim()}
             </span>
             <span
-              className="h-0 w-0 shrink-0 border-y-[6px] border-l-[6px] border-r-[7px] border-y-transparent border-l-transparent border-r-slate-800 dark:border-r-slate-700"
+              className="h-0 w-0 shrink-0 border-y-[6px] border-l-[7px] border-r-0 border-y-transparent border-l-slate-800 dark:border-l-slate-700"
               aria-hidden={true}
             />
           </span>

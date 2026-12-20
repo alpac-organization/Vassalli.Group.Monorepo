@@ -10,7 +10,7 @@ export const Drawer = ({ isOpen, onClose, title, description, children, position
       <LazyMotion features={loadFeatures} strict>
          <AnimatePresence>
             {isOpen && (
-               <div className={`fixed inset-0 z-50 flex justify-${position === "right" ? "end" : "start"}`}>
+               <div className={`fixed inset-0 z-50 flex ${position === "right" ? "justify-end" : "justify-start"}`}>
 
                   <m.div
                      initial={{ opacity: 0 }}
@@ -26,17 +26,17 @@ export const Drawer = ({ isOpen, onClose, title, description, children, position
                      animate={{ x: 0 }}
                      exit={{ x: position === "right" ? "100%" : "-100%" }}
                      transition={{ type: "spring", damping: 25, stiffness: 200 }}
-                     className={`relative w-full max-w-md h-full bg-white dark:bg-[#272b34] shadow-2xl flex flex-col ${position === 'right' ? 'border-l' : 'border-r'} border-slate-200 dark:border-neutral-700`}
+                     className={`relative w-full max-w-md h-full bg-white dark:bg-[#272b34] shadow-2xl flex flex-col ${position === 'right' ? 'border-l' : 'border-r'} border-ui-border`}
                   >
 
-                     <div className="p-6 border-b border-slate-100 dark:border-neutral-700 flex items-center justify-between">
+                     <div className="p-6 border-b border-ui-border flex items-center justify-between">
                         <div>
-                           {title && <h2 className="text-xl font-bold dark:text-white m-0!">{title}</h2>}
-                           {description && <p className="text-sm text-slate-500 m-0!">{description}</p>}
+                           {title && <h2 className="text-xl font-bold text-slate-900 dark:text-white m-0!">{title}</h2>}
+                           {description && <p className="text-sm text-slate-500 dark:text-slate-400 m-0!">{description}</p>}
                         </div>
                         <button
                            onClick={onClose}
-                           className="p-2 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-full transition-colors dark:text-gray-400"
+                           className="p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-neutral-800 rounded-full transition-colors dark:text-gray-400"
                         >
                            <X size={20} />
                         </button>

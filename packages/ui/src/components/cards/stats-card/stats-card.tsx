@@ -6,12 +6,12 @@ export const StatsCard = function (props: StatsCardProps): React.ReactElement {
   const { title, value, icon, trend, trendType, borderColor } = props;
 
   const borderClass =
-    borderColor ?? "border-slate-600 hover:border-neutral-600";
+    borderColor ?? "border-ui-border hover:border-ui-border-hover";
 
   return (
     <Fragment>
       <div
-        className={`relative p-6 rounded-lg overflow-hidden border ${borderClass} bg-white dark:bg-[#272b34]`}
+        className={`relative p-6 rounded-lg overflow-hidden border ${borderClass} bg-white shadow-xs dark:bg-[#272b34] dark:shadow-none`}
       >
         <div className="space-y-2">
           <div className="flex items-center justify-between">
@@ -47,7 +47,7 @@ export const StatsCard = function (props: StatsCardProps): React.ReactElement {
                                 px-6 py-6 
                                 border-t 
                                 ${borderClass}
-                                bg-slate-50/50 
+                                bg-slate-100/80 
                                 dark:bg-inherit
                                 flex items-center 
                                 justify-between 

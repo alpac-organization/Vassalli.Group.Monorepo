@@ -190,7 +190,7 @@ export const Profile = () => {
       {AlertComponent}
 
       {/* Tarjeta principal de Avatar + Identidad */}
-      <div className="relative z-20 rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-2xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="relative z-20 rounded-2xl border border-ui-border bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
         <div className="flex items-center gap-4 sm:gap-5">
           {/* Avatar circular interactivo: muestra opciones en hover y en clic */}
           <div
@@ -237,7 +237,7 @@ export const Profile = () => {
             {/* Menú flotante con puente de hover para que no se cierre al bajar el cursor */}
             {avatarMenuOpen && !isUploading && (
               <div className="absolute top-full left-0 z-40 pt-2">
-                <div className="w-48 overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-[#1f242d]">
+                <div className="w-48 overflow-hidden rounded-xl border border-slate-300 bg-white p-1.5 shadow-xl dark:border-slate-700 dark:bg-[#1f242d]">
                   <button
                     type="button"
                     onClick={() => {
@@ -312,7 +312,7 @@ export const Profile = () => {
       </div>
 
       {/* Información general */}
-      <div className="flex flex-col rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-2xs backdrop-blur-xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="flex flex-col rounded-2xl border border-ui-border bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
         <div className="mb-4">
           <h3 className="m-0 text-sm font-semibold text-slate-900 dark:text-white">
             Información general

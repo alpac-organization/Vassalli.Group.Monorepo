@@ -8,10 +8,10 @@ export function Alert(props: AlertProps): React.ReactElement | null {
     if (!isVisible) return null;
 
     const alertStyleByTypes = {
-        success: "bg-green-50 text-green-800 border-green-400",
-        error: "bg-red-50 text-red-800 border-red-400",
-        warning: "bg-yellow-50 text-yellow-900 border-yellow-500",
-        info: "bg-blue-50 text-blue-800 border-blue-500"
+        success: "bg-green-50 text-green-800 border-green-300 dark:bg-green-950/60 dark:text-green-200 dark:border-green-700/70",
+        error: "bg-red-50 text-red-800 border-red-300 dark:bg-red-950/60 dark:text-red-200 dark:border-red-700/70",
+        warning: "bg-yellow-50 text-yellow-900 border-yellow-400 dark:bg-amber-950/60 dark:text-amber-200 dark:border-amber-700/70",
+        info: "bg-blue-50 text-blue-800 border-blue-300 dark:bg-blue-950/60 dark:text-blue-200 dark:border-blue-700/70"
     }
 
     const type = alertStyleByTypes[props.type || "info"]
@@ -50,7 +50,7 @@ export function Alert(props: AlertProps): React.ReactElement | null {
                         type="button"
                         onClick={handleClose}
                         aria-label="Close"
-                        className="absolute right-2 top-2 rounded-full hover:bg-black/10 opacity-70 hover:opacity-100 transition-all focus:ring-2 inline-flex items-center justify-center h-6 w-6 shrink-0">
+                        className="absolute right-2 top-2 rounded-full hover:bg-black/10 dark:hover:bg-white/10 opacity-70 hover:opacity-100 transition-all focus:ring-2 inline-flex items-center justify-center h-6 w-6 shrink-0">
                         <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12" />
                         </svg>

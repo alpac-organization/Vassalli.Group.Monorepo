@@ -1,6 +1,8 @@
+import { useContext } from "react";
 import { m, LazyMotion } from "framer-motion";
 import { Check, Clock3, X } from "lucide-react";
 import { StepperProps } from "./stepper.type";
+import { ThemeContext } from "../../../providers/theme-provider";
 
 const loadFeatures = () => import("framer-motion").then((res) => res.domAnimation);
 
@@ -10,6 +12,8 @@ export const Stepper = ({
   className = "",
   stepStatuses,
 }: StepperProps): React.ReactNode => {
+  const themeContext = useContext(ThemeContext);
+  const isDark = themeContext?.theme === "dark";
   const isStatusMode =
     stepStatuses !== undefined && stepStatuses.length === steps.length;
 
@@ -78,7 +82,9 @@ export const Stepper = ({
                           ? "#10b981"
                           : isActive
                             ? "#2563eb"
-                            : "#f1f5f9",
+                            : isDark
+                              ? "#334155"
+                              : "#f1f5f9",
                       borderColor: isStatusMode
                         ? isApprovedStep
                           ? "#10b981"
@@ -89,17 +95,21 @@ export const Stepper = ({
                           ? "#10b981"
                           : isActive
                             ? "#2563eb"
-                            : "#cbd5e1",
+                            : isDark
+                              ? "#475569"
+                              : "#cbd5e1",
                       color: isStatusMode
                         ? "#ffffff"
                         : isCompleted || isActive
                           ? "#ffffff"
-                          : "#475569",
+                          : isDark
+                            ? "#e2e8f0"
+                            : "#475569",
                       scale: isStatusMode ? 1 : isActive ? 1.15 : 1,
                     }}
                     className={`
                       w-10 h-10 rounded-full border-2 flex items-center justify-center font-bold text-sm
-                      dark:bg-slate-400 transition-all duration-300
+                      transition-all duration-300
                       ${isStatusMode ? "" : isActive ? "shadow-lg shadow-blue-500/30 ring-4 ring-blue-500/10" : ""}
                     `}
                   >
@@ -144,10 +154,10 @@ export const Stepper = ({
                                 ${
                                   isStatusMode
                                     ? isApprovedStep
-                                      ? "text-emerald-400"
+                                      ? "text-emerald-600 dark:text-emerald-400"
                                       : isPendingStep
-                                        ? "text-amber-400"
-                                        : "text-rose-400"
+                                        ? "text-amber-600 dark:text-amber-400"
+                                        : "text-rose-600 dark:text-rose-400"
                                     : isActive
                                       ? "text-slate-800 dark:text-white"
                                       : isCompleted

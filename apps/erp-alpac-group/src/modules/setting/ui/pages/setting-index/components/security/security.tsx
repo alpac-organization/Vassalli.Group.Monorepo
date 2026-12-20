@@ -38,7 +38,7 @@ export const SecuritySettings = () => {
         </p>
       </div>
 
-      <div className="flex flex-col gap-1 rounded-2xl border border-slate-200/80 bg-white/80 px-5 py-4 shadow-2xs backdrop-blur-xs sm:px-6 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="flex flex-col gap-1 divide-y divide-ui-border rounded-2xl border border-ui-border bg-white px-5 py-4 shadow-xs sm:px-6 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
         {securityItems.map((item) => (
           <div
             key={item.title}

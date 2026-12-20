@@ -25,7 +25,7 @@ export const SidebarItem = ({ item, isOpen, setIsOpen }: SidebarItemsProps) => {
   return (
     <div
       ref={itemRootRef}
-      className="relative group transition-all ease-in-out hover:bg-blue-600 py-1"
+      className="relative group transition-all ease-in-out"
       onMouseEnter={() => {
         if (!isOpen) setTooltipOpen(true);
       }}
@@ -37,19 +37,19 @@ export const SidebarItem = ({ item, isOpen, setIsOpen }: SidebarItemsProps) => {
         onClick={handleClick}
         className={({ isActive }) =>
           `
-          relative flex items-center w-full overflow-hidden px-3 py-2.5
+          relative flex items-center w-full overflow-hidden px-3 py-3
           text-sm font-medium leading-none
           transition-all duration-200 ease-in-out
           focus-visible:none no-underline! hover:hover:no-underline! focus:no-underline! focus-visible:focus-visible:no-underline!
           outline-none focus:outline-none focus-visible:outline-none ring-0 focus:ring-0 focus-visible:ring-0
           ${isActive
             ? `
-              bg-blue-500/12 text-blue-100
+              bg-blue-50 text-blue-700 dark:bg-blue-500/12 dark:text-blue-100 hover:bg-blue-600 hover:text-white
               `
             : `
-              text-neutral-400
+              text-slate-600 dark:text-neutral-400
               bg-transparent
-              hover:bg-neutral-700/50 hover:text-white
+              hover:bg-blue-600 hover:text-white
               `
           }
           `
@@ -78,7 +78,7 @@ export const SidebarItem = ({ item, isOpen, setIsOpen }: SidebarItemsProps) => {
                 size="1.125em"
                 className={`
               shrink-0 transition-colors duration-200
-              text-neutral-200 group-hover:text-white
+              ${isActive ? "text-blue-600 dark:text-blue-300" : "text-slate-500 dark:text-neutral-200"} group-hover:text-white
             `}
                 aria-hidden
               />
@@ -89,7 +89,7 @@ export const SidebarItem = ({ item, isOpen, setIsOpen }: SidebarItemsProps) => {
             whitespace-nowrap overflow-hidden
             transition-all duration-300
             ${isOpen ? "opacity-100 w-auto ml-1" : "opacity-0 w-0"}
-            ${isActive ? "text-blue-50" : "text-neutral-300"}
+            ${isActive ? "text-blue-700 dark:text-blue-50" : "text-slate-700 dark:text-neutral-300"} group-hover:text-white
           `}
             >
               {item.label}

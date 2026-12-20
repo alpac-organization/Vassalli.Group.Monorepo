@@ -13,7 +13,7 @@ export const Appearance = () => {
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-5 rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs sm:p-6 dark:border-slate-700/80 dark:bg-[#1f232b]">
+      <section className="flex flex-col gap-5 rounded-2xl border border-ui-border bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
         <div>
           <h3 className="m-0 text-base font-semibold text-slate-900 dark:text-white">
             Tema de la interfaz
@@ -31,7 +31,7 @@ export const Appearance = () => {
             className={`group relative flex cursor-pointer flex-col gap-3 rounded-xl border p-4 text-left transition-all ${
               !isDark
                 ? "border-alpac-primary-500 bg-alpac-primary-500/5 ring-2 ring-alpac-primary-500/25"
-                : "border-slate-200 bg-slate-50/50 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-slate-600"
+                : "border-slate-300 bg-slate-50 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20"
             }`}
           >
             {/* Mini preview visual */}
@@ -79,7 +79,7 @@ export const Appearance = () => {
             className={`group relative flex cursor-pointer flex-col gap-3 rounded-xl border p-4 text-left transition-all ${
               isDark
                 ? "border-alpac-primary-500 bg-alpac-primary-500/10 ring-2 ring-alpac-primary-500/25"
-                : "border-slate-200 bg-slate-50/50 hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/40 dark:hover:border-slate-600"
+                : "border-slate-300 bg-slate-50 hover:border-slate-400 dark:border-white/10 dark:bg-white/[0.03] dark:hover:border-white/20"
             }`}
           >
             {/* Mini preview visual */}
