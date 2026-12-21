@@ -48,12 +48,12 @@ export function FilterBar({
       <button
          type="button"
          onClick={() => setIsModalOpen(true)}
-         className="inline-flex shrink-0 items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-alpac-primary-500 hover:text-alpac-primary-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-slate-200 dark:hover:border-alpac-primary-400 dark:hover:text-alpac-primary-300 cursor-pointer"
+         className="inline-flex shrink-0 items-center gap-2 rounded-md border border-slate-300 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-xs transition-colors hover:border-blue-500 hover:text-blue-600 dark:border-neutral-600 dark:bg-neutral-800 dark:text-slate-100 dark:hover:border-blue-400 dark:hover:text-blue-300 cursor-pointer"
       >
          <SlidersHorizontal size={14} />
          <span>Más filtros</span>
          {activeAdvancedCount > 0 && (
-            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-alpac-primary-500 px-1.5 text-[11px] font-bold text-white dark:bg-alpac-primary-600">
+            <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue-600 px-1.5 text-[11px] font-bold text-white">
                {activeAdvancedCount}
             </span>
          )}
@@ -93,15 +93,15 @@ export function FilterBar({
                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                   {activeAdvancedCount > 0 ? (
                      <>
-                        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">
                            Filtros activos:
                         </span>
                         {activeAdvancedItems.map((item) => (
                            <span
                               key={item.id}
-                              className="inline-flex items-center gap-1.5 rounded-full border border-alpac-primary-500/30 bg-alpac-primary-500/10 px-2.5 py-1 text-xs font-medium text-alpac-primary-700 dark:border-alpac-primary-400/30 dark:bg-alpac-primary-500/20 dark:text-alpac-primary-300"
+                              className="inline-flex items-center gap-1.5 rounded-full border border-blue-300 bg-blue-50 px-3 py-1 text-xs font-medium text-blue-800 dark:border-blue-400/50 dark:bg-blue-500/25 dark:text-blue-100"
                            >
-                              <span className="max-w-56 truncate">
+                              <span className="max-w-64 truncate">
                                  {item.activeLabel}
                               </span>
                               {item.onClear && (
@@ -109,7 +109,7 @@ export function FilterBar({
                                     type="button"
                                     onClick={item.onClear}
                                     aria-label={`Quitar filtro ${item.activeLabel}`}
-                                    className="inline-flex h-4 w-4 items-center justify-center rounded-full text-alpac-primary-600 transition-colors hover:bg-alpac-primary-500/20 hover:text-alpac-primary-800 dark:text-alpac-primary-300 dark:hover:bg-alpac-primary-400/25 cursor-pointer"
+                                    className="inline-flex h-4! w-4! min-w-4! items-center justify-center rounded-full! border-0! bg-transparent! p-0! text-blue-700 transition-colors hover:bg-blue-200/80 hover:text-blue-900 dark:text-blue-100 dark:hover:bg-blue-400/35 dark:hover:text-white cursor-pointer"
                                  >
                                     <X size={11} />
                                  </button>

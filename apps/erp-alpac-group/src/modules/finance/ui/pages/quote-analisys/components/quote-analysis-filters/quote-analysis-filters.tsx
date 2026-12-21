@@ -1,5 +1,5 @@
-import { Button, Dropdown, InputText, SectionHeader } from "@alpac/design-system";
-import { useMemo, useState } from "react";
+import { Dropdown, InputText } from "@alpac/design-system";
+import { useMemo, useState, type FormEvent } from "react";
 import {
   AccountingReviewStatus,
   AccountingTypeOptions,
@@ -22,6 +22,8 @@ import {
 import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
+import type { FilterBarItem } from "@app/shared/components/filters/filter-bar/filter-bar.types";
 
 const resolveOptionValue = <T extends string>(
   options: ReadonlyArray<{ value: T }>,
@@ -86,6 +88,25 @@ export function QuoteAnalysisFilters({
     [],
   );
 
+  const applyValues = (overrides?: {
+    area_id?: string;
+    branch_id?: string;
+  }) => {
+    onApply({
+      code: selectedCode.trim(),
+      status: (selectedStatus || "") as accountingReviewStatusType | "",
+      priority_level: (selectedPriorityLevel || "") as PriorityLevelType | "",
+      request_type: (selectedRequestType || "") as PurchaseRequestType | "",
+      area_id: overrides?.area_id !== undefined ? overrides.area_id : selectedAreaId,
+      branch_id: overrides?.branch_id !== undefined ? overrides.branch_id : selectedBranchId,
+    });
+  };
+
+  const handleSubmit = (event?: FormEvent<HTMLFormElement>) => {
+    event?.preventDefault();
+    applyValues();
+  };
+
   const handleClear = () => {
     setSelectedCode("");
     setSelectedStatus("");
@@ -96,27 +117,24 @@ export function QuoteAnalysisFilters({
     onClear();
   };
 
-  return (
-    <div className="flex flex-col gap-4 pt-2 border-t border-slate-200 dark:border-neutral-700">
-      <SectionHeader
-        title="Filtros"
-        subtitle="Filtra las solicitudes de revisión contable por código de solicitud, estado de revisión, nivel de prioridad, tipo de solicitud, área y sucursal."
-      />
+  const handleClearAdvanced = () => {
+    setSelectedAreaId("");
+    setSelectedBranchId("");
+    applyValues({ area_id: "", branch_id: "" });
+  };
 
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onApply({
-            code: selectedCode.trim(),
-            status: (selectedStatus || "") as accountingReviewStatusType | "",
-            priority_level: (selectedPriorityLevel || "") as PriorityLevelType | "",
-            request_type: (selectedRequestType || "") as PurchaseRequestType | "",
-            area_id: selectedAreaId,
-            branch_id: selectedBranchId,
-          });
-        }}
-        className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-4 items-end"
-      >
+  const selectedAreaLabel = areaOptions.find(
+    (option) => option.value === selectedAreaId,
+  )?.label;
+
+  const selectedBranchLabel = branchOptions.find(
+    (option) => option.value === selectedBranchId,
+  )?.label;
+
+  const filterItems: FilterBarItem[] = [
+    {
+      id: "code",
+      content: (
         <InputText
           label="Código de solicitud"
           placeholder="Ej. REQ-2026-00142"
@@ -125,7 +143,11 @@ export function QuoteAnalysisFilters({
           labelClassName={labelClassName}
           className={`${inputClassName} h-[42px]! sm:h-[46px]!`}
         />
-
+      ),
+    },
+    {
+      id: "status",
+      content: (
         <Dropdown
           appearance="dark"
           label="Estado de la revisión"
@@ -145,7 +167,11 @@ export function QuoteAnalysisFilters({
           valueClassName={labelClassName}
           className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
         />
-
+      ),
+    },
+    {
+      id: "priority_level",
+      content: (
         <Dropdown
           appearance="dark"
           label="Nivel de prioridad"
@@ -165,7 +191,11 @@ export function QuoteAnalysisFilters({
           valueClassName={labelClassName}
           className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
         />
-
+      ),
+    },
+    {
+      id: "request_type",
+      content: (
         <Dropdown
           appearance="dark"
           label="Tipo de solicitud"
@@ -185,7 +215,16 @@ export function QuoteAnalysisFilters({
           valueClassName={labelClassName}
           className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
         />
-
+      ),
+    },
+    {
+      id: "area_id",
+      activeLabel: selectedAreaLabel ? `Área: ${selectedAreaLabel}` : undefined,
+      onClear: () => {
+        setSelectedAreaId("");
+        applyValues({ area_id: "" });
+      },
+      content: (
         <Dropdown
           appearance="dark"
           label="Área"
@@ -197,7 +236,18 @@ export function QuoteAnalysisFilters({
           valueClassName={labelClassName}
           className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
         />
-
+      ),
+    },
+    {
+      id: "branch_id",
+      activeLabel: selectedBranchLabel
+        ? `Sucursal: ${selectedBranchLabel}`
+        : undefined,
+      onClear: () => {
+        setSelectedBranchId("");
+        applyValues({ branch_id: "" });
+      },
+      content: (
         <Dropdown
           appearance="dark"
           label="Sucursal"
@@ -209,22 +259,22 @@ export function QuoteAnalysisFilters({
           valueClassName={labelClassName}
           className={`${dropdownClassName} h-[42px]! sm:h-[46px]!`}
         />
+      ),
+    },
+  ];
 
-        <Button
-          type="submit"
-          size="giant"
-          className="w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-          label="Aplicar filtros"
-        />
-
-        <Button
-          type="button"
-          size="giant"
-          className="w-full! text-[15px]! rounded-md! text-white! bg-slate-500! dark:bg-slate-700!"
-          label="Limpiar filtros"
-          onClick={handleClear}
-        />
-      </form>
+  return (
+    <div className="flex flex-col gap-4 pt-2 border-t border-slate-200 dark:border-neutral-700">
+      <FilterBar
+        headerTitle="Filtros"
+        headerSubtitle="Filtra las solicitudes de revisión contable por código, estado, prioridad, tipo, área y sucursal."
+        items={filterItems}
+        onSubmit={handleSubmit}
+        onClear={handleClear}
+        onClearAdvanced={handleClearAdvanced}
+        modalTitle="Más filtros de análisis comparativo"
+        modalDescription="Filtra también por área solicitante y sucursal."
+      />
     </div>
   );
 }

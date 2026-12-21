@@ -143,6 +143,24 @@ class AxiosHttpAdapter implements IHttpHandler {
 
         if (
           httpStatus === 401 &&
+          customError.error.typeError === "Session_Revoked"
+        ) {
+          if (typeof window !== "undefined") {
+            try {
+              window.sessionStorage.setItem(
+                "erp_session_revoked_message",
+                customError.error.description,
+              );
+            } catch {
+              // ignore storage errors
+            }
+          }
+          this.logout();
+          return Promise.reject(customError);
+        }
+
+        if (
+          httpStatus === 401 &&
           originalRequest &&
           !originalRequest._retry &&
           !originalRequest.url?.includes("auth/login") &&
