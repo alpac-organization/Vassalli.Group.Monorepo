@@ -17,7 +17,7 @@ export function SupplyRequestPDF({ data }: { data: SupplyRequestDetailDto }) {
   const equipmentBrand = data?.equipment_information?.brand ?? "—";
   const equipmentModel = data?.equipment_information?.model ?? "—";
   const equipmentSerial = data?.equipment_information?.serial_number ?? "—";
-  const equipmentTypeRaw = data?.equipment_information?.type ?? "—";
+  const equipmentTypeRaw = data?.equipment_information?.equipment_type_name ?? "—";
   const equipmentType = getEquipmentTypeLabel(equipmentTypeRaw);
 
   const reasonUseLabel =

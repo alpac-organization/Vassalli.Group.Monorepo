@@ -1,7 +1,7 @@
 import { Document, Image, Page, Text, View } from "@react-pdf/renderer";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { fuelRequestPdfStyles as styles } from "./fuel-request-pdf.styles";
-import { getEquipmentTypeLabel } from "@app/modules/warehouse/domain/enums/equipment.enum";
+import { formatFuelTypes, getEquipmentTypeLabel } from "@app/modules/warehouse/domain/enums/equipment.enum";
 
 export function FuelRequestPDF({ data }: { data: any }) {
   const { urlImage } = useCompanyStore();
@@ -23,17 +23,10 @@ export function FuelRequestPDF({ data }: { data: any }) {
   const equipmentModel =
     data?.equipment_information?.model ?? data?.equipment_model ?? "—";
   const equipmentSerial = data?.equipment_information?.serial_number ?? "—";
-  const equipmentTypeRaw = data?.equipment_information?.type ?? "—";
+  const equipmentTypeRaw = data?.equipment_information?.equipment_type_name ?? "—";
   const equipmentType = getEquipmentTypeLabel(equipmentTypeRaw);
 
-  const fuelTypes = [
-    data?.equipment_information?.gasoline ? "Gasolina" : null,
-    data?.equipment_information?.diesel ? "Diésel" : null,
-    data?.equipment_information?.electric ? "Eléctrico" : null,
-    data?.equipment_information?.lpg ? "GLP" : null,
-  ]
-    .filter(Boolean)
-    .join(", ") || "—";
+  const fuelTypes = formatFuelTypes(data?.equipment_information?.fuel_types);
 
   const hasMileage =
     data?.mileage != null || data?.previous_mileage != null;

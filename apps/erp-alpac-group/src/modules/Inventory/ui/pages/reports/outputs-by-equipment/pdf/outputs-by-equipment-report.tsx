@@ -55,7 +55,7 @@ function OutputsByEquipmentReportPdfComponent({ report, logoUrl }: OutputsByEqui
                         return (
                            <View key={`eq-${ci}-${ei}`} style={styles.equipmentBlock}>
                               <Text style={styles.equipmentTitle} wrap={false}>
-                                 Equipo: {equipment.equipment_information?.code || "Sin equipo"} - {equipment.equipment_information?.brand || ""} {equipment.equipment_information?.model || ""} | Tipo: {getEquipmentTypeLabel(equipment.equipment_information?.type)}
+                                 Equipo: {equipment.equipment_information?.code || "Sin equipo"} - {equipment.equipment_information?.brand || ""} {equipment.equipment_information?.model || ""} | Tipo: {getEquipmentTypeLabel(equipment.equipment_information?.equipment_type_name)}
                               </Text>
 
                               {products.length === 0 ? (

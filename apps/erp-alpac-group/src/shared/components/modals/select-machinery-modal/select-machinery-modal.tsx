@@ -12,13 +12,12 @@ import {
 import { FilterX, Search, X } from "lucide-react";
 
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { useEquipmentCatalog } from "@app/shared/hooks/useEquipmentCatalog";
+import { useEquipmentCatalog, useEquipmentTypes } from "@app/shared/hooks/useEquipmentCatalog";
 import type { EquipmentDto } from "@app/shared/services/equipment";
 
 import type { SelectMachineryModalProps } from "./select-machinery-modal.types";
 import {
    buildMachineryColumns,
-   EQUIPMENT_TYPE_OPTIONS,
    filterEquipmentsLocally,
    SELECT_MACHINERY_PAGE_SIZE,
 } from "./select-machinery-modal.utils";
@@ -50,12 +49,28 @@ export const SelectMachineryModal = function ({
    const { companyId, moduleCode } = useUserStore();
 
    const [pageNumber, setPageNumber] = useState(1);
-   const [equipmentType, setEquipmentType] = useState("");
+   const [equipmentTypeId, setEquipmentTypeId] = useState("");
    const [searchTerm, setSearchTerm] = useState("");
    const [draftSelectedMap, setDraftSelectedMap] = useState<Map<string, EquipmentDto>>(
       () => new Map(),
    );
    const [draftSelectedIds, setDraftSelectedIds] = useState<string[]>(selectedIds);
+
+   const { equipmentTypes } = useEquipmentTypes(
+      { company_id: companyId, module_code: moduleCode },
+      { enabled: isOpen },
+   );
+
+   const equipmentTypeOptions = useMemo(
+      () => [
+         { label: "Todos los tipos", value: "" },
+         ...equipmentTypes.map((type) => ({
+            value: type.equipment_type_id,
+            label: type.name,
+         })),
+      ],
+      [equipmentTypes],
+   );
 
    const { equipments, totalRecords, isLoading } = useEquipmentCatalog(
       {
@@ -63,7 +78,7 @@ export const SelectMachineryModal = function ({
          module_code: moduleCode,
          page_number: pageNumber,
          page_size: SELECT_MACHINERY_PAGE_SIZE,
-         type: equipmentType || undefined,
+         equipment_type_id: equipmentTypeId || undefined,
          branch_id: branchId || undefined,
       },
       { enabled: isOpen },
@@ -77,7 +92,7 @@ export const SelectMachineryModal = function ({
 
       if (!justOpened) return;
       setPageNumber(1);
-      setEquipmentType("");
+      setEquipmentTypeId("");
       setSearchTerm("");
       setDraftSelectedIds(selectedIds);
    }, [isOpen, selectedIds]);
@@ -139,7 +154,7 @@ export const SelectMachineryModal = function ({
    );
 
    const handleClearFilters = useCallback(() => {
-      setEquipmentType("");
+      setEquipmentTypeId("");
       setSearchTerm("");
       setPageNumber(1);
    }, []);
@@ -165,11 +180,10 @@ export const SelectMachineryModal = function ({
                equipment_brand: "",
                equipment_model: "",
                status: "",
-               type: "",
-               gasoline: false,
-               diesel: false,
-               electric: false,
-               lpg: false,
+               equipment_type_id: "",
+               equipment_type_code: "",
+               equipment_type_name: "",
+               fuel_types: [],
                branch_code: "",
             },
       );
@@ -262,10 +276,10 @@ export const SelectMachineryModal = function ({
                <Dropdown
                   label="Tipo de equipo"
                   placeholder="Todos los tipos"
-                  value={equipmentType}
-                  options={EQUIPMENT_TYPE_OPTIONS}
+                  value={equipmentTypeId}
+                  options={equipmentTypeOptions}
                   onChange={(value) => {
-                     setEquipmentType(String(value ?? ""));
+                     setEquipmentTypeId(String(value ?? ""));
                      setPageNumber(1);
                   }}
                   appearance="dark"

@@ -5,7 +5,7 @@ import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
 import { InventoryOutputsStatus } from "@app/core/enums/inventory-output-status.enum";
 import { inventoryOutputPdfStyles as styles } from "./inventory-output-pdf.styles";
 import { formatCurrency } from "@app/shared/utils/currency.utils";
-import { getEquipmentTypeLabel } from "@app/modules/warehouse/domain/enums/equipment.enum";
+import { formatFuelTypes, getEquipmentTypeLabel } from "@app/modules/warehouse/domain/enums/equipment.enum";
 
 export function InventoryOutputPDF({ data }: { data: any }) {
   const { urlImage } = useCompanyStore();
@@ -144,14 +144,7 @@ export function InventoryOutputPDF({ data }: { data: any }) {
       ? supplyDetail?.equipment_information
       : fuelDetail?.equipment_information ?? null;
 
-  const supplyFuelTypes = [
-    equipment?.gasoline ? "Gasolina" : null,
-    equipment?.diesel ? "Diésel" : null,
-    equipment?.electric ? "Eléctrico" : null,
-    equipment?.lpg ? "GLP" : null,
-  ]
-    .filter(Boolean)
-    .join(", ") || "—";
+  const supplyFuelTypes = formatFuelTypes(equipment?.fuel_types);
 
   const machineryCode =
     fuelDetail?.machinery_code ?? fuelDetail?.equipment_information?.code ?? "—";
@@ -162,16 +155,9 @@ export function InventoryOutputPDF({ data }: { data: any }) {
   const machinerySerial =
     fuelDetail?.equipment_information?.serial_number ?? "—";
   const machineryType =
-    getEquipmentTypeLabel(fuelDetail?.equipment_information?.type) ?? "—";
+    getEquipmentTypeLabel(fuelDetail?.equipment_information?.equipment_type_name) ?? "—";
 
-  const fuelTypes = [
-    fuelDetail?.equipment_information?.gasoline ? "Gasolina" : null,
-    fuelDetail?.equipment_information?.diesel ? "Diésel" : null,
-    fuelDetail?.equipment_information?.electric ? "Eléctrico" : null,
-    fuelDetail?.equipment_information?.lpg ? "GLP" : null,
-  ]
-    .filter(Boolean)
-    .join(", ") || "—";
+  const fuelTypes = formatFuelTypes(fuelDetail?.equipment_information?.fuel_types);
 
   return (
     <Document title={`Salida ${output?.output_code ?? "inventario"}.pdf`}>
@@ -304,10 +290,10 @@ export function InventoryOutputPDF({ data }: { data: any }) {
                       <Text style={styles.value}>{equipment.serial_number}</Text>
                     </View>
                   ) : null}
-                  {equipment?.type ? (
+                  {equipment?.equipment_type_name ? (
                     <View style={styles.fieldThird}>
                       <Text style={styles.label}>Tipo</Text>
-                      <Text style={styles.value}>{equipment.type}</Text>
+                      <Text style={styles.value}>{getEquipmentTypeLabel(equipment.equipment_type_name)}</Text>
                     </View>
                   ) : null}
                   {supplyFuelTypes !== "—" ? (
