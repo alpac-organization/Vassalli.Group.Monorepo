@@ -57,12 +57,12 @@ export interface EquipmentInformation {
    code: string;
    model: string;
    serial_number: string;
+   license_plate?: string | null;
+   year?: number;
    status: string;
-   type: string;
-   gasoline: boolean;
-   diesel: boolean;
-   electric: boolean;
-   lpg: boolean;
+   equipment_type_id?: string;
+   equipment_type_name?: string | null;
+   fuel_types?: Array<string | number>;
 }
 
 export interface CustomerInformation {

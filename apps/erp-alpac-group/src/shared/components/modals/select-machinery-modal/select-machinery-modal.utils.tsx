@@ -28,7 +28,7 @@ export const filterEquipmentsLocally = (
       if (excludeIds.has(equipment.equipment_id)) return false;
       if (!query) return true;
 
-      const typeLabel = getEquipmentTypeLabel(equipment.type).toLowerCase();
+      const typeLabel = getEquipmentTypeLabel(equipment.equipment_type_name).toLowerCase();
       return (
          equipment.equipment_code?.toLowerCase().includes(query) ||
          equipment.equipment_brand?.toLowerCase().includes(query) ||
@@ -97,13 +97,13 @@ export const buildMachineryColumns = ({
       ),
    },
    {
-      key: "type",
+      key: "equipment_type_name",
       label: "Tipo",
       render: (row) => (
          <Badges
             color="info"
             className="border border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
-            label={getEquipmentTypeLabel(row.type)}
+            label={getEquipmentTypeLabel(row.equipment_type_name)}
          />
       ),
    },

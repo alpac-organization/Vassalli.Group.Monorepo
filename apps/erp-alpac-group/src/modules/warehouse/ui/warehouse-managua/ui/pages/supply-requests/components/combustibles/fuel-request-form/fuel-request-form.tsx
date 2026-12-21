@@ -12,6 +12,7 @@ import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useForm, Controller } from "react-hook-form";
 import { useInventoryStocks } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useInventoryStocks";
 import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
+import { hasCombustibleFuel } from "@app/modules/warehouse/domain/enums/equipment.enum";
 import { useEquipment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useEquipment";
 import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
 import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
@@ -139,7 +140,7 @@ export function FuelRequestForm({
   const equipmentOptions = useMemo(
     () =>
       equipments
-        .filter((equipment) => equipment.gasoline || equipment.lpg || equipment.diesel)
+        .filter((equipment) => hasCombustibleFuel(equipment.fuel_types))
         .map((equipment) => ({
           value: equipment.equipment_id,
           label: `${equipment.equipment_code ?? ""} ${equipment.equipment_brand ?? ""} ${equipment.equipment_model ?? ""}`.trim() || "Activo Fijo",

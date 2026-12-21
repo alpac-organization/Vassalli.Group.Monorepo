@@ -72,7 +72,10 @@ export interface InventoryOutputSupplyRequestDetail {
     brand?: string | null;
     model?: string | null;
     serial_number?: string | null;
-    type?: string | null;
+    license_plate?: string | null;
+    equipment_type_id?: string | null;
+    equipment_type_name?: string | null;
+    fuel_types?: Array<string | number> | null;
   } | null;
   customer_information?: { legal_name?: string | null } | null;
   duca_or_transport_order?: string | null;
@@ -102,7 +105,10 @@ export interface InventoryOutputFuelRequestDetail {
     brand?: string | null;
     model?: string | null;
     serial_number?: string | null;
-    type?: string | null;
+    license_plate?: string | null;
+    equipment_type_id?: string | null;
+    equipment_type_name?: string | null;
+    fuel_types?: Array<string | number> | null;
   } | null;
   cost_center_information?: { cost_center_name?: string | null; cost_center_code?: string | number | null } | null;
   branch_information?: { branch_name?: string | null; branch_code?: string | null } | null;
