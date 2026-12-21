@@ -1,7 +1,18 @@
-import { LayoutDashboard, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { LayoutDashboard, Settings, X } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
+import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import type { SidebarConfig } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
 import { SidebarItem } from "@app/shared/layouts/dashboard-layout/components/Sidebar/SidebarItem";
 import { SantaHatBadge } from "@app/shared/components/santa-hat-badge/santa-hat-badge";
+import { useUserStore } from "@app/shared/stores/useUserStore";
+
+function getUserInitials(name?: string | null): string {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "US";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0]}${parts[parts.length - 1]![0]}`.toUpperCase();
+}
 
 export default function Sidebarlayout({
   logoUrl,
@@ -10,8 +21,30 @@ export default function Sidebarlayout({
   isOpen,
   setIsOpen,
 }: SidebarConfig) {
+  const navigate = useNavigate();
+  const { alias_company } = useParams<{ alias_company: string }>();
+  const { fullName, userName, email, pictureUrl, companyAlias } = useUserStore();
+  const [avatarFailed, setAvatarFailed] = useState(false);
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [pictureUrl]);
+
   const mainItems = items.filter((item) => !item.isFooter);
   const footerItems = items.filter((item) => item.isFooter);
+
+  const displayName = fullName?.trim() || userName?.trim() || "Usuario";
+  const displaySubtitle = email?.trim() || (userName ? `@${userName}` : "");
+  const showAvatarImage = Boolean(pictureUrl?.trim()) && !avatarFailed;
+
+  const handleOpenSettings = () => {
+    const alias = alias_company || companyAlias || CookieStorageAdapter.getCompanyAlias();
+    if (!alias) return;
+    if (window.innerWidth < 1280) {
+      setIsOpen(false);
+    }
+    navigate(`/${alias}/setting`);
+  };
 
   return (
     <aside
@@ -20,8 +53,8 @@ export default function Sidebarlayout({
       `}
     >
       <header className="shrink-0 w-full h-16 border-b border-neutral-700 px-5 flex items-center">
-        <div className="flex w-full items-center justify-between">
-          <div className="flex items-center min-w-0">
+        <div className="flex w-full items-center justify-between gap-2">
+          <div className="flex items-center min-w-0" title={nameCompany}>
             <div className="relative shrink-0">
               <img
                 src={logoUrl}
@@ -30,13 +63,15 @@ export default function Sidebarlayout({
               />
               <SantaHatBadge className="-top-3.5 -right-2 h-6 w-6 rotate-[36deg]" />
             </div>
-            <span
-              className={`ml-3 text-sm font-bold text-white whitespace-nowrap overflow-hidden transition-all duration-300 ${
+            <div
+              className={`ml-3 min-w-0 overflow-hidden transition-all duration-300 ${
                 isOpen ? "opacity-100 w-auto" : "opacity-0 w-0"
               }`}
             >
-              {nameCompany}
-            </span>
+              <span className="block truncate text-sm font-bold text-slate-900 dark:text-white">
+                {nameCompany}
+              </span>
+            </div>
           </div>
 
           {isOpen && (
@@ -74,18 +109,65 @@ export default function Sidebarlayout({
         ))}
       </div>
 
-      {footerItems.length > 0 && (
-        <footer className="shrink-0 border-t border-neutral-700 py-3 space-y-2">
-          {footerItems.map((item) => (
-            <SidebarItem
-              key={item.id}
-              item={item}
-              isOpen={isOpen}
-              setIsOpen={setIsOpen}
-            />
-          ))}
-        </footer>
-      )}
+      {/* Footer compacto: links de pie (si hay) + usuario activo */}
+      <footer className="shrink-0 border-t border-neutral-700">
+        {footerItems.length > 0 && (
+          <div className="py-2 space-y-1">
+            {footerItems.map((item) => (
+              <SidebarItem
+                key={item.id}
+                item={item}
+                isOpen={isOpen}
+                setIsOpen={setIsOpen}
+              />
+            ))}
+          </div>
+        )}
+
+        <div className={`px-2.5 py-2 ${footerItems.length > 0 ? "border-t border-neutral-700/60" : ""}`}>
+          <button
+            type="button"
+            onClick={handleOpenSettings}
+            title={`Ir a configuración · ${displayName}${displaySubtitle ? ` (${displaySubtitle})` : ""}`}
+            className={`group flex w-full cursor-pointer items-center rounded-lg border-0! bg-transparent! px-2! py-1.5! text-left transition-colors hover:bg-slate-200/60 dark:hover:bg-white/[0.06] ${
+              isOpen ? "gap-2.5" : "justify-center"
+            }`}
+          >
+            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-[11px] font-bold text-white ring-1 ring-white/15">
+              {showAvatarImage ? (
+                <img
+                  key={pictureUrl}
+                  src={pictureUrl}
+                  alt={displayName}
+                  onError={() => setAvatarFailed(true)}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span>{getUserInitials(displayName)}</span>
+              )}
+            </div>
+
+            {isOpen && (
+              <>
+                <div className="flex min-w-0 flex-1 flex-col gap-0.5 leading-none">
+                  <span className="block truncate text-xs font-semibold leading-tight text-slate-900 dark:text-white">
+                    {displayName}
+                  </span>
+                  {displaySubtitle && (
+                    <span className="block truncate text-[11px] leading-tight text-slate-500 dark:text-slate-400">
+                      {displaySubtitle}
+                    </span>
+                  )}
+                </div>
+                <Settings
+                  size={15}
+                  className="shrink-0 text-slate-400 transition-colors group-hover:text-slate-700 dark:text-slate-400 dark:group-hover:text-white"
+                />
+              </>
+            )}
+          </button>
+        </div>
+      </footer>
     </aside>
   );
 }

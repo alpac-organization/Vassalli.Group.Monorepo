@@ -11,6 +11,7 @@ interface UserState {
   companyName: string;
   companyAlias: string;
   moduleCode: string;
+  moduleName: string;
   userType: string;
   role: string;
   moduleBasePath: string;
@@ -32,6 +33,7 @@ const initialUserState: UserState = {
   companyName: '',
   companyAlias: '',
   moduleCode: '',
+  moduleName: '',
   userType: '',
   role: '',
   moduleBasePath: '',
