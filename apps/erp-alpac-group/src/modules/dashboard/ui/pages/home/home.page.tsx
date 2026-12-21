@@ -106,6 +106,7 @@ export const HomePage = function () {
 
       useUserStore.setState({
          moduleCode: module.module_code,
+         moduleName: module.module_name ?? '',
          role: module.role_type,
          moduleBasePath: module.path_redirect
       });

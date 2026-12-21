@@ -18,6 +18,34 @@ import { SnowfallOverlay } from "@app/shared/components/snowfall-overlay/snowfal
 
 const loadFeatures = () => import("framer-motion").then((res) => res.domAnimation);
 
+const MODULE_NAME_BY_PATH: Record<string, string> = {
+   warehouse: "Almacén",
+   purchasing: "Compras",
+   finance: "Finanzas",
+   management: "Gerencia",
+   inventory: "Inventario",
+   payroll: "Nómina",
+   admin: "Administración",
+   "admin-warehouse": "Admin. Almacén",
+   "warehouse-managua": "Almacén Managua",
+};
+
+function resolveCurrentModuleName(
+   moduleName: string,
+   moduleBasePath: string,
+   moduleCode: string,
+   companyAlias: string,
+): string {
+   if (moduleName?.trim()) return moduleName.trim();
+   const normalizedPath = (moduleBasePath ?? "").replace(/^\/+|\/+$/g, "").toLowerCase();
+   const firstSegment = normalizedPath.split("/")[0] ?? "";
+   return (
+      MODULE_NAME_BY_PATH[normalizedPath] ??
+      MODULE_NAME_BY_PATH[firstSegment] ??
+      (moduleCode || companyAlias)
+   );
+}
+
 export const DashboardLayout = () => {
    const [showModal, setShowModal] = useState(false);
    const [isLogout, setLogout] = useState(false);
@@ -26,8 +54,15 @@ export const DashboardLayout = () => {
    const location = useLocation();
    const navigate = useNavigate();
    const mainContentRef = useRef<HTMLElement | null>(null);
-   const { companyAlias, moduleCode, role } = useUserStore();
+   const { companyAlias, moduleCode, moduleName, moduleBasePath, role } = useUserStore();
    const { neutralUrlImage } = useCompanyStore();
+
+   const currentModuleName = resolveCurrentModuleName(
+      moduleName,
+      moduleBasePath,
+      moduleCode,
+      companyAlias,
+   );
 
    const authorizedPaths: SidebarLink[] = getAuthorizedPaths(moduleCode, role);
    const isAuthorizedPath = isRouteAuthorized(location.pathname, authorizedPaths);
@@ -77,7 +112,7 @@ export const DashboardLayout = () => {
                setIsOpen={setIsOpenSidebar}
                isOpen={isOpenSidebar}
                logoUrl={neutralUrlImage}
-               nameCompany={companyAlias}
+               nameCompany={currentModuleName}
                items={authorizedPaths}
             />
 
