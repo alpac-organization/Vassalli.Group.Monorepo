@@ -52,6 +52,23 @@ export const LoginPage = function () {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isUserBlockedError, setIsUserBlockedError] = useState(false);
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      const revokedMessage = window.sessionStorage.getItem(
+        "erp_session_revoked_message",
+      );
+      if (revokedMessage) {
+        window.sessionStorage.removeItem("erp_session_revoked_message");
+        setErrorTitle("Sesión cerrada");
+        setErrorMessage(revokedMessage);
+        setShowAuthError(true);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
   const { data, isLoading } = GetCompaniesQuery;
 
   const companyOptions = useMemo(() => {
