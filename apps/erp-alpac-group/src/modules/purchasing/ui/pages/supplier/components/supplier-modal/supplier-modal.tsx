@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo } from "react";
-import { Button, Modal, Tabs, type TabItem } from "@alpac/design-system";
+import { Button, Modal, ScrollArea, Tabs, type TabItem } from "@alpac/design-system";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { SupplierBankAccountsTab } from "@app/modules/purchasing/ui/pages/supplier/components/supplier-modal/supplier-bank-accounts-tab";
 import { SupplierCommercialTab } from "@app/modules/purchasing/ui/pages/supplier/components/supplier-modal/supplier-commercial-tab";
@@ -200,8 +200,10 @@ export const SupplierModal = ({
         isOpen={isOpen}
         onClose={handleClose}
         title={isEditMode ? "Actualizar proveedor" : "Registro de nuevo proveedor"}
-        variant="form"
+        variant="default"
         size="5xl"
+        panelClassName="flex max-h-[90vh] flex-col overflow-hidden"
+        contentClassName="flex min-h-0 flex-1 flex-col"
         description={
           isEditMode
             ? "Modifique la información general, financiera y cuentas bancarias del proveedor"
@@ -213,35 +215,39 @@ export const SupplierModal = ({
         ) : null}
 
         <form
-          className="flex min-w-0 flex-col gap-6"
+          className="flex min-h-0 min-w-0 flex-1 flex-col gap-5"
           onSubmit={handleSubmit(handleSupplier)}
         >
-          <Tabs
-            key={isOpen ? "open" : "closed"}
-            tabItems={tabItems}
-            activeTab={activeTab}
-            animation="slide"
-            onTabChange={handleTabChange}
-          />
-
-          <div className="border-t border-t-slate-300 dark:border-t-neutral-600 -mx-6 pt-4" />
-
-          <div className="flex min-w-0 flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
-            <Button
-              type="button"
-              size="giant"
-              label="Cancelar"
-              onClick={handleClose}
-              className="w-full min-w-0 shrink-0 text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600! hover:bg-slate-50! dark:hover:bg-slate-700/30! sm:w-auto!"
+          <ScrollArea className="min-h-0 flex-1" contentClassName="pb-4">
+            <Tabs
+              key={isOpen ? "open" : "closed"}
+              tabItems={tabItems}
+              activeTab={activeTab}
+              animation="slide"
+              onTabChange={handleTabChange}
             />
-            <Button
-              type="submit"
-              size="giant"
-              label="Guardar"
-              className="w-full min-w-0 shrink-0 text-[15px]! rounded-md! bg-alpac-primary-500 text-white! sm:w-auto!"
-              disabled={isSubmitting}
-              isLoading={isSubmitting}
-            />
+          </ScrollArea>
+
+          <div className="shrink-0">
+            <div className="border-t border-t-slate-300 dark:border-t-neutral-600 -mx-6 pt-4" />
+
+            <div className="flex min-w-0 flex-col-reverse gap-2.5 sm:flex-row sm:justify-end sm:gap-3">
+              <Button
+                type="button"
+                size="giant"
+                label="Cancelar"
+                onClick={handleClose}
+                className="w-full min-w-0 shrink-0 text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600! hover:bg-slate-50! dark:hover:bg-slate-700/30! sm:w-auto!"
+              />
+              <Button
+                type="submit"
+                size="giant"
+                label="Guardar"
+                className="w-full min-w-0 shrink-0 text-[15px]! rounded-md! bg-alpac-primary-500 text-white! sm:w-auto!"
+                disabled={isSubmitting}
+                isLoading={isSubmitting}
+              />
+            </div>
           </div>
         </form>
       </Modal>

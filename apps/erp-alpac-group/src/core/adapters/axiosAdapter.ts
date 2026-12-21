@@ -38,6 +38,10 @@ class AxiosHttpAdapter implements IHttpHandler {
     AxiosHttpAdapter.inMemoryAccessToken = token ?? null;
   }
 
+  public static getAccessToken(): string | null {
+    return AxiosHttpAdapter.inMemoryAccessToken;
+  }
+
   public static clearAccessToken() {
     AxiosHttpAdapter.inMemoryAccessToken = null;
   }
