@@ -61,12 +61,18 @@ export const SnowfallOverlay = ({
     const mountedAt = performance.now();
     let lastRenderAt = mountedAt;
     let lastSimAt = mountedAt;
-    let isDarkCached = document.documentElement.classList.contains("dark");
+    const getIsDark = () =>
+      document.documentElement.getAttribute("data-theme") === "dark" ||
+      document.documentElement.classList.contains("dark");
+
+    let isDarkCached = getIsDark();
     let resizeTimeoutId: number | undefined;
 
-    // Canvas offscreen para cachear el muñeco y el sprite de copo de nieve cristalino
+    // Canvas offscreen para cachear el muñeco, el árbol de navidad y el sprite de copo
     let snowmanCacheCanvas: HTMLCanvasElement | null = null;
     let snowmanCacheKey = "";
+    let treeCacheCanvas: HTMLCanvasElement | null = null;
+    let treeCacheScale = 0;
     let flakeSpriteCanvas: HTMLCanvasElement | null = null;
     let flakeSpriteIsDark: boolean | null = null;
 
@@ -81,11 +87,11 @@ export const SnowfallOverlay = ({
       const sctx = sprite.getContext("2d");
       if (sctx) {
         sctx.translate(12, 12);
-        sctx.strokeStyle = isDark ? "#FFFFFF" : "#EFF6FF";
+        sctx.strokeStyle = isDark ? "#FFFFFF" : "#93C5FD";
         sctx.lineWidth = 1.75;
         sctx.lineCap = "round";
         if (!isDark) {
-          sctx.shadowColor = "rgba(148, 163, 184, 0.45)";
+          sctx.shadowColor = "rgba(100, 116, 139, 0.35)";
           sctx.shadowBlur = 1.5;
         }
 
@@ -123,6 +129,8 @@ export const SnowfallOverlay = ({
       canvas.height = height;
       snowmanCacheCanvas = null;
       snowmanCacheKey = "";
+      treeCacheCanvas = null;
+      treeCacheScale = 0;
     };
 
     const onResize = () => {
@@ -132,9 +140,9 @@ export const SnowfallOverlay = ({
       resizeTimeoutId = window.setTimeout(resize, 120);
     };
 
-    // Observar cambios de tema (dark/light) sin leer classList en cada frame
+    // Observar cambios de tema (dark/light) sin leer DOM en cada frame
     const themeObserver = new MutationObserver(() => {
-      const nextDark = document.documentElement.classList.contains("dark");
+      const nextDark = getIsDark();
       if (nextDark !== isDarkCached) {
         isDarkCached = nextDark;
         snowmanCacheCanvas = null;
@@ -143,7 +151,7 @@ export const SnowfallOverlay = ({
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["class"],
+      attributeFilter: ["class", "data-theme"],
     });
 
     resize();
@@ -380,6 +388,113 @@ export const SnowfallOverlay = ({
       );
     };
 
+    const drawChristmasTree = (progress: number, isMobile: boolean) => {
+      if (progress <= 0.005) return;
+      const scale = isMobile ? 0.72 : 1;
+      const spriteW = Math.ceil(120 * scale);
+      const spriteH = Math.ceil(160 * scale);
+
+      if (!treeCacheCanvas || treeCacheScale !== scale) {
+        const off = document.createElement("canvas");
+        off.width = spriteW;
+        off.height = spriteH;
+        const octx = off.getContext("2d");
+        if (octx) {
+          octx.save();
+          octx.translate(spriteW / 2, spriteH);
+          octx.scale(scale, scale);
+
+          // Sombra en la base
+          octx.fillStyle = "rgba(15, 23, 42, 0.12)";
+          octx.beginPath();
+          octx.ellipse(0, -3, 36, 5, 0, 0, Math.PI * 2);
+          octx.fill();
+
+          // Tronco
+          octx.fillStyle = "#78350F";
+          octx.beginPath();
+          octx.roundRect(-8, -24, 16, 22, 2);
+          octx.fill();
+
+          // Capas del pino (de abajo hacia arriba)
+          const tiers = [
+            { yBase: -20, yTop: -68, halfW: 48, c1: "#15803D", c2: "#166534" },
+            { yBase: -52, yTop: -98, halfW: 38, c1: "#16A34A", c2: "#15803D" },
+            { yBase: -82, yTop: -128, halfW: 26, c1: "#22C55E", c2: "#16A34A" },
+          ];
+
+          for (const t of tiers) {
+            const grad = octx.createLinearGradient(0, t.yTop, 0, t.yBase);
+            grad.addColorStop(0, t.c1);
+            grad.addColorStop(1, t.c2);
+            octx.fillStyle = grad;
+            octx.beginPath();
+            octx.moveTo(0, t.yTop);
+            octx.lineTo(t.halfW, t.yBase);
+            octx.quadraticCurveTo(0, t.yBase + 6, -t.halfW, t.yBase);
+            octx.closePath();
+            octx.fill();
+          }
+
+          // Esferas navideñas
+          const ornaments = [
+            { x: -18, y: -32, color: "#EF4444" },
+            { x: 16, y: -36, color: "#F59E0B" },
+            { x: 0, y: -48, color: "#3B82F6" },
+            { x: -14, y: -64, color: "#F59E0B" },
+            { x: 13, y: -70, color: "#EF4444" },
+            { x: -5, y: -92, color: "#EC4899" },
+            { x: 8, y: -102, color: "#F59E0B" },
+          ];
+          for (const orb of ornaments) {
+            octx.fillStyle = orb.color;
+            octx.beginPath();
+            octx.arc(orb.x, orb.y, 3.8, 0, Math.PI * 2);
+            octx.fill();
+            octx.fillStyle = "rgba(255,255,255,0.6)";
+            octx.beginPath();
+            octx.arc(orb.x - 1.1, orb.y - 1.1, 1.1, 0, Math.PI * 2);
+            octx.fill();
+          }
+
+          // Estrella en la punta
+          octx.fillStyle = "#FACC15";
+          octx.beginPath();
+          const starY = -134;
+          for (let i = 0; i < 10; i++) {
+            const r = i % 2 === 0 ? 9 : 4;
+            const angle = (i * Math.PI) / 5 - Math.PI / 2;
+            const sx = Math.cos(angle) * r;
+            const sy = starY + Math.sin(angle) * r;
+            if (i === 0) octx.moveTo(sx, sy);
+            else octx.lineTo(sx, sy);
+          }
+          octx.closePath();
+          octx.fill();
+
+          octx.restore();
+        }
+        treeCacheCanvas = off;
+        treeCacheScale = scale;
+      }
+
+      const targetX = isMobile
+        ? 46
+        : Math.max(100, width - Math.min(130, width * 0.12));
+      const appear = easeOutCubic(Math.min(1, progress * 3));
+
+      ctx.save();
+      ctx.globalAlpha = appear;
+      ctx.drawImage(
+        treeCacheCanvas,
+        Math.round(targetX - spriteW / 2),
+        Math.round(height - spriteH * appear),
+        spriteW,
+        Math.round(spriteH * appear),
+      );
+      ctx.restore();
+    };
+
     const drawSnowmanSequence = (
       progress: number,
       isDark: boolean,
@@ -577,7 +692,11 @@ export const SnowfallOverlay = ({
       }
 
       if (showSnowman) {
-        drawSnowmanSequence(snowmanProgress, isDark, isMobile);
+        if (isDark) {
+          drawSnowmanSequence(snowmanProgress, isDark, isMobile);
+        } else {
+          drawChristmasTree(snowmanProgress, isMobile);
+        }
       }
     };
 

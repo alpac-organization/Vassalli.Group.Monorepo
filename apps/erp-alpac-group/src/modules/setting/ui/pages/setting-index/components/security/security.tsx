@@ -7,7 +7,7 @@ export const SecuritySettings = () => {
   const securityItems = [
     {
       icon: <Cookie size={17} />,
-      title: "Sesión protegida con Cookies HttpOnly",
+      title: "Sesión protegida con cookies seguras",
       description:
         "Tu token de renovación viaja únicamente en cookies seguras inaccesibles desde scripts externos.",
       status: "Activo",

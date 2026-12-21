@@ -18,11 +18,11 @@ export const TopNavbar = ({
   const [dropdownOpen, setDropdownOpen] = useState(false);
 
   return (
-    <header className="h-16 bg-white dark:bg-[#272b34] border-b border-ui-border shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:shadow-none flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 relative transition-colors duration-300">
+    <header className="h-16 bg-white/80 backdrop-blur-md dark:bg-[#272b34] border-b border-ui-border dark:shadow-none flex items-center justify-between px-4 sm:px-6 shrink-0 z-30 relative transition-colors duration-300">
       <div className="flex items-center gap-4">
         <button
           onClick={() => setIsOpen(!isOpen)}
-          className="p-2 cursor-pointer text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-neutral-800 rounded-lg transition-colors "
+          className="p-2 cursor-pointer text-neutral-700 hover:bg-neutral-100 dark:text-white dark:hover:bg-neutral-800 rounded-lg transition-colors "
         >
           <Menu />
         </button>
@@ -32,7 +32,7 @@ export const TopNavbar = ({
       <div className="relative">
         <button
           onClick={() => setDropdownOpen(!dropdownOpen)}
-          className="flex items-center gap-2 text-slate-700 hover:bg-slate-100 dark:text-white dark:hover:bg-[#1E1E2D] p-2 rounded-lg transition-colors"
+          className="flex items-center gap-2 text-neutral-700 hover:bg-neutral-100 dark:text-white dark:hover:bg-[#1E1E2D] p-2 rounded-lg transition-colors"
         >
           <div className="w-8 h-8 rounded-full bg-[#2962ff] text-white flex items-center justify-center">
             <User size={16} />

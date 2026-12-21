@@ -2,15 +2,15 @@
 @import "tailwindcss";
 @source "../**/*.{ts,tsx}";
 
-@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *):not([data-theme=light], [data-theme=light] *));
 
 @theme {
-   --font-sans: "Open Sans", "Geist", "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+   --font-sans: "Geist", "Open Sans", "Roboto", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
    --animate-scroll: scroll 30s linear infinite;
 
    /* Standard UI Border Tokens (light default, overridden in [data-theme="dark"]) */
-   --color-ui-border: #c2ccd9;
-   --color-ui-border-hover: #94a3b8;
+   --color-ui-border: #eaeaea;
+   --color-ui-border-hover: #d4d4d4;
 
    /* Company: ALPAC */
    --color-alpac-primary-50: #e6edf5;
@@ -109,10 +109,10 @@
    --color-neutral-black: #000000;
 
    /* ERP shell — scroll surfaces */
-   --erp-scrollbar-track: rgb(203 213 225 / 0.55);
-   --erp-scrollbar-thumb: #94a3b8;
-   --erp-scrollbar-thumb-hover: #64748b;
-   --erp-scrollbar-thumb-active: #475569;
+   --erp-scrollbar-track: transparent;
+   --erp-scrollbar-thumb: rgb(0 0 0 / 0.16);
+   --erp-scrollbar-thumb-hover: rgb(0 0 0 / 0.28);
+   --erp-scrollbar-thumb-active: rgb(0 0 0 / 0.4);
 
    /* Feedback Tokens */
    --color-error-light: #d32f2f;
@@ -151,8 +151,8 @@
 
    [data-theme="dark"] {
       color-scheme: dark;
-      --color-ui-border: #475569;
-      --color-ui-border-hover: #64748b;
+      --color-ui-border: #454c5a;
+      --color-ui-border-hover: #5a6375;
       --erp-scrollbar-track: rgb(30 30 45 / 0.9);
       --erp-scrollbar-thumb: var(--color-neutral-600);
       --erp-scrollbar-thumb-hover: var(--color-neutral-500);
@@ -165,13 +165,13 @@
 
    /* Fallback source */
    body {
-      font-family: "Open Sans", "Geist", "Roboto", "Segoe UI", "Helvetica Neue", Arial,
+      font-family: "Geist", "Open Sans", "Roboto", "Segoe UI", "Helvetica Neue", Arial,
          sans-serif;
       line-height: 1.5;
       margin: 0;
       padding: 0;
-      background-color: #eef2f6;
-      color: #0f172a;
+      background-color: #fafafa;
+      color: #0a0a0a;
       transition:
          background-color 0.3s ease,
          color 0.3s ease;

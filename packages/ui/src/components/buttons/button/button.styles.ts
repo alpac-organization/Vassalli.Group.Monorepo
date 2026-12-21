@@ -29,7 +29,6 @@ export const getButtonStyles = (props: ButtonProps): string => {
         text-white 
         font-normal 
         text-[14px] md:text-[16px]
-        shadow-sm
         transition-all 
         active:scale-95
         whitespace-nowrap

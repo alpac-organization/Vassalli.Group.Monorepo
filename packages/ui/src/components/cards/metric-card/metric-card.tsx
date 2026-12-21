@@ -19,7 +19,7 @@ export const MetricCard = function (props: MetricCardProps): React.ReactElement 
   if (size === "compact") {
     return (
       <div
-        className={`rounded-lg border border-ui-border bg-white shadow-xs dark:shadow-none dark:bg-[#1b1e27] p-3 transition-colors ${className}`}
+        className={`rounded-lg border border-ui-border bg-white shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:shadow-none dark:bg-[#1b1e27] p-3 transition-colors ${className}`}
       >
         <div className="flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
           {icon && <div className={`shrink-0 ${iconColor}`}>{icon}</div>}
@@ -46,7 +46,7 @@ export const MetricCard = function (props: MetricCardProps): React.ReactElement 
   return (
     <Fragment>
       <div
-        className={`relative flex flex-col bg-white dark:bg-[#232732] rounded-lg border border-ui-border shadow-xs overflow-hidden hover:bg-slate-50 dark:hover:bg-[#282d3a] transition-all h-full ${className}`}
+        className={`relative flex flex-col bg-white dark:bg-[#232732] rounded-lg border border-ui-border hover:border-ui-border-hover shadow-[0_1px_2px_rgba(0,0,0,0.04)] overflow-hidden hover:bg-neutral-50/60 dark:hover:bg-[#282d3a] transition-all h-full ${className}`}
       >
         {/* Borde izquierdo */}
         <div className={`absolute left-0 top-0 bottom-0 w-1.5 ${accentColor}`} />

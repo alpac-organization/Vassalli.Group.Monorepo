@@ -72,7 +72,7 @@ export const DashboardLayout = () => {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, x: -20 }}
             transition={{ duration: 0.3 }}
-            className="flex h-screen bg-[#eef2f6] text-slate-900 dark:bg-[#363a45] dark:text-white overflow-hidden border-t border-ui-border transition-colors duration-300"
+            className="flex h-screen bg-[#fafafa] text-neutral-950 dark:bg-[#363a45] dark:text-white overflow-hidden border-t border-ui-border transition-colors duration-300"
          >
             <SnowfallOverlay />
             <Sidebarlayout

@@ -1,8 +1,8 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { FormLayout } from "@app/shared/layouts";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
-import { Alert, Button, Dropdown, InputText } from "@alpac/design-system";
+import { Alert, Button, Dropdown, InputText, useTheme } from "@alpac/design-system";
 import fondoLogin from "@app/assets/login/fondo-grupo-vassalli.jpg";
 import { ContentLoaded } from "@app/shared/components/content-loaded/content-loaded";
 import { useAuth } from "@app/modules/auth/ui/hooks/useAuth";
@@ -43,7 +43,20 @@ function resolveGrupoVasalliCompanyId(
 }
 
 export const LoginPage = function () {
+  const { theme } = useTheme();
   const { getMappedError } = useMappedError();
+
+  // Forzar light mode en todo el documento mientras el login esté montado
+  // (incluidos portales como Dropdown y tooltips), restaurando el tema al salir.
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.setAttribute("data-theme", "light");
+    root.style.colorScheme = "light";
+    return () => {
+      root.setAttribute("data-theme", theme);
+      root.style.colorScheme = theme;
+    };
+  }, [theme]);
   const { GetCompaniesQuery } = useCompanies();
   const { startLoginProcess } = useAuth();
   const [showAuthError, setShowAuthError] = useState(false);
@@ -241,6 +254,7 @@ export const LoginPage = function () {
                 render={({ field }) => (
                   <Dropdown
                     label="Empresas"
+                    appearance="light"
                     labelClassName={LOGIN_LABEL_CLASS}
                     className={LOGIN_INPUT_CLASS}
                     valueClassName={LOGIN_DROPDOWN_VALUE_CLASS}

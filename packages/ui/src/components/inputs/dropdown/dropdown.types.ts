@@ -48,7 +48,7 @@ export type DropdownMenuProps = {
   renderOptionAction: (option: Option) => ReactNode;
 };
 
-export type DropdownAppearance = "default" | "dark";
+export type DropdownAppearance = "default" | "dark" | "light";
 
 export type ErrorVariant = "text" | "tooltip";
 

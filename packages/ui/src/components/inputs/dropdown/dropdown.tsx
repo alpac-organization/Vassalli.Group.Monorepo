@@ -450,9 +450,17 @@ export const Dropdown = forwardRef<HTMLDivElement, DropdownProps>(
     );
 
     const themeContext = useContext(ThemeContext);
-    const isDarkSurface = themeContext
-      ? themeContext.theme === "dark"
-      : appearance === "dark";
+    const isDomLight =
+      typeof document !== "undefined" &&
+      document.documentElement.getAttribute("data-theme") === "light";
+    const isDarkSurface =
+      appearance === "dark"
+        ? true
+        : appearance === "light" || isDomLight
+          ? false
+          : themeContext
+            ? themeContext.theme === "dark"
+            : false;
 
     const triggerBorderRing = getTriggerBorderRing(!!error, isOpen, isDarkSurface);
 

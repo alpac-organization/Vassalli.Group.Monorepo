@@ -7,7 +7,7 @@ export function Badges({
 }: BadgesProps): React.ReactElement {
   return (
     <span
-      className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[14px] font-medium ${color} ${className}`}
+      className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold tracking-tight ${color} ${className}`}
     >
       {label}
       {Icon && <Icon size={12} strokeWidth={2.5} />}

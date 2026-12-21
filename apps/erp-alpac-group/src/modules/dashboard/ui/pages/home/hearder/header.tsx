@@ -64,7 +64,7 @@ export const HeaderHome = function ({ company_name, username }: HeaderProps) {
         </div>
 
         <div className="mt-4 md:mt-0 text-right">
-          <div className="inline-flex items-center px-3 py-1 rounded-full bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-medium">
+          <div className="inline-flex items-center px-3 py-1 rounded-full border border-ui-border bg-white text-neutral-700 dark:border-transparent dark:bg-green-900/30 dark:text-green-400 text-xs font-medium shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:shadow-none">
             <span className="w-2 h-2 mr-2 rounded-full bg-green-500 animate-pulse"></span>
             Sistema en línea
           </div>

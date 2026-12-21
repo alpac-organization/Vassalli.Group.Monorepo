@@ -11,7 +11,11 @@ export const FormLayout = ({
   children,
 }: FormLayoutProps) => {
   return (
-    <div className="flex h-full w-full items-stretch justify-center overflow-hidden md:items-center md:p-4 [@media(max-height:700px)]:md:p-3 [@media(max-height:600px)]:md:p-2">
+    <div
+      data-theme="light"
+      style={{ colorScheme: "light" }}
+      className="flex h-full w-full items-stretch justify-center overflow-hidden md:items-center md:p-4 [@media(max-height:700px)]:md:p-3 [@media(max-height:600px)]:md:p-2"
+    >
       <div className="relative flex h-full max-h-full w-full flex-col justify-between overflow-hidden bg-white px-6 py-5 transition-all duration-300 sm:px-8 md:h-auto md:w-full md:max-w-[26rem] md:rounded-[24px] md:bg-white/97 md:px-9 md:py-8 md:shadow-[0_30px_80px_-15px_rgba(0,0,0,0.65)] md:ring-1 md:ring-white/50 md:backdrop-blur-md [@media(max-width:1440px)]:md:max-w-[22rem] [@media(max-height:780px)]:md:max-w-[22rem] [@media(max-height:780px)]:md:px-6 [@media(max-height:780px)]:md:py-5 [@media(max-height:660px)]:md:max-w-[20.5rem] [@media(max-height:660px)]:md:px-5 [@media(max-height:660px)]:md:py-4 [@media(max-height:580px)]:px-4 [@media(max-height:580px)]:py-3 [@media(max-height:580px)]:md:max-w-[19.5rem]">
         <div
           aria-hidden

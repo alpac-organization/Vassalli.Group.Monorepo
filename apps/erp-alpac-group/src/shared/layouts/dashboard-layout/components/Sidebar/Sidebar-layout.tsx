@@ -1,7 +1,19 @@
 import { LayoutDashboard, X } from "lucide-react";
+import type { CSSProperties } from "react";
 import type { SidebarConfig } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
 import { SidebarItem } from "@app/shared/layouts/dashboard-layout/components/Sidebar/SidebarItem";
 import { SantaHatBadge } from "@app/shared/components/santa-hat-badge/santa-hat-badge";
+
+const COMPANY_SIDEBAR_PALETTES: Record<
+  string,
+  { accent: string; bg: string; hover: string; text: string }
+> = {
+  ALPAC: { accent: "#004f9e", bg: "#e6edf5", hover: "#f1f5fa", text: "#004386" },
+  AMINSA: { accent: "#006837", bg: "#e6f0eb", hover: "#f1f7f4", text: "#005a30" },
+  AVASA: { accent: "#008542", bg: "#e6f3ec", hover: "#f1f9f4", text: "#00753a" },
+  VIGEMSA: { accent: "#1b2c56", bg: "#e8eaee", hover: "#f2f4f7", text: "#17264b" },
+  TMN: { accent: "#00a651", bg: "#e6f6ee", hover: "#f1faf5", text: "#009347" },
+};
 
 export default function Sidebarlayout({
   logoUrl,
@@ -12,10 +24,21 @@ export default function Sidebarlayout({
 }: SidebarConfig) {
   const mainItems = items.filter((item) => !item.isFooter);
   const footerItems = items.filter((item) => item.isFooter);
+  const palette =
+    COMPANY_SIDEBAR_PALETTES[(nameCompany ?? "").toUpperCase()] ??
+    COMPANY_SIDEBAR_PALETTES.ALPAC;
+
+  const brandVars = {
+    "--sidebar-brand-accent": palette.accent,
+    "--sidebar-brand-bg": palette.bg,
+    "--sidebar-brand-hover": palette.hover,
+    "--sidebar-brand-text": palette.text,
+  } as CSSProperties;
 
   return (
     <aside
-      className={`bg-white dark:bg-[#272b34] border-r border-ui-border shadow-[1px_0_3px_rgba(15,23,42,0.04)] dark:shadow-none flex flex-col transition-all duration-300 ease-in-out z-50 h-screen shrink-0 fixed xl:relative top-0 left-0
+      style={brandVars}
+      className={`bg-white dark:bg-[#272b34] border-r border-ui-border dark:shadow-none flex flex-col transition-all duration-300 ease-in-out z-50 h-screen shrink-0 fixed xl:relative top-0 left-0
         ${isOpen ? "translate-x-0 w-65" : "-translate-x-full xl:translate-x-0 xl:w-20"}
       `}
     >

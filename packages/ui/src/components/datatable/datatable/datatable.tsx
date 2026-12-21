@@ -55,7 +55,7 @@ export function DataTable<T>({
 	return (
 		<div
 			className="flex h-full min-h-0 w-full flex-col
-      				rounded-lg border border-ui-border shadow-xs dark:shadow-none
+      				rounded-lg border border-ui-border shadow-[0_1px_2px_rgba(0,0,0,0.03)] dark:shadow-none
       				dark:hover:border-ui-border-hover bg-white dark:bg-[#272b34]">
 			{title && (
 				<div className="flex flex-wrap items-center justify-between gap-3 p-6 border-b border-ui-border">
@@ -102,18 +102,18 @@ export function DataTable<T>({
 				>
 					<table className="w-full text-left border-collapse whitespace-nowrap">
 						<thead className="border-b border-ui-border">
-							<tr className="bg-slate-100/90 dark:bg-[#272b34]">
+							<tr className="bg-neutral-50/80 dark:bg-[#272b34]">
 								{columns.map((column) => (
 									<th
 										key={column.key as string}
-										className="whitespace-nowrap px-6 py-4 text-xs font-bold uppercase text-neutral-900 dark:text-white"
+										className="whitespace-nowrap px-6 py-3.5 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-white"
 									>
 										{column.label}
 									</th>
 								))}
 
 								{onDelete !== undefined && (
-									<th className="whitespace-nowrap px-6 py-4 text-xs font-bold uppercase text-neutral-900 dark:text-white text-right">
+									<th className="whitespace-nowrap px-6 py-3.5 text-xs font-medium uppercase tracking-wider text-neutral-500 dark:text-white text-right">
 										Acciones
 									</th>
 								)}
@@ -128,13 +128,13 @@ export function DataTable<T>({
 												key={column.key as string}
 												className="whitespace-nowrap px-6 py-4"
 											>
-												<div className="h-4 w-full max-w-40 animate-pulse rounded bg-slate-300 dark:bg-neutral-600" />
+												<div className="h-4 w-full max-w-40 animate-pulse rounded bg-neutral-200/70 dark:bg-neutral-600" />
 											</td>
 										))}
 
 										{onDelete !== undefined && (
 											<td className="whitespace-nowrap px-6 py-4">
-												<div className="ml-auto h-7 w-20 animate-pulse rounded bg-slate-300 dark:bg-neutral-600" />
+												<div className="ml-auto h-7 w-20 animate-pulse rounded bg-neutral-200/70 dark:bg-neutral-600" />
 											</td>
 										)}
 									</tr>
@@ -144,7 +144,7 @@ export function DataTable<T>({
 									const baseRowClass =
 										rowClassName !== undefined
 											? rowClassName
-											: `hover:bg-slate-100/80 dark:hover:bg-[#363a45] ${onRowClick !== undefined ||
+											: `hover:bg-neutral-50/90 dark:hover:bg-transparent ${onRowClick !== undefined ||
 												onRowDoubleClick !== undefined
 												? "cursor-pointer"
 												: ""

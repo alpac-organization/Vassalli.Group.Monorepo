@@ -14,7 +14,6 @@ export const ButtonRoundedStyles = `
     transition-all 
     duration-300 
     ease-out 
-    shadow-sm
     focus:outline-none 
     focus:ring-2 
     focus:ring-[#EF4444] 

@@ -30,8 +30,8 @@ export const SectionTypeBadge = ({ value }: { value: string | number }) => {
 			color={isStorage ? "success" : "gray"}
 			className={
 				isStorage
-					? "bg-emerald-500/15! border! border-emerald-500/40! text-emerald-400!"
-					: "bg-blue-500/10! border! border-blue-400/30! text-blue-300!"
+					? "bg-emerald-100! border! border-emerald-300! text-emerald-800! dark:bg-emerald-500/15! dark:border-emerald-500/40! dark:text-emerald-400!"
+					: "bg-blue-100! border! border-blue-300! text-blue-800! dark:bg-blue-500/10! dark:border-blue-400/30! dark:text-blue-300!"
 			}
 		/>
 	);
@@ -47,12 +47,15 @@ export const SectionStorageTypeBadge = ({
 }) => {
 	const resolved = resolveSectionStorageType(value);
 
-	let className = "bg-slate-500/15! border! border-slate-400/30! text-slate-300!";
+	let className =
+		"bg-neutral-200! border! border-neutral-300! text-neutral-800! dark:bg-slate-500/15! dark:border-slate-400/30! dark:text-slate-300!";
 
 	if (resolved?.textValue === SectionStorageTypeEnum.Racks.textValue) {
-		className = "bg-violet-500/15! border! border-violet-400/40! text-violet-300!";
+		className =
+			"bg-violet-100! border! border-violet-300! text-violet-800! dark:bg-violet-500/15! dark:border-violet-400/40! dark:text-violet-300!";
 	} else if (resolved?.textValue === SectionStorageTypeEnum.Lots.textValue) {
-		className = "bg-amber-500/15! border! border-amber-400/40! text-amber-300!";
+		className =
+			"bg-amber-100! border! border-amber-300! text-amber-900! dark:bg-amber-500/15! dark:border-amber-400/40! dark:text-amber-300!";
 	}
 
 	return (
@@ -79,7 +82,7 @@ export const RackStatusBadge = ({
 				<Badges
 					label={RackStatusEnum.Available.label}
 					color="transparent"
-					className="bg-emerald-500/15! text-emerald-400! border! border-emerald-500/40! dark:bg-emerald-500/15! dark:text-emerald-400! dark:border-emerald-500/40!"
+					className="bg-emerald-100! text-emerald-800! border! border-emerald-300! dark:bg-emerald-500/15! dark:text-emerald-400! dark:border-emerald-500/40!"
 				/>
 			);
 		case RackStatusEnum.Occupied.textValue:
@@ -87,7 +90,7 @@ export const RackStatusBadge = ({
 				<Badges
 					label={RackStatusEnum.Occupied.label}
 					color="info"
-					className="bg-[#123C69]! border! border-[#2F6FB2]! text-[#D6ECFF]!"
+					className="bg-blue-100! border! border-blue-300! text-blue-800! dark:bg-[#123C69]! dark:border-[#2F6FB2]! dark:text-[#D6ECFF]!"
 				/>
 			);
 		case RackStatusEnum.UnderMaintenance.textValue:
@@ -95,7 +98,7 @@ export const RackStatusBadge = ({
 				<Badges
 					label={RackStatusEnum.UnderMaintenance.label}
 					color="warning"
-					className="bg-[#3a2c0a]! border! border-[#5c4a12]! text-[#fbbf24]!"
+					className="bg-amber-100! border! border-amber-300! text-amber-900! dark:bg-[#3a2c0a]! dark:border-[#5c4a12]! dark:text-[#fbbf24]!"
 				/>
 			);
 		case RackStatusEnum.Blocked.textValue:
@@ -103,7 +106,7 @@ export const RackStatusBadge = ({
 				<Badges
 					label={RackStatusEnum.Blocked.label}
 					color="error"
-					className="bg-[#3a1d1d]! border! border-[#5c2424]! text-[#f87171]!"
+					className="bg-red-100! border! border-red-300! text-red-800! dark:bg-[#3a1d1d]! dark:border-[#5c2424]! dark:text-[#f87171]!"
 				/>
 			);
 		default:
@@ -111,7 +114,7 @@ export const RackStatusBadge = ({
 				<Badges
 					label={getRackStatusLabel(value ?? "")}
 					color="gray"
-					className="bg-slate-800! border! border-slate-700! text-slate-400!"
+					className="bg-neutral-200! border! border-neutral-300! text-neutral-800! dark:bg-slate-800! dark:border-slate-700! dark:text-slate-400!"
 				/>
 			);
 	}
@@ -133,7 +136,7 @@ export const RackUsageProfileBadge = ({
 				<Badges
 					label={RackUsageProfileEnum.ActiveFlow.label}
 					color="transparent"
-					className="bg-cyan-500/15! text-cyan-300! border! border-cyan-400/40! dark:bg-cyan-500/15! dark:text-cyan-300! dark:border-cyan-400/40!"
+					className="bg-cyan-100! text-cyan-900! border! border-cyan-300! dark:bg-cyan-500/15! dark:text-cyan-300! dark:border-cyan-400/40!"
 				/>
 			);
 		case RackUsageProfileEnum.StaticHold.textValue:
@@ -141,7 +144,7 @@ export const RackUsageProfileBadge = ({
 				<Badges
 					label={RackUsageProfileEnum.StaticHold.label}
 					color="transparent"
-					className="bg-purple-500/15! text-purple-300! border! border-purple-400/40! dark:bg-purple-500/15! dark:text-purple-300! dark:border-purple-400/40!"
+					className="bg-purple-100! text-purple-900! border! border-purple-300! dark:bg-purple-500/15! dark:text-purple-300! dark:border-purple-400/40!"
 				/>
 			);
 		default:
@@ -149,7 +152,7 @@ export const RackUsageProfileBadge = ({
 				<Badges
 					label={getRackUsageProfileLabel(value ?? "")}
 					color="gray"
-					className="bg-slate-800! border! border-slate-700! text-slate-400!"
+					className="bg-neutral-200! border! border-neutral-300! text-neutral-800! dark:bg-slate-800! dark:border-slate-700! dark:text-slate-400!"
 				/>
 			);
 	}
@@ -163,13 +166,13 @@ export const ActiveStatusBadge = ({ isActive }: { isActive: boolean }) =>
 		<Badges
 			label="Activa"
 			color="success"
-			className="bg-[#132a22]! border! border-[#1b3b30]! text-[#4ade80]!"
+			className="bg-emerald-100! border! border-emerald-300! text-emerald-800! dark:bg-[#132a22]! dark:border-[#1b3b30]! dark:text-[#4ade80]!"
 		/>
 	) : (
 		<Badges
 			label="Inactiva"
 			color="gray"
-			className="bg-slate-800! border! border-slate-700! text-slate-400!"
+			className="bg-neutral-200! border! border-neutral-300! text-neutral-800! dark:bg-slate-800! dark:border-slate-700! dark:text-slate-400!"
 		/>
 	);
 
@@ -178,5 +181,5 @@ export const ActiveStatusBadge = ({ isActive }: { isActive: boolean }) =>
 // @returns - ReactNode - Un check cuando el tramo permite estibado, vacio en caso contrario
 export const StackingBadge = ({ allowsStacking }: { allowsStacking: boolean }) =>
 	allowsStacking ? (
-		<Check className="h-5 w-5 text-[#4ade80]" aria-label="Permite estibado" />
+		<Check className="h-5 w-5 text-emerald-600 dark:text-[#4ade80]" aria-label="Permite estibado" />
 	) : null;
