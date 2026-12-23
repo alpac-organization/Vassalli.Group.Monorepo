@@ -132,7 +132,7 @@ export const ProcessPurchaseOrderModal = ({
 		] ?? purchaseRequestTypeBadgeVariants.default;
 	const destinationLabel =
 		order?.purchase_request?.destination ===
-		PurchaseRequestDestinationEnum.ServiceOrder.textValue
+		PurchaseRequestDestinationEnum.Operational.textValue
 			? "Inventario de operaciones"
 			: (Object.values(PurchaseRequestDestinationEnum).find(
 					(d) => d.textValue === order?.purchase_request?.destination,

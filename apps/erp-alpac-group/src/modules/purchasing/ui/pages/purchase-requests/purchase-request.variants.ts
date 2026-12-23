@@ -92,18 +92,13 @@ export const purchaseRequestPriorityBadgeVariants = {
 } as const satisfies Record<string, PurchaseRequestVariants>;
 
 export const purchaseRequestDestinationBadgeVariants = {
-	[PurchaseRequestDestinationEnum.Internal.textValue]: {
-		label: PurchaseRequestDestinationEnum.Internal.label,
+	[PurchaseRequestDestinationEnum.Administrative.textValue]: {
+		label: PurchaseRequestDestinationEnum.Administrative.label,
 		badgeColor: "bg-indigo-500/15 text-indigo-300 border border-indigo-400/40",
 	},
 
-	[PurchaseRequestDestinationEnum.Client.textValue]: {
-		label: PurchaseRequestDestinationEnum.Client.label,
-		badgeColor: "bg-cyan-500/15 text-cyan-300 border border-cyan-400/40",
-	},
-
-	[PurchaseRequestDestinationEnum.ServiceOrder.textValue]: {
-		label: PurchaseRequestDestinationEnum.ServiceOrder.label,
+	[PurchaseRequestDestinationEnum.Operational.textValue]: {
+		label: PurchaseRequestDestinationEnum.Operational.label,
 		badgeColor: "bg-emerald-500/15 text-emerald-300 border border-emerald-400/40",
 	},
 

@@ -4,7 +4,7 @@ import { Button, DatePicker, Dropdown, InputText } from "@alpac/design-system";
 import { FileSpreadsheet, FileText, FilterX, Search, X } from "lucide-react";
 import { REPORT_FORMAT_OPTIONS } from "@app/modules/Inventory/ui/pages/reports/shared/excel/report-excel.utils";
 import {
-   SelectMachineryModal,
+   SelectEquipmentModal,
    SelectProductModal,
    type SelectableCatalogProduct,
 } from "@app/shared/components/modals";
@@ -318,7 +318,7 @@ export const EquipmentReportFilters = function (props: {
                               />
                            )}
 
-                           <SelectMachineryModal
+                           <SelectEquipmentModal
                               isOpen={isEquipmentModalOpen}
                               onClose={() => setIsEquipmentModalOpen(false)}
                               selectionType="multiple"

@@ -15,7 +15,6 @@ import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useSupplyRequests } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useSupplyRequests";
 import { useRegisterSupplyRequestManual } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useRegisterSupplyRequestManual";
 import { SupplyRequestForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/supply-request-modal/supply-request-form";
-import { InventoryStocksTable } from "../combustibles/inventory-stocks-table/inventory-stocks-table";
 import { useSupplyRequestDetail } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useSupplyRequestDetail";
 import { useSupplyRequestDecision } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useSupplyRequestDecision";
 import { useReasonsInventoryRemoval } from "@app/modules/Inventory/ui/hooks/useReasonsInventoryRemoval";
@@ -76,6 +75,24 @@ const supplyRequestItemColumns: TableColumn<SupplyRequestItemDetail>[] = [
     key: "cost_center_name",
     label: "Centro de costo",
     render: (item) => item.cost_center_name ?? "—",
+  },
+  {
+    key: "equipment_information",
+    label: "Equipo",
+    render: (item) =>
+      item.equipment_information ? (
+        <span className="text-slate-700 dark:text-slate-200">
+          {[
+            item.equipment_information.code,
+            item.equipment_information.brand,
+            item.equipment_information.model,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </span>
+      ) : (
+        "—"
+      ),
   },
   {
     key: "status",
@@ -353,7 +370,7 @@ export const OperationalRequests = function () {
   }, [detailData, handleRequestError]);
 
   const handleSubmitSupplyRequest = async (payload: {
-    items: { product_stock_id: string; amount: number }[];
+    items: { product_stock_id: string; amount: number; equipment_id?: string }[];
     justification: string;
     warehouse_id?: string;
     reason_use?: ReasonUse;
@@ -401,7 +418,7 @@ export const OperationalRequests = function () {
           label="+ Solicitar"
           size="giant"
           onClick={() => setIsReabastecimientoOpen(true)}
-          className="shrink-0"
+          className="shrink-0 rounded-md! px-4! text-[14px]!"
         />
       </div>
 
@@ -769,39 +786,23 @@ export const OperationalRequests = function () {
         isOpen={isReabastecimientoOpen}
         onClose={() => setIsReabastecimientoOpen(false)}
         title="Solicitud de insumos"
-        description="Selecciona los insumos y cantidades. Revisa las existencias disponibles antes de registrar la solicitud."
-        variant="form"
-        size="8xl"
+        description="Selecciona los insumos y cantidades a solicitar."
+        variant="default"
+        size="5xl"
         panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
-        contentClassName="flex min-h-0 flex-1 flex-col"
+        contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto pb-1 pr-1 lg:flex-row lg:items-start">
-          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-2/5">
-            <SectionHeader
-              title="Datos de la solicitud"
-              subtitle="Completa la información y agrega los insumos solicitados."
-            />
-            <SupplyRequestForm
-              isSubmitting={RegisterSupplyRequestManual.isPending}
-              showWarehouse
-              showReasonUse
-              showEquipment
-              showCustomer
-              showDuca
-              onSubmit={handleSubmitSupplyRequest}
-            />
-          </section>
-
-          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-3/5">
-            <SectionHeader
-              title="Insumos disponibles"
-              subtitle="Consulta la existencia, stock mínimo y máximo antes de solicitar."
-            />
-            <div className="min-w-0">
-              <InventoryStocksTable isFuel={false} />
-            </div>
-          </section>
-        </div>
+        <ScrollArea contentClassName="pb-1 pr-1">
+          <SupplyRequestForm
+            isSubmitting={RegisterSupplyRequestManual.isPending}
+            showWarehouse
+            showReasonUse
+            showEquipment
+            showCustomer
+            showDuca
+            onSubmit={handleSubmitSupplyRequest}
+          />
+        </ScrollArea>
       </Modal>
 
       {AlertComponent}

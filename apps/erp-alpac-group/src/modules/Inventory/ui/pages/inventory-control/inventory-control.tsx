@@ -56,19 +56,22 @@ export const InventoryControl = function () {
             onInventoryClick={() => setParam("tab", "stock-control")}
          />
 
-         <div className="flex flex-baseline justify-between">
-            <SectionHeader
-               title="Control de Inventario"
-               subtitle="Gestiona niveles de stock, solicitudes por área y movimientos de almacén"
-            />
+         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0 flex-1">
+               <SectionHeader
+                  title="Control de Inventario"
+                  subtitle="Gestiona niveles de stock, solicitudes por área y movimientos de almacén"
+               />
+            </div>
 
             {canManageOperationalProducts && (
-               <div className="flex gap-5 flex-end">
+               <div className="flex w-full shrink-0 sm:w-auto">
                   <Button
                      icon={<PlusSquare size={15} />}
                      size="medium"
                      label="Nuevo producto"
                      onClick={() => setProductModal(true)}
+                     className="w-full! sm:w-auto! rounded-md!"
                   />
                </div>
             )}

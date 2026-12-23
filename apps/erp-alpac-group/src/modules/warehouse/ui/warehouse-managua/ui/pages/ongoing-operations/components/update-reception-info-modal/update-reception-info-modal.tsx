@@ -16,8 +16,7 @@ import { useAlertState } from "@app/shared/hooks/useAlertState";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { Loader } from "@app/shared/components/loaders/loader";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
-import { SelectCustomerModal } from "@app/modules/customer/ui/views/select-customer-modal/select-customer-modal";
-import type { SelectableCustomer } from "@app/modules/customer/ui/views/select-customer-modal/select-customer-modal.types";
+import { SelectCustomerModal, type SelectableCustomer } from "@app/shared/components/modals";
 import { inputClassName, labelClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/utils/styles";
 import type {
   UpdateReceptionInfoFormValues,
