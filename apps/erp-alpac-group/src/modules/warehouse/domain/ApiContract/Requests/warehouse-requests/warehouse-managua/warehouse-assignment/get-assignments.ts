@@ -2,12 +2,16 @@ import type { BaseRequest } from "@app/shared/interfaces/base-request/base-reque
 import type { AssignmentOperationalStatus } from "./assignment-enums";
 
 export interface GetAssignmentsQueryParams {
+  operational_order_id?: string;
   page_number?: number;
   page_size?: number;
   status?: AssignmentOperationalStatus | number;
-  operational_order_id?: string;
+  document_number?: string;
+  customer_id?: string;
+  reception_code?: string;
+  po_code?: string;
 }
 
-export interface GetAssignmentsRequest extends GetAssignmentsQueryParams, BaseRequest {
-  operational_order_id?: string;
-}
+export interface GetAssignmentsRequest
+  extends GetAssignmentsQueryParams,
+    BaseRequest {}

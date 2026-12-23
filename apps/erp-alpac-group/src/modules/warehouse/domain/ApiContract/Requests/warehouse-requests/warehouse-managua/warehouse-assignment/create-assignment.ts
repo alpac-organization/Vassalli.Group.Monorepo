@@ -1,27 +1,45 @@
-import type { DestinationType } from "./assignment-enums";
-import type { AssignmentCollaboratorRole } from "./assign-collaborators";
 import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
 
-export interface AssignedMachineryPayload {
-  concept?: string;
-  machinery_id: string;
+export interface CreateAssignmentCollaboratorBody {
+  collaborator_id: string;
+  role: number | string;
+  assignment_collaborator_id?: string;
+  is_deleted?: boolean;
 }
 
-export interface AssignedCollaboratorPayload {
-  collaborator_id: string;
-  role: number | AssignmentCollaboratorRole;
+export interface CreateAssignmentOutsourcedCrewBody {
+  name?: string | null;
+  identification_number?: string | null;
+}
+
+export interface CreateAssignmentOutsourcedMachineryBody {
+  type?: number | string | null;
+  supplier?: string | null;
+  chasis?: string | null;
+}
+
+export interface CreateAssignmentMerchandiseBody {
+  merchandise_id?: string | null;
+  merchandise_presentation_id?: string | null;
+  merchandise_description?: string | null;
+  quantity?: number | null;
+  weight?: number | null;
+  package_count?: number | null;
+  merchandise_type?: number | string | null;
+  observations?: string | null;
+  warehouse_id?: string | null;
+  equipment_id?: string | null;
+  collaborators?: CreateAssignmentCollaboratorBody[];
+  has_outsourced_crew?: boolean;
+  outsourced_crews?: CreateAssignmentOutsourcedCrewBody[];
+  has_outsourced_machinery?: boolean;
+  outsourced_machineries?: CreateAssignmentOutsourcedMachineryBody[];
 }
 
 export interface CreateAssignmentBody {
-  warehouse_id?: string;
-  observations?: string;
-  merchandise?: string;
-  merchandise_description?: string;
-  destination_type?: DestinationType | number;
-  has_assigned_machinery?: boolean;
-  has_assigned_collaborators?: boolean;
-  assigned_machineries?: AssignedMachineryPayload[];
-  assigned_collaborators?: AssignedCollaboratorPayload[];
+  customer_id: string;
+  observations?: string | null;
+  merchandises: CreateAssignmentMerchandiseBody[];
 }
 
 export interface CreateAssignmentRequest

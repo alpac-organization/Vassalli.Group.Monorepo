@@ -1,49 +1,68 @@
 import { m } from "framer-motion";
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
+import { DataTable, Pagination } from "@alpac/design-system";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
+import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { Loader } from "@app/shared/components/loaders/loader";
-import { useOperationalOrders } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useOperationalOrders";
-import { OperationalOrderStatusEnum } from "@app/modules/warehouse/domain/enums/warehouse-managua/operational-order-status.enum";
-import type { OperationalOrderListItem } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-orders-response";
+import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
+import { useWarehouseAssignment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useAssignment";
+import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignments";
 import { AssignmentHeader } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-header/assignment-header";
 import { AssignmentFilters } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-filters/assignment-filters";
-import { AssignmentOrdersTable } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-orders-table/assignment-orders-table";
-import { AssignmentsListModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignments-list-modal/assignments-list-modal";
-import { OperationalOrderDetailModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/operational-order-detail-modal";
+import { getAssignmentColumns } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-table/assignment-columns";
+import { AssignmentDetailModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/assignment-detail-modal";
+import { DeleteAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/delete-assignment-modal";
 import type { AssignmentPageFilters } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/types/assignment-page.types";
 
 const PAGE_SIZE = 10;
 const EMPTY_FILTERS: AssignmentPageFilters = {
-  code: "",
+  po_code: "",
+  reception_code: "",
+  document_number: "",
+  status: "",
+  customer_id: "",
 };
 
 export function AssignmentPage() {
   const { companyId, moduleCode } = useUserStore();
   const { AlertComponent, handleRequestError, handleRequestSuccess } =
     useAlertState();
+  const { getMappedError } = useMappedError();
 
   const [pageNumber, setPageNumber] = useState(1);
   const [appliedFilters, setAppliedFilters] =
     useState<AssignmentPageFilters>(EMPTY_FILTERS);
 
+  const [selectedDetail, setSelectedDetail] =
+    useState<AssignmentOperationalDto | null>(null);
+  const [deletingAssignment, setDeletingAssignment] =
+    useState<AssignmentOperationalDto | null>(null);
 
-  const [selectedOrderForAssignments, setSelectedOrderForAssignments] =
-    useState<OperationalOrderListItem | null>(null);
-  const [detailOrderId, setDetailOrderId] = useState<string | null>(null);
-
-  const { GetOperationalOrders } = useOperationalOrders({
-    payloadOperationalOrders: {
+  const payloadAssignments = useMemo(
+    () => ({
       company_id: companyId,
       module_code: moduleCode,
-      page_size: PAGE_SIZE,
       page_number: pageNumber,
-      code: appliedFilters.code ?? "",
-      status: OperationalOrderStatusEnum.Assignment.value
-    },
+      page_size: PAGE_SIZE,
+      status:
+        appliedFilters.status !== undefined && appliedFilters.status !== ""
+          ? Number(appliedFilters.status)
+          : undefined,
+      po_code: appliedFilters.po_code?.trim() || undefined,
+      reception_code: appliedFilters.reception_code?.trim() || undefined,
+      document_number: appliedFilters.document_number?.trim() || undefined,
+      customer_id: appliedFilters.customer_id?.trim() || undefined,
+    }),
+    [companyId, moduleCode, pageNumber, appliedFilters],
+  );
+
+  const { GetAssignments, SendToUnloading } = useWarehouseAssignment({
+    payloadAssignments,
   });
 
-  const { data: ordersData, isLoading, isFetching } = GetOperationalOrders;
+  const { data: assignmentsData, isLoading, isFetching } = GetAssignments;
+  const items = assignmentsData?.data ?? [];
 
   const handleApplyFilters = useCallback((filters: AssignmentPageFilters) => {
     setAppliedFilters(filters);
@@ -55,18 +74,52 @@ export function AssignmentPage() {
     setPageNumber(1);
   }, []);
 
-  const handleViewAssignments = useCallback(
-    (order: OperationalOrderListItem) => {
-      setSelectedOrderForAssignments(order);
+  const handleViewDetail = useCallback((assignment: AssignmentOperationalDto) => {
+    setSelectedDetail(assignment);
+  }, []);
+
+  const handleDelete = useCallback((assignment: AssignmentOperationalDto) => {
+    setDeletingAssignment(assignment);
+  }, []);
+
+  const handleSendToUnloading = useCallback(
+    async (assignment: AssignmentOperationalDto) => {
+      if (!assignment.operational_order_id || !assignment.assignment_id) return;
+      try {
+        await SendToUnloading.mutateAsync({
+          company_id: companyId,
+          module_code: moduleCode,
+          operational_order_id: assignment.operational_order_id,
+          assignment_id: assignment.assignment_id,
+        });
+        handleRequestSuccess(
+          "Asignación operativa enviada a bodega para descarga exitosamente",
+        );
+      } catch (err: unknown) {
+        const mapped = getMappedError(err as ApiErrorResponse);
+        handleRequestError(
+          mapped?.description || "Error al enviar la asignación a bodega",
+        );
+      }
     },
-    [],
+    [
+      SendToUnloading,
+      companyId,
+      moduleCode,
+      getMappedError,
+      handleRequestError,
+      handleRequestSuccess,
+    ],
   );
 
-  const handleViewOrderDetail = useCallback(
-    (order: OperationalOrderListItem) => {
-      setDetailOrderId(order.operation_order_id);
-    },
-    [],
+  const columns = useMemo(
+    () =>
+      getAssignmentColumns({
+        onViewDetail: handleViewDetail,
+        onDelete: handleDelete,
+        onSendToUnloading: handleSendToUnloading,
+      }),
+    [handleDelete, handleSendToUnloading, handleViewDetail],
   );
 
   return (
@@ -77,7 +130,7 @@ export function AssignmentPage() {
       transition={{ duration: 0.5 }}
       className="flex flex-col gap-4 sm:gap-6 min-w-0 w-full"
     >
-      {isLoading && <Loader title="Cargando órdenes operacionales..." />}
+      {isLoading && <Loader title="Cargando asignaciones..." />}
 
       <AssignmentHeader />
 
@@ -86,31 +139,44 @@ export function AssignmentPage() {
         onClear={handleClearFilters}
       />
 
-      <AssignmentOrdersTable
-        data={ordersData?.data ?? []}
-        currentPage={ordersData?.page_number ?? pageNumber}
-        totalRecords={ordersData?.total ?? 0}
-        pageSize={ordersData?.page_size ?? PAGE_SIZE}
-        isFetching={isFetching}
-        onPageChange={setPageNumber}
-        onViewAssignments={handleViewAssignments}
-        onViewOrderDetail={handleViewOrderDetail}
+      <DataTable
+        title="Asignaciones Operativas"
+        data={items}
+        columns={columns}
+        pagination={
+          <Pagination
+            currentPage={assignmentsData?.page_number ?? pageNumber}
+            pageSize={assignmentsData?.page_size ?? PAGE_SIZE}
+            totalRecords={assignmentsData?.total ?? 0}
+            onPageChange={setPageNumber}
+            disabled={isFetching}
+          />
+        }
       />
 
-      {/* Modal Principal de Asignaciones */}
-      <AssignmentsListModal
-        isOpen={Boolean(selectedOrderForAssignments)}
-        onClose={() => setSelectedOrderForAssignments(null)}
-        order={selectedOrderForAssignments}
-        onAlertSuccess={handleRequestSuccess}
-        onAlertError={handleRequestError}
+      <AssignmentDetailModal
+        isOpen={Boolean(selectedDetail)}
+        onClose={() => setSelectedDetail(null)}
+        operationalOrderId={selectedDetail?.operational_order_id ?? null}
+        assignmentId={selectedDetail?.assignment_id ?? null}
+        onSendToUnloading={() => {
+          if (!selectedDetail) return;
+          void handleSendToUnloading(selectedDetail);
+        }}
+        isSendingToUnloading={SendToUnloading.isPending}
       />
 
-      {/* Modal opcional para ver el detalle de la OP */}
-      <OperationalOrderDetailModal
-        isOpen={Boolean(detailOrderId)}
-        onClose={() => setDetailOrderId(null)}
-        orderId={detailOrderId}
+      <DeleteAssignmentModal
+        isOpen={Boolean(deletingAssignment)}
+        onClose={() => setDeletingAssignment(null)}
+        operationalOrderId={deletingAssignment?.operational_order_id ?? null}
+        assignment={deletingAssignment}
+        onSuccess={() => {
+          handleRequestSuccess("Asignación operativa eliminada exitosamente");
+        }}
+        onError={(err) => {
+          handleRequestError(err);
+        }}
       />
 
       {AlertComponent}

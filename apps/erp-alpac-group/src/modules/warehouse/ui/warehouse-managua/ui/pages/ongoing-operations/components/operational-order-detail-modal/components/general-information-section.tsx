@@ -39,6 +39,9 @@ type GeneralInformationSectionProps = {
 	onCancel?: () => void;
 	isSaving?: boolean;
 	onDocumentNumberVisibilityChange?: (visible: boolean) => void;
+	hidePoCode?: boolean;
+	hideDescription?: boolean;
+	hideAlertedBadge?: boolean;
 	onSave?: (values: {
 		description?: string | null;
 		document_number?: string | null;
@@ -74,6 +77,9 @@ export const GeneralInformationSection = forwardRef<
 		isEditing = false,
 		onSave,
 		onDocumentNumberVisibilityChange,
+		hidePoCode = false,
+		hideDescription = false,
+		hideAlertedBadge = false,
 	},
 	ref,
 ) {
@@ -446,7 +452,7 @@ export const GeneralInformationSection = forwardRef<
 	return (
 		<>
 		<section className="relative flex flex-col gap-3">
-			{isAlerted ? <AlertedMerchandiseBadge /> : null}
+			{isAlerted && !hideAlertedBadge ? <AlertedMerchandiseBadge /> : null}
 			<h4
 				className={`${sectionTitleClassName} flex items-center gap-2 ${
 					isAlerted ? "pr-40 sm:pr-50" : ""
@@ -462,15 +468,17 @@ export const GeneralInformationSection = forwardRef<
 				)}
 			</h4>
 			<div className="grid grid-cols-1 p-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-				<DetailField
-					label="Código PO"
-					value={
-						<span className="font-semibold text-slate-800 dark:text-slate-100">
-							{detail.po_code || "—"}
-						</span>
-					}
-					icon={<FileSpreadsheet size={18} />}
-				/>
+				{!hidePoCode && (
+					<DetailField
+						label="Código PO"
+						value={
+							<span className="font-semibold text-slate-800 dark:text-slate-100">
+								{detail.po_code || "—"}
+							</span>
+						}
+						icon={<FileSpreadsheet size={18} />}
+					/>
+				)}
 				<div ref={documentNumberFieldRef}>
 					<DetailField
 						label="No. Documento"
@@ -550,9 +558,10 @@ export const GeneralInformationSection = forwardRef<
 					}
 					icon={<Scale size={18} />}
 				/>
-				<DetailField
-					label="Descripción"
-					value={
+				{!hideDescription && (
+					<DetailField
+						label="Descripción"
+						value={
 						isEditing ? (
 							<Textarea
 								rows={6}
@@ -571,6 +580,7 @@ export const GeneralInformationSection = forwardRef<
 							: ""
 					}
 				/>
+				)}
 				{isEditing && (
 					<>
 						<DetailField

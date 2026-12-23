@@ -35,7 +35,7 @@ export function AssignmentHeader() {
             Asignaciones Operativas
           </h3>
           <small className="text-gray-500 dark:text-gray-300">
-            Seguimiento de órdenes operacionales en etapa de asignación, asignación de recursos.
+            Seguimiento y gestión de asignaciones operativas de almacén.
           </small>
         </div>
 

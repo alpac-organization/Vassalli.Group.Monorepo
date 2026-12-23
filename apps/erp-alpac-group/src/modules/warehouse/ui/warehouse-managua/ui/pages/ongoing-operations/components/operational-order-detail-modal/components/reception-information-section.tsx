@@ -13,10 +13,12 @@ import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 
 type ReceptionInformationSectionProps = {
 	receptionInfo: ReceptionEntranceInformation;
+	hideReceptionCode?: boolean;
 };
 
 export function ReceptionInformationSection({
 	receptionInfo,
+	hideReceptionCode = false,
 }: ReceptionInformationSectionProps) {
 	const customBranch = receptionInfo.custom_branches_information;
 
@@ -24,11 +26,13 @@ export function ReceptionInformationSection({
 		<section className="flex flex-col gap-3">
 			<h4 className={sectionTitleClassName}>Información de recepción</h4>
 			<div className="grid grid-cols-1 p-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-				<DetailField
-					label="Código de Recepción"
-					value={receptionInfo.reception_code || "—"}
-					icon={<ShieldCheck size={18} />}
-				/>
+				{!hideReceptionCode && (
+					<DetailField
+						label="Código de Recepción"
+						value={receptionInfo.reception_code || "—"}
+						icon={<ShieldCheck size={18} />}
+					/>
+				)}
 				<DetailField
 					label="Marchamo"
 					value={receptionInfo.seal_number || "—"}
