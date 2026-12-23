@@ -97,7 +97,6 @@ export const VACATION_ACCRUAL_AREA_COLUMNS: VacationAccrualAreaColumnDef[] = [
     (value) => value ?? PLACEHOLDER_DASH,
     formatVacationBalanceNumber,
   ),
-  numericColumn("agui_days", "Días AGUI", "christmas_bonus_days", decimals, formatVacationBalanceNumber),
   moneyColumn("equivales_quantity", "Equivalente en córdobas", "equivales_quantity"),
   numericColumn(
     "equivales_quantity_in_dollars",
@@ -106,6 +105,7 @@ export const VACATION_ACCRUAL_AREA_COLUMNS: VacationAccrualAreaColumnDef[] = [
     (value) => money(value, "USD"),
     (value) => money(value, "USD"),
   ),
+  numericColumn("agui_days", "Días AGUI", "christmas_bonus_days", decimals, formatVacationBalanceNumber),
   moneyColumn("agui", "AGUI", "christmas_bonus_amount"),
   numericColumn(
     "indem_years",
