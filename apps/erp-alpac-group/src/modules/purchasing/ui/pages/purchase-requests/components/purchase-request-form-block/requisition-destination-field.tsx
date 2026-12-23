@@ -10,20 +10,12 @@ const labelClassName = "text-black! dark:text-white!";
 
 const requisitionDestinationOptions = [
 	{
-		value: PurchaseRequestDestinationEnum.Internal.textValue,
-		label: PurchaseRequestDestinationEnum.Internal.label,
+		value: PurchaseRequestDestinationEnum.Administrative.textValue,
+		label: PurchaseRequestDestinationEnum.Administrative.label,
 	},
 	{
-		value: PurchaseRequestDestinationEnum.ServiceOrder.textValue,
-		label: PurchaseRequestDestinationEnum.ServiceOrder.label,
-	},
-];
-
-const destinationOptionsWithExternal = [
-	...requisitionDestinationOptions,
-	{
-		value: PurchaseRequestDestinationEnum.Client.textValue,
-		label: PurchaseRequestDestinationEnum.Client.label,
+		value: PurchaseRequestDestinationEnum.Operational.textValue,
+		label: PurchaseRequestDestinationEnum.Operational.label,
 	},
 ];
 
@@ -42,12 +34,7 @@ export const RequisitionDestinationField = memo(function RequisitionDestinationF
 		formState: { errors },
 	} = useFormContext<CreatePurchaseRequestPayload>();
 	const items = useWatch({ control, name: "purchase_request_items" });
-	const destination = useWatch({ control, name: "destination" });
 	const isLocked = isEditMode || (items?.length ?? 0) > 0;
-	const options =
-		destination === PurchaseRequestDestinationEnum.Client.textValue
-			? destinationOptionsWithExternal
-			: requisitionDestinationOptions;
 
 	return (
 		<div className="min-w-0 w-full">
@@ -73,7 +60,7 @@ export const RequisitionDestinationField = memo(function RequisitionDestinationF
 								void trigger("destination");
 							}
 						}}
-						options={options}
+						options={requisitionDestinationOptions}
 						labelClassName={labelClassName}
 						valueClassName={labelClassName}
 						className={dropdownClassName}

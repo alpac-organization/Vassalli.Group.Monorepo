@@ -37,7 +37,7 @@ const emptyFormValues = (): CreatePurchaseRequestPayload => ({
 	cost_center_id: "",
 	request_type: PurchaseRequestEnum.Requisition.textValue,
 	priority_level: PriorityLevelEnum.None.textValue,
-	destination: PurchaseRequestDestinationEnum.Internal.textValue,
+	destination: PurchaseRequestDestinationEnum.Administrative.textValue,
 	observations: "",
 	purchase_request_items: [],
 });
@@ -137,7 +137,7 @@ export const PurchaseRequestModal = ({
 		defaults: {
 			branch_id: "",
 			cost_center_id: costCenterId,
-			destination: PurchaseRequestDestinationEnum.Internal.textValue,
+			destination: PurchaseRequestDestinationEnum.Administrative.textValue,
 			observations: "",
 			request_type: requestType.textValue,
 			priority_level: PriorityLevelEnum.None.textValue,
@@ -222,7 +222,7 @@ export const PurchaseRequestModal = ({
 				details.priority_level ?? PriorityLevelEnum.None.textValue,
 			destination:
 				details.destination ??
-				PurchaseRequestDestinationEnum.Internal.textValue,
+				PurchaseRequestDestinationEnum.Administrative.textValue,
 			observations: details.observations?.trim() ?? "",
 			purchase_request_items: products.map((product) => {
 				const storedImages = extractPurchaseRequestItemImages(
@@ -296,7 +296,7 @@ export const PurchaseRequestModal = ({
 		request_type: requestType.textValue,
 		...(isRequisition ? { priority_level: values.priority_level } : {}),
 		destination:
-			values.destination ?? PurchaseRequestDestinationEnum.Internal.textValue,
+			values.destination ?? PurchaseRequestDestinationEnum.Administrative.textValue,
 		observations: values.observations.trim(),
 		purchase_request_items: values.purchase_request_items.map((item) =>
 			mapCreateItem(item),
@@ -309,7 +309,7 @@ export const PurchaseRequestModal = ({
 		purchase_request_id: purchaseRequestId,
 		observations: values.observations.trim(),
 		destination_request:
-			values.destination ?? PurchaseRequestDestinationEnum.Internal.textValue,
+			values.destination ?? PurchaseRequestDestinationEnum.Administrative.textValue,
 		...(isRequisition
 			? { priority_level: values.priority_level }
 			: { priority_level: PriorityLevelEnum.None.textValue }),

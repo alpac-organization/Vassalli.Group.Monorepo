@@ -73,7 +73,7 @@ export const PurchaseOrderDetailsModal = ({
 
 	const destinationLabel =
 		purchaseOrder?.purchase_request?.destination ===
-		PurchaseRequestDestinationEnum.ServiceOrder.textValue
+		PurchaseRequestDestinationEnum.Operational.textValue
 			? "Inventario de operaciones"
 			: (Object.values(PurchaseRequestDestinationEnum).find(
 					(d) => d.textValue === purchaseOrder?.purchase_request?.destination,

@@ -10,7 +10,7 @@ import {
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { SelectProductModal } from "@app/modules/product/ui/views/select-product-modal/select-product-modal";
+import { SelectProductModal } from "@app/shared/components/modals/select-product-modal";
 import { useInventoryStocks } from "@app/modules/Inventory/ui/hooks/useInventoryStocks";
 import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
 import {

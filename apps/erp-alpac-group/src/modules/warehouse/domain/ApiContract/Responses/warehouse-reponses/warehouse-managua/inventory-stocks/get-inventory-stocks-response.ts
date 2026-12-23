@@ -5,12 +5,19 @@ import type {
   UnitMeasureInformation,
 } from "@app/shared/interfaces/organization-information/organization-information";
 
+export interface InventoryStockCategoryInformation {
+  category_id?: string;
+  code?: string | null;
+  name?: string | null;
+}
+
 export interface InventoryStockProductInformation {
   product_id: string;
   product_code?: string | null;
   product_name?: string | null;
   description?: string | null;
   product_usage_type?: number | null;
+  category_information?: InventoryStockCategoryInformation | null;
 }
 
 export interface InventoryStockDto {

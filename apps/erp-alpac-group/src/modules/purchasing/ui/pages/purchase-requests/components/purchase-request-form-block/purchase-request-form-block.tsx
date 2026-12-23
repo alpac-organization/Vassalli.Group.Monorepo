@@ -42,7 +42,7 @@ export const PurchaseRequestFormBlock = ({
          ...defaults,
          destination:
             defaults.destination ??
-            PurchaseRequestDestinationEnum.Internal.textValue,
+            PurchaseRequestDestinationEnum.Administrative.textValue,
       },
       mode: "onSubmit",
       reValidateMode: "onChange",
@@ -79,7 +79,7 @@ export const PurchaseRequestFormBlock = ({
             ...values,
             destination:
                values.destination ??
-               PurchaseRequestDestinationEnum.Internal.textValue,
+               PurchaseRequestDestinationEnum.Administrative.textValue,
             purchase_request_items: values.purchase_request_items.map((item, index) => {
                const imagesDirtyField =
                   dirtyItems?.[index]?.images?.images_product_to_changed;

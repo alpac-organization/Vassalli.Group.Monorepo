@@ -16,7 +16,7 @@ const SupplierProductsTab = lazy(() =>
 
 const SelectProductModal = lazy(() =>
   import(
-    "@app/modules/product/ui/views/select-product-modal/select-product-modal"
+    "@app/shared/components/modals/select-product-modal"
   ).then((module) => ({
     default: module.SelectProductModal,
   })),
