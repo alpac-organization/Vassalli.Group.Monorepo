@@ -37,10 +37,14 @@ import {
 import { BranchSelectModal } from "@app/modules/payroll/ui/pages/collaborator-profile/components/working-information/components/branch-select-modal";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { AddDepreciationModal } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal";
+import { AddAllowanceModal } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-allowance-modal/add-allowance-modal";
+import { AllowanceCodeEnum } from "@app/modules/payroll/domain/enums/allowance-enums/allowance.enum";
 import { RoleEnum } from "@app/core/enums/role.enum";
 import { isOffboardedStatus } from "@app/modules/payroll/domain/enums/collaborator-enums/collaborator-status.enum";
 import { Pencil } from "lucide-react";
 import type { DepreciationFormValues } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal.types";
+import type { Allowance } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-allowance-form/add-allowance-form.types";
+import type { CurrencyCode } from "@app/core/enums/currency.enum";
 
 type RestrictedCheckboxField = "isTimeClockExempt" | "doesWorkSaturdays";
 
@@ -109,6 +113,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     currentRole === "Administrator" || currentRole === "Manager";
   const canEditDepreciation =
     currentRole === RoleEnum.ADMINISTRATOR && !isOffboardedStatus(profile?.status);
+  const canEditTravelExpenses = canEditDepreciation;
   const { GetBranchesQuery: branchesQuery } = useCompanies(
     companyId ? { company_id: companyId } : undefined,
   );
@@ -174,6 +179,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
   const {
     handleFieldUpdate,
     handleDepreciationUpdate,
+    handleTravelExpensesUpdate,
     alertInfo,
     setAlertInfo,
     isUpdating,
@@ -194,6 +200,7 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
   const [depreciationModalOpen, setDepreciationModalOpen] = useState(false);
   const [deactivateDepreciationOpen, setDeactivateDepreciationOpen] =
     useState(false);
+  const [travelExpensesModalOpen, setTravelExpensesModalOpen] = useState(false);
   const [selectedCostCenterId, setSelectedCostCenterId] = useState("");
   const [selectedAreaId, setSelectedAreaId] = useState("");
   const [selectedJobPositionId, setSelectedJobPositionId] = useState("");
@@ -354,6 +361,22 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
     if (isSaved) setDeactivateDepreciationOpen(false);
   };
 
+  const savedTravelExpenses = profile?.working_information?.travel_expenses ?? [];
+  const travelExpenseInitialValues: Allowance[] = useMemo(
+    () =>
+      savedTravelExpenses.map((item) => ({
+        type_income_id: item.type_income_id,
+        income_amount: item.amount,
+        currency: (String(item.currency).toUpperCase() === "USD" ? "USD" : "NIO") as CurrencyCode,
+      })),
+    [savedTravelExpenses],
+  );
+
+  const handleSaveTravelExpenses = async (values: Allowance[]) => {
+    const isSaved = await handleTravelExpensesUpdate(values);
+    if (isSaved) setTravelExpensesModalOpen(false);
+  };
+
   return (
     <div className="flex flex-col w-full max-w-full relative min-h-0">
       <AnimatedAlertWrapper open={!!alertInfo}>
@@ -410,6 +433,17 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
         initialValues={depreciationInitialValues}
         onClose={() => setDepreciationModalOpen(false)}
         onSubmit={handleSaveDepreciation}
+      />
+      <AddAllowanceModal
+        isOpen={travelExpensesModalOpen}
+        initialValues={travelExpenseInitialValues}
+        title="Editar viáticos"
+        description="Actualice los montos diarios de viáticos asignados al colaborador"
+        submitLabel="Guardar viáticos"
+        allowEmpty
+        isSubmitting={isUpdating}
+        onClose={() => setTravelExpensesModalOpen(false)}
+        onSubmit={handleSaveTravelExpenses}
       />
       <ConfirmModal
         isOpen={deactivateDepreciationOpen}
@@ -772,6 +806,57 @@ export const WorkManagementSection = ({ profile }: WorkInformationProps) => {
                   className={editableFieldInputClasses}
                 />
               </div>
+            </div>
+
+            <div className="min-w-0 border-t border-slate-200 dark:border-neutral-600 pt-6 sm:pt-8">
+              <div className="flex items-center justify-between gap-4 mb-5">
+                <h3 className="text-[18px]! font-semibold tracking-tight text-slate-800 dark:text-slate-100">
+                  Viáticos asignados
+                </h3>
+                {canEditTravelExpenses && (
+                  <button
+                    type="button"
+                    title="Editar viáticos"
+                    disabled={isUpdating}
+                    onClick={() => setTravelExpensesModalOpen(true)}
+                    className={`${pencilButtonClasses} w-auto! px-3! gap-2 text-[13px] font-medium`}
+                  >
+                    <Pencil size={15} />
+                    <span>Editar viáticos</span>
+                  </button>
+                )}
+              </div>
+
+              {savedTravelExpenses.length === 0 ? (
+                <p className="text-sm text-slate-500 dark:text-slate-400">
+                  Sin viáticos asignados
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                  {savedTravelExpenses.map((expense) => {
+                    const isFixed = expense.income_code === AllowanceCodeEnum.ALW_TRANSPORT_FIXED;
+                    return (
+                      <div key={expense.type_income_id} className="min-w-0 flex flex-col gap-1">
+                        <InputText
+                          label={expense.income_title || expense.income_code}
+                          labelClassName="text-[13px]! sm:text-[14px]! font-medium! text-white! ml-0.5!"
+                          disabled
+                          value={formatCurrency(
+                            Number(expense.amount),
+                            currencyLabelToCode(currencyRawToLabel(expense.currency)),
+                          )}
+                          className={`${baseInputClasses} text-white! dark:text-white!`}
+                        />
+                        {isFixed && (
+                          <span className="text-[11px] text-slate-400 ml-0.5">
+                            Fijo quincenal (no deducible por días)
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           </div>
         </section>

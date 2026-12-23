@@ -31,10 +31,10 @@ export const AddAllowanceModal = (props: AddAllowanceModalProps): React.ReactNod
       <Modal
          isOpen={props.isOpen}
          onClose={handleClose}
-         title="Agregar Viáticos"
+         title={props.title ?? "Agregar Viáticos"}
          variant="form"
          size="3xl"  
-         description="Complete la información de los viáticos"
+         description={props.description ?? "Complete la información de los viáticos"}
       >
          <LazyMotion features={loadFeatures}>
             <div className="flex flex-col gap-5">
@@ -78,6 +78,10 @@ export const AddAllowanceModal = (props: AddAllowanceModalProps): React.ReactNod
                         className="flex flex-col gap-4 sm:gap-5">
 
                         <AddAllowanceForm
+                           initialValues={props.initialValues}
+                           submitLabel={props.submitLabel}
+                           allowEmpty={props.allowEmpty}
+                           isSubmitting={props.isSubmitting}
                            onSubmit={(data) => {
                               props.onSubmit(data.allowances)
                            }}

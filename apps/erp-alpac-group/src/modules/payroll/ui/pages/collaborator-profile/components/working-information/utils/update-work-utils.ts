@@ -6,6 +6,7 @@ import type {
   UpdateWorkingInformationRequest,
 } from "@app/modules/payroll/domain/ApiContract/Requests/collaborator-requests/update-collaborator-request";
 import type { DepreciationFormValues } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-depreciation-modal/add-depreciation-modal.types";
+import type { Allowance } from "@app/modules/payroll/ui/pages/collaborator-index/components/add-allowance-form/add-allowance-form.types";
 
 interface UseUpdateWorkInformationProps {
   companyId?: string;
@@ -159,9 +160,28 @@ export const useUpdateWorkInformation = ({
     });
   };
 
+  const handleTravelExpensesUpdate = async (
+    values: Allowance[],
+  ): Promise<boolean> => {
+    const base = buildBasePayload();
+    if (!base) return false;
+
+    return persist({
+      ...base,
+      working_information: {
+        travel_expenses: values.map((item) => ({
+          type_income_id: item.type_income_id,
+          income_amount: Number(Number(item.income_amount).toFixed(2)),
+          currency: item.currency ?? "NIO",
+        })),
+      },
+    });
+  };
+
   return {
     handleFieldUpdate,
     handleDepreciationUpdate,
+    handleTravelExpensesUpdate,
     alertInfo,
     setAlertInfo,
     isUpdating: UpdateCollaboratorProfileDetails.isPending,

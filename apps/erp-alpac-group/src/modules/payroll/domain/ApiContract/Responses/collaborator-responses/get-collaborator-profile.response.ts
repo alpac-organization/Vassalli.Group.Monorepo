@@ -13,6 +13,14 @@ export interface CollaboratorProfilePersonalInformation {
   department?: string;
 }
 
+export interface AssignedTravelExpenseResponse {
+  type_income_id: string;
+  income_code: string;
+  income_title: string;
+  amount: number;
+  currency: string;
+}
+
 interface CollaboratorProfileWorkingInformation {
   working_information_id?: string;
   daem?: string | null;
@@ -33,6 +41,7 @@ interface CollaboratorProfileWorkingInformation {
   depreciation_monthly_amount?: number | null;
   depreciation_currency?: CurrencyCode | null;
   depreciation_start_date?: string | null;
+  travel_expenses?: AssignedTravelExpenseResponse[];
 }
 
 interface CollaboratorProfileSalaryInformation {

@@ -28,6 +28,11 @@ export interface UpdatePersonalInformationRequest {
   marital_status?: number;
   departament_id?: number;
 }
+export interface UpdateTravelExpenseRequest {
+  type_income_id: string;
+  income_amount: number;
+  currency?: CurrencyCode;
+}
 export interface UpdateWorkingInformationRequest {
   work_email?: string;
   work_phone_number?: string;
@@ -42,6 +47,7 @@ export interface UpdateWorkingInformationRequest {
   depreciation_monthly_amount?: number;
   depreciation_currency?: CurrencyCode;
   depreciation_effective_date?: string;
+  travel_expenses?: UpdateTravelExpenseRequest[];
 }
 // export interface UpdateSalaryInformationRequest {
 //   salary?: number;

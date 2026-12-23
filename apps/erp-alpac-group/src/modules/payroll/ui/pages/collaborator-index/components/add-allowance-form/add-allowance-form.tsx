@@ -1,26 +1,49 @@
-import { useCallback, useMemo } from "react"
-import { Button, Checkbox, InputText } from "@alpac/design-system"
+import { useCallback, useEffect, useMemo } from "react"
+import { Button, Checkbox, Dropdown, InputText } from "@alpac/design-system"
 import { useIncomes } from "@app/modules/payroll/ui/hooks/incomes/useIncomes"
 import { useUserStore } from "@app/shared/stores/useUserStore"
 import { AllowanceCodeEnum } from "@app/modules/payroll/domain/enums/allowance-enums/allowance.enum"
+import { CurrencyCodeOptions, type CurrencyCode } from "@app/core/enums/currency.enum"
 import { formatAmount } from "@app/shared/utils/number.utils"
-import { useForm, useFieldArray } from "react-hook-form"
+import { Controller, useForm, useFieldArray } from "react-hook-form"
 
 import type { IncomesTypesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/incomes-responses/incomes-types.response"
 import type { AddAllowanceFormProps, Allowances, AllowanceTypeOption } from "./add-allowance-form.types";
 
-export const AddAllowanceForm = ({ onSubmit, onCancel }: AddAllowanceFormProps) => {
+export const AddAllowanceForm = ({
+   initialValues,
+   submitLabel = "Agregar Viáticos",
+   allowEmpty = false,
+   isSubmitting = false,
+   onSubmit,
+   onCancel,
+}: AddAllowanceFormProps) => {
 
    const { companyId } = useUserStore();
 
+   const normalizedInitialValues = useMemo(
+      () =>
+         (initialValues ?? []).map((item) => ({
+            type_income_id: item.type_income_id,
+            income_amount: Number(item.income_amount),
+            currency: (item.currency ?? "NIO") as CurrencyCode,
+         })),
+      [initialValues],
+   );
+
    const {
-      control, register, handleSubmit,
+      control, register, handleSubmit, reset,
       formState: { errors, isDirty, isValid }
    } = useForm<Allowances>({
+      mode: "onChange",
       defaultValues: {
-         allowances: []
+         allowances: normalizedInitialValues
       }
    });
+
+   useEffect(() => {
+      reset({ allowances: normalizedInitialValues });
+   }, [normalizedInitialValues, reset]);
 
    const { fields, append, remove } = useFieldArray({
       control,
@@ -30,7 +53,8 @@ export const AddAllowanceForm = ({ onSubmit, onCancel }: AddAllowanceFormProps) 
    const ALLOWANCE_CODES = [
       AllowanceCodeEnum.ALW_MEAL,
       AllowanceCodeEnum.ALW_HOUSING,
-      AllowanceCodeEnum.ALW_TRANSPORT
+      AllowanceCodeEnum.ALW_TRANSPORT,
+      AllowanceCodeEnum.ALW_TRANSPORT_FIXED
    ] as AllowanceCodeEnum[];
 
    const { GetIncomeTypes } = useIncomes({ incomesTypesPayload: { company_id: companyId! } })
@@ -61,7 +85,7 @@ export const AddAllowanceForm = ({ onSubmit, onCancel }: AddAllowanceFormProps) 
    return (
       <div className="flex flex-col gap-4">
 
-         <div className="flex flex-row gap-4">
+         <div className="flex flex-wrap flex-row gap-4">
             {isLoadingIncomeTypes ? (
                Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="flex items-center gap-2">
@@ -87,6 +111,7 @@ export const AddAllowanceForm = ({ onSubmit, onCancel }: AddAllowanceFormProps) 
                               append({
                                  type_income_id: incomeType.id,
                                  income_amount: 0,
+                                 currency: "NIO",
                               })
                            } else {
                               remove(fieldIndex);
@@ -102,37 +127,63 @@ export const AddAllowanceForm = ({ onSubmit, onCancel }: AddAllowanceFormProps) 
          {
             fields.map((field, index) => {
 
-               const label = incomeTypeOptions.find(opt => opt.id === field.type_income_id)?.label;
+               const option = incomeTypeOptions.find(opt => opt.id === field.type_income_id);
+               const label = option?.label;
+               const isFixedTransport = option?.code === AllowanceCodeEnum.ALW_TRANSPORT_FIXED;
 
                return (
-                  <div key={field.id} className="grid grid-cols-1 gap-6">
+                  <div
+                     key={field.id}
+                     className={`grid grid-cols-1 gap-4 ${isFixedTransport ? "sm:grid-cols-3" : ""}`}
+                  >
+                     {isFixedTransport && (
+                        <Controller
+                           name={`allowances.${index}.currency`}
+                           control={control}
+                           render={({ field: currencyField }) => (
+                              <Dropdown
+                                 label="Moneda"
+                                 options={CurrencyCodeOptions}
+                                 placeholder="Seleccione..."
+                                 value={currencyField.value ?? "NIO"}
+                                 onChange={(value) => currencyField.onChange(value)}
+                                 appearance="dark"
+                                 labelClassName="text-black! dark:text-white!"
+                                 valueClassName="text-black! dark:text-white!"
+                                 className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!"
+                              />
+                           )}
+                        />
+                     )}
 
-                     <InputText
-                        label={`Monto C$: ${label}`}
-                        type="text"
-                        inputMode="decimal"
-                        placeholder="0.00"
-                        className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!"
-                        labelClassName="text-black! dark:text-white!"
-                        {...register(`allowances.${index}.income_amount`, {
-                           required: false,
-                           onChange: (evt) => {
-                              evt.target.value = formatAmount(evt.target.value, 5, 2);
-                           },
-                           setValueAs: (value: any) => {
-                              const stringValue = typeof value === "string" ? value : String(value || "");
-                              const trimmed = stringValue.trim();
-                              return trimmed ? parseFloat(trimmed.replace(/,/g, "")) : 0;
-                           },
-                           validate: (value?: number) =>
-                              (value !== undefined && value > 0) ||
-                              "El salario debe ser mayor a 0",
-                        })}
-                        error={
-                           errors.allowances?.[index]?.income_amount &&
-                           errors.allowances?.[index]?.income_amount?.message
-                        }
-                     />
+                     <div className={isFixedTransport ? "sm:col-span-2" : ""}>
+                        <InputText
+                           label={isFixedTransport ? `Monto fijo quincenal: ${label}` : `Monto C$: ${label}`}
+                           type="text"
+                           inputMode="decimal"
+                           placeholder="0.00"
+                           className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!"
+                           labelClassName="text-black! dark:text-white!"
+                           {...register(`allowances.${index}.income_amount`, {
+                              required: false,
+                              onChange: (evt) => {
+                                 evt.target.value = formatAmount(evt.target.value, 6, 2);
+                              },
+                              setValueAs: (value: any) => {
+                                 const stringValue = typeof value === "string" ? value : String(value || "");
+                                 const trimmed = stringValue.trim();
+                                 return trimmed ? parseFloat(trimmed.replace(/,/g, "")) : 0;
+                              },
+                              validate: (value?: number) =>
+                                 (value !== undefined && value > 0) ||
+                                 "El monto debe ser mayor a 0",
+                           })}
+                           error={
+                              errors.allowances?.[index]?.income_amount &&
+                              errors.allowances?.[index]?.income_amount?.message
+                           }
+                        />
+                     </div>
                   </div>
                );
             })
@@ -151,9 +202,9 @@ export const AddAllowanceForm = ({ onSubmit, onCancel }: AddAllowanceFormProps) 
             <Button
                type="button"
                size="giant"
-               label="Agregar Viáticos"
-               disabled={!isDirty || !isValid}
-               isLoading={false}
+               label={submitLabel}
+               disabled={isSubmitting || !isValid || (!allowEmpty && (!isDirty || fields.length === 0)) || (allowEmpty && !isDirty)}
+               isLoading={isSubmitting}
                onClick={handleSubmit(handleSubmitAllowance)}
                className="w-full min-w-0 shrink-0 text-[15px]! rounded-md! bg-alpac-primary-500 text-white! disabled:opacity-60! disabled:cursor-not-allowed! sm:w-auto!"
             />
