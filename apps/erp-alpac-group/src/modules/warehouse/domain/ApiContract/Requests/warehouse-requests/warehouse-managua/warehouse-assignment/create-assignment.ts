@@ -3,6 +3,8 @@ import type { BaseRequest } from "@app/shared/interfaces/base-request/base-reque
 export interface CreateAssignmentCollaboratorBody {
   collaborator_id: string;
   role: number | string;
+  assignment_collaborator_id?: string;
+  is_deleted?: boolean;
 }
 
 export interface CreateAssignmentOutsourcedCrewBody {

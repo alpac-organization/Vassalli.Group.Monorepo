@@ -1,11 +1,15 @@
-import { Fragment, useMemo, useState } from "react";
-import { Badges, Button, Modal } from "@alpac/design-system";
+import { Fragment, useCallback, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Badges, Button, Dropdown, InputText, Modal, Textarea } from "@alpac/design-system";
+import { warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
 import dayjs from "dayjs";
 import {
+  AlertTriangle,
   Calendar,
   ChevronDown,
   FileText,
   Package,
+  Pencil,
   Send,
   UserRound,
   Wrench,
@@ -14,6 +18,8 @@ import {
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
+import { useEquipment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useEquipment";
 import { useWarehouseAssignment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useAssignment";
 import { useOperationalOrders } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useOperationalOrders";
 import type {
@@ -31,6 +37,8 @@ import {
   getAssignmentStatusBadgeProps,
 } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+import { MerchandiseEditForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
+import type { MerchandiseChanges } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
 
 interface AssignmentDetailModalProps {
   isOpen: boolean;
@@ -115,10 +123,495 @@ function MerchandiseCard({
 function MerchandiseDetailPanel({
   item,
   index,
+  isEditing,
+  onEdit,
+  onSave,
+  onCancel,
+  isSaving,
+  warehouses,
+  equipments,
 }: {
   item: AssignmentMerchandiseDetailsDto;
   index: number;
+  isEditing: boolean;
+  onEdit: () => void;
+  onSave: (changes: {
+    merchandise_id?: string | null;
+    merchandise_presentation_id?: string | null;
+    merchandise_type?: number | null;
+    quantity?: number | null;
+    weight?: number | null;
+    package_count?: number | null;
+    merchandise_description?: string | null;
+    observations?: string | null;
+    warehouse_id?: string | null;
+    equipment_id?: string | null;
+    has_outsourced_crew?: boolean;
+    has_outsourced_machinery?: boolean;
+    outsourced_crews?: { name?: string | null; identification_number?: string | null }[];
+    outsourced_machineries?: { type?: number | null; supplier?: string | null; chasis?: string | null }[];
+    is_deleted?: boolean;
+  }) => Promise<void>;
+  onCancel: () => void;
+  isSaving: boolean;
+  warehouses: any[];
+  equipments: any[];
 }) {
+  const [quantity, setQuantity] = useState(
+    item.quantity != null ? String(item.quantity) : "",
+  );
+  const [weight, setWeight] = useState(
+    item.weight != null ? String(item.weight) : "",
+  );
+  const [packageCount, setPackageCount] = useState(
+    item.package_count != null ? String(item.package_count) : "",
+  );
+  const [description, setDescription] = useState(
+    item.merchandise_description || "",
+  );
+  const [observations, setObservations] = useState(item.observations || "");
+  const [warehouseId, setWarehouseId] = useState(
+    item.warehouse?.warehouse_id || "",
+  );
+  const [equipmentId, setEquipmentId] = useState(
+    item.equipment?.equipment_id || "",
+  );
+  const parseAdditional = (raw?: string | null) => {
+    try {
+      const parsed = raw ? JSON.parse(raw) : null;
+      const res = parsed?.outsourced_resource?.[0] ?? {};
+      return {
+        crews: (res.outsourced_crews ?? []).map((c: any) => ({
+          name: c.name ?? "",
+          identification_number: c.identification_number ?? "",
+        })),
+        machineries: (res.outsourced_machineries ?? []).map((m: any) => ({
+          type: m.type != null ? String(m.type) : "",
+          supplier: m.supplier ?? "",
+          chasis: m.chasis ?? "",
+        })),
+      };
+    } catch {
+      return { crews: [], machineries: [] };
+    }
+  };
+  const initialOutsourced = parseAdditional(
+    item.additional_data_assignment_merchandise,
+  );
+  const [hasOutsourcedCrew, setHasOutsourcedCrew] = useState(
+    item.has_outsourced_crew || initialOutsourced.crews.length > 0,
+  );
+  const [outsourcedCrews, setOutsourcedCrews] = useState<
+    { name: string; identification_number: string }[]
+  >(initialOutsourced.crews);
+  const [hasOutsourcedMachinery, setHasOutsourcedMachinery] = useState(
+    item.has_outsourced_machinery || initialOutsourced.machineries.length > 0,
+  );
+  const [outsourcedMachineries, setOutsourcedMachineries] = useState<
+    { type: string; supplier: string; chasis: string }[]
+  >(initialOutsourced.machineries);
+  const [merchandiseId, setMerchandiseId] = useState(
+    item.merchandise_id || "",
+  );
+  const [presentationId, setPresentationId] = useState(
+    item.merchandise_presentation_id || "",
+  );
+  const [merchandiseType, setMerchandiseType] = useState(
+    item.merchandise_type != null ? String(item.merchandise_type) : "1",
+  );
+  const [saving, setSaving] = useState(false);
+
+  const { companyId, moduleCode } = useUserStore();
+  const merchandisesQuery = useQuery<any[], any>({
+    queryKey: ["warehouse-merchandises", companyId, moduleCode],
+    queryFn: () =>
+      warehouseHttpHandler.get<any[]>(
+        `/companies/${companyId}/modules/${moduleCode}/merchandises`,
+      ),
+    enabled: Boolean(companyId && moduleCode),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+  const merchandises = merchandisesQuery.data ?? [];
+
+  const presentationsQuery = useQuery<any[], any>({
+    queryKey: ["warehouse-presentations", companyId, moduleCode, merchandiseId],
+    queryFn: () =>
+      warehouseHttpHandler.get<any[]>(
+        `/companies/${companyId}/modules/${moduleCode}/merchandises/${merchandiseId}/presentations`,
+      ),
+    enabled: Boolean(companyId && moduleCode && merchandiseId),
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
+  const presentations = presentationsQuery.data ?? [];
+
+  const inputClass =
+    "w-full! rounded-md! text-[13px]! text-slate-800 dark:text-white! dark:bg-[#272b34]! dark:border-slate-600!";
+
+  const handleSave = async (isDeleted = false) => {
+    setSaving(true);
+    try {
+      await onSave({
+        merchandise_id: merchandiseId || null,
+        merchandise_presentation_id: presentationId || null,
+        merchandise_type: merchandiseType ? Number(merchandiseType) : null,
+        quantity: quantity ? Number(quantity) : null,
+        weight: weight ? Number(weight) : null,
+        package_count: packageCount ? Number(packageCount) : null,
+        merchandise_description: description.trim() || null,
+        observations: observations.trim() || null,
+        warehouse_id: warehouseId || null,
+        equipment_id: equipmentId || null,
+        has_outsourced_crew: hasOutsourcedCrew,
+        has_outsourced_machinery: hasOutsourcedMachinery,
+        outsourced_crews: hasOutsourcedCrew
+          ? outsourcedCrews.map((c) => ({
+              name: c.name || null,
+              identification_number: c.identification_number || null,
+            }))
+          : [],
+        outsourced_machineries: hasOutsourcedMachinery
+          ? outsourcedMachineries.map((m) => ({
+              type: m.type ? Number(m.type) : null,
+              supplier: m.supplier || null,
+              chasis: m.chasis || null,
+            }))
+          : [],
+        is_deleted: isDeleted,
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (isEditing) {
+    return (
+      <div
+        className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
+          index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
+        } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
+          index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
+        } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
+      >
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Dropdown
+            label="Mercadería"
+            appearance="dark"
+            placeholder="Seleccionar"
+            options={merchandises.map((m: any) => ({
+              value: m.merchandise_id,
+              label: m.name,
+            }))}
+            value={merchandiseId || undefined}
+            onChange={(v) => {
+              const val = v != null ? String(v) : "";
+              setMerchandiseId(val);
+              setPresentationId("");
+             
+            }}
+            className={inputClass}
+          />
+          <Dropdown
+            label="Presentación"
+            appearance="dark"
+            placeholder="Sin presentación"
+            options={[
+              { value: "", label: "Sin presentación" },
+              ...presentations.map((p: any) => ({
+                value: p.merchandise_presentation_id,
+                label: p.name,
+              })),
+            ]}
+            value={presentationId || undefined}
+            onChange={(v) => {
+              setPresentationId(v != null ? String(v) : "");
+             
+            }}
+            className={inputClass}
+          />
+          <Dropdown
+            label="Tipo"
+            appearance="dark"
+            options={[
+              { value: "1", label: "Bulk" },
+              { value: "2", label: "Armed" },
+            ]}
+            value={merchandiseType}
+            onChange={(v) => {
+              setMerchandiseType(v != null ? String(v) : "1");
+             
+            }}
+            className={inputClass}
+          />
+          <InputText
+            label="Cantidad"
+            value={quantity}
+            onChange={(e) => { setQuantity(e.target.value); }}
+            className={inputClass}
+          />
+          <InputText
+            label="Peso"
+            value={weight}
+            onChange={(e) => { setWeight(e.target.value); }}
+            className={inputClass}
+          />
+          <InputText
+            label="Bultos"
+            value={packageCount}
+            onChange={(e) => { setPackageCount(e.target.value); }}
+            className={inputClass}
+          />
+          <Dropdown
+            label="Bodega"
+            appearance="dark"
+            placeholder="Sin bodega"
+            options={[
+              { value: "", label: "Sin bodega" },
+              ...warehouses.map((w: any) => ({
+                value: w.warehouse_id,
+                label: w.code || w.warehouse_id,
+              })),
+            ]}
+            value={warehouseId || undefined}
+            onChange={(v) => { setWarehouseId(v != null ? String(v) : ""); }}
+            className={inputClass}
+          />
+          <Dropdown
+            label="Equipo"
+            appearance="dark"
+            placeholder="Sin equipo"
+            options={[
+              { value: "", label: "Sin equipo" },
+              ...equipments.map((e: any) => ({
+                value: e.equipment_id,
+                label: e.code || e.license_plate || e.equipment_id,
+              })),
+            ]}
+            value={equipmentId || undefined}
+            onChange={(v) => { setEquipmentId(v != null ? String(v) : ""); }}
+            className={inputClass}
+          />
+        </div>
+        <div className="mt-3">
+          <InputText
+            label="Descripción"
+            value={description}
+            onChange={(e) => { setDescription(e.target.value); }}
+            className={inputClass}
+          />
+        </div>
+        <div className="mt-3">
+          <Textarea
+            label="Observaciones"
+            value={observations}
+            onChange={(e) => { setObservations(e.target.value); }}
+            className={inputClass}
+          />
+        </div>
+
+        <div className="mt-3 flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={hasOutsourcedCrew}
+            onChange={(e) => {
+              setHasOutsourcedCrew(e.target.checked);
+              if (e.target.checked && outsourcedCrews.length === 0) {
+                setOutsourcedCrews([{ name: "", identification_number: "" }]);
+              }
+              if (!e.target.checked) setOutsourcedCrews([]);
+             
+            }}
+          />
+          <span className="text-xs text-slate-600 dark:text-slate-300">
+            Cuadrilla tercerizada
+          </span>
+        </div>
+        {hasOutsourcedCrew && (
+          <div className="mt-2 flex flex-col gap-2">
+            {outsourcedCrews.map((c, i) => (
+              <div key={i} className="flex gap-2">
+                <InputText
+                  placeholder="Nombre"
+                  value={c.name}
+                  onChange={(e) => {
+                    const next = [...outsourcedCrews];
+                    next[i] = { ...next[i], name: e.target.value };
+                    setOutsourcedCrews(next);
+                   
+                  }}
+                  className={inputClass}
+                />
+                <InputText
+                  placeholder="Identificación"
+                  value={c.identification_number}
+                  onChange={(e) => {
+                    const next = [...outsourcedCrews];
+                    next[i] = { ...next[i], identification_number: e.target.value };
+                    setOutsourcedCrews(next);
+                   
+                  }}
+                  className={inputClass}
+                />
+                <Button
+                  type="button"
+                  size="small"
+                  label="×"
+                  onClick={() => {
+                    const next = outsourcedCrews.filter((_, idx) => idx !== i);
+                    setOutsourcedCrews(next);
+                    if (next.length === 0) setHasOutsourcedCrew(false);
+                   
+                  }}
+                  className="text-[12px]! rounded-md! bg-red-500 text-white!"
+                />
+              </div>
+            ))}
+            <Button
+              type="button"
+              size="small"
+              label="+ Agregar cuadrilla"
+              onClick={() =>
+                setOutsourcedCrews([
+                  ...outsourcedCrews,
+                  { name: "", identification_number: "" },
+                ])
+              }
+              className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white! w-fit!"
+            />
+          </div>
+        )}
+
+        <div className="mt-3 flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={hasOutsourcedMachinery}
+            onChange={(e) => {
+              setHasOutsourcedMachinery(e.target.checked);
+              if (e.target.checked && outsourcedMachineries.length === 0) {
+                setOutsourcedMachineries([{ type: "1", supplier: "", chasis: "" }]);
+              }
+              if (!e.target.checked) setOutsourcedMachineries([]);
+             
+            }}
+          />
+          <span className="text-xs text-slate-600 dark:text-slate-300">
+            Maquinaria tercerizada
+          </span>
+        </div>
+        {hasOutsourcedMachinery && (
+          <div className="mt-2 flex flex-col gap-2">
+            {outsourcedMachineries.map((m, i) => (
+              <div key={i} className="flex flex-col gap-2 rounded-md border border-slate-200 p-2 dark:border-slate-700">
+                <Dropdown
+                  label="Tipo"
+                  appearance="dark"
+                  options={[
+                    { value: "1", label: "Montacargas" },
+                    { value: "2", label: "Cargadora frontal" },
+                    { value: "3", label: "Camión" },
+                    { value: "4", label: "Camioneta" },
+                    { value: "5", label: "Transportador" },
+                    { value: "6", label: "Desbrozadora" },
+                    { value: "7", label: "Generador" },
+                    { value: "8", label: "Hidrolavadora" },
+                    { value: "9", label: "Sopladora" },
+                    { value: "10", label: "Motobomba" },
+                  ]}
+                  value={m.type || "1"}
+                  onChange={(v) => {
+                    const next = [...outsourcedMachineries];
+                    next[i] = { ...next[i], type: v != null ? String(v) : "1" };
+                    setOutsourcedMachineries(next);
+                   
+                  }}
+                  className={inputClass}
+                />
+                <InputText
+                  placeholder="Proveedor"
+                  value={m.supplier}
+                  onChange={(e) => {
+                    const next = [...outsourcedMachineries];
+                    next[i] = { ...next[i], supplier: e.target.value };
+                    setOutsourcedMachineries(next);
+                   
+                  }}
+                  className={inputClass}
+                />
+                <InputText
+                  placeholder="Chasis"
+                  value={m.chasis}
+                  onChange={(e) => {
+                    const next = [...outsourcedMachineries];
+                    next[i] = { ...next[i], chasis: e.target.value };
+                    setOutsourcedMachineries(next);
+                   
+                  }}
+                  className={inputClass}
+                />
+                <Button
+                  type="button"
+                  size="small"
+                  label="×"
+                  onClick={() => {
+                    const next = outsourcedMachineries.filter((_, idx) => idx !== i);
+                    setOutsourcedMachineries(next);
+                    if (next.length === 0) setHasOutsourcedMachinery(false);
+                   
+                  }}
+                  className="text-[12px]! rounded-md! bg-red-500 text-white!"
+                />
+              </div>
+            ))}
+            <Button
+              type="button"
+              size="small"
+              label="+ Agregar maquinaria"
+              onClick={() =>
+                setOutsourcedMachineries([
+                  ...outsourcedMachineries,
+                  { type: "1", supplier: "", chasis: "" },
+                ])
+              }
+              className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white! w-fit!"
+            />
+          </div>
+        )}
+
+        <div className="mt-3 flex justify-between gap-2">
+          <Button
+            type="button"
+            size="small"
+            label="Eliminar mercadería"
+            onClick={() => void handleSave(true)}
+            disabled={saving || isSaving}
+            className="text-[12px]! rounded-md! bg-red-500 text-white!"
+          />
+          <div className="flex gap-2">
+            <Button
+              type="button"
+              size="small"
+              label="Cancelar"
+              onClick={onCancel}
+              disabled={saving || isSaving}
+              className="text-[12px]! rounded-md! bg-slate-500 text-white!"
+            />
+            <Button
+              type="button"
+              size="small"
+              label={saving || isSaving ? "Guardando..." : "Guardar"}
+              onClick={() => void handleSave(false)}
+              disabled={saving || isSaving}
+              className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!"
+            />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const val = (v: unknown) => (v == null || v === "" ? "—" : String(v));
 
   return (
@@ -130,6 +623,7 @@ function MerchandiseDetailPanel({
       } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
     >
       <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
+
         <div className="flex flex-col">
           <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
             Tipo
@@ -272,6 +766,21 @@ function MerchandiseDetailPanel({
           {item.observations}
         </p>
       )}
+
+      {(item.status === "Pending" ||
+        item.status === 1 ||
+        item.status === "1") && (
+        <div className="mt-3 flex justify-end">
+          <Button
+            type="button"
+            size="small"
+            label="Editar"
+            icon={<Pencil size={14} />}
+            onClick={onEdit}
+            className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!"
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -319,6 +828,30 @@ export function AssignmentDetailModal({
 
   const [isDocumentNumberVisible, setIsDocumentNumberVisible] = useState(true);
   const [openMerchandiseId, setOpenMerchandiseId] = useState<string | null>(null);
+  const [editingMerchandiseId, setEditingMerchandiseId] = useState<string | null>(
+    null,
+  );
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+  const handleEditDirtyChange = useCallback((dirty: boolean) => {
+    void dirty;
+  }, []);
+
+  const { UpdateAssignment } = useWarehouseAssignment();
+
+  const { GetWarehouses } = useWarehouse({
+    getWarehousesPayload:
+      companyId && moduleCode
+        ? { company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }
+        : undefined,
+  });
+  const warehouses = GetWarehouses.data?.data ?? [];
+
+  const { GetEquipments } = useEquipment(
+    companyId && moduleCode
+      ? { company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }
+      : null,
+  );
+  const equipments = GetEquipments.data?.data ?? [];
 
   const statusBadge = detail
     ? getAssignmentStatusBadgeProps(detail.status)
@@ -348,28 +881,37 @@ export function AssignmentDetailModal({
       isOpen={isOpen && Boolean(assignmentId)}
       onClose={onClose}
       variant="default"
-      size="7xl"
+      size="5xl"      // dejalo asi, no lo cambies
       title={
-        <div className="flex items-center gap-3 min-w-0">
-          <span className="truncate">Detalle de Asignación y Orden Operativa</span>
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-wrap sm:flex-nowrap">
+          <span className="truncate min-w-0">Detalle de Asignación y Orden Operativa</span>
           {statusBadge && (
             <Badges
               label={statusBadge.label}
               color="transparent"
-              className={`${statusBadge.className} w-fit! px-2.5! py-0.5! text-xs font-semibold`}
+              className={`${statusBadge.className} w-fit! shrink-0 px-2.5! py-0.5! text-xs font-semibold`}
             />
           )}
           {detail?.is_alerted && (
-            <Badges
-              label="Mercadería alertada"
-              color="danger"
-              className="bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/40 dark:text-red-200 dark:border-red-800 w-fit! px-2.5! py-0.5! text-xs font-semibold"
-            />
+            <>
+              <span className="sm:hidden inline-flex shrink-0" title="Mercadería alertada">
+                <AlertTriangle size={16} className="text-red-600 dark:text-red-400 shrink-0" />
+              </span>
+              <span className="hidden sm:inline-flex">
+                <Badges
+                  label="Mercadería alertada"
+                  color="danger"
+                  className="bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/40 dark:text-red-200 dark:border-red-800 w-fit! shrink-0 px-2.5! py-0.5! text-xs font-semibold"
+                />
+              </span>
+            </>
           )}
           {!isDocumentNumberVisible && detail?.document_number ? (
-            <span className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-300 whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-300 min-w-0 shrink">
               <FileText size={14} className="shrink-0" />
-              <span className="truncate max-w-[220px]">{detail.document_number}</span>
+              <span className="max-w-full break-all sm:truncate sm:max-w-[12rem] md:max-w-[16rem] sm:break-normal">
+                {detail.document_number}
+              </span>
             </span>
           ) : null}
         </div>
@@ -454,7 +996,86 @@ export function AssignmentDetailModal({
                                 }
                               />
                               {isOpen && (
-                                <MerchandiseDetailPanel item={item} index={index} />
+                                editingMerchandiseId ===
+                                item.assignment_merchandise_id ? (
+                                  <div
+                                    className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
+                                      index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
+                                    } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
+                                      index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
+                                    } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
+                                  >
+                                    <MerchandiseEditForm
+                                      item={item}
+                                      warehouses={warehouses}
+                                      equipments={equipments}
+                                      isSaving={isSavingEdit}
+                                      onDirtyChange={handleEditDirtyChange}
+                                      onCancel={() => setEditingMerchandiseId(null)}
+                                      onSave={async (changes: MerchandiseChanges) => {
+                                        if (!operationalOrderId || !assignmentId) return;
+                                        setIsSavingEdit(true);
+                                        try {
+                                          await UpdateAssignment.mutateAsync({
+                                            company_id: companyId ?? "",
+                                            module_code: moduleCode ?? "",
+                                            operational_order_id: operationalOrderId,
+                                            assignment_id: assignmentId,
+                                            merchandises: [
+                                              {
+                                                assignment_merchandise_id:
+                                                  item.assignment_merchandise_id,
+                                                merchandise_id:
+                                                  changes.merchandise_id ?? item.merchandise_id,
+                                                merchandise_presentation_id:
+                                                  changes.merchandise_presentation_id ??
+                                                  item.merchandise_presentation_id,
+                                                merchandise_type:
+                                                  changes.merchandise_type ??
+                                                  (item.merchandise_type != null
+                                                    ? Number(item.merchandise_type)
+                                                    : null),
+                                                quantity: changes.quantity,
+                                                weight: changes.weight,
+                                                package_count: changes.package_count,
+                                                merchandise_description:
+                                                  changes.merchandise_description,
+                                                observations: changes.observations,
+                                                warehouse_id: changes.warehouse_id,
+                                                equipment_id: changes.equipment_id,
+                                                collaborators: changes.collaborators,
+                                                has_outsourced_crew: changes.has_outsourced_crew,
+                                                has_outsourced_machinery: changes.has_outsourced_machinery,
+                                                outsourced_crews: changes.outsourced_crews,
+                                                outsourced_machineries: changes.outsourced_machineries,
+                                                is_deleted: changes.is_deleted ?? false,
+                                              },
+                                            ],
+                                          });
+                                          setEditingMerchandiseId(null);
+                                        } finally {
+                                          setIsSavingEdit(false);
+                                        }
+                                      }}
+                                    />
+                                  </div>
+                                ) : (
+                                  <MerchandiseDetailPanel
+                                    item={item}
+                                    index={index}
+                                    isEditing={false}
+                                    onEdit={() =>
+                                      setEditingMerchandiseId(
+                                        item.assignment_merchandise_id,
+                                      )
+                                    }
+                                    onSave={async () => {}}
+                                    onCancel={() => setEditingMerchandiseId(null)}
+                                    isSaving={isSavingEdit}
+                                    warehouses={warehouses}
+                                    equipments={equipments}
+                                  />
+                                )
                               )}
                             </Fragment>
                           );
