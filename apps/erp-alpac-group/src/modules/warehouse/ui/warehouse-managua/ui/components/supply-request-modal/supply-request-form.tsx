@@ -50,8 +50,21 @@ function isLubricantCategoryStock(stock?: InventoryStockDto): boolean {
   return normalized.includes("lubricante");
 }
 
+function isSparePartCategoryStock(stock?: InventoryStockDto): boolean {
+  const normalized = normalizeCategoryText(stock);
+  return (
+    normalized.includes("repuesto") ||
+    normalized.includes("spare") ||
+    normalized.includes("refaccion")
+  );
+}
+
 function isEquipmentEligibleStock(stock?: InventoryStockDto): boolean {
-  return isFuelCategoryStock(stock) || isLubricantCategoryStock(stock);
+  return (
+    isFuelCategoryStock(stock) ||
+    isLubricantCategoryStock(stock) ||
+    isSparePartCategoryStock(stock)
+  );
 }
 
 const fieldLabelClassName = "text-black! dark:text-white!";
@@ -68,7 +81,13 @@ export interface SupplyRequestFormProps {
   showCustomer?: boolean;
   showDuca?: boolean;
   onSubmit: (payload: {
-    items: { product_stock_id: string; amount: number; equipment_id?: string }[];
+    items: {
+      product_stock_id: string;
+      amount: number;
+      equipment_id?: string;
+      mileage_km?: number;
+      engine_hours?: number;
+    }[];
     justification: string;
     warehouse_id?: string;
     reason_use?: ReasonUse;
@@ -82,6 +101,8 @@ interface SupplyRequestFormItemValue {
   product_stock_id: string;
   amount: string;
   equipment_id: string;
+  mileage_km: string;
+  engine_hours: string;
 }
 
 interface SupplyRequestFormValues {
@@ -184,13 +205,20 @@ export function SupplyRequestForm({
 
     const existingByStock = new Map<
       string,
-      { amount: string; equipment_id: string }
+      {
+        amount: string;
+        equipment_id: string;
+        mileage_km: string;
+        engine_hours: string;
+      }
     >();
     (watchedItems ?? []).forEach((item) => {
       if (item.product_stock_id) {
         existingByStock.set(item.product_stock_id, {
           amount: String(item.amount ?? ""),
           equipment_id: item.equipment_id ?? "",
+          mileage_km: String(item.mileage_km ?? ""),
+          engine_hours: String(item.engine_hours ?? ""),
         });
       }
     });
@@ -199,12 +227,15 @@ export function SupplyRequestForm({
     const nextItems: SupplyRequestFormItemValue[] = chosenStocks.map((stock) => {
       nextMap[stock.product_stock_id] = stock;
       const existing = existingByStock.get(stock.product_stock_id);
+      const isFuel = isFuelCategoryStock(stock);
       return {
         product_stock_id: stock.product_stock_id,
         amount: existing?.amount ?? "",
         equipment_id: isEquipmentEligibleStock(stock)
           ? existing?.equipment_id ?? ""
           : "",
+        mileage_km: isFuel ? existing?.mileage_km ?? "" : "",
+        engine_hours: isFuel ? existing?.engine_hours ?? "" : "",
       };
     });
 
@@ -259,12 +290,32 @@ export function SupplyRequestForm({
       .map((item) => {
         const stock = selectedStockMap[item.product_stock_id];
         const eligible = showEquipment && isEquipmentEligibleStock(stock);
+        const isFuel = isFuelCategoryStock(stock);
+        const equipment = item.equipment_id
+          ? selectedEquipmentMap[item.equipment_id]
+          : undefined;
+        const parsedMileage =
+          isFuel && equipment?.tracks_odometer && item.mileage_km !== ""
+            ? Number(item.mileage_km)
+            : undefined;
+        const parsedEngineHours =
+          isFuel && equipment?.tracks_hourmeter && item.engine_hours !== ""
+            ? Number(item.engine_hours)
+            : undefined;
         return {
           product_stock_id: item.product_stock_id.trim(),
           amount: Number(item.amount),
           equipment_id:
             eligible && item.equipment_id?.trim()
               ? item.equipment_id.trim()
+              : undefined,
+          mileage_km:
+            parsedMileage !== undefined && Number.isFinite(parsedMileage)
+              ? parsedMileage
+              : undefined,
+          engine_hours:
+            parsedEngineHours !== undefined && Number.isFinite(parsedEngineHours)
+              ? parsedEngineHours
               : undefined,
         };
       })
@@ -524,12 +575,14 @@ export function SupplyRequestForm({
                 selectedStock?.unit_measure_information?.symbol?.trim() ||
                 undefined;
 
+              const isFuelItem = isFuelCategoryStock(selectedStock);
+              const isSparePartItem = isSparePartCategoryStock(selectedStock);
               const itemCanHaveEquipment =
                 showEquipment && isEquipmentEligibleStock(selectedStock);
               const itemRequiresEquipment =
                 itemCanHaveEquipment &&
-                watchedReasonUse === "Operation" &&
-                isFuelCategoryStock(selectedStock);
+                (isFuelItem ||
+                  (watchedReasonUse === "Operation" && isSparePartItem));
 
               const currentEquipmentId = currentItem?.equipment_id ?? "";
               const currentEquipment = currentEquipmentId
@@ -606,7 +659,9 @@ export function SupplyRequestForm({
                           validate: (value) =>
                             !itemRequiresEquipment ||
                             Boolean(value?.trim()) ||
-                            "Seleccione el equipo operativo para este combustible",
+                            (isFuelItem
+                              ? "Seleccione el equipo operativo para este combustible"
+                              : "Seleccione el equipo operativo para este repuesto"),
                         }}
                         render={({ field: equipmentField }) => (
                           <div className="flex flex-col gap-1">
@@ -650,6 +705,8 @@ export function SupplyRequestForm({
                                   label=""
                                   onClick={() => {
                                     equipmentField.onChange("");
+                                    setValue(`items.${index}.mileage_km`, "");
+                                    setValue(`items.${index}.engine_hours`, "");
                                   }}
                                   className="h-12! w-12! shrink-0 rounded-md! bg-slate-500! text-white! hover:bg-rose-600! dark:bg-slate-700!"
                                 />
@@ -677,14 +734,86 @@ export function SupplyRequestForm({
                   </div>
 
                   {itemCanHaveEquipment && currentEquipment ? (
-                    <SelectedEquipmentInfoCard
-                      equipment={currentEquipment}
-                      requestedLiters={
-                        isFuelCategoryStock(selectedStock)
-                          ? requestedAmount
-                          : undefined
-                      }
-                    />
+                    <>
+                      <SelectedEquipmentInfoCard
+                        equipment={currentEquipment}
+                        requestedLiters={isFuelItem ? requestedAmount : undefined}
+                      />
+
+                      {isFuelItem &&
+                      (currentEquipment.tracks_odometer ||
+                        currentEquipment.tracks_hourmeter) ? (
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                          {currentEquipment.tracks_odometer ? (
+                            <InputText
+                              label="Kilometraje"
+                              isRequired
+                              type="number"
+                              step="any"
+                              inputMode="decimal"
+                              min={0}
+                              placeholder="Ej: 45210.50"
+                              suffix="km"
+                              suffixClassName="text-slate-400 text-xs"
+                              className={inputFieldClassName}
+                              labelClassName={fieldLabelClassName}
+                              {...register(`items.${index}.mileage_km`, {
+                                required:
+                                  "El kilometraje es obligatorio para este equipo",
+                                min: {
+                                  value: 0,
+                                  message:
+                                    "El kilometraje debe ser mayor o igual a 0",
+                                },
+                                validate: (value) =>
+                                  validateMaxDecimalPlaces(
+                                    value,
+                                    2,
+                                    "El kilometraje admite máximo 2 decimales",
+                                  ),
+                              })}
+                              error={errors.items?.[index]?.mileage_km?.message}
+                              disabled={isSubmitting}
+                            />
+                          ) : null}
+
+                          {currentEquipment.tracks_hourmeter ? (
+                            <InputText
+                              label="Horas motor (horómetro)"
+                              isRequired
+                              type="number"
+                              step="any"
+                              inputMode="decimal"
+                              min={0}
+                              placeholder="Ej: 1234.50"
+                              suffix="hrs"
+                              suffixClassName="text-slate-400 text-xs"
+                              className={inputFieldClassName}
+                              labelClassName={fieldLabelClassName}
+                              {...register(`items.${index}.engine_hours`, {
+                                required:
+                                  "El horómetro es obligatorio para este equipo",
+                                min: {
+                                  value: 0,
+                                  message:
+                                    "El horómetro debe ser mayor o igual a 0",
+                                },
+                                validate: (value) =>
+                                  validateMaxDecimalPlaces(
+                                    value,
+                                    2,
+                                    "El horómetro admite máximo 2 decimales",
+                                  ),
+                              })}
+                              error={
+                                errors.items?.[index]?.engine_hours?.message
+                              }
+                              disabled={isSubmitting}
+                            />
+                          ) : null}
+                        </div>
+                      ) : null}
+                    </>
                   ) : null}
                 </div>
               );
@@ -722,7 +851,9 @@ export function SupplyRequestForm({
           description={
             activeModalOnlyCombustible
               ? "Busca y selecciona el equipo operativo para este combustible."
-              : "Busca y selecciona el equipo para este lubricante (opcional)."
+              : isSparePartCategoryStock(activeEquipmentStock)
+                ? "Busca y selecciona el equipo operativo para este repuesto."
+                : "Busca y selecciona el equipo para este lubricante (opcional)."
           }
           tableTitle="Equipos disponibles"
           onSelect={(items) => {
@@ -738,7 +869,17 @@ export function SupplyRequestForm({
                 chosen.equipment_id,
                 { shouldDirty: true },
               );
-              clearErrors(`items.${activeEquipmentItemIndex}.equipment_id`);
+              if (!chosen.tracks_odometer) {
+                setValue(`items.${activeEquipmentItemIndex}.mileage_km`, "");
+              }
+              if (!chosen.tracks_hourmeter) {
+                setValue(`items.${activeEquipmentItemIndex}.engine_hours`, "");
+              }
+              clearErrors([
+                `items.${activeEquipmentItemIndex}.equipment_id`,
+                `items.${activeEquipmentItemIndex}.mileage_km`,
+                `items.${activeEquipmentItemIndex}.engine_hours`,
+              ]);
             }
           }}
         />

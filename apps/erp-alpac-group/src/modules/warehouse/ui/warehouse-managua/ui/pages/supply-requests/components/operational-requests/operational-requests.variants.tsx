@@ -31,15 +31,21 @@ export const GetOperationalSupplyRequestColumnsToTable = function (
     //   },
     // },
     {
-      key: "warehouse_code",
-      label: "Almacén",
+      key: "requested_by_user_name",
+      label: "Solicitante",
       render(item) {
-        return <span>{item.warehouse_code ?? "—"}</span>;
+        return (
+          <Avatar
+            label={item.requested_by_user_name || "—"}
+            description={item.requested_by_user_email || undefined}
+            pictureUrl={item.requested_by_user_picture_url || undefined}
+          />
+        );
       },
     },
     {
       key: "reason_use",
-      label: "Motivo",
+      label: "Motivo de uso",
       render(item) {
         return (
           <Badges
@@ -64,30 +70,36 @@ export const GetOperationalSupplyRequestColumnsToTable = function (
       },
     },
     {
-      key: "requested_by_user_name",
-      label: "Solicitante",
+      key: "work_area_name",
+      label: "Área",
       render(item) {
-        return (
-          <Avatar
-            label={item.requested_by_user_name || "—"}
-            description={item.requested_by_user_email || undefined}
-            pictureUrl={item.requested_by_user_picture_url || undefined}
-          />
-        );
+        return <span>{item.work_area_name ?? "—"}</span>;
       },
     },
     {
-      key: "items_count",
-      label: "Items",
+      key: "cost_center_name",
+      label: "Centro de costo",
       render(item) {
-        return <span>{item.items_count}</span>;
+        return <span>{item.cost_center_name ?? "—"}</span>;
       },
     },
     {
       key: "created_at",
-      label: "Fecha de solicitud",
+      label: "Fecha y hora",
       render(item) {
-        return <span>{new Date(item.created_at).toLocaleDateString()}</span>;
+        if (!item.created_at) return <span>—</span>;
+        return (
+          <span>
+            {new Date(item.created_at).toLocaleString("es-NI", {
+              day: "2-digit",
+              month: "2-digit",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+              hour12: true,
+            })}
+          </span>
+        );
       },
     },
     {

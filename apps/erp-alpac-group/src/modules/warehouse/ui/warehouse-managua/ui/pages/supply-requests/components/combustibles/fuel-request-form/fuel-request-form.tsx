@@ -113,8 +113,40 @@ export function FuelRequestForm({
     name: "requested_quantity",
   });
 
-  const tracksOdometer = Boolean(selectedEquipment?.tracks_odometer);
-  const tracksHourmeter = Boolean(selectedEquipment?.tracks_hourmeter);
+  const rawTracksOdometer = Boolean(selectedEquipment?.tracks_odometer);
+  const rawTracksHourmeter = Boolean(selectedEquipment?.tracks_hourmeter);
+
+  // Nunca mostrar ambos campos a la vez: si el tipo tiene ambos flags activos,
+  // priorizamos kilometraje para vehículos/camiones/camionetas y horómetro para maquinaria.
+  const meterMode: "odometer" | "hourmeter" | "none" = useMemo(() => {
+    if (!selectedEquipment) return "none";
+    if (rawTracksOdometer && !rawTracksHourmeter) return "odometer";
+    if (rawTracksHourmeter && !rawTracksOdometer) return "hourmeter";
+    if (rawTracksOdometer && rawTracksHourmeter) {
+      const descriptor = `${selectedEquipment.equipment_type_name ?? ""} ${selectedEquipment.equipment_type_code ?? ""} ${selectedEquipment.equipment_brand ?? ""} ${selectedEquipment.equipment_model ?? ""}`
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      const isRoadVehicle =
+        descriptor.includes("vehiculo") ||
+        descriptor.includes("camion") ||
+        descriptor.includes("camioneta") ||
+        descriptor.includes("pickup") ||
+        descriptor.includes("hilux") ||
+        descriptor.includes("nissan");
+      return isRoadVehicle ? "odometer" : "hourmeter";
+    }
+    return "none";
+  }, [selectedEquipment, rawTracksOdometer, rawTracksHourmeter]);
+
+  const tracksOdometer = meterMode === "odometer";
+  const tracksHourmeter = meterMode === "hourmeter";
+
+  const maxTankCapacity =
+    selectedEquipment?.tank_capacity_liters != null &&
+    selectedEquipment.tank_capacity_liters > 0
+      ? selectedEquipment.tank_capacity_liters
+      : null;
 
   const onFormSubmit = async (values: FuelRequestFormValues) => {
     const quantity = Number(values.requested_quantity);
@@ -242,6 +274,7 @@ export function FuelRequestForm({
                 <SelectedEquipmentInfoCard
                   equipment={selectedEquipment}
                   requestedLiters={Number(watchedRequestedQuantity)}
+                  unitLabel={fuelUnitSuffix}
                 />
               ) : null}
 
@@ -375,20 +408,23 @@ export function FuelRequestForm({
 
         <div
           className={`grid grid-cols-1 gap-4 ${
-            tracksOdometer && tracksHourmeter
-              ? "md:grid-cols-3"
-              : tracksOdometer || tracksHourmeter
-                ? "md:grid-cols-2"
-                : ""
+            tracksOdometer || tracksHourmeter ? "md:grid-cols-2" : ""
           }`}
         >
           <InputText
-            label="Cantidad a solicitar"
+            label={
+              maxTankCapacity
+                ? `Cantidad a solicitar (máx. ${maxTankCapacity}${fuelUnitSuffix ? ` ${fuelUnitSuffix}` : ""})`
+                : "Cantidad a solicitar"
+            }
             type="number"
             step="any"
             inputMode="decimal"
             min={0}
-            placeholder="Ej: 14.500"
+            max={maxTankCapacity ?? undefined}
+            placeholder={
+              maxTankCapacity ? `Máx: ${maxTankCapacity}` : "Ej: 14.500"
+            }
             suffix={fuelUnitSuffix}
             suffixClassName="text-slate-400 text-xs"
             className={inputClassName}
@@ -399,12 +435,23 @@ export function FuelRequestForm({
                 value: 0.001,
                 message: "La cantidad debe ser mayor o igual a 0.001",
               },
-              validate: (value) =>
-                validateMaxDecimalPlaces(
-                  value,
-                  3,
-                  "La cantidad admite máximo 3 decimales",
-                ),
+              validate: {
+                decimals: (value) =>
+                  validateMaxDecimalPlaces(
+                    value,
+                    3,
+                    "La cantidad admite máximo 3 decimales",
+                  ),
+                tankCapacity: (value) => {
+                  if (!maxTankCapacity) return true;
+                  const num = Number(value);
+                  if (!Number.isFinite(num)) return true;
+                  return (
+                    num <= maxTankCapacity ||
+                    `La cantidad supera la capacidad máxima del tanque (${maxTankCapacity}${fuelUnitSuffix ? ` ${fuelUnitSuffix}` : ""})`
+                  );
+                },
+              },
               valueAsNumber: true,
             })}
             error={errors.requested_quantity?.message}

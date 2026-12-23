@@ -67,11 +67,11 @@ export const InventoryControl = function () {
             {canManageOperationalProducts && (
                <div className="flex w-full shrink-0 sm:w-auto">
                   <Button
-                     icon={<PlusSquare size={15} />}
-                     size="medium"
+                     icon={<PlusSquare size={16} />}
+                     size="giant"
                      label="Nuevo producto"
                      onClick={() => setProductModal(true)}
-                     className="w-full! sm:w-auto! rounded-md!"
+                     className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md!"
                   />
                </div>
             )}

@@ -25,6 +25,8 @@ export interface SupplyRequestItemDetail {
   cost_center_name?: string | null;
   status?: InventoryStockStatusEnum | null;
   equipment_information?: EquipmentInformation | null;
+  mileage_km?: number | null;
+  engine_hours?: number | null;
 }
 
 export interface SupplyRequestDto {
@@ -39,6 +41,7 @@ export interface SupplyRequestDto {
   requested_by_user_email?: string | null;
   requested_by_user_picture_url?: string | null;
   work_area_name: string | null;
+  cost_center_name?: string | null;
   warehouse_code: string;
   created_at: string;
   items_count: number;

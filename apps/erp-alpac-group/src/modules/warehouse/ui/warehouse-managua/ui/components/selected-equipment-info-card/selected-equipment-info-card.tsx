@@ -9,11 +9,13 @@ import type { EquipmentDto } from "@app/shared/services/equipment";
 interface SelectedEquipmentInfoCardProps {
   equipment: EquipmentDto;
   requestedLiters?: number;
+  unitLabel?: string;
 }
 
 export function SelectedEquipmentInfoCard({
   equipment,
   requestedLiters,
+  unitLabel = "gal",
 }: SelectedEquipmentInfoCardProps) {
   const fuelTypes = equipment.fuel_types ?? [];
   const isElectricOnly =
@@ -91,7 +93,7 @@ export function SelectedEquipmentInfoCard({
               {isElectricOnly
                 ? "N/A (Eléctrico)"
                 : tankCapacity != null && tankCapacity > 0
-                  ? `${tankCapacity} L`
+                  ? `${tankCapacity} ${unitLabel}`
                   : "No definida"}
             </strong>
           </span>
@@ -115,7 +117,7 @@ export function SelectedEquipmentInfoCard({
 
       {exceedsTankCapacity ? (
         <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-          La cantidad solicitada supera la capacidad máxima del tanque ({tankCapacity} L).
+          La cantidad solicitada supera la capacidad máxima del tanque ({tankCapacity} {unitLabel}).
         </span>
       ) : null}
     </div>
