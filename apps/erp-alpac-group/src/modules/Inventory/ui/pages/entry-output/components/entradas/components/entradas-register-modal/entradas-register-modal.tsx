@@ -211,7 +211,7 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
   const detail = GetInventoryEntryDetailQuery.data ?? null;
   const items = useMemo(() => detail?.items ?? [], [detail?.items]);
   const entryType = detail?.entry_type ?? entry?.entry_type;
-  const isAdjustmentEntry = entryType === "InventoryAdjustment";
+  const isAdjustmentEntry = entryType === "None";
   const isReturnEntry = entryType === "Return" || isAdjustmentEntry;
   const isLoadingDetail =
     GetInventoryEntryDetailQuery.isPending || GetInventoryEntryDetailQuery.isFetching;
