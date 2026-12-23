@@ -11,6 +11,7 @@ export interface AssignmentOperationalDto {
   customer_id?: string | null;
   customer_name?: string | null;
   status: AssignmentOperationalStatus | number | string;
+  is_alerted?: boolean;
   total_merchandise_count: number;
   merchandise_with_warehouse_count: number;
   merchandise_with_collaborators_count: number;

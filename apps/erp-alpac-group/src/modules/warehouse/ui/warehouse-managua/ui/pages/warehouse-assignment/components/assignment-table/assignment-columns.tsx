@@ -4,7 +4,7 @@ import {
   type ContextMenuItem,
   type TableColumn,
 } from "@alpac/design-system";
-import { Forklift, Users, Warehouse } from "lucide-react";
+import { AlertTriangle, Forklift, Users, Warehouse } from "lucide-react";
 import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignments";
 import {
   canSendAssignmentToUnloading,
@@ -60,9 +60,18 @@ export function getAssignmentColumns({
       key: "document",
       label: "Documento",
       render: (item) => (
-        <span className="text-slate-700 dark:text-slate-300">
-          {item.document_number || "—"}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <span className="text-slate-700 dark:text-slate-300">
+            {item.document_number || "—"}
+          </span>
+          {item.is_alerted && (
+            <AlertTriangle
+              size={14}
+              className="text-amber-500 animate-pulse"
+              aria-label="Alerta"
+            />
+          )}
+        </div>
       ),
     },
     {
