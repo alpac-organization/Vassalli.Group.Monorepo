@@ -17,6 +17,8 @@ export interface FuelRequestDto {
   requested_by_user_name: string;
   requested_by_user_email?: string | null;
   requested_by_user_picture_url?: string | null;
+  work_area_name?: string | null;
+  cost_center_name?: string | null;
   equipment_code: string;
   equipment_brand: string;
   equipment_model: string | null;

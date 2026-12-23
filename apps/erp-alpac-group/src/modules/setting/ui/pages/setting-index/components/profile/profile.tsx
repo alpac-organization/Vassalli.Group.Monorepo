@@ -73,19 +73,19 @@ interface DetailRowProps {
 }
 
 const DetailRow = ({ icon, label, value, subvalue }: DetailRowProps) => (
-  <div className="flex items-start gap-3">
-    <div className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 dark:bg-white/[0.06] dark:text-slate-300">
+  <div className="flex items-center gap-2.5 sm:gap-3">
+    <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-600 sm:h-8 sm:w-8 dark:bg-white/[0.06] dark:text-slate-300">
       {icon}
     </div>
     <div className="min-w-0 flex-1">
-      <p className="m-0 text-xs font-medium text-slate-500 dark:text-slate-400">
+      <p className="m-0 text-[10px] font-medium leading-tight text-slate-500 sm:text-xs dark:text-slate-400">
         {label}
       </p>
-      <p className="m-0 mt-0.5 truncate text-sm font-semibold text-slate-900 dark:text-white">
+      <p className="m-0 mt-0.5 truncate text-xs font-semibold leading-snug text-slate-900 sm:text-sm dark:text-white">
         {value}
       </p>
       {subvalue && (
-        <p className="m-0 mt-0.5 truncate text-xs text-slate-500 dark:text-slate-400">
+        <p className="m-0 mt-0.5 truncate text-[10px] text-slate-500 sm:text-xs dark:text-slate-400">
           {subvalue}
         </p>
       )}
@@ -186,12 +186,12 @@ export const Profile = () => {
   };
 
   return (
-    <section id="perfil" className="scroll-mt-8 flex flex-col gap-6">
+    <section id="perfil" className="scroll-mt-8 flex flex-col gap-3 sm:gap-6">
       {AlertComponent}
 
       {/* Tarjeta principal de Avatar + Identidad */}
-      <div className="relative z-20 rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-2xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
-        <div className="flex items-center gap-4 sm:gap-5">
+      <div className="relative z-20 rounded-xl border border-slate-200/80 bg-white/80 p-3 shadow-2xs sm:rounded-2xl sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
+        <div className="flex items-center gap-3 sm:gap-5">
           {/* Avatar circular interactivo: muestra opciones en hover y en clic */}
           <div
             ref={avatarMenuRef}
@@ -206,7 +206,7 @@ export const Profile = () => {
               disabled={isUploading}
               onClick={() => setAvatarMenuOpen((prev) => !prev)}
               aria-label="Opciones de foto de perfil"
-              className="group relative flex h-22! w-22! min-h-22! min-w-22! cursor-pointer items-center justify-center overflow-hidden rounded-full! border-2! border-slate-200! bg-gradient-to-br from-blue-600 to-indigo-600 p-0! text-xl font-bold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:cursor-wait dark:border-slate-600!"
+              className="group relative flex h-12! w-12! min-h-12! min-w-12! cursor-pointer items-center justify-center overflow-hidden rounded-full! border-2! border-slate-200! bg-gradient-to-br from-blue-600 to-indigo-600 p-0! text-sm font-bold text-white shadow-sm transition focus:outline-none focus:ring-2 focus:ring-blue-500/50 disabled:cursor-wait sm:h-22! sm:w-22! sm:min-h-22! sm:min-w-22! sm:text-xl dark:border-slate-600!"
             >
               {activePictureUrl ? (
                 <img
@@ -277,30 +277,30 @@ export const Profile = () => {
           </div>
 
           <div className="min-w-0 flex-1">
-            <h3 className="m-0 text-lg font-bold tracking-tight text-slate-900 dark:text-white sm:text-xl">
+            <h3 className="m-0 truncate text-sm font-bold tracking-tight text-slate-900 sm:text-xl dark:text-white">
               {fullName}
             </h3>
-            <p className="m-0 mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="m-0 mt-0.5 break-all text-[11px] text-slate-500 sm:mt-1 sm:break-normal sm:text-sm dark:text-slate-400">
               @{userName} · {email}
             </p>
 
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin size={13} className="shrink-0 text-slate-400 dark:text-slate-500" />
+            <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10px] text-slate-500 sm:mt-2 sm:gap-x-4 sm:gap-y-1 sm:text-xs dark:text-slate-400">
+              <span className="inline-flex items-center gap-1">
+                <MapPin size={11} className="shrink-0 text-slate-400 dark:text-slate-500" />
                 <span>Sucursal:</span>
                 <strong className="font-medium text-slate-700 dark:text-slate-200">
                   {branchName}
                 </strong>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Briefcase size={13} className="shrink-0 text-slate-400 dark:text-slate-500" />
+              <span className="inline-flex items-center gap-1">
+                <Briefcase size={11} className="shrink-0 text-slate-400 dark:text-slate-500" />
                 <span>Área:</span>
                 <strong className="font-medium text-slate-700 dark:text-slate-200">
                   {workAreaName}
                 </strong>
               </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Layers size={13} className="shrink-0 text-slate-400 dark:text-slate-500" />
+              <span className="inline-flex items-center gap-1">
+                <Layers size={11} className="shrink-0 text-slate-400 dark:text-slate-500" />
                 <span>Centro de costo:</span>
                 <strong className="font-medium text-slate-700 dark:text-slate-200">
                   {costCenterName}
@@ -312,29 +312,29 @@ export const Profile = () => {
       </div>
 
       {/* Información general */}
-      <div className="flex flex-col rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-2xs backdrop-blur-xs sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
-        <div className="mb-4">
-          <h3 className="m-0 text-sm font-semibold text-slate-900 dark:text-white">
+      <div className="flex flex-col rounded-xl border border-slate-200/80 bg-white/80 p-3 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:p-6 dark:border-white/10 dark:bg-white/[0.03]">
+        <div className="mb-2.5 sm:mb-4">
+          <h3 className="m-0 text-xs font-semibold text-slate-900 sm:text-sm dark:text-white">
             Información general
           </h3>
-          <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+          <p className="m-0 mt-0.5 text-[10px] text-slate-500 sm:text-xs dark:text-slate-400">
             Datos de identidad asociados a tu usuario corporativo.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+        <div className="grid grid-cols-1 gap-2.5 sm:gap-5 md:grid-cols-3">
           <DetailRow
-            icon={<UserIcon size={16} />}
+            icon={<UserIcon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
             label="Nombre completo"
             value={fullName}
           />
           <DetailRow
-            icon={<CreditCard size={16} />}
+            icon={<CreditCard className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
             label="Cédula de identidad"
             value={identification}
           />
           <DetailRow
-            icon={<Mail size={16} />}
+            icon={<Mail className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
             label="Correo electrónico"
             value={email}
           />

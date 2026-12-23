@@ -18,8 +18,13 @@ export class FuelRequestsServices implements IFuelRequestsServices {
     const { company_id, module_code, ...rest } = payload;
 
     return this.httpClient.get<PagedFuelRequestsResponse>(
-      `/companies/${company_id}/modules/${module_code}/inventory/fuel-requests`,
-      { params: cleanParams(rest) },
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests`,
+      {
+        params: cleanParams({
+          ...rest,
+          request_type: "Fuel",
+        }),
+      },
     );
   }
 
@@ -27,7 +32,7 @@ export class FuelRequestsServices implements IFuelRequestsServices {
     const { company_id, module_code, fuel_request_id, ...rest } = payload;
 
     return this.httpClient.get<FuelRequestDetailDto>(
-      `/companies/${company_id}/modules/${module_code}/inventory/fuel-requests/${fuel_request_id}/detail`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests/${fuel_request_id}/detail`,
       { params: cleanParams(rest) },
     );
   }
@@ -36,18 +41,25 @@ export class FuelRequestsServices implements IFuelRequestsServices {
     const { company_id, module_code, ...body } = payload;
 
     const requestBody = cleanParams({
+      request_type: "Fuel",
+      reason_use: "Operation",
       justification: body.justification,
-      equipment_id: body.equipment_id,
       warehouse_id: body.warehouse_id,
-      product_stock_id: body.product_stock_id,
-      requested_quantity: body.requested_quantity,
-      mileage: body.mileage,
-      engine_hours: body.engine_hours,
+      equipment_id: body.equipment_id,
       customer_id: body.customer_id,
+      items: [
+        cleanParams({
+          product_stock_id: body.product_stock_id,
+          amount: body.requested_quantity,
+          equipment_id: body.equipment_id,
+          mileage_km: body.mileage,
+          engine_hours: body.engine_hours,
+        }),
+      ],
     });
 
     return this.httpClient.post<string>(
-      `/companies/${company_id}/modules/${module_code}/inventory/fuel-requests`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests`,
       requestBody,
     );
   }

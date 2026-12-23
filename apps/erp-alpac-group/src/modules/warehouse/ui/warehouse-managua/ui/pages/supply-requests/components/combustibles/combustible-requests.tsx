@@ -262,17 +262,6 @@ export const CombustibleRequests = function () {
         render: (item: FuelRequestDto) => <span>{item.fuel_request_code}</span>,
       },
       {
-        key: "equipment_code",
-        label: "Activo Fijo",
-        render: (item: FuelRequestDto) => (
-          <span>
-            {[item.equipment_code, item.equipment_brand, item.equipment_model]
-              .filter(Boolean)
-              .join(" - ") || "—"}
-          </span>
-        ),
-      },
-      {
         key: "requested_by_user_name",
         label: "Solicitante",
         render: (item: FuelRequestDto) => (
@@ -293,6 +282,16 @@ export const CombustibleRequests = function () {
             label={OutflowStatusValues[item.outflow_status]?.label ?? String(item.outflow_status)}
           />
         ),
+      },
+      {
+        key: "work_area_name",
+        label: "Área",
+        render: (item: FuelRequestDto) => <span>{item.work_area_name ?? "—"}</span>,
+      },
+      {
+        key: "cost_center_name",
+        label: "Centro de costo",
+        render: (item: FuelRequestDto) => <span>{item.cost_center_name ?? "—"}</span>,
       },
       {
         key: "created_at",
