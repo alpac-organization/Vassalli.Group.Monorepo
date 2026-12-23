@@ -4,12 +4,10 @@ import { ConstitutionEnum } from "@app/core/enums/constitution.enum";
 import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import type { CustomerFiltersValues } from "@app/modules/finance/ui/pages/customer-management/customer-management.types";
 import type { CustomerFiltersProps } from "@app/modules/finance/ui/pages/customer-management/components/customer-filters/customer-filters.types";
+import { FORM_INPUT_AUTO_TEXT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
-const inputClassName =
-  "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
 const dropdownClassName =
   "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
-const labelClassName = "text-black! dark:text-white!";
 
 const initialFilters: CustomerFiltersValues = {
   legal_name: "",

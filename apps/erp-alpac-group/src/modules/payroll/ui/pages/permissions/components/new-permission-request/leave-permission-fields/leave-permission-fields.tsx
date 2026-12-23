@@ -13,12 +13,9 @@ import { ImageUploader } from "@app/shared/components/image-uploader/image-uploa
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import type { PermissionRequestFormValues } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/permission-form.types";
 import type { GetPermissionPoliciesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/permission-responses/get-permission-policies";
+import { FORM_INPUT_FOCUS_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const EVIDENCE_MAX_SIZE_MB = 3;
-
-const inputClassName =
-  "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
 
 const POLICY_MISSING_MESSAGE =
   "No hay una política activa para este tipo de permiso. No se puede enviar la solicitud.";

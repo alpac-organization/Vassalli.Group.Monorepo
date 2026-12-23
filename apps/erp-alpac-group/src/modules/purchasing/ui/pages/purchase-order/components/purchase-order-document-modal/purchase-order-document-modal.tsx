@@ -35,14 +35,12 @@ import { mapCatalogToOptions } from "@app/shared/utils/catalog.utils";
 import { warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
 import { PurchaseServices } from "@app/modules/purchasing/infrastructure/services/purchase/PurchaseServices";
 import type { GetPurchaseOrderDetailsResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-order-details-response";
+import { FORM_LABEL_CLASS_NAME as labelClassName, FORM_INPUT_FOCUS_TEXT_CLASS_NAME as inputClassName } from "@app/shared/constants";
 
 const purchaseServices = new PurchaseServices(warehouseHttpHandler);
 
-const labelClassName = "text-black! dark:text-white!";
 const dropdownClassName =
   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
-const inputClassName =
-  "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-black! dark:text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 
 const defaultPaymentMethodValue = PaymentMethodEnum.LocalTransfer.stringValue;
 

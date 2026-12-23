@@ -8,10 +8,10 @@ import type {
   VacationStatusFilterValue,
   PermissionTypeFilterValue,
 } from "@app/modules/payroll/domain/ApiContract/Requests/permission-requests/permission-request";
+import { FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const dropdownClassName =
   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
-const labelClassName = "text-black! dark:text-white!";
 const valueClassName = "text-black! dark:text-white!";
 
 export function PermissionFiltersBar({

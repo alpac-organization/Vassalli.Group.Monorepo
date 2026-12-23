@@ -17,13 +17,9 @@ import { UnloadingTimerModal } from "./components/unloading-timer-modal/unloadin
 import type { ReceivingProps, ReceivingRecord, ReceivingStatus } from "./types/warehouse-operation.types";
 import { MOCK_RECEIVING_RECORDS, WAREHOUSE_VISUAL_MOCK } from "../../mock/receiving-mocked-data";
 import { TruckBanner } from "@app/shared/components/truck-banner/truck-banner";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const PAGE_SIZE = 10;
-
-const inputClassName =
-	"w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-
-const labelClassName = "text-black! dark:text-white!";
 
 const RECEIVING_STATUS_LABELS: Record<ReceivingStatus, string> = {
 	pending: "Pendiente ubicación",

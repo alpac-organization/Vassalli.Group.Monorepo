@@ -9,13 +9,9 @@ import { formatTime } from "@app/shared/utils/string.utils";
 import type { EnumType } from "@app/shared/types/enum.type";
 import { RegisterArrivedModal } from "./components/register-arrived-modal/register-arrived-modal";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const PAGE_SIZE = 10;
-
-const inputClassName =
-   "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-
-const labelClassName = "text-black! dark:text-white!";
 
 export const AccessControlPage = () => {
 

@@ -32,6 +32,7 @@ import { httpHandler } from "@app/core/adapters/axiosAdapter";
 import { AttendanceServices } from "@app/modules/payroll/infrastructure/services/attendance-services/AttendanceServices";
 import { useBranchFilterOptions } from "@app/modules/payroll/ui/hooks/useBranchFilterOptions";
 import { exportAttendanceExcel } from "./utils/export-attendance-excel";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const loadFeatures = () =>
    import("framer-motion").then((res) => res.domAnimation);
@@ -48,11 +49,6 @@ type AttendanceControlFilterForm = {
 
 const dropdownClassName =
    "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
-
-const inputClassName =
-   "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-
-const labelClassName = "text-black! dark:text-white!";
 
 const toApiDate = (date: DatePickerValue | null): string | null => {
    if (!date) return null;

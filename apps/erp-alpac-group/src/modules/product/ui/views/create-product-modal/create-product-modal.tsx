@@ -58,11 +58,7 @@ import {
 	labelClassName,
 } from "@app/modules/purchasing/ui/pages/supplier/utils/style";
 import { toOptionalNumber } from "@app/shared/utils/globals.utils";
-
-const primaryButtonClassName =
-	"text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!";
-const secondaryButtonClassName =
-	"text-[15px]! rounded-md! text-slate-500! hover:bg-slate-200! bg-slate-500! dark:bg-slate-700! dark:text-slate-300! dark:hover:bg-slate-600!";
+import { MODAL_PRIMARY_BUTTON_CLASS_NAME as primaryButtonClassName, MODAL_SECONDARY_BUTTON_CLASS_NAME as secondaryButtonClassName } from "@app/shared/constants";
 
 // configuration_stock solo existe en el formulario de productos operacionales.
 // Para el resto de tipos la propiedad no se crea (no se envía ni como null).

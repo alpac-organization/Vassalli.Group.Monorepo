@@ -49,10 +49,7 @@ import type {
    SanctionPayload,
 } from "@app/modules/payroll/domain/ApiContract/Requests/deduction-requests/create-deduction.request";
 import { DeductionTypeEnum, DeductionTypeOptions } from "@app/modules/payroll/domain/enums/deduction-enums/deduction-type.enum";
-
-const inputClassName =
-   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_FOCUS_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const deductionFormTransition = {
    height: { duration: 0.28, ease: "easeInOut" as const },
@@ -343,7 +340,6 @@ export const AddDeductionForm = ({
                   number_fortnights: Number(numberFortnights),
                },
             };
-
 
          } else {
 

@@ -21,10 +21,7 @@ import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
 import type { InventoryStockDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/inventory-stocks/get-inventory-stocks-response";
 import type { EquipmentDto } from "@app/shared/services/equipment";
 import { validateMaxDecimalPlaces } from "@app/shared/utils/number.utils";
-
-const inputClassName =
-  "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 interface FuelRequestFormProps {
   isSubmitting?: boolean;
