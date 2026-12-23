@@ -47,10 +47,6 @@ export interface InventoryAdjustmentRequestItem {
    reviewed_by_picture_url?: string | null;
    reviewed_at: string | null;
    review_comments: string | null;
-   inventory_entry_id: string | null;
-   inventory_entry_code: string | null;
-   inventory_output_id: string | null;
-   inventory_output_code: string | null;
    kardex_id: string | null;
 }
 
@@ -100,8 +96,6 @@ export interface ReviewInventoryAdjustmentPayload {
 export interface ReviewInventoryAdjustmentResponse {
    inventory_adjustment_request_id: string;
    status: InventoryAdjustmentStatusEnum;
-   inventory_entry_id: string | null;
-   inventory_output_id: string | null;
    kardex_id: string | null;
    deduction_id: string | null;
 }

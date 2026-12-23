@@ -109,9 +109,7 @@ export const PhysicalCountAdjustmentModal = function ({
       Boolean(reason) &&
       justification.trim().length > 0 &&
       (!requiresDeductible || Boolean(deductibleType)) &&
-      (!isCollaboratorDeductible ||
-         (Boolean(selectedCollaborator?.collaborator_id) &&
-            chargeJustification.trim().length > 0));
+      !isCollaboratorDeductible;
 
    const handleReasonChange = (value: unknown) => {
       const next = (value ? String(value) : "") as InventoryAdjustmentReasonEnum | "";
@@ -127,11 +125,10 @@ export const PhysicalCountAdjustmentModal = function ({
       const next = (value ? String(value) : "") as
          | InventoryAdjustmentDeductibleTypeEnum
          | "";
+      if (next === "Collaborator") return;
       setDeductibleType(next);
-      if (next !== "Collaborator") {
-         setSelectedCollaborator(null);
-         setChargeJustification("");
-      }
+      setSelectedCollaborator(null);
+      setChargeJustification("");
    };
 
    const handleSubmit = async (event: React.FormEvent) => {
