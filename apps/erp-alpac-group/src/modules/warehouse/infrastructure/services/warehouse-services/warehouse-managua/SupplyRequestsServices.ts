@@ -21,9 +21,12 @@ export class SupplyRequestsServices implements ISupplyRequestsServices {
     const { company_id, module_code, ...rest } = payload;
 
     return this.httpClient.get<PagedSupplyRequestsResponse>(
-      `/companies/${company_id}/modules/${module_code}/inventory/supply-requests`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests`,
       {
-        params: cleanParams(rest),
+        params: cleanParams({
+          ...rest,
+          request_type: "Supply",
+        }),
       },
     );
   }
@@ -32,7 +35,7 @@ export class SupplyRequestsServices implements ISupplyRequestsServices {
     const { company_id, module_code, supply_request_id, ...rest } = payload;
 
     return this.httpClient.get<SupplyRequestDetailDto>(
-      `/companies/${company_id}/modules/${module_code}/inventory/supply-requests/${supply_request_id}/detail`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests/${supply_request_id}/detail`,
       {
         params: cleanParams(rest),
       },
@@ -43,17 +46,22 @@ export class SupplyRequestsServices implements ISupplyRequestsServices {
     const { company_id, module_code, ...body } = payload;
 
     const requestBody = cleanParams({
+      request_type: "Supply",
       justification: body.justification,
-      operational_order_id: body.operational_order_id,
-      items: body.items.map((item) => ({
-        product_stock_id: item.product_stock_id,
-        amount: item.amount,
-      })),
       reason_use: body.reason_use,
+      items: body.items.map((item) =>
+        cleanParams({
+          product_stock_id: item.product_stock_id,
+          amount: item.amount,
+          equipment_id: item.equipment_id,
+          mileage_km: item.mileage_km,
+          engine_hours: item.engine_hours,
+        }),
+      ),
     });
 
     return this.httpClient.post<string>(
-      `/companies/${company_id}/modules/${module_code}/inventory/supply-requests`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests`,
       requestBody,
     );
   }
@@ -62,12 +70,18 @@ export class SupplyRequestsServices implements ISupplyRequestsServices {
     const { company_id, module_code, ...body } = payload;
 
     const requestBody = cleanParams({
+      request_type: "Supply",
       justification: body.justification,
       warehouse_id: body.warehouse_id,
-      items: body.items.map((item) => ({
-        product_stock_id: item.product_stock_id,
-        amount: item.amount,
-      })),
+      items: body.items.map((item) =>
+        cleanParams({
+          product_stock_id: item.product_stock_id,
+          amount: item.amount,
+          equipment_id: item.equipment_id,
+          mileage_km: item.mileage_km,
+          engine_hours: item.engine_hours,
+        }),
+      ),
       reason_use: body.reason_use,
       equipment_id: body.equipment_id,
       customer_id: body.customer_id,
@@ -75,7 +89,7 @@ export class SupplyRequestsServices implements ISupplyRequestsServices {
     });
 
     return this.httpClient.post<string>(
-      `/companies/${company_id}/modules/${module_code}/inventory/supply-requests/manual`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests`,
       requestBody,
     );
   }
@@ -90,7 +104,7 @@ export class SupplyRequestsServices implements ISupplyRequestsServices {
     });
 
     return this.httpClient.post<void>(
-      `/companies/${company_id}/modules/${module_code}/inventory/supply-requests/${supply_request_id}/approve`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests/${supply_request_id}/approve`,
       requestBody,
     );
   }
@@ -104,7 +118,7 @@ export class SupplyRequestsServices implements ISupplyRequestsServices {
     });
 
     return this.httpClient.post<void>(
-      `/companies/${company_id}/modules/${module_code}/inventory/supply-requests/${supply_request_id}/decline`,
+      `/companies/${company_id}/modules/${module_code}/inventory/output-requests/${supply_request_id}/decline`,
       requestBody,
     );
   }
