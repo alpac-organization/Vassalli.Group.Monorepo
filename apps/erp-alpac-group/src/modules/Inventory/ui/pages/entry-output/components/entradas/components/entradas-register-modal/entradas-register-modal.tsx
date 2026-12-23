@@ -330,7 +330,7 @@ export const EntradasRegisterModal = function (props: EntradasRegisterModalProps
       title={modalTitle}
       description={modalDescription}
       size="5xl"
-      panelClassName="flex h-[min(calc(100dvh-2rem),58rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+      panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
       contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
       <div className="-mx-6 mb-4 shrink-0 border-t border-slate-200 dark:border-neutral-600" />

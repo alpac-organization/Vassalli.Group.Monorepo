@@ -25,6 +25,8 @@ export interface SupplyRequestItemDetail {
   cost_center_name?: string | null;
   status?: InventoryStockStatusEnum | null;
   equipment_information?: EquipmentInformation | null;
+  mileage_km?: number | null;
+  engine_hours?: number | null;
 }
 
 export interface SupplyRequestDto {
