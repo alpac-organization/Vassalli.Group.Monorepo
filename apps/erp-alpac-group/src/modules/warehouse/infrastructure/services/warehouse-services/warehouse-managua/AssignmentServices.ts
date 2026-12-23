@@ -43,19 +43,10 @@ export class WarehouseAssignmentServices
   public async getAssignments(
     payload: GetAssignmentsRequest,
   ): Promise<GetAssignmentsResponse> {
-    const {
-      company_id,
-      module_code,
-      operational_order_id,
-      ...queryParams
-    } = payload;
+    const { company_id, module_code, ...queryParams } = payload;
     const url = `/companies/${company_id}/modules/${module_code}/assignments`;
-    const params = cleanParams({
-      ...queryParams,
-      operational_order_id,
-    });
     return this.httpHandler.get<GetAssignmentsResponse>(url, {
-      params,
+      params: cleanParams(queryParams),
     });
   }
 
@@ -84,11 +75,9 @@ export class WarehouseAssignmentServices
     const url = `/companies/${company_id}/modules/${module_code}/operational-orders/${operational_order_id}/assignments`;
 
     const requestBody = {
-      warehouse_id: body.warehouse_id,
+      customer_id: body.customer_id,
       observations: body.observations,
-      merchandise: body.merchandise,
-      merchandise_description: body.merchandise_description,
-      destination_type: body.destination_type,
+      merchandises: body.merchandises,
     };
 
     return this.httpHandler.post<void>(url, cleanParams(requestBody));
@@ -108,10 +97,7 @@ export class WarehouseAssignmentServices
 
     const requestBody = {
       observations: body.observations,
-      merchandise: body.merchandise,
-      merchandise_description: body.merchandise_description,
-      warehouse_id: body.warehouse_id,
-      destination_type: body.destination_type,
+      merchandises: body.merchandises,
     };
 
     return this.httpHandler.patch<void>(url, cleanParams(requestBody));

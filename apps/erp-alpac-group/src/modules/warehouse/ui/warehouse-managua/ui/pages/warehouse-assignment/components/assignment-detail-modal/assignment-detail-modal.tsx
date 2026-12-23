@@ -9,6 +9,9 @@ import {
   Package,
   Send,
   ShieldAlert,
+  UserRound,
+  Warehouse,
+  Wrench,
   XIcon,
 } from "lucide-react";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
@@ -16,7 +19,10 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useWarehouseAssignment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useAssignment";
 import { useOperationalOrders } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useOperationalOrders";
-import type { AssignmentOperationalDetailsDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details";
+import type {
+  AssignmentMerchandiseDetailsDto,
+  AssignmentOperationalDetailsDto,
+} from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details";
 import { parseOperationalOrderAdditionalData } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-order-detail-response";
 import { GeneralInformationSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/general-information-section";
 import { CustomerInformationSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/customer-information-section";
@@ -27,7 +33,6 @@ import { mapEvidenceImages } from "@app/modules/warehouse/ui/warehouse-managua/u
 import {
   canSendAssignmentToUnloading,
   getAssignmentStatusBadgeProps,
-  getDestinationLabel,
 } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
 
@@ -43,14 +48,97 @@ interface AssignmentDetailModalProps {
   isPrimaryActionLoading?: boolean;
 }
 
-function resolveWarehouseTypeLabel(type?: number | string | null): string {
-  if (type == null) return "—";
-  const val = String(type).trim().toLowerCase();
-  if (val === "1" || val === "fiscal") return "Fiscal";
-  if (val === "2" || val === "granel") return "Granel";
-  if (val === "3" || val === "nationalized" || val === "nacionalizada")
-    return "Nacionalizada";
-  return String(type);
+function MerchandiseCard({ item }: { item: AssignmentMerchandiseDetailsDto }) {
+  const statusBadge = getAssignmentStatusBadgeProps(item.status);
+  const metrics = [
+    item.quantity != null ? `Cantidad: ${item.quantity}` : null,
+    item.weight != null ? `Peso: ${item.weight}` : null,
+    item.package_count != null ? `Bultos: ${item.package_count}` : null,
+  ].filter(Boolean);
+
+  return (
+    <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-700 dark:bg-slate-800/50">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-col min-w-0">
+          <span className="font-semibold text-slate-800 dark:text-slate-100">
+            {item.merchandise_name || "Mercadería sin especificar"}
+          </span>
+          {item.merchandise_presentation_name && (
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              {item.merchandise_presentation_name}
+            </span>
+          )}
+        </div>
+        <Badges
+          label={statusBadge.label}
+          color="transparent"
+          className={`${statusBadge.className} w-fit!`}
+        />
+      </div>
+
+      {item.merchandise_description && (
+        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
+          {item.merchandise_description}
+        </p>
+      )}
+
+      {metrics.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600 dark:text-slate-300">
+          {metrics.map((metric) => (
+            <span
+              key={metric}
+              className="rounded-md border border-slate-200 bg-white px-2 py-0.5 dark:border-slate-700 dark:bg-slate-900/40"
+            >
+              {metric}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+        {item.warehouse && (
+          <span className="inline-flex items-center gap-1">
+            <Warehouse size={14} /> Bodega: {item.warehouse.code || "—"}
+          </span>
+        )}
+        {item.equipment && (
+          <span className="inline-flex items-center gap-1">
+            <Wrench size={14} /> Equipo:{" "}
+            {item.equipment.code || item.equipment.license_plate || "—"}
+          </span>
+        )}
+        {item.collaborators.length > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <UserRound size={14} /> Colaboradores:{" "}
+            {item.collaborators
+              .map((c) => c.full_name || c.collaborator_code || "—")
+              .join(", ")}
+          </span>
+        )}
+        {item.has_outsourced_crew && (
+          <span className="inline-flex items-center gap-1">
+            <UserRound size={14} /> Cuadrilla tercerizada
+          </span>
+        )}
+        {item.has_outsourced_machinery && (
+          <span className="inline-flex items-center gap-1">
+            <Wrench size={14} /> Maquinaria tercerizada
+          </span>
+        )}
+        {item.stock_placements.length > 0 && (
+          <span className="inline-flex items-center gap-1">
+            <Building2 size={14} /> Posiciones: {item.stock_placements.length}
+          </span>
+        )}
+      </div>
+
+      {item.observations && (
+        <p className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
+          {item.observations}
+        </p>
+      )}
+    </div>
+  );
 }
 
 export function AssignmentDetailModal({
@@ -106,12 +194,12 @@ export function AssignmentDetailModal({
   );
 
   const statusBadge = getAssignmentStatusBadgeProps(detail?.status);
-  const isAlerted = Boolean(detail?.is_alerted);
-  const destinationType = detail?.destination_type;
   const createdAt = detail?.created_at;
-  const merchandise = detail?.merchandise || "—";
-  const merchandiseDescription = detail?.merchandise_description ?? "—";
-  const warehouseInfo = detail?.warehouse_information;
+  const customerName =
+    detail?.consignee?.customer_trade_name ||
+    detail?.consignee?.customer_legal_name ||
+    detail?.customer_name ||
+    "—";
 
   return (
     <Modal
@@ -157,7 +245,7 @@ export function AssignmentDetailModal({
                       icon={<CheckCircle2 size={18} />}
                     />
 
-                    {isAlerted && (
+                    {detail.is_alerted && (
                       <DetailField
                         label="Alerta"
                         value={
@@ -167,9 +255,7 @@ export function AssignmentDetailModal({
                             className="bg-red-100 text-red-800 border-red-200 dark:bg-red-900/40 dark:text-red-200 dark:border-red-800 w-fit! px-2.5! py-0.5! text-xs font-bold"
                           />
                         }
-                        icon={
-                          <ShieldAlert size={18} className="text-red-500" />
-                        }
+                        icon={<ShieldAlert size={18} className="text-red-500" />}
                       />
                     )}
 
@@ -182,54 +268,77 @@ export function AssignmentDetailModal({
                       }
                       icon={<Calendar size={18} />}
                     />
+
+                    <DetailField
+                      label="Recepción / PO"
+                      value={
+                        <span>
+                          {detail.reception_code || "—"}
+                          {detail.po_code ? ` / PO: ${detail.po_code}` : ""}
+                        </span>
+                      }
+                      icon={<Package size={18} />}
+                    />
+
+                    <DetailField
+                      label="No. Documento"
+                      value={detail.document_number || "—"}
+                      icon={<FileText size={18} />}
+                    />
+
+                    <DetailField
+                      label="Cliente"
+                      value={customerName}
+                      icon={<UserRound size={18} />}
+                    />
                   </div>
                 </section>
 
-                {/* Mercancía */}
+                {/* Resumen de mercaderías */}
                 <section className="flex flex-col gap-3">
                   <h4 className={sectionTitleClassName}>
-                    Información de la mercancía
+                    Resumen de mercaderías
                   </h4>
                   <div className="grid grid-cols-1 p-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <DetailField
-                      label="Mercancía"
-                      value={merchandise}
+                      label="Mercaderías"
+                      value={detail.total_merchandise_count}
                       icon={<Package size={18} />}
                     />
                     <DetailField
-                      label="Descripción"
-                      value={merchandiseDescription}
-                      icon={<FileText size={18} />}
-                      containerClass="sm:col-span-2"
-                    />
-                  </div>
-                </section>
-
-                {/* Destino y Almacén */}
-                <section className="flex flex-col gap-3">
-                  <h4 className={sectionTitleClassName}>Destino y almacén</h4>
-                  <div className="grid grid-cols-1 p-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <DetailField
-                      label="Tipo de Destino"
-                      value={getDestinationLabel(destinationType)}
+                      label="Con bodega"
+                      value={detail.merchandise_with_warehouse_count}
                       icon={<Building2 size={18} />}
                     />
                     <DetailField
-                      label="Código de Almacén"
-                      value={warehouseInfo?.code || "—"}
-                      icon={<Building2 size={18} />}
+                      label="Con colaboradores"
+                      value={detail.merchandise_with_collaborators_count}
+                      icon={<CheckCircle2 size={18} />}
                     />
                     <DetailField
-                      label="Tipo de Almacén"
-                      value={resolveWarehouseTypeLabel(
-                        warehouseInfo?.warehouse_type,
-                      )}
+                      label="Con equipo"
+                      value={detail.merchandise_with_equipment_count}
                       icon={<FileText size={18} />}
                     />
                   </div>
                 </section>
 
-
+                {/* Mercaderías de la asignación */}
+                {detail.merchandises.length > 0 && (
+                  <section className="flex flex-col gap-3">
+                    <h4 className={sectionTitleClassName}>
+                      Mercaderías asignadas
+                    </h4>
+                    <div className="flex flex-col gap-2">
+                      {detail.merchandises.map((item) => (
+                        <MerchandiseCard
+                          key={item.assignment_merchandise_id}
+                          item={item}
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )}
 
                 {/* Observaciones */}
                 {detail.observations && (
@@ -301,7 +410,9 @@ export function AssignmentDetailModal({
                   onSendToUnloading && (
                     <Button
                       type="button"
-                      label={isSendingToUnloading ? "Enviando..." : "Enviar a Bodega"}
+                      label={
+                        isSendingToUnloading ? "Enviando..." : "Enviar a Bodega"
+                      }
                       size="giant"
                       icon={<Send size={18} />}
                       onClick={() => onSendToUnloading(detail)}
