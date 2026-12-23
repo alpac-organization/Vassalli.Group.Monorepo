@@ -33,13 +33,11 @@ import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal
 import { SelectSupplierModal } from "@app/shared/components/modals/select-supplier-modal";
 import type { GetSuppliersResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/supplier/get-suppliers-response";
 import type { ProductSuppliersModalProps } from "@app/modules/product/ui/views/product-suppliers-modal/product-suppliers-modal.types";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const PAGE_SIZE = 10;
 
-const inputClassName =
-	"w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
 const dropdownClassName = `${inputClassName} focus:border-blue-600! focus:ring-2! focus:ring-green-50/50!`;
-const labelClassName = "text-black! dark:text-white!";
 const contextMenuButton =
 	"rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
 const deleteButtonClass =

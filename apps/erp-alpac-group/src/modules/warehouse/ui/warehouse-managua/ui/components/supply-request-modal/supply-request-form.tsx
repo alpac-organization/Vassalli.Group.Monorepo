@@ -1,26 +1,58 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
   Alert,
-  Badges,
   Button,
   Dropdown,
   InputText,
   Textarea,
 } from "@alpac/design-system";
 import { Loader } from "@app/shared/components/loaders/loader";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import {
+  SelectCustomerModal,
+  SelectEquipmentModal,
+  SelectInventoryStockModal,
+  type SelectableCustomer,
+} from "@app/shared/components/modals";
+import { SelectedStockInfoCard } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/selected-stock-info-card/selected-stock-info-card";
+import { SelectedEquipmentInfoCard } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/selected-equipment-info-card/selected-equipment-info-card";
+import { PackageSearch, Search, Trash2Icon, X } from "lucide-react";
 import { useForm, useFieldArray, useWatch, Controller } from "react-hook-form";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { useInventoryStocks } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useInventoryStocks";
 import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
-import { useEquipment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useEquipment";
-import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
 import type { InventoryStockDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/inventory-stocks/get-inventory-stocks-response";
-import type { EquipmentDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/get-equipment.response";
-import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
+import type { EquipmentDto } from "@app/shared/services/equipment";
 import type { ReasonUse } from "@app/core/enums/reason-use.enum";
 import { ReasonUse as ReasonUseValues } from "@app/core/enums/reason-use.enum";
 import { validateMaxDecimalPlaces } from "@app/shared/utils/number.utils";
+
+function normalizeCategoryText(stock?: InventoryStockDto): string {
+  if (!stock) return "";
+  const categoryName = stock.product_information?.category_information?.name ?? "";
+  const categoryCode = stock.product_information?.category_information?.code ?? "";
+  return `${categoryName} ${categoryCode}`
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+}
+
+function isFuelCategoryStock(stock?: InventoryStockDto): boolean {
+  const normalized = normalizeCategoryText(stock);
+  return (
+    normalized.includes("combustible") ||
+    normalized.includes("fuel") ||
+    normalized.includes("diesel") ||
+    normalized.includes("gasolina")
+  );
+}
+
+function isLubricantCategoryStock(stock?: InventoryStockDto): boolean {
+  const normalized = normalizeCategoryText(stock);
+  return normalized.includes("lubricante");
+}
+
+function isEquipmentEligibleStock(stock?: InventoryStockDto): boolean {
+  return isFuelCategoryStock(stock) || isLubricantCategoryStock(stock);
+}
 
 const fieldLabelClassName = "text-black! dark:text-white!";
 const inputFieldClassName =
@@ -36,7 +68,7 @@ export interface SupplyRequestFormProps {
   showCustomer?: boolean;
   showDuca?: boolean;
   onSubmit: (payload: {
-    items: { product_stock_id: string; amount: number }[];
+    items: { product_stock_id: string; amount: number; equipment_id?: string }[];
     justification: string;
     warehouse_id?: string;
     reason_use?: ReasonUse;
@@ -46,14 +78,19 @@ export interface SupplyRequestFormProps {
   }) => void | Promise<void | boolean>;
 }
 
+interface SupplyRequestFormItemValue {
+  product_stock_id: string;
+  amount: string;
+  equipment_id: string;
+}
+
 interface SupplyRequestFormValues {
   justification: string;
   warehouse_id: string;
   reason_use: string;
-  equipment_id: string;
   customer_id: string;
   duca_or_transport_order: string;
-  items: { product_stock_id: string; amount: string }[];
+  items: SupplyRequestFormItemValue[];
 }
 
 export function SupplyRequestForm({
@@ -66,40 +103,6 @@ export function SupplyRequestForm({
   onSubmit,
 }: SupplyRequestFormProps) {
   const { companyId, moduleCode, costCenterId, branchId } = useUserStore();
-
-  const stockPayload =
-    companyId && moduleCode
-      ? {
-          company_id: companyId,
-          module_code: moduleCode,
-          page_size: 100,
-          page_number: 1,
-          is_fuel: false,
-          cost_center_id: costCenterId || undefined,
-        }
-      : null;
-
-  const { GetInventoryStocks } = useInventoryStocks(stockPayload);
-
-  const stocks: InventoryStockDto[] = useMemo(
-    () => GetInventoryStocks.data?.data ?? [],
-    [GetInventoryStocks.data],
-  );
-
-  const productOptions = useMemo(
-    () =>
-      stocks.map((stock) => {
-        const name = stock.product_information?.product_name?.trim() || "Insumo";
-        const unit = stock.unit_measure_information?.name?.trim();
-        const available = stock.available_quantity ?? 0;
-
-        return {
-          value: stock.product_stock_id,
-          label: `${name} · Disp: ${available}${unit ? ` ${unit}` : ""}`,
-        };
-      }),
-    [stocks],
-  );
 
   const { GetWarehouses } = useWarehouse({
     getWarehousesPayload: {
@@ -117,50 +120,36 @@ export function SupplyRequestForm({
     [GetWarehouses.data],
   );
 
-  const equipmentPayload =
-    companyId && moduleCode
-      ? {
-          company_id: companyId,
-          module_code: moduleCode,
-          page_size: 100,
-          page_number: 1,
-          branch_id: branchId,
-        }
-      : null;
+  const [isStockModalOpen, setIsStockModalOpen] = useState(false);
+  const [selectedStockMap, setSelectedStockMap] = useState<
+    Record<string, InventoryStockDto>
+  >({});
+  const [itemsError, setItemsError] = useState("");
 
-  const { GetEquipments } = useEquipment(equipmentPayload);
+  // Modal de equipo por ítem: guarda qué índice de ítem abrió la modal
+  const [activeEquipmentItemIndex, setActiveEquipmentItemIndex] = useState<
+    number | null
+  >(null);
+  const [selectedEquipmentMap, setSelectedEquipmentMap] = useState<
+    Record<string, EquipmentDto>
+  >({});
 
-  const equipmentOptions = useMemo(
-    () =>
-      (GetEquipments.data?.data ?? []).map((equipment: EquipmentDto) => ({
-        value: equipment.equipment_id,
-        label: `${equipment.equipment_code ?? ""} ${equipment.equipment_brand ?? ""} ${equipment.equipment_model ?? ""}`.trim() || "Activo Fijo",
-      })),
-    [GetEquipments.data],
-  );
+  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<SelectableCustomer | null>(null);
 
-  const { GetCustomers } = useCustomer();
-  const customersQuery = GetCustomers(
-    { company_id: companyId ?? "", module_code: moduleCode ?? "" },
-    { enabled: Boolean(showCustomer && companyId && moduleCode) },
-  );
-
-  const customerOptions = useMemo(() => {
-    const records = (customersQuery.data?.data ?? []).flat() as CustomerDto[];
-    if (!Array.isArray(records)) return [];
-    return records.map((customer) => ({
-      value: customer.customer_id,
-      label:
-        customer.legal_name?.trim() ||
-        
-        "Cliente",
-    }));
-  }, [customersQuery.data]);
+  const selectedCustomerLabel = selectedCustomer
+    ? [selectedCustomer.legal_name, selectedCustomer.cif_code]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
 
   const {
     control,
     register,
     handleSubmit,
+    setValue,
+    clearErrors,
     formState: { errors },
   } = useForm<SupplyRequestFormValues>({
     mode: "onSubmit",
@@ -168,42 +157,67 @@ export function SupplyRequestForm({
       justification: "",
       warehouse_id: "",
       reason_use: "Operation",
-      equipment_id: "",
       customer_id: "",
       duca_or_transport_order: "",
-      items: [{ product_stock_id: "", amount: "" }],
+      items: [],
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const { fields, remove, replace } = useFieldArray({
     control,
     name: "items",
   });
 
   const watchedItems = useWatch({ control, name: "items" });
-
-  const stockById = useMemo(() => {
-    const map = new Map<string, InventoryStockDto>();
-    stocks.forEach((stock) => map.set(stock.product_stock_id, stock));
-    return map;
-  }, [stocks]);
+  const watchedReasonUse = useWatch({ control, name: "reason_use" });
 
   const selectedStockIds = useMemo(
     () =>
-      new Set(
-        (watchedItems ?? [])
-          .map((item) => item.product_stock_id)
-          .filter(Boolean),
-      ),
+      (watchedItems ?? [])
+        .map((item) => item.product_stock_id)
+        .filter(Boolean),
     [watchedItems],
   );
+
+  const handleSelectStocks = (chosenStocks: InventoryStockDto[]) => {
+    setItemsError("");
+
+    const existingByStock = new Map<
+      string,
+      { amount: string; equipment_id: string }
+    >();
+    (watchedItems ?? []).forEach((item) => {
+      if (item.product_stock_id) {
+        existingByStock.set(item.product_stock_id, {
+          amount: String(item.amount ?? ""),
+          equipment_id: item.equipment_id ?? "",
+        });
+      }
+    });
+
+    const nextMap: Record<string, InventoryStockDto> = {};
+    const nextItems: SupplyRequestFormItemValue[] = chosenStocks.map((stock) => {
+      nextMap[stock.product_stock_id] = stock;
+      const existing = existingByStock.get(stock.product_stock_id);
+      return {
+        product_stock_id: stock.product_stock_id,
+        amount: existing?.amount ?? "",
+        equipment_id: isEquipmentEligibleStock(stock)
+          ? existing?.equipment_id ?? ""
+          : "",
+      };
+    });
+
+    setSelectedStockMap((prev) => ({ ...prev, ...nextMap }));
+    replace(nextItems);
+  };
 
   const stockWarnings = useMemo(
     () =>
       (watchedItems ?? [])
-        .map((item, index) => {
+        .map((item) => {
           const stock = item.product_stock_id
-            ? stockById.get(item.product_stock_id)
+            ? selectedStockMap[item.product_stock_id]
             : undefined;
           const amount = Number(item.amount);
 
@@ -212,8 +226,7 @@ export function SupplyRequestForm({
 
           return {
             name:
-              stock.product_information?.product_name?.trim() ||
-              `Insumo #${index + 1}`,
+              stock.product_information?.product_name?.trim() || "Insumo",
             requested: amount,
             available: stock.available_quantity,
           };
@@ -227,18 +240,34 @@ export function SupplyRequestForm({
             available: number;
           } => Boolean(warning),
         ),
-    [watchedItems, stockById],
+    [watchedItems, selectedStockMap],
   );
 
-  const isStockLoading = GetInventoryStocks.isLoading;
   const isWarehouseLoading = GetWarehouses.isLoading;
+
+  const activeEquipmentItem =
+    activeEquipmentItemIndex !== null
+      ? watchedItems?.[activeEquipmentItemIndex]
+      : undefined;
+  const activeEquipmentStock = activeEquipmentItem?.product_stock_id
+    ? selectedStockMap[activeEquipmentItem.product_stock_id]
+    : undefined;
+  const activeModalOnlyCombustible = isFuelCategoryStock(activeEquipmentStock);
 
   const onFormSubmit = async (values: SupplyRequestFormValues) => {
     const validItems = values.items
-      .map((item) => ({
-        product_stock_id: item.product_stock_id.trim(),
-        amount: Number(item.amount),
-      }))
+      .map((item) => {
+        const stock = selectedStockMap[item.product_stock_id];
+        const eligible = showEquipment && isEquipmentEligibleStock(stock);
+        return {
+          product_stock_id: item.product_stock_id.trim(),
+          amount: Number(item.amount),
+          equipment_id:
+            eligible && item.equipment_id?.trim()
+              ? item.equipment_id.trim()
+              : undefined,
+        };
+      })
       .filter(
         (item) =>
           item.product_stock_id.length > 0 &&
@@ -246,7 +275,13 @@ export function SupplyRequestForm({
           item.amount > 0,
       );
 
-    if (!validItems.length) return;
+    if (!validItems.length) {
+      setItemsError(
+        "Debes seleccionar al menos un insumo y especificar su cantidad.",
+      );
+      return;
+    }
+
     if (!values.justification.trim()) return;
     if (showWarehouse && !values.warehouse_id.trim()) return;
 
@@ -257,8 +292,9 @@ export function SupplyRequestForm({
       reason_use: showReasonUse
         ? (values.reason_use as ReasonUse)
         : undefined,
-      equipment_id: showEquipment ? values.equipment_id.trim() || undefined : undefined,
-      customer_id: showCustomer ? values.customer_id.trim() || undefined : undefined,
+      customer_id: showCustomer
+        ? values.customer_id.trim() || undefined
+        : undefined,
       duca_or_transport_order: showDuca
         ? values.duca_or_transport_order.trim() || undefined
         : undefined,
@@ -269,27 +305,7 @@ export function SupplyRequestForm({
     <div className="flex w-full min-w-0 flex-col gap-4">
       {isSubmitting && <Loader title="Registrando solicitud de insumos..." />}
 
-      {showEquipment ? (
-        <Controller
-          control={control}
-          name="equipment_id"
-          render={({ field: controllerField }) => (
-            <Dropdown
-              label="Activo fijo"
-              placeholder="Seleccione un activo fijo"
-              options={equipmentOptions}
-              value={controllerField.value}
-              onChange={controllerField.onChange}
-              appearance="dark"
-              labelClassName={fieldLabelClassName}
-              className={dropdownFieldClassName}
-              disabled={isSubmitting || GetEquipments.isLoading}
-            />
-          )}
-        />
-      ) : null}
-
-      {(showWarehouse || showReasonUse) ? (
+      {showWarehouse || showReasonUse ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {showWarehouse ? (
             <Controller
@@ -337,24 +353,73 @@ export function SupplyRequestForm({
         </div>
       ) : null}
 
-      {(showCustomer || showDuca) ? (
+      {showCustomer || showDuca ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {showCustomer ? (
             <Controller
               control={control}
               name="customer_id"
               render={({ field: controllerField }) => (
-                <Dropdown
-                  label="Cliente"
-                  placeholder="Seleccione un cliente"
-                  options={customerOptions}
-                  value={controllerField.value}
-                  onChange={controllerField.onChange}
-                  appearance="dark"
-                  labelClassName={fieldLabelClassName}
-                  className={dropdownFieldClassName}
-                  disabled={isSubmitting || customersQuery.isPending}
-                />
+                <div className="flex flex-col gap-1">
+                  <div className="flex w-full items-end gap-2">
+                    <div className="min-w-0 flex-1">
+                      <InputText
+                        label="Cliente"
+                        placeholder="Selecciona un cliente..."
+                        value={selectedCustomerLabel}
+                        readOnly
+                        onClick={() =>
+                          !isSubmitting && setIsCustomerModalOpen(true)
+                        }
+                        labelClassName={fieldLabelClassName}
+                        className={`${inputFieldClassName} cursor-pointer!`}
+                        disabled={isSubmitting}
+                      />
+                    </div>
+
+                    <Button
+                      type="button"
+                      size="medium"
+                      disabled={isSubmitting}
+                      icon={<Search size={16} />}
+                      label=""
+                      onClick={() => setIsCustomerModalOpen(true)}
+                      className="h-12! w-12! shrink-0 rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
+                    />
+
+                    {controllerField.value ? (
+                      <Button
+                        type="button"
+                        size="medium"
+                        disabled={isSubmitting}
+                        icon={<X size={16} />}
+                        label=""
+                        onClick={() => {
+                          setSelectedCustomer(null);
+                          controllerField.onChange("");
+                        }}
+                        className="h-12! w-12! shrink-0 rounded-md! bg-slate-500! text-white! hover:bg-rose-600! dark:bg-slate-700!"
+                      />
+                    ) : null}
+                  </div>
+
+                  <SelectCustomerModal
+                    isOpen={isCustomerModalOpen}
+                    onClose={() => setIsCustomerModalOpen(false)}
+                    selectionType="single"
+                    selectedIds={
+                      controllerField.value ? [controllerField.value] : []
+                    }
+                    title="Seleccionar cliente"
+                    description="Busca y selecciona el cliente para la solicitud de insumos."
+                    tableTitle="Clientes registrados"
+                    onSelect={(items) => {
+                      const chosen = items[0] ?? null;
+                      setSelectedCustomer(chosen);
+                      controllerField.onChange(chosen?.customer_id ?? "");
+                    }}
+                  />
+                </div>
               )}
             />
           ) : null}
@@ -396,79 +461,123 @@ export function SupplyRequestForm({
         />
       )}
 
+      {/* Selección múltiple de insumos vía modal */}
       <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
-            Insumos
-          </label>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-col">
+            <label className="text-sm font-medium text-slate-700 dark:text-slate-200">
+              Insumos {fields.length > 0 ? `(${fields.length})` : ""}
+            </label>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Selecciona uno o varios insumos para validar su existencia en tiempo real.
+            </span>
+          </div>
+
           <Button
             type="button"
-            label="Agregar otro insumo"
+            label={
+              fields.length > 0 ? "Modificar insumos" : "Seleccionar insumos"
+            }
             size="medium"
-            icon={<PlusIcon size={16} />}
-            isHiddenLabelOnMobile
-            onClick={() => append({ product_stock_id: "", amount: "" })}
-            disabled={isSubmitting || isStockLoading}
-            className="shrink-0 rounded-md! px-4! py-2! text-[14px]!"
+            icon={<PackageSearch size={16} />}
+            onClick={() => setIsStockModalOpen(true)}
+            disabled={isSubmitting}
+            className="shrink-0 rounded-md! px-4! py-2! text-[14px]! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
           />
         </div>
 
-        {isStockLoading ? (
-          <Loader title="Cargando insumos disponibles..." />
+        {itemsError ? (
+          <span className="text-xs font-medium text-rose-500">
+            {itemsError}
+          </span>
+        ) : null}
+
+        {fields.length === 0 ? (
+          <button
+            type="button"
+            onClick={() => !isSubmitting && setIsStockModalOpen(true)}
+            disabled={isSubmitting}
+            className="flex flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/50 px-4 py-6 text-center transition hover:border-alpac-primary-500 hover:bg-slate-100/60 dark:border-slate-600 dark:bg-slate-800/30 dark:hover:border-alpac-primary-500 dark:hover:bg-slate-800/60"
+          >
+            <PackageSearch
+              size={22}
+              className="text-slate-400 dark:text-slate-500"
+            />
+            <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
+              No has seleccionado insumos
+            </span>
+            <span className="text-xs text-slate-500 dark:text-slate-400">
+              Haz clic aquí para consultar existencias y seleccionar los insumos a solicitar.
+            </span>
+          </button>
         ) : (
-          <div className="flex flex-col gap-3">
+          <div className="divide-y divide-slate-200 border-y border-slate-200 dark:divide-slate-700/70 dark:border-slate-700/70">
             {fields.map((field, index) => {
-              const currentStockId =
-                watchedItems?.[index]?.product_stock_id ?? "";
+              const currentItem = watchedItems?.[index];
+              const currentStockId = currentItem?.product_stock_id ?? "";
               const selectedStock = currentStockId
-                ? stockById.get(currentStockId)
+                ? selectedStockMap[currentStockId]
                 : undefined;
-              const requestedAmount = Number(watchedItems?.[index]?.amount);
-              const exceedsAvailable = Boolean(
-                selectedStock &&
-                  Number.isFinite(requestedAmount) &&
-                  requestedAmount > selectedStock.available_quantity,
-              );
-              const rowOptions = productOptions.filter(
-                (option) =>
-                  option.value === currentStockId ||
-                  !selectedStockIds.has(option.value),
-              );
+              const requestedAmount = Number(currentItem?.amount);
+              const unitSuffix =
+                selectedStock?.unit_measure_information?.name?.trim() ||
+                selectedStock?.unit_measure_information?.symbol?.trim() ||
+                undefined;
+
+              const itemCanHaveEquipment =
+                showEquipment && isEquipmentEligibleStock(selectedStock);
+              const itemRequiresEquipment =
+                itemCanHaveEquipment &&
+                watchedReasonUse === "Operation" &&
+                isFuelCategoryStock(selectedStock);
+
+              const currentEquipmentId = currentItem?.equipment_id ?? "";
+              const currentEquipment = currentEquipmentId
+                ? selectedEquipmentMap[currentEquipmentId]
+                : undefined;
+              const currentEquipmentLabel = currentEquipment
+                ? [
+                    currentEquipment.equipment_code,
+                    [
+                      currentEquipment.equipment_brand,
+                      currentEquipment.equipment_model,
+                    ]
+                      .filter(Boolean)
+                      .join(" "),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")
+                : "";
 
               return (
                 <div
                   key={field.id}
-                  className="flex flex-col gap-2 rounded-md border border-slate-200 p-3 dark:border-neutral-600"
+                  className="flex flex-col gap-3 py-3.5 first:pt-3 last:pb-3"
                 >
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,3.5fr)_minmax(0,1fr)_auto]">
-                    <Controller
-                      control={control}
-                      name={`items.${index}.product_stock_id`}
-                      rules={{ required: "Seleccione un insumo" }}
-                      render={({ field: controllerField }) => (
-                        <Dropdown
-                          label={`Item #${index + 1}`}
-                          placeholder="Seleccione un insumo"
-                          options={rowOptions}
-                          value={controllerField.value}
-                          onChange={controllerField.onChange}
-                          error={
-                            errors.items?.[index]?.product_stock_id?.message
-                          }
-                          appearance="dark"
-                          labelClassName={fieldLabelClassName}
-                          className={dropdownFieldClassName}
-                          disabled={isSubmitting}
-                        />
-                      )}
+                  {selectedStock ? (
+                    <SelectedStockInfoCard
+                      stock={selectedStock}
+                      requestedQuantity={requestedAmount}
+                      variant="inline"
                     />
+                  ) : null}
+
+                  <div
+                    className={`grid grid-cols-1 items-end gap-2 ${
+                      itemCanHaveEquipment
+                        ? "sm:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_auto]"
+                        : "sm:grid-cols-[minmax(0,1fr)_auto]"
+                    }`}
+                  >
                     <InputText
-                      label="Cantidad"
+                      label="Cantidad a solicitar"
                       type="number"
                       step="any"
                       inputMode="decimal"
                       min={0}
                       placeholder="0.000"
+                      suffix={unitSuffix}
+                      suffixClassName="text-slate-400 text-xs"
                       className={inputFieldClassName}
                       labelClassName={fieldLabelClassName}
                       {...register(`items.${index}.amount`, {
@@ -488,45 +597,151 @@ export function SupplyRequestForm({
                       error={errors.items?.[index]?.amount?.message}
                       disabled={isSubmitting}
                     />
-                    <div className="flex items-end">
-                      <Button
-                        type="button"
-                        size="small"
-                        icon={<Trash2Icon size={16} />}
-                        onClick={() => remove(index)}
-                        disabled={isSubmitting || fields.length === 1}
-                        className="h-12! w-12! shrink-0 rounded-md! bg-red-500! text-white! hover:bg-red-700! dark:bg-red-900!"
+
+                    {itemCanHaveEquipment ? (
+                      <Controller
+                        control={control}
+                        name={`items.${index}.equipment_id`}
+                        rules={{
+                          validate: (value) =>
+                            !itemRequiresEquipment ||
+                            Boolean(value?.trim()) ||
+                            "Seleccione el equipo operativo para este combustible",
+                        }}
+                        render={({ field: equipmentField }) => (
+                          <div className="flex flex-col gap-1">
+                            <div className="flex w-full items-end gap-1.5">
+                              <div className="min-w-0 flex-1">
+                                <InputText
+                                  label={
+                                    itemRequiresEquipment
+                                      ? "Equipo operativo"
+                                      : "Equipo (opcional)"
+                                  }
+                                  placeholder="Selecciona equipo..."
+                                  value={currentEquipmentLabel}
+                                  readOnly
+                                  onClick={() =>
+                                    !isSubmitting &&
+                                    setActiveEquipmentItemIndex(index)
+                                  }
+                                  labelClassName={fieldLabelClassName}
+                                  className={`${inputFieldClassName} cursor-pointer!`}
+                                  disabled={isSubmitting}
+                                />
+                              </div>
+
+                              <Button
+                                type="button"
+                                size="medium"
+                                disabled={isSubmitting}
+                                icon={<Search size={16} />}
+                                label=""
+                                onClick={() => setActiveEquipmentItemIndex(index)}
+                                className="h-12! w-12! shrink-0 rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
+                              />
+
+                              {equipmentField.value ? (
+                                <Button
+                                  type="button"
+                                  size="medium"
+                                  disabled={isSubmitting}
+                                  icon={<X size={16} />}
+                                  label=""
+                                  onClick={() => {
+                                    equipmentField.onChange("");
+                                  }}
+                                  className="h-12! w-12! shrink-0 rounded-md! bg-slate-500! text-white! hover:bg-rose-600! dark:bg-slate-700!"
+                                />
+                              ) : null}
+                            </div>
+
+                            {errors.items?.[index]?.equipment_id?.message ? (
+                              <span className="text-xs text-rose-500">
+                                {errors.items[index]?.equipment_id?.message}
+                              </span>
+                            ) : null}
+                          </div>
+                        )}
                       />
-                    </div>
+                    ) : null}
+
+                    <Button
+                      type="button"
+                      size="small"
+                      icon={<Trash2Icon size={16} />}
+                      onClick={() => remove(index)}
+                      disabled={isSubmitting}
+                      className="h-12! w-12! shrink-0 rounded-md! bg-red-500! text-white! hover:bg-red-700! dark:bg-red-900!"
+                    />
                   </div>
 
-                  {selectedStock && (
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Badges
-                        color="info"
-                        className={
-                          exceedsAvailable
-                            ? "bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800"
-                            : "bg-slate-100 text-slate-700 border border-slate-200 dark:bg-neutral-800 dark:text-slate-300 dark:border-neutral-600"
-                        }
-                        label={`Disponible: ${selectedStock.available_quantity}${
-                          selectedStock.unit_measure_information?.name
-                            ? ` ${selectedStock.unit_measure_information.name}`
-                            : ""
-                        }`}
-                      />
-                      {exceedsAvailable && (
-                        <span className="text-xs font-medium text-red-500 dark:text-red-400">
-                          La cantidad supera la existencia disponible.
-                        </span>
-                      )}
-                    </div>
-                  )}
+                  {itemCanHaveEquipment && currentEquipment ? (
+                    <SelectedEquipmentInfoCard
+                      equipment={currentEquipment}
+                      requestedLiters={
+                        isFuelCategoryStock(selectedStock)
+                          ? requestedAmount
+                          : undefined
+                      }
+                    />
+                  ) : null}
                 </div>
               );
             })}
           </div>
         )}
+
+        <SelectInventoryStockModal
+          isOpen={isStockModalOpen}
+          onClose={() => setIsStockModalOpen(false)}
+          selectionType="multiple"
+          isFuel={false}
+          costCenterId={costCenterId || undefined}
+          selectedIds={selectedStockIds}
+          allowEmptyConfirm
+          title="Seleccionar insumos"
+          description="Consulta las existencias actuales y elige uno o varios insumos para tu solicitud."
+          tableTitle="Insumos en inventario"
+          onSelect={handleSelectStocks}
+        />
+
+        <SelectEquipmentModal
+          isOpen={activeEquipmentItemIndex !== null}
+          onClose={() => setActiveEquipmentItemIndex(null)}
+          selectionType="single"
+          onlyCombustible={activeModalOnlyCombustible}
+          allowEmptyConfirm={false}
+          selectedIds={
+            activeEquipmentItem?.equipment_id
+              ? [activeEquipmentItem.equipment_id]
+              : []
+          }
+          branchId={branchId || undefined}
+          title="Seleccionar equipo"
+          description={
+            activeModalOnlyCombustible
+              ? "Busca y selecciona el equipo operativo para este combustible."
+              : "Busca y selecciona el equipo para este lubricante (opcional)."
+          }
+          tableTitle="Equipos disponibles"
+          onSelect={(items) => {
+            if (activeEquipmentItemIndex === null) return;
+            const chosen = items[0] ?? null;
+            if (chosen) {
+              setSelectedEquipmentMap((prev) => ({
+                ...prev,
+                [chosen.equipment_id]: chosen,
+              }));
+              setValue(
+                `items.${activeEquipmentItemIndex}.equipment_id`,
+                chosen.equipment_id,
+                { shouldDirty: true },
+              );
+              clearErrors(`items.${activeEquipmentItemIndex}.equipment_id`);
+            }
+          }}
+        />
 
         <div className="flex w-full min-w-0 justify-end pt-2">
           <Button
@@ -534,7 +749,7 @@ export function SupplyRequestForm({
             size="giant"
             label={isSubmitting ? "Registrando..." : "Registrar insumos"}
             onClick={() => void handleSubmit(onFormSubmit)()}
-            disabled={isSubmitting || isStockLoading}
+            disabled={isSubmitting}
             className="w-full! min-w-0! max-w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
           />
         </div>

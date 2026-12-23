@@ -18,15 +18,9 @@ import type { GetServiceOrdersRequest } from "@app/modules/service-order/domain/
 import { Loader } from "@app/shared/components/loaders/loader";
 import { ServiceOrderStatusEnum, type ServiceOrderStatusType } from "@app/modules/service-order/domain/enums/service-order-status.enum";
 import { serviceOrderStatusBadgeVariants } from "@app/modules/service-order/ui/service-order.variants";
+import { MODAL_PRIMARY_BUTTON_CLASS_NAME as primaryButtonClassName, MODAL_SECONDARY_BUTTON_CLASS_NAME as secondaryButtonClassName, FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const PAGE_SIZE = 5;
-const primaryButtonClassName =
-	"text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!";
-const secondaryButtonClassName =
-	"text-[15px]! rounded-md! text-slate-500! hover:bg-slate-200! bg-slate-500! dark:bg-slate-700! dark:text-slate-300! dark:hover:bg-slate-600!";
-const inputClassName =
-	"w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
 
 const isBlocked = true;
 

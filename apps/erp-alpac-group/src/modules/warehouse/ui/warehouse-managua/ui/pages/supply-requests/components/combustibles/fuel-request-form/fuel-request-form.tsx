@@ -1,28 +1,27 @@
 import { useMemo, useState } from "react";
-import { m, AnimatePresence, LazyMotion } from "framer-motion";
 import {
   Button,
   Dropdown,
   InputText,
-  Switch,
   Textarea,
 } from "@alpac/design-system";
+import { Search, X } from "lucide-react";
 import { Loader } from "@app/shared/components/loaders/loader";
+import {
+  SelectCustomerModal,
+  SelectEquipmentModal,
+  SelectInventoryStockModal,
+  type SelectableCustomer,
+} from "@app/shared/components/modals";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { useForm, Controller } from "react-hook-form";
-import { useInventoryStocks } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useInventoryStocks";
+import { useForm, Controller, useWatch } from "react-hook-form";
+import { SelectedStockInfoCard } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/selected-stock-info-card/selected-stock-info-card";
+import { SelectedEquipmentInfoCard } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/selected-equipment-info-card/selected-equipment-info-card";
 import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
-import { hasCombustibleFuel } from "@app/modules/warehouse/domain/enums/equipment.enum";
-import { useEquipment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useEquipment";
-import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
-import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 import type { InventoryStockDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/inventory-stocks/get-inventory-stocks-response";
-import type { EquipmentDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/get-equipment.response";
+import type { EquipmentDto } from "@app/shared/services/equipment";
 import { validateMaxDecimalPlaces } from "@app/shared/utils/number.utils";
-
-const inputClassName =
-  "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 interface FuelRequestFormProps {
   isSubmitting?: boolean;
@@ -53,40 +52,13 @@ export function FuelRequestForm({
   isSubmitting = false,
   onSubmit,
 }: FuelRequestFormProps) {
-  const { companyId, moduleCode, branchCode, branchId, costCenterId } = useUserStore();
+  const { companyId, moduleCode, branchCode, branchId, costCenterId } =
+    useUserStore();
 
   const CORINTO_BRANCH_CODES = ["ALP-CTO"];
   const isCorinto = CORINTO_BRANCH_CODES.some((code) =>
     (branchCode ?? "").toUpperCase().includes(code),
   );
-
-  const { GetCustomers } = useCustomer();
-
-  const stockPayload =
-    companyId && moduleCode
-      ? {
-        company_id: companyId,
-        module_code: moduleCode,
-        page_size: 100,
-        page_number: 1,
-        is_fuel: true,
-        cost_center_id: costCenterId || undefined,
-      }
-      : null;
-
-  const equipmentPayload =
-    companyId && moduleCode && branchId
-      ? {
-        company_id: companyId,
-        module_code: moduleCode,
-        branch_id: branchId,
-        page_size: 100,
-        page_number: 1,
-      }
-      : null;
-
-  const { GetInventoryStocks } = useInventoryStocks(stockPayload);
-  const { GetEquipments } = useEquipment(equipmentPayload);
 
   const { GetWarehouses } = useWarehouse({
     getWarehousesPayload: {
@@ -95,58 +67,15 @@ export function FuelRequestForm({
     },
   });
 
-  const customersQuery = GetCustomers(
-    { company_id: companyId ?? "", module_code: moduleCode ?? "" },
-    { enabled: Boolean(isCorinto && companyId && moduleCode) },
-  );
-
-  const customerOptions = useMemo(
-    () => {
-      const records = (customersQuery.data?.data ?? []) as CustomerDto[];
-      if (!Array.isArray(records)) return [];
-      return records.map((customer) => ({
-        value: customer.customer_id,
-        label:
-          customer.legal_name?.trim() ||
-          
-          "Cliente",
-      }));
-    },
-    [customersQuery.data],
-  );
-
-  const stocks: InventoryStockDto[] = useMemo(
-    () => GetInventoryStocks.data?.data ?? [],
-    [GetInventoryStocks.data],
-  );
-
-  const equipments: EquipmentDto[] = useMemo(
-    () => GetEquipments.data?.data ?? [],
-    [GetEquipments.data],
-  );
-
-  const [useMileage, setUseMileage] = useState(false);
-
-  const stockOptions = useMemo(
-    () =>
-      stocks.map((stock) => ({
-        value: stock.product_stock_id,
-        label:
-          stock.product_information?.product_name?.trim() || "Combustible",
-      })),
-    [stocks],
-  );
-
-  const equipmentOptions = useMemo(
-    () =>
-      equipments
-        .filter((equipment) => hasCombustibleFuel(equipment.fuel_types))
-        .map((equipment) => ({
-          value: equipment.equipment_id,
-          label: `${equipment.equipment_code ?? ""} ${equipment.equipment_brand ?? ""} ${equipment.equipment_model ?? ""}`.trim() || "Activo Fijo",
-        })),
-    [equipments],
-  );
+  const [isEquipmentModalOpen, setIsEquipmentModalOpen] = useState(false);
+  const [selectedEquipment, setSelectedEquipment] =
+    useState<EquipmentDto | null>(null);
+  const [isFuelStockModalOpen, setIsFuelStockModalOpen] = useState(false);
+  const [selectedStock, setSelectedStock] =
+    useState<InventoryStockDto | null>(null);
+  const [isCustomerModalOpen, setIsCustomerModalOpen] = useState(false);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<SelectableCustomer | null>(null);
 
   const warehouseOptions = useMemo(
     () =>
@@ -178,9 +107,14 @@ export function FuelRequestForm({
     },
   });
 
-  const isStockLoading = GetInventoryStocks.isLoading;
-  const isEquipmentLoading = GetEquipments.isLoading;
   const isWarehouseLoading = GetWarehouses.isLoading;
+  const watchedRequestedQuantity = useWatch({
+    control,
+    name: "requested_quantity",
+  });
+
+  const tracksOdometer = Boolean(selectedEquipment?.tracks_odometer);
+  const tracksHourmeter = Boolean(selectedEquipment?.tracks_hourmeter);
 
   const onFormSubmit = async (values: FuelRequestFormValues) => {
     const quantity = Number(values.requested_quantity);
@@ -194,24 +128,57 @@ export function FuelRequestForm({
       warehouse_id: values.warehouse_id.trim() || undefined,
       product_stock_id: values.product_stock_id.trim(),
       requested_quantity: quantity,
-      mileage: useMileage
-        ? (String(values.mileage ?? "").trim() ? Number(values.mileage) : undefined)
+      mileage: tracksOdometer
+        ? String(values.mileage ?? "").trim()
+          ? Number(values.mileage)
+          : undefined
         : undefined,
-      engine_hours: !useMileage
-        ? (String(values.engine_hours ?? "").trim() ? Number(values.engine_hours) : undefined)
+      engine_hours: tracksHourmeter
+        ? String(values.engine_hours ?? "").trim()
+          ? Number(values.engine_hours)
+          : undefined
         : undefined,
       justification: values.justification.trim(),
       customer_id: values.customer_id?.trim() || undefined,
     });
 
-    if (result !== false) reset();
+    if (result !== false) {
+      reset();
+      setSelectedEquipment(null);
+      setSelectedStock(null);
+      setSelectedCustomer(null);
+    }
   };
+
+  const selectedCustomerLabel = selectedCustomer
+    ? [selectedCustomer.legal_name, selectedCustomer.cif_code]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  const selectedEquipmentLabel = selectedEquipment
+    ? [
+        selectedEquipment.equipment_code,
+        [selectedEquipment.equipment_brand, selectedEquipment.equipment_model]
+          .filter(Boolean)
+          .join(" "),
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+
+  const selectedStockLabel = selectedStock
+    ? selectedStock.product_information?.product_name?.trim() || "Combustible"
+    : "";
+
+  const fuelUnitSuffix =
+    selectedStock?.unit_measure_information?.name?.trim() ||
+    selectedStock?.unit_measure_information?.symbol?.trim() ||
+    undefined;
 
   return (
     <div className="flex flex-col gap-4">
-      {(isStockLoading || isEquipmentLoading || isWarehouseLoading) && (
-        <Loader title="Cargando datos..." />
-      )}
+      {isWarehouseLoading && <Loader title="Cargando datos..." />}
 
       <form
         onSubmit={handleSubmit(onFormSubmit)}
@@ -220,20 +187,84 @@ export function FuelRequestForm({
         <Controller
           control={control}
           name="equipment_id"
-          rules={{ required: "Seleccione un activo fijo" }}
+          rules={{ required: "Seleccione un equipo" }}
           render={({ field: controllerField }) => (
-            <Dropdown
-              label="Activo Fijo"
-              placeholder="Seleccione un activo fijo"
-              options={equipmentOptions}
-              value={controllerField.value}
-              onChange={controllerField.onChange}
-              error={errors.equipment_id?.message}
-              appearance="dark"
-              labelClassName={labelClassName}
-              className={`${inputClassName} h-[42px]! sm:h-[46px]!`}
-              disabled={isSubmitting || isEquipmentLoading}
-            />
+            <div className="flex flex-col gap-1.5">
+              <div className="flex w-full items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <InputText
+                    label="Equipo"
+                    placeholder="Selecciona un equipo..."
+                    value={selectedEquipmentLabel}
+                    readOnly
+                    onClick={() =>
+                      !isSubmitting && setIsEquipmentModalOpen(true)
+                    }
+                    labelClassName={labelClassName}
+                    className={`${inputClassName} cursor-pointer!`}
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <Button
+                  type="button"
+                  size="medium"
+                  disabled={isSubmitting}
+                  icon={<Search size={16} />}
+                  label=""
+                  onClick={() => setIsEquipmentModalOpen(true)}
+                  className="h-12! w-12! shrink-0 rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
+                />
+
+                {controllerField.value ? (
+                  <Button
+                    type="button"
+                    size="medium"
+                    disabled={isSubmitting}
+                    icon={<X size={16} />}
+                    label=""
+                    onClick={() => {
+                      setSelectedEquipment(null);
+                      controllerField.onChange("");
+                    }}
+                    className="h-12! w-12! shrink-0 rounded-md! bg-slate-500! text-white! hover:bg-rose-600! dark:bg-slate-700!"
+                  />
+                ) : null}
+              </div>
+
+              {errors.equipment_id?.message ? (
+                <span className="text-xs text-rose-500">
+                  {errors.equipment_id.message}
+                </span>
+              ) : null}
+
+              {selectedEquipment ? (
+                <SelectedEquipmentInfoCard
+                  equipment={selectedEquipment}
+                  requestedLiters={Number(watchedRequestedQuantity)}
+                />
+              ) : null}
+
+              <SelectEquipmentModal
+                isOpen={isEquipmentModalOpen}
+                onClose={() => setIsEquipmentModalOpen(false)}
+                selectionType="single"
+                onlyCombustible
+                allowEmptyConfirm={false}
+                selectedIds={
+                  controllerField.value ? [controllerField.value] : []
+                }
+                branchId={branchId || undefined}
+                title="Seleccionar equipo"
+                description="Busca y selecciona el equipo para la solicitud de combustible."
+                tableTitle="Equipos disponibles"
+                onSelect={(items) => {
+                  const chosen = items[0] ?? null;
+                  setSelectedEquipment(chosen);
+                  controllerField.onChange(chosen?.equipment_id ?? "");
+                }}
+              />
+            </div>
           )}
         />
 
@@ -260,25 +291,97 @@ export function FuelRequestForm({
           <Controller
             control={control}
             name="product_stock_id"
-            rules={{ required: "Seleccione un stock de combustible" }}
+            rules={{ required: "Seleccione un combustible" }}
             render={({ field: controllerField }) => (
-              <Dropdown
-                label="Stock de combustible"
-                placeholder="Seleccione un stock"
-                options={stockOptions}
-                value={controllerField.value}
-                onChange={controllerField.onChange}
-                error={errors.product_stock_id?.message}
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={`${inputClassName} h-[42px]! sm:h-[46px]!`}
-                disabled={isSubmitting || isStockLoading}
-              />
+              <div className="flex flex-col gap-1">
+                <div className="flex w-full items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <InputText
+                      label="Stock de combustible"
+                      placeholder="Selecciona un combustible..."
+                      value={selectedStockLabel}
+                      readOnly
+                      onClick={() =>
+                        !isSubmitting && setIsFuelStockModalOpen(true)
+                      }
+                      labelClassName={labelClassName}
+                      className={`${inputClassName} cursor-pointer!`}
+                      disabled={isSubmitting}
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="medium"
+                    disabled={isSubmitting}
+                    icon={<Search size={16} />}
+                    label=""
+                    onClick={() => setIsFuelStockModalOpen(true)}
+                    className="h-12! w-12! shrink-0 rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
+                  />
+
+                  {controllerField.value ? (
+                    <Button
+                      type="button"
+                      size="medium"
+                      disabled={isSubmitting}
+                      icon={<X size={16} />}
+                      label=""
+                      onClick={() => {
+                        setSelectedStock(null);
+                        controllerField.onChange("");
+                      }}
+                      className="h-12! w-12! shrink-0 rounded-md! bg-slate-500! text-white! hover:bg-rose-600! dark:bg-slate-700!"
+                    />
+                  ) : null}
+                </div>
+
+                {errors.product_stock_id?.message ? (
+                  <span className="text-xs text-rose-500">
+                    {errors.product_stock_id.message}
+                  </span>
+                ) : null}
+
+                <SelectInventoryStockModal
+                  isOpen={isFuelStockModalOpen}
+                  onClose={() => setIsFuelStockModalOpen(false)}
+                  selectionType="single"
+                  isFuel
+                  costCenterId={costCenterId || undefined}
+                  selectedIds={
+                    controllerField.value ? [controllerField.value] : []
+                  }
+                  allowEmptyConfirm={false}
+                  title="Seleccionar combustible"
+                  description="Consulta las existencias de combustible en tiempo real y selecciona uno."
+                  tableTitle="Combustibles disponibles"
+                  onSelect={(items) => {
+                    const chosen = items[0] ?? null;
+                    setSelectedStock(chosen);
+                    controllerField.onChange(chosen?.product_stock_id ?? "");
+                  }}
+                />
+              </div>
             )}
           />
         </div>
 
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {selectedStock ? (
+          <SelectedStockInfoCard
+            stock={selectedStock}
+            requestedQuantity={Number(watchedRequestedQuantity)}
+          />
+        ) : null}
+
+        <div
+          className={`grid grid-cols-1 gap-4 ${
+            tracksOdometer && tracksHourmeter
+              ? "md:grid-cols-3"
+              : tracksOdometer || tracksHourmeter
+                ? "md:grid-cols-2"
+                : ""
+          }`}
+        >
           <InputText
             label="Cantidad a solicitar"
             type="number"
@@ -286,6 +389,8 @@ export function FuelRequestForm({
             inputMode="decimal"
             min={0}
             placeholder="Ej: 14.500"
+            suffix={fuelUnitSuffix}
+            suffixClassName="text-slate-400 text-xs"
             className={inputClassName}
             labelClassName={labelClassName}
             {...register("requested_quantity", {
@@ -306,68 +411,43 @@ export function FuelRequestForm({
             disabled={isSubmitting}
           />
 
-          <div className="flex flex-col gap-2">
-            <Switch
-              checked={useMileage}
-              onChange={(e) => setUseMileage(e.target.checked)}
+          {tracksOdometer ? (
+            <InputText
+              label="Kilometraje"
+              placeholder="Ej: 14182.5"
+              type="number"
+              step="any"
+              className={inputClassName}
+              labelClassName={labelClassName}
+              suffix="km"
+              suffixClassName="text-slate-400 text-sm"
+              {...register("mileage", {
+                required: "El kilometraje es obligatorio",
+                min: { value: 0, message: "No puede ser negativo" },
+              })}
+              error={errors.mileage?.message}
               disabled={isSubmitting}
-              trackClassName="relative inline-block w-[40px] h-[24px] shrink-0 rounded-[24px] cursor-pointer bg-[#e9e9ea] dark:bg-slate-600 transition-colors duration-300 group-has-focus-visible:outline group-has-focus-visible:outline-2 group-has-focus-visible:outline-[#007aff] group-has-focus-visible:outline-offset-2 group-has-disabled:opacity-50 group-has-disabled:cursor-not-allowed"
-              knobClassName="absolute top-[2px] left-[2px] w-[20px] h-[20px] bg-white rounded-full shadow-[0_2px_4px_rgba(0,0,0,0.3)] transition-transform duration-300 group-has-checked:translate-x-[16px]"
             />
-            <LazyMotion features={() => import("framer-motion").then((r) => r.domAnimation)} strict>
-              <AnimatePresence mode="wait">
-                {useMileage ? (
-                  <m.div
-                    key="mileage"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.15, ease: "easeOut" }}
-                  >
-                    <InputText
-                      label="Kilometraje"
-                      placeholder="Ej: 14182.5"
-                      type="number"
-                      step="any"
-                      className={inputClassName}
-                      labelClassName={labelClassName}
-                      suffix="km"
-                      suffixClassName="text-slate-400 text-sm"
-                      {...register("mileage", {
-                        min: { value: 0, message: "No puede ser negativo" },
-                      })}
-                      error={errors.mileage?.message}
-                      disabled={isSubmitting}
-                    />
-                  </m.div>
-                ) : (
-                  <m.div
-                    key="hours"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{ duration: 0.15, ease: "easeOut" }}
-                  >
-                    <InputText
-                      label="Horas motor"
-                      type="number"
-                      step="any"
-                      placeholder="Ej: 1234.23"
-                      className={inputClassName}
-                      labelClassName={labelClassName}
-                      suffix="hrs"
-                      suffixClassName="text-slate-400 text-sm"
-                      {...register("engine_hours", {
-                        min: { value: 0, message: "No puede ser negativo" },
-                      })}
-                      error={errors.engine_hours?.message}
-                      disabled={isSubmitting}
-                    />
-                  </m.div>
-                )}
-              </AnimatePresence>
-            </LazyMotion>
-          </div>
+          ) : null}
+
+          {tracksHourmeter ? (
+            <InputText
+              label="Horas motor (Horómetro)"
+              type="number"
+              step="any"
+              placeholder="Ej: 1234.23"
+              className={inputClassName}
+              labelClassName={labelClassName}
+              suffix="hrs"
+              suffixClassName="text-slate-400 text-sm"
+              {...register("engine_hours", {
+                required: "El horómetro es obligatorio",
+                min: { value: 0, message: "No puede ser negativo" },
+              })}
+              error={errors.engine_hours?.message}
+              disabled={isSubmitting}
+            />
+          ) : null}
         </div>
 
         {isCorinto ? (
@@ -376,18 +456,72 @@ export function FuelRequestForm({
             name="customer_id"
             rules={{ required: "Seleccione un cliente" }}
             render={({ field: controllerField }) => (
-              <Dropdown
-                label="Cliente"
-                placeholder="Seleccione un cliente"
-                options={customerOptions}
-                value={controllerField.value}
-                onChange={controllerField.onChange}
-                error={errors.customer_id?.message}
-                appearance="dark"
-                labelClassName={labelClassName}
-                className={`${inputClassName} h-[42px]! sm:h-[46px]!`}
-                disabled={isSubmitting || customersQuery.isPending}
-              />
+              <div className="flex flex-col gap-1">
+                <div className="flex w-full items-end gap-2">
+                  <div className="min-w-0 flex-1">
+                    <InputText
+                      label="Cliente"
+                      placeholder="Selecciona un cliente..."
+                      value={selectedCustomerLabel}
+                      readOnly
+                      onClick={() =>
+                        !isSubmitting && setIsCustomerModalOpen(true)
+                      }
+                      labelClassName={labelClassName}
+                      className={`${inputClassName} cursor-pointer!`}
+                      disabled={isSubmitting}
+                    />
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="medium"
+                    disabled={isSubmitting}
+                    icon={<Search size={16} />}
+                    label=""
+                    onClick={() => setIsCustomerModalOpen(true)}
+                    className="h-12! w-12! shrink-0 rounded-md! bg-alpac-primary-500! text-white! dark:bg-alpac-primary-700!"
+                  />
+
+                  {controllerField.value ? (
+                    <Button
+                      type="button"
+                      size="medium"
+                      disabled={isSubmitting}
+                      icon={<X size={16} />}
+                      label=""
+                      onClick={() => {
+                        setSelectedCustomer(null);
+                        controllerField.onChange("");
+                      }}
+                      className="h-12! w-12! shrink-0 rounded-md! bg-slate-500! text-white! hover:bg-rose-600! dark:bg-slate-700!"
+                    />
+                  ) : null}
+                </div>
+
+                {errors.customer_id?.message ? (
+                  <span className="text-xs text-rose-500">
+                    {errors.customer_id.message}
+                  </span>
+                ) : null}
+
+                <SelectCustomerModal
+                  isOpen={isCustomerModalOpen}
+                  onClose={() => setIsCustomerModalOpen(false)}
+                  selectionType="single"
+                  selectedIds={
+                    controllerField.value ? [controllerField.value] : []
+                  }
+                  title="Seleccionar cliente"
+                  description="Busca y selecciona el cliente para la solicitud de combustible."
+                  tableTitle="Clientes registrados"
+                  onSelect={(items) => {
+                    const chosen = items[0] ?? null;
+                    setSelectedCustomer(chosen);
+                    controllerField.onChange(chosen?.customer_id ?? "");
+                  }}
+                />
+              </div>
             )}
           />
         ) : null}
@@ -410,7 +544,7 @@ export function FuelRequestForm({
             type="submit"
             size="giant"
             label={isSubmitting ? "Registrando..." : "Registrar solicitud"}
-            disabled={isSubmitting || isStockLoading || isEquipmentLoading || isWarehouseLoading}
+            disabled={isSubmitting || isWarehouseLoading}
             className="w-full! min-w-0! max-w-full! text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
           />
         </div>
@@ -418,5 +552,3 @@ export function FuelRequestForm({
     </div>
   );
 }
-
-export default FuelRequestForm;

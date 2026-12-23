@@ -46,10 +46,7 @@ import {
   type PermissionType,
 } from "./types/permission.types";
 import type { ApplicationType } from "@app/modules/payroll/ui/pages/permissions/components/new-permission-request/types/application.types";
-
-const inputClassName =
-   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_FOCUS_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const SUNDAY_SAME_DAY_MESSAGE =
    "No se permiten permisos de un solo día en domingo. Use un rango de fechas si aplica.";
@@ -143,7 +140,6 @@ export function NewPermissionRequestForm({
       animate: { opacity: 1, y: 0, height: "auto", overflow: "visible" },
       exit: { opacity: 0, y: 8, height: 0, overflow: "hidden" },
    };
-
 
    const {
       register,
@@ -425,7 +421,6 @@ export function NewPermissionRequestForm({
 
             )}
          />
-
 
          <AnimatePresence mode="wait">
             {isSelectedAtLeastOneType && (

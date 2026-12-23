@@ -3,10 +3,7 @@ import type { CreateIncomeRequest } from "@app/modules/payroll/domain/ApiContrac
 import { formatAmount } from "@app/shared/utils/number.utils";
 import { Controller, useFormContext } from "react-hook-form";
 import { CurrencyOptions } from "@app/core/enums/currency.enum";
-
-const inputClassName =
-  "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_AUTO_TEXT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 export const Bonus = () => {
 

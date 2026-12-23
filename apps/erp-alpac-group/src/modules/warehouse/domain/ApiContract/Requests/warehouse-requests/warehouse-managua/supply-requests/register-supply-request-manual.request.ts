@@ -4,6 +4,7 @@ import type { ReasonUse } from "@app/core/enums/reason-use.enum";
 export interface RegisterSupplyRequestManualItem {
   product_stock_id: string;
   amount: number;
+  equipment_id?: string;
 }
 
 export interface RegisterSupplyRequestManual extends BaseRequest {

@@ -10,9 +10,7 @@ import type { CreateSubsidyRequest } from "@app/modules/payroll/domain/ApiContra
 import type { AddSubsidyFormProps, SubsidyTypeOption } from "./add-subsidy-form.types";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GetSubsidyTypesResponse } from "@app/modules/payroll/domain/ApiContract/Responses/subsidy-responses/get-subsidy-types.response";
-
-const inputClassName = "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_FOCUS_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 export const AddSubsidyForm = ({ payrollId, collaborator, onRequestSuccess, onRequestError, onCancel }: AddSubsidyFormProps) => {
 

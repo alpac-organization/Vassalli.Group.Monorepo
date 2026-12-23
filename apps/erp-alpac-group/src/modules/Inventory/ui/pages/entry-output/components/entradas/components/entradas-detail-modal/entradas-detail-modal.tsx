@@ -138,7 +138,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
    const annulledByEmail = annulledByUser?.email?.trim() || undefined;
    const annulledByAvatar = annulledByUser?.picture_url?.trim() || undefined;
    const isCanceledEntry = current?.entry_status === "CancelEntry";
-   const isAdjustmentEntry = current?.entry_type === "InventoryAdjustment";
+   const isAdjustmentEntry = current?.entry_type === "None";
    const isReturnEntry = current?.entry_type === "Return";
    const hideSupplierAndInvoice = isAdjustmentEntry || isReturnEntry;
    const annulmentReason =

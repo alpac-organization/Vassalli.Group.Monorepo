@@ -13,7 +13,7 @@ import { PlusIcon } from "lucide-react";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
 import { useProduct } from "@app/modules/product/ui/hooks/useProduct";
-import { SelectProductModal } from "@app/modules/product/ui/views/select-product-modal/select-product-modal";
+import { SelectProductModal } from "@app/shared/components/modals/select-product-modal";
 import { useSupplier } from "@app/modules/purchasing/ui/hooks/supplier/useSupplier";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useUnitOfMeasurement } from "@app/modules/unit-of-measurement/hooks/useUnitOfMeasurement";

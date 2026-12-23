@@ -21,13 +21,9 @@ import { WeightModal } from "./components/weight-modal/weight-modal";
 import { formatDate, formatTime } from "@app/shared/utils/string.utils";
 import { scaleRecords } from "../../mock/scale-mocked-data";
 import { TruckBanner } from "@app/shared/components/truck-banner/truck-banner";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const PAGE_SIZE = 10;
-
-const inputClassName =
-   "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-
-const labelClassName = "text-black! dark:text-white!";
 
 export const ScalePage = () => {
 

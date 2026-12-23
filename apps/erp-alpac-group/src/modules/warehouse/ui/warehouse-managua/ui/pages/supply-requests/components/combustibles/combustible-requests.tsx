@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 
 import { OutflowStatus as OutflowStatusValues } from "@app/core/enums/outflow-status.enum";
-import { Avatar, Badges, Button, ContextMenu, DataTable, Modal, Pagination, SectionHeader } from "@alpac/design-system";
+import { Avatar, Badges, Button, ContextMenu, DataTable, Modal, Pagination, ScrollArea, SectionHeader } from "@alpac/design-system";
 import { FileText } from "lucide-react";
 import { pdf } from "@react-pdf/renderer";
 import { FuelRequestPDF } from "./reports/fuel-request-pdf/fuel-request-pdf";
@@ -17,7 +17,6 @@ import { useSupplyRequestDecision } from "@app/modules/warehouse/ui/hooks/wareho
 import { useRegisterFuelRequest } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useRegisterFuelRequest";
 import type { RegisterFuelRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/fuel-requests/register-fuel-request.request";
 import { FuelRequestForm } from "./fuel-request-form/fuel-request-form";
-import { InventoryStocksTable } from "./inventory-stocks-table/inventory-stocks-table";
 import { useReasonsInventoryRemoval } from "@app/modules/Inventory/ui/hooks/useReasonsInventoryRemoval";
 import type { useReasonsInventoryRemovalProps } from "@app/modules/Inventory/application/interfaces/hooks/useReasonsInventoryRemovalProps";
 
@@ -379,7 +378,7 @@ export const CombustibleRequests = function () {
           label="+ Solicitar"
           size="giant"
           onClick={() => setIsReabastecimientoOpen(true)}
-          className="shrink-0"
+          className="shrink-0 rounded-md! px-4! text-[14px]!"
         />
       </div>
 
@@ -704,34 +703,18 @@ export const CombustibleRequests = function () {
         isOpen={isReabastecimientoOpen}
         onClose={() => setIsReabastecimientoOpen(false)}
         title="Solicitud de combustible"
-        description="Selecciona el equipo y la cantidad. Revisa las existencias disponibles antes de registrar la solicitud."
-        variant="form"
-        size="8xl"
+        description="Selecciona el equipo, el combustible y la cantidad a solicitar."
+        variant="default"
+        size="5xl"
         panelClassName="flex max-h-[calc(100dvh-2rem)] min-w-0 flex-col overflow-hidden"
-        contentClassName="flex min-h-0 flex-1 flex-col"
+        contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
-        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto pb-1 pr-1 lg:flex-row lg:items-start">
-          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-2/5">
-            <SectionHeader
-              title="Datos de la solicitud"
-              subtitle="Completa la información y registra el combustible solicitado."
-            />
-            <FuelRequestForm
-              isSubmitting={RegisterFuelRequest.isPending}
-              onSubmit={handleSubmitFuelRequest}
-            />
-          </section>
-
-          <section className="flex w-full min-w-0 flex-col gap-3 rounded-lg border border-slate-200 p-4 dark:border-neutral-600 sm:p-5 lg:w-3/5">
-            <SectionHeader
-              title="Combustible disponible"
-              subtitle="Consulta la existencia, stock mínimo y máximo antes de solicitar."
-            />
-            <div className="min-w-0">
-              <InventoryStocksTable />
-            </div>
-          </section>
-        </div>
+        <ScrollArea contentClassName="pb-1 pr-1">
+          <FuelRequestForm
+            isSubmitting={RegisterFuelRequest.isPending}
+            onSubmit={handleSubmitFuelRequest}
+          />
+        </ScrollArea>
       </Modal>
 
       {AlertComponent}

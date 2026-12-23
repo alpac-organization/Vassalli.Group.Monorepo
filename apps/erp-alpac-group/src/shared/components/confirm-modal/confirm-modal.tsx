@@ -5,10 +5,7 @@ import type {
 } from "./confirm-modal.types";
 import { useState } from "react";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
-
-const inputClassName =
-	"w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 export const ConfirmModal = ({
 	isOpen,

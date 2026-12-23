@@ -2,10 +2,7 @@ import { useState } from "react";
 import { Button, Dropdown, InputText, Modal } from "@alpac/design-system";
 
 import type { StartOperationFormProps } from "./start-operation-modal.types";
-
-const inputClassName =
-	"w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const operationTypeOptions = [
 	{ label: "Recepción", value: "inbound" },

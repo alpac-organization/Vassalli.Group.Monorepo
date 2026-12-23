@@ -10,7 +10,7 @@ import {
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { Controller, useFieldArray, useFormContext } from "react-hook-form";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { SelectProductModal } from "@app/modules/product/ui/views/select-product-modal/select-product-modal";
+import { SelectProductModal } from "@app/shared/components/modals/select-product-modal";
 import { useInventoryStocks } from "@app/modules/Inventory/ui/hooks/useInventoryStocks";
 import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response";
 import {
@@ -21,10 +21,8 @@ import type { PurchaseRequestDetailProps } from "./purchase-request-detail.types
 import { PurchaseRequestImageUploader } from "../purchase-request-image-uploader/purchase-request-image-uploader";
 import type { CreatePurchaseRequestPayload } from "@app/modules/purchasing/domain/ApiContract/Requests/purchase/create-purchase-request-payload";
 import { getProductUsageTypeByDestination } from "@app/modules/purchasing/domain/enums/purchase-request-destination.enum";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
-const inputClassName =
-  "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
 const addProductButtonClassName =
   "text-[15px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!";
 const removeProductButtonClassName =

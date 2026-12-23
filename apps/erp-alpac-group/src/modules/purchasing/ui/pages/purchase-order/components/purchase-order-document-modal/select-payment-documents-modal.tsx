@@ -8,6 +8,7 @@ import {
 	SectionHeader,
 } from "@alpac/design-system";
 import { DEFAULT_PAYMENT_REQUEST_CHECKLIST } from "@app/modules/purchasing/ui/pages/purchase-order/components/reports/payment-request-pdf/payment-request-pdf.checklist";
+import { FORM_LABEL_CLASS_NAME as labelClassName, FORM_INPUT_FOCUS_TEXT_CLASS_NAME as inputClassName } from "@app/shared/constants";
 
 type SelectPaymentDocumentsModalProps = {
 	isOpen: boolean;
@@ -19,10 +20,6 @@ type SelectPaymentDocumentsModalProps = {
 const ALL_DOCUMENT_IDS = DEFAULT_PAYMENT_REQUEST_CHECKLIST.flatMap((section) =>
 	section.items.map((item) => item.id),
 );
-
-const labelClassName = "text-black! dark:text-white!";
-const inputClassName =
-	"w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-black! dark:text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 
 export const SelectPaymentDocumentsModal = ({
 	isOpen,

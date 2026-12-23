@@ -29,7 +29,7 @@ export function isOperationalRequisitionOrder(
     order.purchase_request?.request_type ===
       PurchaseRequestEnum.Requisition.textValue &&
     order.purchase_request?.destination ===
-      PurchaseRequestDestinationEnum.ServiceOrder.textValue
+      PurchaseRequestDestinationEnum.Operational.textValue
   );
 }
 

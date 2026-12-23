@@ -24,6 +24,7 @@ export interface SupplyRequestItemDetail {
   unit_measure_name?: string | null;
   cost_center_name?: string | null;
   status?: InventoryStockStatusEnum | null;
+  equipment_information?: EquipmentInformation | null;
 }
 
 export interface SupplyRequestDto {

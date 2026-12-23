@@ -6,9 +6,8 @@ type PurchaseRequestDestinationEnumType = EnumType & {
 };
 
 export const PurchaseRequestDestinationEnum = {
-	Internal: { value: 0, label: "Administrativo", textValue: "Internal" },
-	Client: { value: 1, label: "Externo", textValue: "External" },
-	ServiceOrder: { value: 2, label: "Operacional", textValue: "ServiceOrder" },
+	Administrative: { value: 0, label: "Administrativo", textValue: "Administrative" },
+	Operational: { value: 1, label: "Operacional", textValue: "Operational" },
 } as const satisfies Record<string, PurchaseRequestDestinationEnumType>;
 
 export type PurchaseRequestDestinationEnum =
@@ -22,14 +21,14 @@ export type PurchaseRequestDestinationType =
 	(typeof PurchaseRequestDestinationEnum)[keyof typeof PurchaseRequestDestinationEnum]["textValue"];
 
 const productUsageTypeByDestination = {
-	Internal: "Administrative",
-	ServiceOrder: "Operational",
+	Administrative: "Administrative",
+	Operational: "Operational",
 } as const satisfies Partial<Record<PurchaseRequestDestinationType, ProductUsageType>>;
 
 export const getProductUsageTypeByDestination = (
 	destination: string | null | undefined,
 ): ProductUsageType | undefined => {
-	if (destination === "Internal" || destination === "ServiceOrder") {
+	if (destination === "Administrative" || destination === "Operational") {
 		return productUsageTypeByDestination[destination];
 	}
 

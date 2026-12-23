@@ -54,9 +54,17 @@ export const GetInventoryEntriesColumnsToTable = function (props: InventoryEntri
          key: "priority_level",
          label: "Prioridad",
          render: (item) => {
-            const level = item.priority_level;
-            if (!level || level === "None") {
-               return <span className="text-slate-400">—</span>;
+            const level = !item.priority_level || item.priority_level === "None"
+               ? "None"
+               : item.priority_level;
+
+            if (level === "None") {
+               return (
+                  <Badges
+                     color={purchaseRequestPriorityBadgeVariants.default.badgeColor}
+                     label="Ninguna"
+                  />
+               );
             }
 
             const variant =
