@@ -5,6 +5,8 @@ export interface RegisterSupplyRequestManualItem {
   product_stock_id: string;
   amount: number;
   equipment_id?: string;
+  mileage_km?: number;
+  engine_hours?: number;
 }
 
 export interface RegisterSupplyRequestManual extends BaseRequest {

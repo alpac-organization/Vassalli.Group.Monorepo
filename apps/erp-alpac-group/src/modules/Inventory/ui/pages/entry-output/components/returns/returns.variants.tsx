@@ -20,13 +20,7 @@ export const GetInventoryReturnsColumnsToTable = function (
     {
       key: "code",
       label: "Código",
-      render: (item) => (
-        <Badges
-          color="info"
-          className="bg-slate-100 text-slate-800 border border-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-700 font-mono!"
-          label={item.code}
-        />
-      ),
+      render: (item) => <span>{item.code?.toUpperCase() ?? "—"}</span>,
     },
     {
       key: "output_code",

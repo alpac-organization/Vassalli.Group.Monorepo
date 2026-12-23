@@ -260,7 +260,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
          onClose={onClose}
          variant="default"
          size="7xl"
-         panelClassName="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6 [&>div:first-of-type]:shrink-0"
+         panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
          contentClassName="flex min-h-0 flex-1 flex-col overflow-hidden"
       >
          <ScrollArea contentClassName="pb-4">
@@ -399,7 +399,7 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                            )}
 
                            <MetricCardGrid
-                              columns={4}
+                              columns={3}
                               size="compact"
                               items={[
                                  {
@@ -454,7 +454,17 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                               </div>
 
                               <div className="rounded-xl border border-slate-200 p-4 dark:border-neutral-600">
-                                 <div className={SECTION_GRID_CLASS}>
+                                 <div
+                                    className={
+                                       hideSupplierAndInvoice
+                                          ? `grid w-full grid-cols-1 gap-4 sm:grid-cols-2 ${
+                                               isAdjustmentEntry || processedByName
+                                                  ? "lg:grid-cols-3"
+                                                  : "lg:grid-cols-2"
+                                            }`
+                                          : SECTION_GRID_CLASS
+                                    }
+                                 >
                                     <DetailField
                                        label="Sucursal"
                                        value={branchDisplay.primary}
@@ -701,7 +711,13 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                         </Fragment>
                      )}
 
-                     <div className={ITEMS_TABLE_WRAPPER_CLASS}>
+                     <div
+                        className={
+                           hideSupplierAndInvoice
+                              ? "[&>div]:h-auto [&>div]:flex-none [&_th]:px-4 [&_td]:px-4 [&_th]:py-3 [&_td]:py-3"
+                              : ITEMS_TABLE_WRAPPER_CLASS
+                        }
+                     >
                         {showRequestItems ? (
                            <DataTable<InventoryEntryPurchaseRequestItem>
                               title="Productos solicitados"
@@ -715,7 +731,15 @@ export const EntradasDetailModal = function (props: EntradasDetailModalProps) {
                            <DataTable<InventoryEntryItemDetail>
                               title="Productos solicitados"
                               data={orderItems}
-                              columns={ORDER_ITEMS_COLUMNS}
+                              columns={
+                                 hideSupplierAndInvoice
+                                    ? ORDER_ITEMS_COLUMNS.filter(
+                                         (col) =>
+                                            col.key !== "supplier_name" &&
+                                            col.key !== "quotation_id",
+                                      )
+                                    : ORDER_ITEMS_COLUMNS
+                              }
                               isLoading={isLoading}
                               getRowKey={(item) => item.purchase_order_item_id ?? item.product_id}
                               maxHeight="none"
