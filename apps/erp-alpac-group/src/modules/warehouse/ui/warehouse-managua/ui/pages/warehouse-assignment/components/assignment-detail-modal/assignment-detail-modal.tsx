@@ -9,8 +9,6 @@ import {
   Package,
   Send,
   ShieldAlert,
-  Truck,
-  Users,
   XIcon,
 } from "lucide-react";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
@@ -38,8 +36,6 @@ interface AssignmentDetailModalProps {
   onClose: () => void;
   operationalOrderId: string | null;
   assignmentId: string | null;
-  onManageCollaborators?: () => void;
-  onManageMachinery?: () => void;
   onSendToUnloading?: (assignment: AssignmentOperationalDetailsDto) => void;
   isSendingToUnloading?: boolean;
   primaryActionLabel?: string;
@@ -62,8 +58,6 @@ export function AssignmentDetailModal({
   onClose,
   operationalOrderId,
   assignmentId,
-  onManageCollaborators,
-  onManageMachinery,
   onSendToUnloading,
   isSendingToUnloading,
   primaryActionLabel,
@@ -106,7 +100,6 @@ export function AssignmentDetailModal({
       ),
     [orderDetail?.reception_entrance_information?.additional_data],
   );
-  const documentNumbers = parsedAdditionalData?.document_numbers ?? [];
   const evidenceImages = useMemo(
     () => mapEvidenceImages(parsedAdditionalData),
     [parsedAdditionalData],
@@ -119,8 +112,6 @@ export function AssignmentDetailModal({
   const merchandise = detail?.merchandise || "—";
   const merchandiseDescription = detail?.merchandise_description ?? "—";
   const warehouseInfo = detail?.warehouse_information;
-  const hasMachinery = Boolean(detail?.has_machinery_assigned);
-  const hasCollaborators = Boolean(detail?.has_collaborators_assigned);
 
   return (
     <Modal
@@ -238,67 +229,7 @@ export function AssignmentDetailModal({
                   </div>
                 </section>
 
-                {/* Recursos asignados */}
-                <section className="flex flex-col gap-3">
-                  <h4 className={sectionTitleClassName}>Recursos asignados</h4>
-                  <div className="grid grid-cols-1 p-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    <DetailField
-                      label="Maquinaria"
-                      value={
-                        <div className="flex items-center gap-2">
-                          <Badges
-                            label={hasMachinery ? "Asignada" : "No asignada"}
-                            color="transparent"
-                            className={
-                              hasMachinery
-                                ? "bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/40 dark:text-blue-200 dark:border-blue-800 w-fit! px-2.5! py-0.5! text-xs font-semibold"
-                                : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 w-fit! px-2.5! py-0.5! text-xs font-semibold"
-                            }
-                          />
-                          {onManageMachinery && (
-                            <button
-                              type="button"
-                              onClick={onManageMachinery}
-                              className="text-xs text-blue-600 dark:text-blue-400 hover:underline font-medium cursor-pointer"
-                            >
-                              Gestionar
-                            </button>
-                          )}
-                        </div>
-                      }
-                      icon={<Truck size={18} />}
-                    />
 
-                    <DetailField
-                      label="Colaboradores"
-                      value={
-                        <div className="flex items-center gap-2">
-                          <Badges
-                            label={
-                              hasCollaborators ? "Asignados" : "No asignados"
-                            }
-                            color="transparent"
-                            className={
-                              hasCollaborators
-                                ? "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-900/40 dark:text-purple-200 dark:border-purple-800 w-fit! px-2.5! py-0.5! text-xs font-semibold"
-                                : "bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:border-slate-700 w-fit! px-2.5! py-0.5! text-xs font-semibold"
-                            }
-                          />
-                          {onManageCollaborators && (
-                            <button
-                              type="button"
-                              onClick={onManageCollaborators}
-                              className="text-xs text-purple-600 dark:text-purple-400 hover:underline font-medium cursor-pointer"
-                            >
-                              Gestionar
-                            </button>
-                          )}
-                        </div>
-                      }
-                      icon={<Users size={18} />}
-                    />
-                  </div>
-                </section>
 
                 {/* Observaciones */}
                 {detail.observations && (
@@ -323,8 +254,6 @@ export function AssignmentDetailModal({
                     {orderDetail.reception_entrance_information ? (
                       <ReceptionInformationSection
                         receptionInfo={orderDetail.reception_entrance_information}
-                        isConsolidated={orderDetail.is_consolidated}
-                        documentNumbers={documentNumbers}
                       />
                     ) : null}
                     {orderDetail.reception_entrance_information

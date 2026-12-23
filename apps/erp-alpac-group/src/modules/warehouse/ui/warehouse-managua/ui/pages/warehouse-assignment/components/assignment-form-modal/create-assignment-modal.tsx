@@ -109,8 +109,6 @@ export function CreateAssignmentModal({
         warehouse_id:
         isWarehouseSelected && warehouseId ? warehouseId : undefined,
         observations: observations.trim() || undefined,
-        has_assigned_machinery: false,
-        has_assigned_collaborators: false,
       });
 
       resetForm();

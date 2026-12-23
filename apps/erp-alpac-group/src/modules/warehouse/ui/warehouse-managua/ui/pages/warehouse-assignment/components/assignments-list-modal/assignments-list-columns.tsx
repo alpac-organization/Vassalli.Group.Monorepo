@@ -18,8 +18,6 @@ export interface GetAssignmentsListColumnsProps {
   onViewDetail: (assignment: AssignmentOperationalDto) => void;
   onEdit: (assignment: AssignmentOperationalDto) => void;
   onDelete: (assignment: AssignmentOperationalDto) => void;
-  onManageCollaborators: (assignment: AssignmentOperationalDto) => void;
-  onManageMachinery: (assignment: AssignmentOperationalDto) => void;
   onSendToUnloading: (assignment: AssignmentOperationalDto) => void;
 }
 
@@ -27,8 +25,6 @@ export function getAssignmentsListColumns({
   onViewDetail,
   onEdit,
   onDelete,
-  onManageCollaborators,
-  onManageMachinery,
   onSendToUnloading,
 }: GetAssignmentsListColumnsProps): TableColumn<AssignmentOperationalDto>[] {
   return [
@@ -84,41 +80,6 @@ export function getAssignmentsListColumns({
       },
     },
     {
-      key: "resources",
-      label: "Recursos Asignados",
-      render: (item) => {
-        const hasMachinery = Boolean(item.has_machinery_assigned);
-        const hasCollaborators = Boolean(item.has_collaborators_assigned);
-
-        if (!hasMachinery && !hasCollaborators) {
-          return (
-            <span className="text-xs text-slate-400 dark:text-slate-500 italic">
-              Sin recursos
-            </span>
-          );
-        }
-
-        return (
-          <div className="flex flex-wrap items-center gap-1.5">
-            {hasMachinery && (
-              <Badges
-                label="Maquinaria"
-                color="transparent"
-                className="bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/40 dark:text-blue-200 dark:border-blue-800 px-2! py-0.5! text-xs font-medium"
-              />
-            )}
-            {hasCollaborators && (
-              <Badges
-                label="Colaboradores"
-                color="transparent"
-                className="bg-purple-100 text-purple-800 border border-purple-200 dark:bg-purple-900/40 dark:text-purple-200 dark:border-purple-800 px-2! py-0.5! text-xs font-medium"
-              />
-            )}
-          </div>
-        );
-      },
-    },
-    {
       key: "created_at",
       label: "Fecha",
       render: (item) => {
@@ -144,14 +105,6 @@ export function getAssignmentsListColumns({
           {
             label: "Editar asignación",
             onClick: () => onEdit(item),
-          },
-          {
-            label: "Gestionar maquinaria",
-            onClick: () => onManageMachinery(item),
-          },
-          {
-            label: "Gestionar colaboradores",
-            onClick: () => onManageCollaborators(item),
           },
           ...(canSendToUnloading
             ? [

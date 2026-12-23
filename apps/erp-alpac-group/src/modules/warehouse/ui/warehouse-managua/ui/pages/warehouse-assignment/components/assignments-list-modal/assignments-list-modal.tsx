@@ -22,8 +22,7 @@ import { AssignmentDetailModal } from "@app/modules/warehouse/ui/warehouse-manag
 import { CreateAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/create-assignment-modal";
 import { UpdateAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/update-assignment-modal";
 import { DeleteAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/delete-assignment-modal";
-import { AssignmentCollaboratorsModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-collaborators-modal/assignment-collaborators-modal";
-import { AssignmentMachineryModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-machinery-modal/assignment-machinery-modal";
+
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { dropdownClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
@@ -89,10 +88,7 @@ export function AssignmentsListModal({
     useState<AssignmentOperationalDto | null>(null);
   const [deletingAssignment, setDeletingAssignment] =
     useState<AssignmentOperationalDto | null>(null);
-  const [collaboratorsAssignment, setCollaboratorsAssignment] =
-    useState<AssignmentOperationalDto | null>(null);
-  const [machineryAssignment, setMachineryAssignment] =
-    useState<AssignmentOperationalDto | null>(null);
+
 
   const { getMappedError } = useMappedError();
 
@@ -112,8 +108,6 @@ export function AssignmentsListModal({
     setSelectedDetailId(null);
     setEditingAssignment(null);
     setDeletingAssignment(null);
-    setCollaboratorsAssignment(null);
-    setMachineryAssignment(null);
     onClose();
   }, [onClose]);
 
@@ -176,20 +170,6 @@ export function AssignmentsListModal({
     [],
   );
 
-  const handleManageCollaborators = useCallback(
-    (assignment: AssignmentOperationalDto) => {
-      setCollaboratorsAssignment(assignment);
-    },
-    [],
-  );
-
-  const handleManageMachinery = useCallback(
-    (assignment: AssignmentOperationalDto) => {
-      setMachineryAssignment(assignment);
-    },
-    [],
-  );
-
   const handleSendToUnloading = useCallback(
     async (assignment: AssignmentOperationalDto) => {
       if (!operationalOrderId || !assignment.assignment_id) return;
@@ -228,16 +208,12 @@ export function AssignmentsListModal({
         onViewDetail: handleViewDetail,
         onEdit: handleEdit,
         onDelete: handleDelete,
-        onManageCollaborators: handleManageCollaborators,
-        onManageMachinery: handleManageMachinery,
         onSendToUnloading: handleSendToUnloading,
       }),
     [
       handleViewDetail,
       handleEdit,
       handleDelete,
-      handleManageCollaborators,
-      handleManageMachinery,
       handleSendToUnloading,
     ],
   );
@@ -331,20 +307,6 @@ export function AssignmentsListModal({
         onClose={() => setSelectedDetailId(null)}
         operationalOrderId={order?.operation_order_id ?? null}
         assignmentId={selectedDetailId}
-        onManageCollaborators={() => {
-          const item = items.find((x) => x.assignment_id === selectedDetailId);
-          if (item) {
-            setSelectedDetailId(null);
-            setCollaboratorsAssignment(item);
-          }
-        }}
-        onManageMachinery={() => {
-          const item = items.find((x) => x.assignment_id === selectedDetailId);
-          if (item) {
-            setSelectedDetailId(null);
-            setMachineryAssignment(item);
-          }
-        }}
         onSendToUnloading={handleSendToUnloading}
         isSendingToUnloading={SendToUnloading.isPending}
       />
@@ -391,33 +353,6 @@ export function AssignmentsListModal({
         }}
       />
 
-      {/* Modal: Gestión de Colaboradores */}
-      <AssignmentCollaboratorsModal
-        isOpen={Boolean(collaboratorsAssignment)}
-        onClose={() => setCollaboratorsAssignment(null)}
-        operationalOrderId={order?.operation_order_id ?? null}
-        assignment={collaboratorsAssignment}
-        onSuccess={(msg) => {
-          onAlertSuccess?.(msg);
-        }}
-        onError={(err) => {
-          onAlertError?.(err);
-        }}
-      />
-
-      {/* Modal: Gestión de Maquinaria */}
-      <AssignmentMachineryModal
-        isOpen={Boolean(machineryAssignment)}
-        onClose={() => setMachineryAssignment(null)}
-        operationalOrderId={order?.operation_order_id ?? null}
-        assignment={machineryAssignment}
-        onSuccess={(msg) => {
-          onAlertSuccess?.(msg);
-        }}
-        onError={(err) => {
-          onAlertError?.(err);
-        }}
-      />
     </>
   );
 }
