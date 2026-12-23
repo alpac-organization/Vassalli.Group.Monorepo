@@ -2,6 +2,7 @@ import { useCallback, useState, memo } from "react";
 import { Button, InputText, Modal } from "@alpac/design-system";
 import type { PayrollCycleFormalizationProps } from "@app/modules/payroll/ui/pages/nomina/components/payroll-cycle-formalization/types/payroll-cycle-formalization.types";
 import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
+import { FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const cycleInputClassName = `
   w-full! h-12! min-h-[48px]! rounded-md! text-[15px]! text-white!
@@ -12,8 +13,6 @@ const formalizeButtonClassName = `
   w-full! min-h-[48px]! px-4! text-center! text-[15px]! leading-snug! font-normal!
   rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!
 `.replace(/\s+/g, " ");
-
-const labelClassName = "text-black! dark:text-white!";
 
 function PayrollCycleFormalization({
   cicloInicial,

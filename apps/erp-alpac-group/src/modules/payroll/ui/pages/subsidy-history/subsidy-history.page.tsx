@@ -19,6 +19,7 @@ import { useNavigate } from "react-router-dom";
 import { useSubsidy } from "@app/modules/payroll/ui/hooks/subsidy/useSubsidy";
 import { SubsidyHistoryTable } from "./components/subsidy-history-table/subsidy-history-table";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
+import { FORM_INPUT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const PAGE_SIZE = 10;
 
@@ -31,11 +32,6 @@ type SubsidyHistoryFilterForm = {
 
 const dropdownClassName =
   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
-
-const inputClassName =
-  "w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-
-const labelClassName = "text-black! dark:text-white!";
 
 export const SubsidyHistoryPage = () => {
   const navigate = useNavigate();

@@ -3,10 +3,7 @@ import { InputText } from "@alpac/design-system";
 import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import type { ServicesFiltersValues } from "@app/modules/finance/ui/pages/services-management/services-management.types";
 import type { ServicesFiltersProps } from "./services-filters.types";
-
-const inputClassName =
-  "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
-const labelClassName = "text-black! dark:text-white!";
+import { FORM_INPUT_AUTO_TEXT_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 const initialFilters: ServicesFiltersValues = { search: "" };
 

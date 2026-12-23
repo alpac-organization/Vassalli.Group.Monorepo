@@ -22,13 +22,12 @@ import {
    SELECT_EQUIPMENT_PAGE_SIZE,
 } from "./select-equipment-modal.utils";
 
-const inputClassName =
-   "w-full! rounded-md! text-[14px]! text-slate-900! dark:text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-500! dark:placeholder:text-slate-400!";
-const labelClassName = "text-slate-700! dark:text-white!";
-const primaryButtonClassName =
-   "text-[15px]! rounded-md! px-6! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!";
-const secondaryButtonClassName =
-   "text-[15px]! rounded-md! px-6! text-white! bg-slate-500! hover:bg-slate-600! dark:bg-slate-700! dark:hover:bg-slate-600!";
+import {
+   SHARED_INPUT_CLASS_NAME as inputClassName,
+   SHARED_LABEL_CLASS_NAME as labelClassName,
+   SHARED_PRIMARY_BUTTON_CLASS_NAME as primaryButtonClassName,
+   SHARED_SECONDARY_BUTTON_CLASS_NAME as secondaryButtonClassName,
+} from "@app/shared/constants";
 
 const EMPTY_IDS: string[] = [];
 

@@ -43,10 +43,10 @@ import {
 	SELECT_SUPPLIER_PAGE_SIZE,
 } from "./select-supplier-modal.utils";
 
-const primaryButtonClassName =
-	"text-[15px]! rounded-md! px-6! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!";
-const secondaryButtonClassName =
-	"text-[15px]! rounded-md! px-6! text-white! bg-slate-500! hover:bg-slate-600! dark:bg-slate-700! dark:hover:bg-slate-600!";
+import {
+	SHARED_PRIMARY_BUTTON_CLASS_NAME as primaryButtonClassName,
+	SHARED_SECONDARY_BUTTON_CLASS_NAME as secondaryButtonClassName,
+} from "@app/shared/constants";
 
 export function SelectSupplierModal({
 	isOpen,

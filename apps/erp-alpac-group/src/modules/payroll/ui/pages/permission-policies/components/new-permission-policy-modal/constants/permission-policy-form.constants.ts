@@ -1,13 +1,9 @@
 import type { PermissionPolicyFormValues } from "@app/modules/payroll/ui/pages/permission-policies/components/new-permission-policy-modal/types/permission-policy-form.types";
 import type { Option } from "@alpac/design-system";
-
-export const inputClassName =
-  "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
+export { FORM_INPUT_FOCUS_CLASS_NAME as inputClassName, FORM_LABEL_CLASS_NAME as labelClassName } from "@app/shared/constants";
 
 export const dropdownClassName =
   "w-full! focus:ring-2! focus:ring-green-50/50! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
-
-export const labelClassName = "text-black! dark:text-white!";
 
 export const POLICY_PERMIT_TYPES = new Set([
   "JudicialAppointment",
@@ -37,8 +33,6 @@ export const TYPE_FILTER_OPTIONS: Option[] = [
   { label: "Todos los tipos", value: "all" },
   ...POLICY_PERMIT_TYPE_OPTIONS,
 ];
-
-
 
 export const DEFAULT_VALUES: PermissionPolicyFormValues = {
   permit_application_type: "",
