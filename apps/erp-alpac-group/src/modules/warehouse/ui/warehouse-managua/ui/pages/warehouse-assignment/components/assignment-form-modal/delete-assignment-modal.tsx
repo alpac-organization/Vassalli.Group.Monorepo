@@ -44,12 +44,19 @@ export function DeleteAssignmentModal({
     }
   };
 
+  const assignmentLabel =
+    assignment?.po_code ||
+    assignment?.reception_code ||
+    assignment?.document_number ||
+    assignment?.assignment_id?.slice(0, 8) ||
+    "seleccionada";
+
   return (
     <ConfirmModal
       isOpen={isOpen && Boolean(assignment)}
       type="DELETE"
       variant="warning"
-      title={`¿Está seguro que desea eliminar la asignación de la mercancía "${assignment?.merchandise || "seleccionada"}"?`}
+      title={`¿Está seguro que desea eliminar la asignación "${assignmentLabel}"?`}
       buttonActionLabel="Eliminar"
       buttonActionClass="rounded-md! h-11 px-6! border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-500/20 hover:border-red-400 dark:hover:border-red-500/60 hover:text-red-700 dark:hover:text-red-300 shadow-sm transition-all duration-200"
       buttonCancelClass="rounded-md! h-11 px-6! hover:bg-slate-200 bg-slate-500 dark:bg-slate-700 dark:text-slate-300 dark:hover:bg-slate-600"

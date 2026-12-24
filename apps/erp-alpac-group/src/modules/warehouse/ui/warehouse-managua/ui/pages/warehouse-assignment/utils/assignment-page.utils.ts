@@ -70,6 +70,40 @@ const STATUS_CONFIG: Record<
     className:
       "bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-200 dark:border-emerald-800 px-2.5! py-0.5! text-xs font-semibold",
   },
+
+  AsignCompleted: {
+    label:
+      AssignmentOperationalStatusLabels[
+        AssignmentOperationalStatus.AsignCompleted
+      ],
+    className:
+      "bg-violet-100 text-violet-800 border border-violet-200 dark:bg-violet-900/40 dark:text-violet-200 dark:border-violet-800 px-2.5! py-0.5! text-xs font-semibold",
+  },
+  [AssignmentOperationalStatus.AsignCompleted]: {
+    label:
+      AssignmentOperationalStatusLabels[
+        AssignmentOperationalStatus.AsignCompleted
+      ],
+    className:
+      "bg-violet-100 text-violet-800 border border-violet-200 dark:bg-violet-900/40 dark:text-violet-200 dark:border-violet-800 px-2.5! py-0.5! text-xs font-semibold",
+  },
+
+  SentToStorage: {
+    label:
+      AssignmentOperationalStatusLabels[
+        AssignmentOperationalStatus.SentToStorage
+      ],
+    className:
+      "bg-cyan-100 text-cyan-800 border border-cyan-200 dark:bg-cyan-900/40 dark:text-cyan-200 dark:border-cyan-800 px-2.5! py-0.5! text-xs font-semibold",
+  },
+  [AssignmentOperationalStatus.SentToStorage]: {
+    label:
+      AssignmentOperationalStatusLabels[
+        AssignmentOperationalStatus.SentToStorage
+      ],
+    className:
+      "bg-cyan-100 text-cyan-800 border border-cyan-200 dark:bg-cyan-900/40 dark:text-cyan-200 dark:border-cyan-800 px-2.5! py-0.5! text-xs font-semibold",
+  },
 };
 
 const DEFAULT_STATUS_BADGE = {
@@ -85,17 +119,14 @@ export function getAssignmentStatusBadgeProps(
   return STATUS_CONFIG[status] ?? DEFAULT_STATUS_BADGE;
 }
 
-export function isAssignmentPendingOrBeyond(
-  status?: AssignmentOperationalStatus | number | string | null,
-): boolean {
-  if (status == null) return false;
-  return Boolean(STATUS_CONFIG[status]);
-}
-
 export function canSendAssignmentToUnloading(
   status?: AssignmentOperationalStatus | number | string | null,
 ): boolean {
-  return !isAssignmentPendingOrBeyond(status);
+  if (status == null) return false;
+  return (
+    status === AssignmentOperationalStatus.AsignCompleted ||
+    status === "AsignCompleted"
+  );
 }
 
 export function canStartTask(

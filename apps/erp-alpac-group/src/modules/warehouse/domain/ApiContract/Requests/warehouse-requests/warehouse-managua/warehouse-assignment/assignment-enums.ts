@@ -21,6 +21,8 @@ export const AssignmentOperationalStatus = {
   InProgress: 2,
   OnHold: 3,
   Downloaded: 4,
+  AsignCompleted: 5,
+  SentToStorage: 6,
 } as const;
 
 export type AssignmentOperationalStatus =
@@ -35,6 +37,8 @@ export const AssignmentOperationalStatusLabels: Record<
   [AssignmentOperationalStatus.InProgress]: "En Proceso",
   [AssignmentOperationalStatus.OnHold]: "En Espera",
   [AssignmentOperationalStatus.Downloaded]: "Descargado",
+  [AssignmentOperationalStatus.AsignCompleted]: "Asignación completada",
+  [AssignmentOperationalStatus.SentToStorage]: "Enviado a bodega",
 };
 
 export const MachineryType = {
