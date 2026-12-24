@@ -17,6 +17,7 @@ export interface ProductInformation {
   product_status?:      ProductStatus;
   product_usage_type:   ProductUsageType;
   category_information: CategoryInformation;
+  unit_measure_information?: UnitMeasureInformation | null;
 }
 
 export interface CostCenterInformation {
@@ -42,7 +43,6 @@ export interface InventoryStockData {
   product_information:      ProductInformation;
   status:                   InventoryStockStatusEnum;
   cost_center_information:  CostCenterInformation;
-  unit_measure_information: UnitMeasureInformation;
 }
 
 export interface PagedResponseStock<T> {

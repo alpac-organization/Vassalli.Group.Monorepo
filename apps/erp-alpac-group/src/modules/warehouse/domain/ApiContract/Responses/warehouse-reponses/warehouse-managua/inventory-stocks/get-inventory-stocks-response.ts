@@ -18,6 +18,7 @@ export interface InventoryStockProductInformation {
   description?: string | null;
   product_usage_type?: number | null;
   category_information?: InventoryStockCategoryInformation | null;
+  unit_measure_information?: UnitMeasureInformation | null;
 }
 
 export interface InventoryStockDto {
@@ -29,7 +30,6 @@ export interface InventoryStockDto {
   status: InventoryStockStatusEnum;
   product_information?: InventoryStockProductInformation | null;
   cost_center_information?: CostCenterInformation | null;
-  unit_measure_information?: UnitMeasureInformation | null;
 }
 
 export interface GetInventoryStocksResponse
