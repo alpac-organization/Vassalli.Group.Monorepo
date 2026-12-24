@@ -8,17 +8,17 @@ interface DisabledNotificationChannel {
 
 const NOTIFICATION_CHANNELS: DisabledNotificationChannel[] = [
   {
-    icon: <BellRing className="h-3.5 w-3.5 sm:h-[17px] sm:w-[17px]" />,
+    icon: <BellRing className="h-3.5 w-3.5 sm:h-4.25 sm:w-4.25" />,
     title: "Permitir notificaciones",
     description: "Habilita o deshabilita el permiso general de notificaciones en este dispositivo.",
   },
   {
-    icon: <Bell className="h-3.5 w-3.5 sm:h-[17px] sm:w-[17px]" />,
+    icon: <Bell className="h-3.5 w-3.5 sm:h-4.25 sm:w-4.25" />,
     title: "Notificaciones Push",
     description: "Permitir recibir alertas en tiempo real en este dispositivo.",
   },
   {
-    icon: <Mail className="h-3.5 w-3.5 sm:h-[17px] sm:w-[17px]" />,
+    icon: <Mail className="h-3.5 w-3.5 sm:h-4.25 sm:w-4.25" />,
     title: "Correo electrónico",
     description: "Permitir el envío de notificaciones a tu correo corporativo.",
   },
@@ -42,14 +42,14 @@ export const NotificationsSettings = () => {
         </span>
       </div>
 
-      <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white/80 px-3 py-0.5 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:px-6 sm:py-1 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
+      <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white/80 px-3 py-0.5 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:px-6 sm:py-1 dark:divide-white/10 dark:border-white/10 dark:bg-white/3">
         {NOTIFICATION_CHANNELS.map((item) => (
           <div
             key={item.title}
             className="flex items-center justify-between gap-2.5 py-2.5 sm:gap-5 sm:py-4"
           >
             <div className="flex min-w-0 items-center gap-2.5 opacity-75 sm:gap-3.5">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 sm:h-9 sm:w-9 sm:rounded-xl dark:bg-white/[0.06] dark:text-slate-400">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 sm:h-9 sm:w-9 sm:rounded-xl dark:bg-white/6 dark:text-slate-400">
                 {item.icon}
               </div>
               <div className="min-w-0">
