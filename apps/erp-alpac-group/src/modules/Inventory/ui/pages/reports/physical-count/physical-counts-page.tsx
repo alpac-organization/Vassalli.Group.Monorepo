@@ -411,7 +411,9 @@ export const PhysicalCountsPage = function () {
             headerTitle="Filtros de búsqueda"
             headerSubtitle="Filtra los levantamientos físicos por código, estado o tipo."
             items={filterItems}
-            onSubmit={handleSubmit(handleApplyFilters)}
+            onSubmit={(event) => {
+               void handleSubmit(handleApplyFilters)(event);
+            }}
             onClear={handleClearFilters}
             shortcutsDisabled={isCreateModalOpen || Boolean(physicalCountToDelete)}
          />
