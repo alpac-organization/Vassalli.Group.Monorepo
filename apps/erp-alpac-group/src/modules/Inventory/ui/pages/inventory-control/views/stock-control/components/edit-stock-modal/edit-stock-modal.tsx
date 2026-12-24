@@ -135,7 +135,7 @@ export const EditStockModal = function (props: EditStockModalProps) {
 
    const product = stockSelected?.product_information ?? null;
    const costCenter = stockSelected?.cost_center_information ?? null;
-   const unit = stockSelected?.unit_measure_information ?? null;
+   const unit = product?.unit_measure_information ?? null;
 
    const isOperational =
       product?.product_usage_type === ProductUsageType.Operational.stringValue;

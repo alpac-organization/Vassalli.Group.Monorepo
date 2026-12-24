@@ -50,8 +50,8 @@ export function SelectedStockInfoCard({
 }: SelectedStockInfoCardProps) {
   const badge = resolveStockBadge(stock);
   const unit =
-    stock.unit_measure_information?.name?.trim() ||
-    stock.unit_measure_information?.symbol?.trim() ||
+    stock.product_information?.unit_measure_information?.name?.trim() ||
+    stock.product_information?.unit_measure_information?.symbol?.trim() ||
     "";
   const categoryName = stock.product_information?.category_information?.name?.trim();
   const exceedsAvailable = Boolean(

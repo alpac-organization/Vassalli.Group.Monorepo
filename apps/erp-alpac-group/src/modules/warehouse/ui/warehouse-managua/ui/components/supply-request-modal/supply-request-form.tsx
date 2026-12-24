@@ -571,8 +571,8 @@ export function SupplyRequestForm({
                 : undefined;
               const requestedAmount = Number(currentItem?.amount);
               const unitSuffix =
-                selectedStock?.unit_measure_information?.name?.trim() ||
-                selectedStock?.unit_measure_information?.symbol?.trim() ||
+                selectedStock?.product_information?.unit_measure_information?.name?.trim() ||
+                selectedStock?.product_information?.unit_measure_information?.symbol?.trim() ||
                 undefined;
 
               const isFuelItem = isFuelCategoryStock(selectedStock);

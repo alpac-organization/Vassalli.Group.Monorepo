@@ -55,7 +55,7 @@ export const filterInventoryStocksLocally = (
          stock.product_information?.product_name,
          stock.product_information?.product_code,
          stock.product_information?.category_information?.name,
-         stock.unit_measure_information?.name,
+         stock.product_information?.unit_measure_information?.name,
       ].some((val) => (val ?? "").toLowerCase().includes(query));
    });
 };
@@ -127,8 +127,8 @@ export const buildInventoryStockColumns = ({
       label: "Unidad",
       render: (row) => (
          <span className="text-slate-600 dark:text-slate-300">
-            {row.unit_measure_information?.name ||
-               row.unit_measure_information?.symbol ||
+            {row.product_information?.unit_measure_information?.name ||
+               row.product_information?.unit_measure_information?.symbol ||
                "—"}
          </span>
       ),

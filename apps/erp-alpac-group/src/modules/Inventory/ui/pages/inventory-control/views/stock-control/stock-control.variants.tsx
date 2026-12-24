@@ -55,7 +55,7 @@ export const GetInventoryStocksColumnsToTable = function(props: InventoryStocksC
                <Badges
                   color="info"
                   className="bg-gray-100 text-gray-800 border border-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-700"
-                  label={item.unit_measure_information.name}
+                  label={item.product_information?.unit_measure_information?.name ?? "—"}
                />
             )
          }
