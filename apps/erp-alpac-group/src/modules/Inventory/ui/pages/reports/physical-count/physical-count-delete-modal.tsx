@@ -51,7 +51,7 @@ export const PhysicalCountDeleteModal = function ({
          onDeleted();
          onClose();
       } catch (error) {
-         handleRequestError(error, "Error al eliminar el levantamiento físico.");
+         handleRequestError(error, "Error al cancelar el levantamiento físico.");
       } finally {
          setIsDeleting(false);
       }
@@ -65,12 +65,12 @@ export const PhysicalCountDeleteModal = function ({
             type="DELETE"
             variant="warning"
             isOpen={isOpen}
-            title={`¿Está seguro que desea eliminar el levantamiento físico (${shortId}) y todas sus líneas? Esta operación es irreversible.`}
+            title={`¿Está seguro que desea cancelar el levantamiento físico (${shortId})? El registro permanecerá en el historial como cancelado.`}
             handleFinalAction={(actionType) => {
                if (actionType === "DELETE") void handleConfirmDelete();
             }}
             onClose={handleClose}
-            buttonActionLabel="Eliminar levantamiento"
+            buttonActionLabel="Cancelar levantamiento"
             buttonActionClass={deleteButtonClass}
             buttonCancelClass={cancelButtonClass}
             isLoading={isDeleting}

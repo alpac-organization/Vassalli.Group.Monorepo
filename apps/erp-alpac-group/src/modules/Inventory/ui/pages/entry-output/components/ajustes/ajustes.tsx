@@ -405,7 +405,9 @@ export const Ajustes = function () {
             headerTitle="Filtros de búsqueda"
             headerSubtitle="Consulta el historial de ajustes por entrada y ajustes por salida de inventario."
             items={filterItems}
-            onSubmit={handleSubmit(handleApply)}
+            onSubmit={(event) => {
+               void handleSubmit(handleApply)(event);
+            }}
             onClear={handleClear}
             shortcutsDisabled={Boolean(selectedItem)}
          />

@@ -135,13 +135,13 @@ export async function exportPhysicalCountReportExcel(params: {
          line.observations ?? "",
       ]);
 
+      const numFormats: Record<number, string> = { 3: EXCEL_NUM_FMT };
+      if (physStock != null) numFormats[4] = EXCEL_NUM_FMT;
+      if (diff != null) numFormats[5] = EXCEL_NUM_FMT;
+
       styleDataRow(row, index % 2 === 1, {
          alignments: [...alignments],
-         numFormats: {
-            3: EXCEL_NUM_FMT,
-            ...(physStock != null ? { 4: EXCEL_NUM_FMT } : {}),
-            ...(diff != null ? { 5: EXCEL_NUM_FMT } : {}),
-         },
+         numFormats,
       });
    });
 

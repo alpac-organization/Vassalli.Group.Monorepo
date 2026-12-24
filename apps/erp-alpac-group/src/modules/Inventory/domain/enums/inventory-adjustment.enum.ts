@@ -113,7 +113,11 @@ export const INVENTORY_ADJUSTMENT_DEDUCTIBLE_OPTIONS = (
    Object.keys(InventoryAdjustmentDeductibleType) as InventoryAdjustmentDeductibleTypeEnum[]
 ).map((key) => ({
    value: key,
-   label: InventoryAdjustmentDeductibleType[key].label,
+   label:
+      key === "Collaborator"
+         ? `${InventoryAdjustmentDeductibleType[key].label} (Deshabilitado)`
+         : InventoryAdjustmentDeductibleType[key].label,
+   disabled: key === "Collaborator",
 }));
 
 export const INVENTORY_ADJUSTMENT_STATUS_OPTIONS = (

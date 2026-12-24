@@ -94,11 +94,8 @@ export const ReviewInventoryAdjustmentModal = function ({
 
    useEffect(() => {
       if (isOpen && item) {
-         const collaboratorChargeable =
-            reasonRequiresDeductible(item.reason) &&
-            item.deductible_type === "Collaborator";
          setReviewComments(item.review_comments ?? "");
-         setApplyDeduction(collaboratorChargeable ? item.apply_payroll_deduction : false);
+         setApplyDeduction(false);
          setNumberFortnights(String(item.number_fortnights ?? 1));
          setDeductionAmount(String(item.deduction_amount ?? item.total_cost ?? 0));
       }
@@ -382,10 +379,10 @@ export const ReviewInventoryAdjustmentModal = function ({
                            {canReview && (
                               <div className="flex flex-col gap-3 border-t border-slate-200/80 pt-3 dark:border-neutral-700/80">
                                  <Checkbox
-                                    label="Aplicar cobro vía deducción a nómina al aprobar"
-                                    checked={applyDeduction}
-                                    disabled={isSubmitting}
-                                    onChange={(e) => setApplyDeduction(e.target.checked)}
+                                    label="Aplicar cobro vía deducción a nómina al aprobar (deshabilitado temporalmente)"
+                                    checked={false}
+                                    disabled
+                                    onChange={() => undefined}
                                  />
 
                                  {applyDeduction && (
