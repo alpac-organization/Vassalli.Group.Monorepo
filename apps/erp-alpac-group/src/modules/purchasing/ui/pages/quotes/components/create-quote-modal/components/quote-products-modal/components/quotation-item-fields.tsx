@@ -251,14 +251,14 @@ export function QuotationItemFields({
 			{hasNoPaymentMethods ? (
 				<div
 					role="alert"
-					className="mb-4 flex w-full items-start gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2.5"
+					className="mb-4 flex w-full items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2.5"
 				>
 					<CircleAlert
 						size={18}
-						className="mt-0.5 shrink-0 text-amber-600 dark:text-amber-300"
+						className="shrink-0 text-amber-600 dark:text-amber-300"
 						aria-hidden
 					/>
-					<p className="m-0 text-[13px] text-amber-800 dark:text-amber-200">
+					<p className="m-0 text-[13px] leading-snug text-amber-800 dark:text-amber-200">
 						El proveedor no tiene métodos de pago configurados. Configure al
 						menos uno en el catálogo de proveedores.
 					</p>

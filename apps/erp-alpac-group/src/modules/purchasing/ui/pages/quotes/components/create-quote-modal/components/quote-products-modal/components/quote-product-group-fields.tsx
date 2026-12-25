@@ -184,7 +184,7 @@ export function QuoteProductGroupFields({
   const isCriticalSingleRule = minSuppliersPerProduct === 1;
 
   return (
-    <li className="flex flex-col gap-4 border-b border-slate-200 py-8 last:border-b-0 dark:border-neutral-600">
+    <li className="flex flex-col gap-4 border-b border-slate-200 py-3 first:pt-0 last:border-b-0 last:pb-0 dark:border-neutral-600">
       <input
         type="hidden"
         {...register(`products.${productIndex}.product_id`)}
@@ -269,14 +269,14 @@ export function QuoteProductGroupFields({
       {hasCatalogShortfall ? (
         <div
           role="alert"
-          className="flex w-full items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2.5"
+          className="flex w-full items-center gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2.5"
         >
           <CircleAlert
             size={18}
-            className="mt-0.5 shrink-0 text-red-600 dark:text-red-400"
+            className="shrink-0 text-red-600 dark:text-red-400"
             aria-hidden
           />
-          <p className="m-0 text-[13px] text-red-700 dark:text-red-300">
+          <p className="m-0 text-[13px] leading-snug text-red-700 dark:text-red-300">
             Este producto solo tiene {fields.length} proveedor vinculado en el
             catálogo. Para solicitudes con prioridad diferente a Crítica debe
             vincular y cotizar al menos {minSuppliersPerProduct} proveedores
@@ -286,14 +286,14 @@ export function QuoteProductGroupFields({
       ) : hasSelectionShortfall ? (
         <div
           role="alert"
-          className="flex w-full items-start gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2.5"
+          className="flex w-full items-center gap-2 rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2.5"
         >
           <CircleAlert
             size={18}
-            className="mt-0.5 shrink-0 text-red-600 dark:text-red-400"
+            className="shrink-0 text-red-600 dark:text-red-400"
             aria-hidden
           />
-          <p className="m-0 text-[13px] text-red-700 dark:text-red-300">
+          <p className="m-0 text-[13px] leading-snug text-red-700 dark:text-red-300">
             {isCriticalSingleRule
               ? "Seleccione al menos 1 proveedor para cotizar este producto."
               : `Debe mantener al menos ${minSuppliersPerProduct} proveedores seleccionados para cotizar este producto (actualmente: ${includedSuppliersCount}).`}

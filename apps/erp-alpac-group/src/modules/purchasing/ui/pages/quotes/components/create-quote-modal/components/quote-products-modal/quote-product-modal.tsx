@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { FormProvider, useFieldArray, useForm } from "react-hook-form";
-import { Modal } from "@alpac/design-system";
+import { Badges, Modal, ScrollArea, SectionHeader } from "@alpac/design-system";
 import type { PurchaseRequestSupplierProduct } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-request-details-response";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { QuoteConfirmActions } from "@app/modules/purchasing/ui/pages/quotes/components/create-quote-modal/components/quote-products-modal/components/quote-confirm-actions";
@@ -103,13 +103,9 @@ export function QuoteProductModal({
 		<Modal
 			isOpen={isOpen}
 			onClose={handleClose}
-			variant="form"
+			variant="default"
 			size="7xl"
-			title="Cotizar productos"
-			panelClassName={[
-				"!mx-2 !my-2 sm:!mx-4 sm:!my-6",
-				"rounded-xl sm:!rounded-2xl !p-4 sm:!p-6",
-			].join(" ")}
+			panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
 			contentClassName="flex min-h-0 flex-1 flex-col"
 		>
 			<FormProvider {...methods}>
@@ -118,15 +114,37 @@ export function QuoteProductModal({
 					className="flex min-h-0 flex-1 flex-col"
 					noValidate
 				>
-					<div className="scrollbar-dashboard min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
-						<div className="flex flex-col gap-2">
+					<ScrollArea contentClassName="pb-2">
+						<div className="flex flex-col gap-4">
+							<SectionHeader
+								headerClassName="pr-10"
+								title="Proceso de cotización"
+									subtitle="Estás realizando un proceso de cotización. Registra los proveedores, precios y proformas PDF para cada producto seleccionado."
+								>
+									<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+										<span>Productos:</span>
+										<Badges
+											label={`${productsCount} ${productsCount === 1 ? "producto" : "productos"}`}
+											color="info"
+											className="whitespace-nowrap"
+										/>
+									</span>
+									<span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+										<span>Mín. proveedores:</span>
+										<Badges
+											label={`${minSuppliersPerProduct} ${minSuppliersPerProduct === 1 ? "proveedor" : "proveedores"}`}
+											color="warning"
+											className="whitespace-nowrap"
+										/>
+									</span>
+								</SectionHeader>
 							{productsCount === 0 ? (
 								<p className="m-0 text-sm text-slate-500 dark:text-slate-400">
 									No hay productos seleccionados para cotizar.
 								</p>
 							) : (
 								<section className="flex flex-col gap-1">
-									<ul className="m-0 list-none p-0">
+									<ul className="m-0! ml-0! list-none! p-0! pl-0!">
 										{productFields.map((field, index) => (
 											<QuoteProductGroupFields
 												key={field.id}
@@ -142,7 +160,7 @@ export function QuoteProductModal({
 								</section>
 							)}
 						</div>
-					</div>
+					</ScrollArea>
 
           <QuoteConfirmActions
             productsCount={productsCount}

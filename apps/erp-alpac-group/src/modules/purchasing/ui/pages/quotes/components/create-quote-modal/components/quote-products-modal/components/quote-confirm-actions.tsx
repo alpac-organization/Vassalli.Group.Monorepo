@@ -60,13 +60,9 @@ export function QuoteConfirmActions({
 				),
 		);
 
-	const footerErrorMessage = hasInsufficientSuppliers
-		? minSuppliersPerProduct === 1
-			? "Debe dejar seleccionado al menos 1 proveedor por producto para confirmar."
-			: `Cada producto requiere cotizar al menos ${minSuppliersPerProduct} proveedores distintos.`
-		: hasBlockedPrice
-			? "Hay proveedores seleccionados sin precio vigente para la cantidad solicitada. Desmárquelos o actualice el catálogo."
-			: null;
+	const footerErrorMessage = hasBlockedPrice
+		? "Hay proveedores seleccionados sin precio vigente para la cantidad solicitada. Desmárquelos o actualice el catálogo."
+		: null;
 
 	return (
 		<div className="-mx-4 -mb-4 mt-4 shrink-0 border-t border-t-slate-300 bg-white px-4 py-4 dark:border-t-neutral-600 dark:bg-[#272b34] sm:-mx-6 sm:-mb-6 sm:px-6">
