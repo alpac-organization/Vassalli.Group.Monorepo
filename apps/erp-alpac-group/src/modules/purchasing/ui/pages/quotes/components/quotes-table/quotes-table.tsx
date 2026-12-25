@@ -7,7 +7,6 @@ import {
   type TableColumn,
 } from "@alpac/design-system";
 import type { QuotesTableProps } from "@app/modules/purchasing/ui/pages/quotes/components/quotes-table/quotes-table.types";
-import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import type { GetPurchaseRequestResponse } from "@app/modules/purchasing/domain/ApiContract/Responses/purchase/get-purchase-request-response";
 import { PurchaseRequestStatusEnum } from "@app/modules/purchasing/domain/enums/purchase-request-status.enum";
 import {
@@ -134,31 +133,29 @@ const buildColumns = (
     },
   },
   {
-    key: "request_date",
-    label: "Fecha de Solicitud",
-    render: (row: GetPurchaseRequestResponse) => {
-      return formatDateToSpanishWords(row.request_date ?? "");
-    },
-  },
-  {
-    key: "revision_date",
-    label: "Fecha de revisión",
-    render: (row: GetPurchaseRequestResponse) => {
-      return formatDateToSpanishWords(row.revision_date ?? "");
-    },
-  },
-  {
     key: "actions",
     label: "Acciones",
-    render: (row: GetPurchaseRequestResponse) => (
-      <ContextMenu
-        items={[
-          { label: "Enviar a revisión", onClick: () => onSendForReview(row) },
-          { label: "Ver detalle", onClick: () => onViewDetail(row) },
-        ]}
-        triggerClassName={contextMenuButton}
-      />
-    ),
+    render: (row: GetPurchaseRequestResponse) => {
+      const hasStartedQuotation =
+        (row.quoted_items_count ?? 0) > 0 ||
+        row.quotation_progress_status === "InProgress" ||
+        row.quotation_progress_status === "Completed";
+
+      return (
+        <ContextMenu
+          items={[
+            { label: "Enviar a revisión", onClick: () => onSendForReview(row) },
+            {
+              label: hasStartedQuotation
+                ? "Ver detalle"
+                : "Iniciar con el proceso de cotización",
+              onClick: () => onViewDetail(row),
+            },
+          ]}
+          triggerClassName={contextMenuButton}
+        />
+      );
+    },
   },
 ];
 
@@ -179,7 +176,7 @@ export function QuotesTable({
 
   return (
     <DataTable
-      title="Historial de cotizaciones"
+      title="Requisas pendientes a cotizar"
       data={data}
       columns={columns}
       pagination={

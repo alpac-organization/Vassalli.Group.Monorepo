@@ -4,10 +4,11 @@ import { FormProvider, useFieldArray, useForm } from "react-hook-form";
 
 import {
   AccordionGroup,
-  Avatar,
   Badges,
   Button,
   Modal,
+  ScrollArea,
+  SectionHeader,
 } from "@alpac/design-system";
 
 import {
@@ -15,15 +16,25 @@ import {
   quoteFormSecondaryButtonClassName,
 } from "@app/modules/purchasing/ui/pages/quotes/components/create-quote-modal/styles/create-quote-form.styles";
 
-import { FileTextIcon, PlusIcon, SaveIcon, XIcon } from "lucide-react";
+import {
+  Building2Icon,
+  CircleAlert,
+  MapPinIcon,
+  PlusIcon,
+  SaveIcon,
+  XIcon,
+} from "lucide-react";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { QuoteDetailAccordion } from "@app/modules/purchasing/ui/pages/quotes/components/create-quote-modal/components/quote-detail-accordion/quote-detail-accordion";
 import {
+  purchaseRequestDestinationBadgeVariants,
   purchaseRequestPriorityBadgeVariants,
   purchaseRequestTypeBadgeVariants,
 } from "@app/modules/purchasing/ui/pages/purchase-requests/purchase-request.variants";
 import { PriorityLevelEnum } from "@app/modules/purchasing/domain/enums/purchase-request-priority-level.enum";
+import { formatBranchDisplay } from "@app/shared/utils/branch-display.utils";
+import { formatDateToSpanishWords } from "@app/shared/utils/string.utils";
 import { usePurchaseRequestDetail } from "@app/modules/purchasing/ui/hooks/purchase/usePurchaseRequestDetail";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { QuoteProductModal } from "./components/quote-products-modal/quote-product-modal";
@@ -145,6 +156,39 @@ export function CreateQuoteModal({
     effectiveRequestType,
     effectivePriorityLevel,
   );
+  const branchDisplay = formatBranchDisplay(
+    purchaseRequestDetails?.branch_information,
+    purchaseRequest?.branch_name || "No asignada",
+  );
+  const workAreaName =
+    purchaseRequestDetails?.information_from_requesting_area?.work_area_name?.trim() ||
+    purchaseRequest?.work_area_name?.trim() ||
+    "";
+  const costCenterName =
+    purchaseRequestDetails?.cost_center_information?.cost_center_name?.trim() ||
+    "";
+  const requesterInfo =
+    purchaseRequestDetails?.creator_user_information ??
+    purchaseRequest?.creator_user_information;
+  const approverInfo =
+    purchaseRequestDetails?.reviewer_user_information ??
+    purchaseRequest?.approved_by_user_information;
+  const requestedAtRaw =
+    purchaseRequestDetails?.request_date ??
+    purchaseRequest?.request_date ??
+    purchaseRequestDetails?.created_at ??
+    purchaseRequest?.created_at ??
+    "";
+  const approvedAtRaw =
+    purchaseRequestDetails?.revision_date ??
+    purchaseRequest?.revision_date ??
+    "";
+  const requestedAtFormatted = requestedAtRaw
+    ? formatDateToSpanishWords(requestedAtRaw)
+    : "";
+  const approvedAtFormatted = approvedAtRaw
+    ? formatDateToSpanishWords(approvedAtRaw)
+    : "";
 
   const resetQuoteDraft = () => {
     reset(defaultFormValues);
@@ -324,14 +368,9 @@ export function CreateQuoteModal({
       <Modal
         isOpen={isOpen}
         onClose={handleAttemptClose}
-        variant="form"
+        variant="default"
         size="6xl"
-        title="Detalle de solicitud de compras"
-        description={
-          purchaseRequest?.code
-            ? `Complete el formulario para registrar una cotización de la solicitud ${purchaseRequest.code}.`
-            : "Complete el formulario para registrar una nueva cotización."
-        }
+        panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
         contentClassName="flex min-h-0 flex-1 flex-col"
       >
         <FormProvider {...methods}>
@@ -340,36 +379,44 @@ export function CreateQuoteModal({
             className="flex min-h-0 flex-1 flex-col"
             noValidate
           >
-            <div className="flex flex-col gap-4 pb-2">
-              {purchaseRequest?.code ? (
-                <section className="flex items-start gap-3 overflow-hidden rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-neutral-600 dark:bg-[#1e2229]">
-                  <span className="mt-0.5 flex shrink-0 items-center justify-center rounded-md bg-alpac-primary-500/10 text-alpac-primary-600 dark:text-alpac-primary-300">
-                    <FileTextIcon size={18} />
-                  </span>
-
-                  <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-3 min-[480px]:grid-cols-2 lg:grid-cols-4">
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <span className="whitespace-nowrap text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Código Solicitud
-                      </span>
-                      <span className="min-w-0 max-w-full overflow-hidden">
+            <ScrollArea contentClassName="pb-4">
+              <div className="flex flex-col gap-5">
+                <SectionHeader
+                  headerClassName="pr-10"
+                  title={
+                      fields.some(
+                        (field) =>
+                          field.has_quotation ||
+                          field.quotation_status === "Quoted" ||
+                          field.quotation_status === "Selected",
+                      )
+                        ? "Proceso de cotización"
+                        : "Iniciar proceso de cotización"
+                    }
+                    subtitle={
+                      purchaseRequest?.code
+                        ? `Revisa la solicitud ${purchaseRequest.code}, selecciona los productos pendientes y registra sus cotizaciones con proveedores.`
+                        : "Revisa la solicitud, selecciona los productos pendientes y registra sus cotizaciones con proveedores."
+                    }
+                  >
+                    {purchaseRequest?.code ? (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <span>Solicitud:</span>
                         <Badges
-                          label={purchaseRequest?.code ?? ""}
+                          label={purchaseRequest.code}
                           color="bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200"
+                          className="whitespace-nowrap"
                         />
                       </span>
-                    </div>
-
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <span className="whitespace-nowrap text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                        Tipo de solicitud
-                      </span>
-                      <span className="min-w-0 max-w-full overflow-hidden">
+                    ) : null}
+                    {purchaseRequest?.request_type ? (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <span>Tipo:</span>
                         <Badges
                           label={
                             purchaseRequestTypeBadgeVariants[
                               purchaseRequest.request_type as keyof typeof purchaseRequestTypeBadgeVariants
-                            ]?.label ?? ""
+                            ]?.label ?? purchaseRequest.request_type
                           }
                           color={
                             purchaseRequestTypeBadgeVariants[
@@ -377,97 +424,175 @@ export function CreateQuoteModal({
                             ]?.badgeColor ??
                             purchaseRequestTypeBadgeVariants.default.badgeColor
                           }
+                          className="whitespace-nowrap"
                         />
                       </span>
+                    ) : null}
+                    {effectivePriorityLevel ? (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <span>Prioridad:</span>
+                        <Badges
+                          label={
+                            PriorityLevelEnum[
+                              effectivePriorityLevel as keyof typeof PriorityLevelEnum
+                            ]?.label ?? effectivePriorityLevel
+                          }
+                          color={
+                            purchaseRequestPriorityBadgeVariants[
+                              effectivePriorityLevel as keyof typeof purchaseRequestPriorityBadgeVariants
+                            ]?.badgeColor ??
+                            purchaseRequestPriorityBadgeVariants.default.badgeColor
+                          }
+                          className="whitespace-nowrap"
+                        />
+                      </span>
+                    ) : null}
+                    {purchaseRequest?.destination ? (
+                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <span>Destino:</span>
+                        <Badges
+                          label={
+                            purchaseRequestDestinationBadgeVariants[
+                              purchaseRequest.destination as keyof typeof purchaseRequestDestinationBadgeVariants
+                            ]?.label ?? purchaseRequest.destination
+                          }
+                          color={
+                            purchaseRequestDestinationBadgeVariants[
+                              purchaseRequest.destination as keyof typeof purchaseRequestDestinationBadgeVariants
+                            ]?.badgeColor ??
+                            purchaseRequestDestinationBadgeVariants.default.badgeColor
+                          }
+                          className="whitespace-nowrap"
+                        />
+                      </span>
+                    ) : null}
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-slate-800 dark:text-slate-100">
+                      <span>Mín. proveedores:</span>
+                      <Badges
+                        label={`${minSuppliersRequired} ${minSuppliersRequired === 1 ? "proveedor" : "proveedores"}`}
+                        color="info"
+                        className="whitespace-nowrap"
+                      />
+                    </span>
+                  </SectionHeader>
+
+                {purchaseRequest?.code ? (
+                  <section className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-slate-50/80 p-4 dark:border-neutral-700 dark:bg-[#1e2229]">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <DetailField
+                        label="Sucursal"
+                        value={branchDisplay.primary}
+                        description={branchDisplay.secondary}
+                        icon={
+                          <MapPinIcon
+                            size={16}
+                            className="text-slate-500 dark:text-slate-300"
+                          />
+                        }
+                      />
+
+                      <DetailField
+                        label="Área y centro de costo"
+                        value={workAreaName || costCenterName || "No asignado"}
+                        description={
+                          workAreaName && costCenterName
+                            ? costCenterName
+                            : undefined
+                        }
+                        icon={
+                          <Building2Icon
+                            size={16}
+                            className="text-slate-500 dark:text-slate-300"
+                          />
+                        }
+                      />
+
+                      <DetailField
+                        label="Solicitado por"
+                        value={requesterInfo?.fullname || "No disponible"}
+                        description={
+                          requestedAtFormatted
+                            ? `Solicitada: ${requestedAtFormatted}`
+                            : undefined
+                        }
+                        avatar={{
+                          label: requesterInfo?.fullname ?? "",
+                          pictureUrl: requesterInfo?.picture_url ?? undefined,
+                        }}
+                      />
+
+                      <DetailField
+                        label="Aprobado por (Jefe)"
+                        value={
+                          approverInfo?.fullname || "Pendiente de aprobación"
+                        }
+                        description={
+                          approvedAtFormatted
+                            ? `Aprobada: ${approvedAtFormatted}`
+                            : undefined
+                        }
+                        avatar={{
+                          label: approverInfo?.fullname ?? "",
+                          pictureUrl: approverInfo?.picture_url ?? undefined,
+                        }}
+                      />
                     </div>
 
-                    {effectivePriorityLevel ? (
-                      <div className="flex min-w-0 flex-col gap-1">
-                        <span className="whitespace-nowrap text-[12px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                          Prioridad
-                        </span>
-                        <span className="min-w-0 max-w-full overflow-hidden">
-                          <Badges
-                            label={
-                              PriorityLevelEnum[
-                                effectivePriorityLevel as keyof typeof PriorityLevelEnum
-                              ]?.label ?? effectivePriorityLevel
-                            }
-                            color={
-                              purchaseRequestPriorityBadgeVariants[
-                                effectivePriorityLevel as keyof typeof purchaseRequestPriorityBadgeVariants
-                              ]?.badgeColor ??
-                              purchaseRequestPriorityBadgeVariants.default.badgeColor
-                            }
+                    {purchaseRequestDetails?.concept ||
+                    purchaseRequestDetails?.observations ? (
+                      <div className="grid grid-cols-1 gap-4 border-t border-slate-200 pt-4 sm:grid-cols-2 dark:border-neutral-700">
+                        {purchaseRequestDetails?.concept ? (
+                          <DetailField
+                            label="Concepto de la requisición"
+                            value={purchaseRequestDetails.concept}
                           />
-                        </span>
+                        ) : null}
+                        {purchaseRequestDetails?.observations ? (
+                          <DetailField
+                            label="Observaciones"
+                            value={purchaseRequestDetails.observations}
+                          />
+                        ) : null}
                       </div>
                     ) : null}
+                  </section>
+                ) : null}
 
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <DetailField
-                        label="Centro de costo"
-                        value={
-                          purchaseRequestDetails?.cost_center_information
-                            .cost_center_name ?? ""
-                        }
-                        icon={
-                          <Avatar
-                            label={
-                              purchaseRequestDetails?.cost_center_information
-                                ?.cost_center_name ?? ""
-                            }
-                            hasLabel={false}
-                          />
-                        }
-                      />
-                    </div>
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <DetailField
-                        label="Solicitante"
-                        value={
-                          purchaseRequestDetails?.creator_user_information
-                            ?.fullname ?? ""
-                        }
-                        icon={
-                          <Avatar
-                            label={
-                              purchaseRequestDetails?.creator_user_information
-                                ?.fullname ?? ""
-                            }
-                            hasLabel={false}
-                          />
-                        }
-                      />
-                    </div>
-
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <DetailField
-                        label="Aprobado Por"
-                        value={
-                          purchaseRequestDetails?.reviewer_user_information
-                            ?.fullname ?? ""
-                        }
-                        icon={
-                          <Avatar
-                            label={
-                              purchaseRequestDetails?.reviewer_user_information
-                                ?.fullname ?? ""
-                            }
-                            hasLabel={false}
-                          />
-                        }
-                      />
+                {hasMissingProformaPdf ? (
+                  <div
+                    role="alert"
+                    className="flex w-full items-center gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3"
+                  >
+                    <CircleAlert
+                      size={18}
+                      className="shrink-0 text-amber-600 dark:text-amber-300"
+                      aria-hidden
+                    />
+                    <div className="flex min-w-0 flex-col gap-0.5">
+                      <span className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                        Proforma PDF requerida
+                      </span>
+                      <p className="m-0 text-[13px] leading-snug text-amber-800 dark:text-amber-200/90">
+                        Hay cotizaciones en borrador sin proforma PDF adjunta.
+                        Edítalas antes de guardar.
+                      </p>
                     </div>
                   </div>
-                </section>
-              ) : null}
+                ) : null}
 
-              <section className="flex flex-col gap-4 dark:border-t-neutral-600">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="m-0! text-[16px]! font-bold text-slate-800 dark:text-white!">
-                    Productos solicitados
-                  </h3>
+              <section className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <h3 className="m-0! text-[16px]! font-bold text-slate-800 dark:text-white!">
+                      Productos solicitados
+                    </h3>
+                    {fields.length > 0 ? (
+                      <Badges
+                        color="neutral"
+                        label={`${fields.filter((f) => f.has_quotation || f.quotation_status === "Quoted" || f.quotation_status === "Selected").length}/${fields.length} cotizados`}
+                      />
+                    ) : null}
+                  </div>
 
                   {!!selectedProducts?.length && (
                     <Button
@@ -534,7 +659,8 @@ export function CreateQuoteModal({
                   </AccordionGroup>
                 )}
               </section>
-            </div>
+              </div>
+            </ScrollArea>
             <div className="-mx-4 -mb-4 mt-0 shrink-0 border-t border-t-slate-300 bg-white px-4 py-4 dark:border-t-neutral-600 dark:bg-[#272b34] sm:-mx-6 sm:-mb-6 sm:px-6 rounded-b-xl">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-end">
                 <Button
