@@ -35,7 +35,11 @@ export function QuoteDetailAccordion({
     requestedProduct?.product_details?.category_information?.name?.trim() ||
     null;
 
-  const isSavedQuotation = requestedProduct?.has_quotation ?? false;
+  const isSelectedQuotation = requestedProduct?.quotation_status === "Selected";
+  const isSavedQuotation =
+    (requestedProduct?.has_quotation ?? false) ||
+    requestedProduct?.quotation_status === "Quoted" ||
+    isSelectedQuotation;
   const hasQuotation = isSavedQuotation || assignedSuppliersCount > 0;
 
   const quantity = requestedProduct?.quantity;
@@ -123,7 +127,7 @@ export function QuoteDetailAccordion({
               )}
               {hasQuotation ? (
                 <span className="min-w-0 truncate">
-                  Cotizado
+                  {isSelectedQuotation ? "Seleccionado" : "Cotizado"}
                   {assignedSuppliersCount > 0
                     ? ` · ${assignedSuppliersCount} proveedor${assignedSuppliersCount === 1 ? "" : "es"}`
                     : ""}
