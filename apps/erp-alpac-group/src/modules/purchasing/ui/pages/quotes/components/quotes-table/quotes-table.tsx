@@ -66,6 +66,57 @@ const buildColumns = (
     },
   },
   {
+    key: "quotation_progress_status",
+    label: "Cotización",
+    render: (row: GetPurchaseRequestResponse) => {
+      const total = row.total_items_count ?? 0;
+      const quoted = row.quoted_items_count ?? 0;
+      const progress = row.quotation_progress_status ?? "Pending";
+
+      if (progress === "Completed") {
+        return (
+          <Badges
+            color="success"
+            label={total > 0 ? `Cotizada (${quoted}/${total})` : "Cotizada"}
+          />
+        );
+      }
+
+      if (progress === "InProgress") {
+        return (
+          <Badges
+            color="info"
+            label={total > 0 ? `En proceso (${quoted}/${total})` : "En proceso"}
+          />
+        );
+      }
+
+      return (
+        <Badges
+          color="warning"
+          label={total > 0 ? `Sin cotizar (0/${total})` : "Sin cotizar"}
+        />
+      );
+    },
+  },
+  {
+    key: "min_required_suppliers",
+    label: "Mín. proveedores",
+    render: (row: GetPurchaseRequestResponse) => {
+      const minSuppliers =
+        row.min_required_suppliers ??
+        (row.request_type === "Requisition" && row.priority_level === "Critical"
+          ? 1
+          : 2);
+
+      return (
+        <span className="text-sm font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">
+          {minSuppliers} {minSuppliers === 1 ? "proveedor" : "proveedores"}
+        </span>
+      );
+    },
+  },
+  {
     key: "destination",
     label: "Destino",
     render: (row: GetPurchaseRequestResponse) => {

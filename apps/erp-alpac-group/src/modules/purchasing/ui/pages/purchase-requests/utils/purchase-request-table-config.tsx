@@ -1,4 +1,5 @@
 import {
+  Avatar,
   Badges,
   ContextMenu,
   type ContextMenuItem,
@@ -28,6 +29,48 @@ export function getPurchaseRequestColumnConfig(
 ): TableColumn<GetPurchaseRequestResponse>[] {
   return [
     { key: "code", label: "Código" },
+    {
+      key: "creator_user_information",
+      label: "Solicitante",
+      render: (row: GetPurchaseRequestResponse) => {
+        const fullname = row?.creator_user_information?.fullname?.trim();
+        if (!fullname) return "—";
+
+        return (
+          <div className="flex items-center gap-2.5">
+            <Avatar
+              hasLabel={false}
+              label={fullname}
+              pictureUrl={row.creator_user_information?.picture_url ?? undefined}
+            />
+            <span className="font-medium text-slate-800 dark:text-slate-100">
+              {fullname}
+            </span>
+          </div>
+        );
+      },
+    },
+    {
+      key: "work_area_name",
+      label: "Área",
+      render: (row: GetPurchaseRequestResponse) => {
+        const area = row?.work_area_name?.trim();
+        if (!area) return "—";
+
+        return (
+          <div className="flex flex-col leading-tight">
+            <span className="font-medium text-slate-800 dark:text-slate-100">
+              {area}
+            </span>
+            {row.branch_name ? (
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {row.branch_name}
+              </span>
+            ) : null}
+          </div>
+        );
+      },
+    },
     {
       key: "request_status",
       label: "Estado",

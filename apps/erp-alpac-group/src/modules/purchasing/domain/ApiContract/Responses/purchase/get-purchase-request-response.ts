@@ -15,6 +15,13 @@ export interface GetPurchaseRequestResponse {
 	request_type: PurchaseRequestType;
 	request_status: PurchaseRequestStatusType;
 	annulment_reason: string | null;
+	work_area_name?: string | null;
+	branch_name?: string | null;
+	total_items_count?: number;
+	quoted_items_count?: number;
+	accepted_items_count?: number;
+	min_required_suppliers?: number;
+	quotation_progress_status?: "Pending" | "InProgress" | "Completed" | string;
 	creator_user_information?: UserInformation | null;
 	approved_by_user_information?: UserInformation | null;
 	annulled_by_user_information: UserInformation | null;

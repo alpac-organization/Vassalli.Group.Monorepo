@@ -65,6 +65,7 @@ export interface PurchaseRequestItemRecommendations {
 
 export interface PurchaseRequestProductInformation {
 	has_quotation: boolean;
+	quotation_status?: "Pending" | "Quoted" | "Selected" | string;
 	purchase_request_item_id: string;
 	quantity: number;
 	quantity_unit: number | null;
