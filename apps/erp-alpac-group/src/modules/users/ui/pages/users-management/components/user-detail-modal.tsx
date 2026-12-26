@@ -270,7 +270,7 @@ export function UserDetailModal({
       isOpen={isOpen}
       onClose={onClose}
       variant="default"
-      size="4xl"
+      size="5xl"
       panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
       contentClassName="flex min-h-0 flex-1 flex-col"
     >
