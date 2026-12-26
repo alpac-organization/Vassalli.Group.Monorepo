@@ -10,6 +10,7 @@ import { useNavigate } from "react-router-dom";
 
 import Sidebarlayout from "@app/shared/layouts/dashboard-layout/components/Sidebar/Sidebar-layout";
 import useSessionStorageSidebar from "@app/shared/layouts/dashboard-layout/hooks/useSessionStorageSidebar";
+import { NotificationSidebar } from "@app/shared/components/notification/notification-sidebar/notification-sidebar";
 
 import type { SidebarLink } from "./components/Sidebar/types/sidebar.types";
 import { isRouteAuthorized, getAuthorizedPaths } from "./utils/route-authorization.utils";
@@ -150,6 +151,8 @@ export const DashboardLayout = () => {
                   )}
                </main>
             </div>
+
+            <NotificationSidebar />
          </m.div>
       </LazyMotion>
    );

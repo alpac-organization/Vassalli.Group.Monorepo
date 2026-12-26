@@ -1,9 +1,15 @@
 import type { RegisterPushTokenRequest } from "../../domain/ApiContract/Requests/register-push-token.request";
 import type { UnlinkPushTokenRequest } from "../../domain/ApiContract/Requests/unlink-push-token.request";
+import type {
+  GetNotificationsRequest,
+  GetNotificationsResponse,
+  MarkAllNotificationsReadResponse,
+  MarkNotificationReadResponse,
+} from "../../domain/ApiContract/Responses/in-app-notification.response";
 
 /**
  * Contrato de servicios para la configuración de notificaciones push (FCM)
- * dentro del ecosistema ERP.
+ * e in-app dentro del ecosistema ERP.
  * @interface INotificationConfigServices
  */
 export interface INotificationConfigServices {
@@ -24,4 +30,26 @@ export interface INotificationConfigServices {
    * @throws {Error} Si el servidor no responde o si el company_id no es válido.
    */
   UnlinkPushToken(payload: UnlinkPushTokenRequest): Promise<void>;
+
+  /**
+   * Obtiene el listado paginado de notificaciones in-app del usuario autenticado.
+   */
+  GetNotifications(
+    params: GetNotificationsRequest,
+  ): Promise<GetNotificationsResponse>;
+
+  /**
+   * Marca una notificación como leída.
+   */
+  MarkNotificationRead(
+    companyId: string,
+    notificationId: string,
+  ): Promise<MarkNotificationReadResponse>;
+
+  /**
+   * Marca todas las notificaciones del usuario como leídas.
+   */
+  MarkAllNotificationsRead(
+    companyId: string,
+  ): Promise<MarkAllNotificationsReadResponse>;
 }
