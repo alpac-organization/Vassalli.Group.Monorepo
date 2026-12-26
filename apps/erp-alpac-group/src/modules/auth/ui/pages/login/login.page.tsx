@@ -14,7 +14,6 @@ import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { setDocumentFavicon } from "@app/shared/utils/set-document-favicon";
 import defaultColorLogo from "@app/assets/logos/color/vasalli-neutral-logo.png";
 import defaultNeutralLogo from "@app/assets/logos/blanco/vasalli-logo.png";
-import { SnowfallOverlay } from "@app/shared/components/snowfall-overlay/snowfall-overlay";
 
 const DEFAULT_LOGIN_BRANDING = "Grupo Vassalli";
 
@@ -236,7 +235,6 @@ export const LoginPage = function () {
         style={{ backgroundImage: `url(${fondoLogin})` }}
       >
         <div className="absolute inset-0 z-0 bg-slate-950/35 backdrop-brightness-[0.62] backdrop-blur-[1.5px]"></div>
-        <SnowfallOverlay showStaticSnow={false} showSnowman={false} flakeCount={60} />
 
         <div className="relative z-10 flex h-full w-full items-stretch justify-center md:items-center">
           <FormLayout

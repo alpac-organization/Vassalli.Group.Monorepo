@@ -1,6 +1,7 @@
 import type { LoginRequest } from "../../domain/ApiContract/Requests/login.request";
 import type { RefreshTokenRequest } from "../../domain/ApiContract/Requests/refresh.token.request";
 import type { LoginResponse } from "../../domain/ApiContract/Responses/login.response";
+import type { UserCompanyTenantResponse } from "../../domain/ApiContract/Responses/user-company-tenant.response";
 
 /**
  * @interface IAuthenticationServices
@@ -36,4 +37,8 @@ export interface IAuthenticationServices {
      * @throws {Error} Si el refresh_token es inválido o ha expirado.
      */
     StartProcessToRefreshToken(payload: RefreshTokenRequest): Promise<any>;
+
+    GetMyCompanies(): Promise<UserCompanyTenantResponse[]>;
+
+    SwitchCompany(targetCompanyId: string): Promise<LoginResponse>;
 }

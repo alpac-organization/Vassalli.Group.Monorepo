@@ -95,10 +95,6 @@ export const FormLayout = ({
 
         <footer className="relative z-10 shrink-0 border-t border-neutral-100 pt-3 [@media(max-height:760px)]:pt-2 [@media(max-height:760px)]:[&_*]:text-[11px]! [@media(max-height:660px)]:[&_*]:text-[10px]!">
           <CopyRight />
-          <p className="mt-1 text-center text-[11px] font-medium tracking-wide text-slate-600">
-            <span className="text-amber-500">✦</span> ¡Feliz Navidad!{" "}
-            <span className="text-amber-500">✦</span>
-          </p>
         </footer>
       </div>
     </div>

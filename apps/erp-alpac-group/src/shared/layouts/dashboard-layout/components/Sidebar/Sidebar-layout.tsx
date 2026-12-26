@@ -4,7 +4,6 @@ import { useNavigate, useParams } from "react-router-dom";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import type { SidebarConfig } from "@app/shared/layouts/dashboard-layout/components/Sidebar/types/sidebar.types";
 import { SidebarItem } from "@app/shared/layouts/dashboard-layout/components/Sidebar/SidebarItem";
-import { SantaHatBadge } from "@app/shared/components/santa-hat-badge/santa-hat-badge";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 
 function getUserInitials(name?: string | null): string {
@@ -61,7 +60,6 @@ export default function Sidebarlayout({
                 alt={nameCompany}
                 className="h-8 w-8 rounded-lg"
               />
-              <SantaHatBadge className="-top-3.5 -right-2 h-6 w-6 rotate-[36deg]" />
             </div>
             <div
               className={`ml-3 min-w-0 overflow-hidden transition-all duration-300 ${

@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { Badges, Modal } from "@alpac/design-system";
 import { FileText } from "lucide-react";
-import { SnowfallOverlay } from "@app/shared/components/snowfall-overlay/snowfall-overlay";
 import { Loader } from "@app/shared/components/loaders/loader";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useOperationalOrders } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useOperationalOrders";
@@ -172,7 +171,6 @@ export function OperationalOrderDetailModal({
 			}}
 			variant="default"
 			size="5xl"
-			overlay={<SnowfallOverlay />}
 			title={
 				<div className="flex items-center gap-3 min-w-0">
 					<span className="truncate">{buildDetailModalTitle(detail?.po_code)}</span>

@@ -1,8 +1,5 @@
-export function UserPage() {
-  
-  return (
-  <div>
+import { UsersManagementPage } from "@app/modules/users/ui/pages/users-management/users-management.page";
 
-  </div>
-  );
+export function UserPage() {
+  return <UsersManagementPage />;
 }

@@ -10,6 +10,7 @@ export const ModuleEnum = {
   FINANCE: "FIN-567W",
   MANAGEMENT: "GRC-873Y",
   INVENTORY: "INV-001",
+  USERS: "USER-002",
   PUBLIC: "PUBLIC",
 } as const;
 
