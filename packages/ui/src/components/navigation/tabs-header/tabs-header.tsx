@@ -1,115 +1,36 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { useMemo } from "react";
+import { Dropdown } from "../../inputs/dropdown/dropdown";
 import type { TabHeaderProps } from "./tabs-header.type";
 
 function MobileTabSelect<T extends string>({
   tabs,
   activeTab,
   onTabChange,
-  mobileMode = "select",
-}: TabHeaderProps<T>) {
-  const baseId = useId();
-  const listboxId = `${baseId}-listbox`;
-  const rootRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
-  const wasOpenRef = useRef(false);
-  const [isOpen, setIsOpen] = useState(false);
+}: Pick<TabHeaderProps<T>, "tabs" | "activeTab" | "onTabChange">) {
+  const options = useMemo(
+    () =>
+      tabs.map((tab) => ({
+        value: tab.id,
+        label: tab.label,
+        disabled: tab.disabled,
+      })),
+    [tabs],
+  );
 
-  const activeLabel = tabs.find((t) => t.id === activeTab)?.label ?? "";
-
-  useLayoutEffect(() => {
-    if (wasOpenRef.current && !isOpen) {
-      triggerRef.current?.focus();
-    }
-    wasOpenRef.current = isOpen;
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onDoc = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", onDoc);
-    return () => document.removeEventListener("mousedown", onDoc);
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setIsOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [isOpen]);
-
-  const handlePick = (id: T) => {
-    onTabChange(id);
-    setIsOpen(false);
-  };
-
-  const useMobileTabs = mobileMode !== "tabs";
   return (
-    <div ref={rootRef} className="relative w-full min-w-0">
-      <button
-        ref={triggerRef}
-        id={`${baseId}-trigger`}
-        type="button"
-        aria-expanded={isOpen}
-        aria-controls={listboxId}
-        aria-haspopup="listbox"
-        onClick={() => setIsOpen((o) => !o)}
-        className={`flex h-11 w-full min-w-0 cursor-pointer items-center justify-between gap-2 rounded-lg border bg-[#1e2229] px-3 text-left text-sm font-medium text-slate-100 outline-none transition-all duration-300 ease-out hover:border-slate-500/70 focus-visible:border-blue-600 focus-visible:ring-2 focus-visible:ring-blue-600/25 ${isOpen
-          ? "border-blue-600/60 ring-1 ring-blue-600/25"
-          : "border-slate-600/50"
-          }`}
-      >
-        <span className="min-w-0 flex-1 truncate">{activeLabel}</span>
-        <ChevronDown
-          className={`h-4 w-4 shrink-0 text-blue-400 transition-transform duration-300 ease-out ${isOpen ? "rotate-180" : "rotate-0"
-            }`}
-          aria-hidden
-        />
-      </button>
-
-      <ul
-        id={listboxId}
-        role="listbox"
-        aria-labelledby={`${baseId}-label`}
-        aria-hidden={!isOpen}
-        className={`absolute left-0 right-0 top-full z-50 mt-2 max-h-60 origin-top overflow-auto rounded-xl border border-slate-600/50 bg-[#1b1e23] py-1 shadow-xl shadow-black/50 ring-1 ring-white/5 transition-all duration-300 ease-out motion-reduce:transition-none ${isOpen
-          ? "pointer-events-auto translate-y-0 scale-100 opacity-100"
-          : "pointer-events-none -translate-y-1.5 scale-[0.98] opacity-0"
-          }`}
-      >
-        {tabs.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <li key={tab.id} role="presentation">
-              <button
-                type="button"
-                role="option"
-                aria-selected={selected}
-                tabIndex={isOpen ? 0 : -1}
-                onClick={() => handlePick(tab.id)}
-                className={`flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left text-sm transition-colors duration-200 ease-out ${selected
-                  ? "bg-blue-600/15 font-medium text-blue-400"
-                  : "text-slate-200 hover:bg-white/5 hover:text-white"
-                  }`}
-              >
-                <span className="min-w-0 flex-1 truncate">{tab.label}</span>
-                {selected ? (
-                  <Check
-                    className="h-4 w-4 shrink-0 text-blue-400"
-                    aria-hidden
-                  />
-                ) : null}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    <div className="w-full min-w-0">
+      <Dropdown
+        options={options}
+        value={activeTab}
+        onChange={(val) => {
+          if (val !== undefined && val !== null) {
+            onTabChange(val as T);
+          }
+        }}
+        appearance="dark"
+        valueClassName="text-black! dark:text-white!"
+        className="w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!"
+      />
     </div>
   );
 }

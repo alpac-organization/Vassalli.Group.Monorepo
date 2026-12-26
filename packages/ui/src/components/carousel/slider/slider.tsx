@@ -80,14 +80,14 @@ export function Slider({
               type="button"
               onClick={handlePrev}
               aria-label="Slide anterior"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-alpac-primary-400 hover:text-alpac-primary-600 dark:border-neutral-600 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-alpac-primary-400 cursor-pointer"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-alpac-primary-400 hover:text-alpac-primary-600 dark:border-neutral-600 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-alpac-primary-400 cursor-pointer"
             >
-              <ChevronLeft size={18} />
+              <ChevronLeft size={16} className="sm:h-[18px] sm:w-[18px]" />
             </button>
           ) : null}
 
           {showTabs ? (
-            <div className="flex flex-1 items-center gap-2 overflow-x-auto py-0.5">
+            <div className="flex flex-1 items-center gap-1.5 sm:gap-2 overflow-x-auto py-0.5 scroll-smooth snap-x">
               {items.map((item, idx) => {
                 const isSelected = idx === safeIndex;
                 return (
@@ -95,7 +95,7 @@ export function Slider({
                     key={item.id}
                     type="button"
                     onClick={() => goToIndex(idx)}
-                    className={`flex shrink-0 items-center gap-2 rounded-xl border px-3 py-1.5 transition-all cursor-pointer ${
+                    className={`flex shrink-0 snap-start items-center gap-1.5 sm:gap-2 rounded-xl border px-2.5 sm:px-3 py-1.5 transition-all cursor-pointer ${
                       isSelected
                         ? "border-alpac-primary-500 bg-alpac-primary-500/10 text-slate-900 dark:border-alpac-primary-400 dark:text-white"
                         : "border-slate-200 bg-white text-slate-600 opacity-75 hover:opacity-100 dark:border-neutral-700 dark:bg-white/[0.02] dark:text-slate-300"
@@ -103,7 +103,7 @@ export function Slider({
                   >
                     {item.icon ? <span className="shrink-0">{item.icon}</span> : null}
                     {item.label ? (
-                      <span className="whitespace-nowrap text-xs font-semibold">
+                      <span className="whitespace-nowrap text-[11px] sm:text-xs font-semibold">
                         {item.label}
                       </span>
                     ) : null}
@@ -120,9 +120,9 @@ export function Slider({
               type="button"
               onClick={handleNext}
               aria-label="Siguiente slide"
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-alpac-primary-400 hover:text-alpac-primary-600 dark:border-neutral-600 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-alpac-primary-400 cursor-pointer"
+              className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition-colors hover:border-alpac-primary-400 hover:text-alpac-primary-600 dark:border-neutral-600 dark:bg-white/[0.03] dark:text-slate-300 dark:hover:border-alpac-primary-400 cursor-pointer"
             >
-              <ChevronRight size={18} />
+              <ChevronRight size={16} className="sm:h-[18px] sm:w-[18px]" />
             </button>
           ) : null}
         </div>
