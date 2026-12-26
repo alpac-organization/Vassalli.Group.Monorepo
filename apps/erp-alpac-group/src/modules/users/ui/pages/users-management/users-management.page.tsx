@@ -64,6 +64,10 @@ import {
   CreateModuleModal,
   type CreateModuleFormValues,
 } from "./components/create-module-modal";
+import {
+  UserCredentialsModal,
+  type CreatedUserCredentials,
+} from "./components/user-credentials-modal";
 import { UserDetailModal } from "./components/user-detail-modal";
 import {
   UserFormModal,
@@ -167,6 +171,8 @@ export function UsersManagementPage() {
     useState<UserManagementListItem | null>(null);
   const [pendingStatusAction, setPendingStatusAction] =
     useState<PendingStatusAction | null>(null);
+  const [createdCredentials, setCreatedCredentials] =
+    useState<CreatedUserCredentials | null>(null);
 
   const {
     GetUsers,
@@ -413,7 +419,7 @@ export function UsersManagementPage() {
   const handleFormSubmit = async (values: UserFormSubmitValues) => {
     try {
       if (formModalState.mode === "create") {
-        await CreateUser.mutateAsync({
+        const created = await CreateUser.mutateAsync({
           company_id: companyId,
           full_name: values.full_name,
           email: values.email,
@@ -424,6 +430,12 @@ export function UsersManagementPage() {
           area_id: values.area_id,
           cost_center_id: values.cost_center_id,
           modules_with_access: values.modules_with_access,
+        });
+        setCreatedCredentials({
+          full_name: created?.full_name?.trim() || values.full_name,
+          user_name: created?.user_name?.trim() || values.email,
+          email: values.email,
+          password: values.password ?? "",
         });
         handleRequestSuccess(
           "El usuario fue creado correctamente.",
@@ -944,6 +956,7 @@ export function UsersManagementPage() {
                 formModalState.open ||
                 profileModalState.open ||
                 isCreateModuleOpen ||
+                Boolean(createdCredentials) ||
                 Boolean(detailUser) ||
                 Boolean(passwordUser) ||
                 Boolean(pendingStatusAction)
@@ -1080,6 +1093,12 @@ export function UsersManagementPage() {
         isSaving={CreateModule.isPending}
         onClose={() => setIsCreateModuleOpen(false)}
         onSubmit={handleCreateModuleSubmit}
+      />
+
+      <UserCredentialsModal
+        isOpen={Boolean(createdCredentials)}
+        credentials={createdCredentials}
+        onClose={() => setCreatedCredentials(null)}
       />
 
       <UserFormModal

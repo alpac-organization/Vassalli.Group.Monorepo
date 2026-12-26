@@ -23,7 +23,7 @@ export default defineConfig({
       strategies: "injectManifest",
       srcDir: "src",
       filename: "sw.ts",
-      registerType: "prompt",
+      registerType: "autoUpdate",
       injectRegister: null,
       includeAssets: [
         "favicon.ico",
@@ -41,6 +41,7 @@ export default defineConfig({
         start_url: "/",
         scope: "/",
         display: "standalone",
+        display_override: ["window-controls-overlay", "standalone"],
         theme_color: "#272b34",
         background_color: "#272b34",
         icons: [
