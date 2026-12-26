@@ -40,8 +40,7 @@ export default defineConfig({
         description: "ERP Multiempresa - Grupo Vassalli",
         start_url: "/",
         scope: "/",
-        display: "standalone",
-        display_override: ["window-controls-overlay", "standalone"],
+        display: "fullscreen",
         theme_color: "#272b34",
         background_color: "#272b34",
         icons: [
