@@ -132,29 +132,29 @@ export function UserDetailModal({
           ),
           content: (
             <div
-              className={`flex flex-col gap-4 rounded-xl border p-4 sm:p-5 ${
+              className={`flex flex-col gap-3.5 sm:gap-4 rounded-xl border p-3.5 sm:p-5 ${
                 isCurrentCompany
                   ? "border-alpac-primary-500/40 bg-alpac-primary-500/[0.04] dark:border-alpac-primary-400/30"
                   : "border-slate-200 bg-white dark:border-neutral-700 dark:bg-white/[0.02]"
               }`}
             >
               {/* Cabecera del perfil con logo de la empresa */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-3 min-w-0">
                   {logo ? (
                     <img
                       src={logo}
                       alt={profile.company_alias || profile.company_name}
-                      className="h-12 w-12 shrink-0 rounded-xl bg-white object-contain p-1.5 border border-slate-200 dark:border-neutral-600"
+                      className="h-11 w-11 sm:h-12 sm:w-12 shrink-0 rounded-xl bg-white object-contain p-1.5 border border-slate-200 dark:border-neutral-600"
                     />
                   ) : (
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-neutral-700 dark:text-slate-200">
-                      <Building2 size={22} />
+                    <div className="flex h-11 w-11 sm:h-12 sm:w-12 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-neutral-700 dark:text-slate-200">
+                      <Building2 size={20} />
                     </div>
                   )}
 
                   <div className="flex min-w-0 flex-col gap-1">
-                    <span className="truncate text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                    <span className="text-[13.5px] sm:text-base font-bold leading-snug text-slate-900 dark:text-white">
                       {profile.company_name}
                     </span>
                     <div className="flex flex-wrap items-center gap-1.5">
@@ -189,7 +189,7 @@ export function UserDetailModal({
                     label="Editar perfil"
                     icon={<Pencil size={13} />}
                     onClick={() => onEditProfile(user, profile)}
-                    className="rounded-md! border border-slate-300 bg-transparent! px-3! text-xs! text-slate-700! hover:bg-slate-100! dark:border-neutral-600 dark:text-slate-200! dark:hover:bg-white/5!"
+                    className="w-full! sm:w-auto! rounded-md! border border-slate-300 bg-transparent! px-3! py-2! sm:py-1.5! text-xs! text-slate-700! hover:bg-slate-100! dark:border-neutral-600 dark:text-slate-200! dark:hover:bg-white/5!"
                   />
                 ) : null}
               </div>
@@ -271,7 +271,8 @@ export function UserDetailModal({
       onClose={onClose}
       variant="default"
       size="5xl"
-      panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
+      mobileFullScreen
+      panelClassName="flex flex-col overflow-hidden"
       contentClassName="flex min-h-0 flex-1 flex-col"
     >
       {detailQuery.isPending && isOpen ? (
@@ -281,27 +282,27 @@ export function UserDetailModal({
       {user ? (
         <>
           {/* Header compacto de identidad + identificación */}
-          <div className="flex shrink-0 flex-col gap-3 pr-10 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-3.5 min-w-0">
+          <div className="flex shrink-0 flex-col gap-2.5 pr-9 sm:flex-row sm:items-center sm:justify-between sm:pr-10">
+            <div className="flex items-center gap-3 min-w-0">
               <Avatar
                 label={displayFullName || displayUserName || "U"}
                 pictureUrl={displayPictureUrl ?? undefined}
                 hasLabel={false}
               />
-              <div className="flex min-w-0 flex-col gap-1">
-                <h3 className="m-0 truncate text-lg font-bold leading-tight text-slate-900 dark:text-white">
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <h3 className="m-0 text-[15px] sm:text-lg font-bold leading-tight text-slate-900 dark:text-white">
                   {displayFullName || displayUserName || "Detalle de usuario"}
                 </h3>
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400">
                   {displayUserName ? <span>@{displayUserName}</span> : null}
                   {displayEmail ? (
-                    <span className="inline-flex items-center gap-1 truncate">
-                      <Mail size={12} />
+                    <span className="inline-flex items-center gap-1 break-all">
+                      <Mail size={11} className="shrink-0" />
                       {displayEmail}
                     </span>
                   ) : null}
                   <span className="inline-flex items-center gap-1 font-medium text-slate-700 dark:text-slate-200">
-                    <IdCard size={13} className="text-slate-400" />
+                    <IdCard size={12} className="shrink-0 text-slate-400" />
                     {displayId || "Sin identificación"}
                   </span>
                 </div>
@@ -328,18 +329,18 @@ export function UserDetailModal({
             </div>
           </div>
 
-          <hr className="my-4 shrink-0 border-slate-200 dark:border-neutral-700" />
+          <hr className="my-3 sm:my-4 shrink-0 border-slate-200 dark:border-neutral-700" />
 
-          <ScrollArea contentClassName="pb-3 pr-1">
-            <section className="flex flex-col gap-4">
+          <ScrollArea contentClassName="pb-3 pr-0.5 sm:pr-1">
+            <section className="flex flex-col gap-3.5 sm:gap-4">
               {/* Barra superior de perfiles */}
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
                 <div className="flex items-center gap-2">
                   <ShieldCheck
-                    size={17}
+                    size={16}
                     className="text-slate-700 dark:text-white"
                   />
-                  <h4 className="m-0 text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
+                  <h4 className="m-0 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                     Perfiles por empresa ({profiles.length})
                   </h4>
                 </div>
@@ -353,7 +354,7 @@ export function UserDetailModal({
                     label="Asignar otro perfil"
                     icon={<Plus size={16} />}
                     onClick={() => onAssignProfile(user, existingCompanyIds)}
-                    className={`${primaryButtonClassName} px-5! text-sm!`}
+                    className={`${primaryButtonClassName} w-full! sm:w-auto! px-5! text-xs! sm:text-sm!`}
                   />
                 ) : null}
               </div>
@@ -374,14 +375,14 @@ export function UserDetailModal({
             </section>
           </ScrollArea>
 
-          <div className="mt-2 shrink-0 border-t border-slate-200 pt-4 dark:border-neutral-700 flex justify-end">
+          <div className="mt-2 shrink-0 border-t border-slate-200 pt-3 sm:pt-4 dark:border-neutral-700 flex justify-end">
             <Button
               type="button"
               size="giant"
               label="Cerrar"
               icon={<X size={16} />}
               onClick={onClose}
-              className={secondaryButtonClassName}
+              className={`${secondaryButtonClassName} w-full! sm:w-auto!`}
             />
           </div>
         </>

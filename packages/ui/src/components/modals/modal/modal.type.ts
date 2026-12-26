@@ -32,6 +32,8 @@ export interface ModalProps {
   contentClassName?: string;
   closeButtonClassName?: string;
   hideHeader?: boolean;
+  /** En móviles (<640px) ocupa el 100% del ancho y alto de la pantalla sin margen externo. */
+  mobileFullScreen?: boolean;
   /** Content rendered above the backdrop blur and below the modal panel (e.g. effects). */
   overlay?: ReactNode;
 }

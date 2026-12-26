@@ -351,7 +351,8 @@ export function AssignProfileModal({
       onClose={onClose}
       variant="default"
       size="4xl"
-      panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
+      mobileFullScreen
+      panelClassName="flex flex-col overflow-hidden"
       contentClassName="flex min-h-0 flex-1 flex-col"
     >
       <form
@@ -616,7 +617,7 @@ export function AssignProfileModal({
           </div>
         </ScrollArea>
 
-        <div className="mt-2 shrink-0 border-t border-slate-200 pt-4 dark:border-neutral-700 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+        <div className="mt-2 shrink-0 border-t border-slate-200 pt-3 sm:pt-4 dark:border-neutral-700 flex flex-col-reverse gap-2.5 sm:gap-3 sm:flex-row sm:justify-end">
           <Button
             type="button"
             size="giant"
@@ -624,7 +625,7 @@ export function AssignProfileModal({
             icon={<X size={16} />}
             disabled={isSaving}
             onClick={onClose}
-            className={secondaryButtonClassName}
+            className={`${secondaryButtonClassName} w-full! sm:w-auto!`}
           />
           <Button
             type="submit"
@@ -633,7 +634,7 @@ export function AssignProfileModal({
             icon={<Save size={16} />}
             isLoading={isSaving}
             disabled={isSaving}
-            className={primaryButtonClassName}
+            className={`${primaryButtonClassName} w-full! sm:w-auto!`}
           />
         </div>
       </form>

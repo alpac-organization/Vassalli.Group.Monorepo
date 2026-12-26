@@ -19,6 +19,7 @@ export const Modal = ({
    contentClassName,
    closeButtonClassName,
    hideHeader,
+   mobileFullScreen = false,
    overlay,
 }: ModalProps): React.ReactNode => {
    const [isMounted, setIsMounted] = useState(false);
@@ -77,11 +78,21 @@ export const Modal = ({
                   ) : null}
 
                   <div className="fixed inset-0 overflow-y-auto overscroll-contain">
-                     <div className="flex min-h-full items-center justify-center p-4">
+                     <div
+                        className={`flex min-h-full justify-center ${
+                           mobileFullScreen
+                              ? "items-stretch p-0 sm:items-center sm:p-4"
+                              : "items-center p-4"
+                        }`}
+                     >
                         <m.div
                            role="dialog"
                            aria-modal="true"
-                           className={`relative p-6 rounded-2xl shadow-xl dark:shadow-[0_0_50px_-12px_rgba(0,0,0,0.7)] ${configSize} w-full my-auto ${configVariant.bgClass} ${panelClassName ?? ""}`}
+                           className={`relative shadow-xl dark:shadow-[0_0_50px_-12px_rgba(0,0,0,0.7)] ${configSize} w-full ${configVariant.bgClass} ${
+                              mobileFullScreen
+                                 ? "h-dvh max-h-dvh rounded-none p-4 my-0 sm:h-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:p-6 sm:my-auto"
+                                 : "p-6 rounded-2xl my-auto"
+                           } ${panelClassName ?? ""}`}
                            initial={{ opacity: 0, scale: 0.96, y: 16 }}
                            animate={{ opacity: 1, scale: 1, y: 0 }}
                            exit={{ opacity: 0, scale: 0.96, y: 16 }}
@@ -129,7 +140,11 @@ export const Modal = ({
 
                            <button
                               type="button"
-                              className={`absolute top-5 right-5 p-1.5 rounded-full transition-all ${closeButtonClassName ??
+                              className={`absolute p-1.5 rounded-full transition-all ${
+                                 mobileFullScreen
+                                    ? "top-4 right-4 sm:top-5 sm:right-5"
+                                    : "top-5 right-5"
+                              } ${closeButtonClassName ??
                                  "text-slate-700 hover:text-slate-900 hover:bg-slate-300 dark:text-white dark:hover:text-white dark:hover:bg-white/15"
                                  }`}
                               onClick={onClose}
