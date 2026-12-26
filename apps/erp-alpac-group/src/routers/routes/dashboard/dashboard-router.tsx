@@ -10,6 +10,7 @@ import { WarehouseManaguaRouter } from "@app/routers/routes/warehouse/managua/ma
 import { WarehouseAdminRouter } from "@app/routers/routes/warehouse-admin/warehouse-admin-router";
 import { AdminRouter } from "@app/routers/routes/admin/admin-router";
 import { PurchasingRouter } from "@app/routers/routes/purchasing/purchasing-router";
+import { UsersRouter } from "@app/routers/routes/users/users-router";
 import { FinanceRouter } from "../finance/finance-router";
 import { ManagementRouter } from "../management/management-router";
 import { TicketViewer } from "@app/modules/warehouse/ui/views/ticket-viewer/ticket-viewer";
@@ -80,6 +81,10 @@ export const DashboardRouter: RouteObject[] = [
 			{
 				path: "agency-cto",
 				children: AgencyCorintoRouter
+			},
+			{
+				path: "control-users",
+				children: UsersRouter
 			}
 		],
 	},

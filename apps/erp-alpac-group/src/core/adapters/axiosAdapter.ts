@@ -163,8 +163,12 @@ class AxiosHttpAdapter implements IHttpHandler {
           return Promise.reject(customError);
         }
 
+        const isCsrfMismatch =
+          httpStatus === 403 &&
+          customError.error.typeError === "Invalid_Csrf_Token";
+
         if (
-          httpStatus === 401 &&
+          (httpStatus === 401 || isCsrfMismatch) &&
           originalRequest &&
           !originalRequest._retry &&
           !originalRequest.url?.includes("auth/login") &&

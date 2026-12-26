@@ -4,6 +4,7 @@ import type { LoginRequest } from "../../domain/ApiContract/Requests/login.reque
 import type { LoginResponse } from "../../domain/ApiContract/Responses/login.response";
 import type { LogoutRequest } from "../../domain/ApiContract/Requests/logout.request";
 import type { RefreshTokenRequest } from "../../domain/ApiContract/Requests/refresh.token.request";
+import type { UserCompanyTenantResponse } from "../../domain/ApiContract/Responses/user-company-tenant.response";
 
 export class AuthenticationServices implements IAuthenticationServices {
 
@@ -51,5 +52,15 @@ export class AuthenticationServices implements IAuthenticationServices {
       catch (error) {
          throw error
       }
+   }
+
+   public async GetMyCompanies(): Promise<UserCompanyTenantResponse[]> {
+      return this.apiHandler.get<UserCompanyTenantResponse[]>(`/auth/profiles`);
+   }
+
+   public async SwitchCompany(targetCompanyId: string): Promise<LoginResponse> {
+      return this.apiHandler.post<LoginResponse>(`/auth/switch-company`, {
+         target_company_id: targetCompanyId,
+      });
    }
 }

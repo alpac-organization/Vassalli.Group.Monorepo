@@ -11,6 +11,7 @@ import { getWarehouseAdminRoutes } from "@app/routers/routes/warehouse-admin/war
 import { getManagementRoutes } from "@app/routers/routes/management/management-routes";
 import { getInventoryRoutes } from "@app/routers/routes/inventory/inventory.routes";
 import { getAgencyCorintoRoutes } from "@app/routers/routes/agency/agency-corinto-routes";
+import { getUsersRoutes } from "@app/routers/routes/users/users-routes";
 
 const {
   collboratorSection,
@@ -84,6 +85,8 @@ const warehouseCorintoSections = [corintoSupplyRequestsSection];
 
 const { supplyRequestsSection: agencySupplyRequestsSection } =
   getAgencyCorintoRoutes();
+
+const { usersManagementSection } = getUsersRoutes();
 
 const agencyCorintoSections = [agencySupplyRequestsSection];
 
@@ -208,5 +211,8 @@ export const routeConfig = {
     [RoleEnum.SUPERVISOR]: inventoryAllowedSections,
     [RoleEnum.MANAGER]: inventoryAllowedSections,
     [RoleEnum.OPERATOR]: inventoryAllowedSections
+  },
+  [ModuleEnum.USERS]: {
+    [RoleEnum.ADMINISTRATOR]: [usersManagementSection],
   }
 };

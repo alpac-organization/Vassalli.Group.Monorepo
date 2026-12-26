@@ -11,3 +11,5 @@ export * from "./tabs/tabs.type";
 export * from "./context-menu/context-menu";
 export * from "./context-menu/context-menu-button";
 export * from "./context-menu/context-menu.type";
+export * from "./account-menu/account-menu";
+export * from "./account-menu/account-menu.type";
