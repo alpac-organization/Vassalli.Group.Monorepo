@@ -11,7 +11,27 @@ import { SessionWatcherProvider } from "@app/shared/providers/session-watcher-pr
 import { MotionConfig } from "framer-motion"
 import { withErrorElement } from "./shared/components/error-boundary/error-boundary.helper"
 
-registerSW({ immediate: true })
+const SW_UPDATE_INTERVAL_MS = 30 * 60 * 1000;
+
+registerSW({
+   immediate: true,
+   onRegisteredSW(_swUrl, registration) {
+      if (!registration) return;
+
+      // Verifica actualizaciones cada 30 min y al volver a la pestaña/PWA (sin forzar recarga ni parpadeo)
+      window.setInterval(() => {
+         if (document.visibilityState === "visible") {
+            void registration.update();
+         }
+      }, SW_UPDATE_INTERVAL_MS);
+
+      document.addEventListener("visibilitychange", () => {
+         if (document.visibilityState === "visible") {
+            void registration.update();
+         }
+      });
+   },
+});
 
 const queryClient = new QueryClient()
 const router = createBrowserRouter(withErrorElement(MainRouter));

@@ -5,6 +5,7 @@ import type {
   CompanyModuleCatalogItem,
   CreateModuleRequest,
   CreateUserRequest,
+  CreateUserResponse,
   GetUsersRequest,
   GetUsersResponse,
   UpdateUserProfileRequest,
@@ -83,9 +84,14 @@ export class UsersServices {
     );
   }
 
-  public async createUser(payload: CreateUserRequest): Promise<unknown> {
+  public async createUser(
+    payload: CreateUserRequest,
+  ): Promise<CreateUserResponse> {
     const { company_id, ...body } = payload;
-    return this.apiHandler.post<unknown>(`/companies/${company_id}/users`, body);
+    return this.apiHandler.post<CreateUserResponse>(
+      `/companies/${company_id}/users`,
+      body,
+    );
   }
 
   public async updateUser(payload: UpdateUserRequest): Promise<boolean> {

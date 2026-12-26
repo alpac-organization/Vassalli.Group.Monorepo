@@ -172,6 +172,13 @@ export interface CreateUserRequest {
   modules_with_access: UserModuleRoleInput[];
 }
 
+export interface CreateUserResponse {
+  user_name?: string | null;
+  full_name?: string | null;
+  description?: string | null;
+  user_type?: UserTypeValue | string;
+}
+
 export interface UpdateUserRequest {
   company_id: string;
   user_id: string;
