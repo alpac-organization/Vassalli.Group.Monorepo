@@ -11,6 +11,10 @@ import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter"
 import { useNotificationSidebarStore } from "@app/shared/stores/useNotificationSidebarStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useMyProfile } from "@app/modules/setting/ui/hooks/useMyProfile";
+import {
+  useInAppNotifications,
+  useNotificationsStream,
+} from "@app/modules/dashboard/ui/hooks/useInAppNotifications";
 import { NotificationPermissionBanner } from "../notification/notification-banner/notification-banner";
 import { CompanySwitcherModal } from "@app/shared/components/company-switcher/company-switcher";
 import type { NavbarProps } from "./navbar.types";
@@ -28,7 +32,13 @@ export const Navbar = function ({
   const { openNotifications } = useNotificationSidebarStore();
   const { permissionGranted, requestPermission, isLoading } = useNotification();
   const { myProfileQuery } = useMyProfile();
-  const { fullName, pictureUrl, companyAlias, companyName } = useUserStore();
+  const { fullName, pictureUrl, companyId, companyAlias, companyName } =
+    useUserStore();
+  const { unreadCount } = useInAppNotifications(
+    { company_id: companyId, page: 1, page_size: 30 },
+    Boolean(companyId),
+  );
+  useNotificationsStream(companyId, Boolean(companyId));
 
   const resolvedPictureUrl =
     myProfileQuery.data?.picture_url || pictureUrl || undefined;
@@ -112,12 +122,19 @@ export const Navbar = function ({
               items={accountMenuItems}
             />
 
-            <ButtonRounded
-              hasIcon
-              icon={Bell}
-              className="md:w-17! focus:ring-[#286fe0]! focus:ring-offset-[#1568ed]! hover:bg-alpac-primary-500! hover:border-alpac-primary-500!"
-              onClick={openNotifications}
-            />
+            <div className="relative">
+              <ButtonRounded
+                hasIcon
+                icon={Bell}
+                className="md:w-17! focus:ring-[#286fe0]! focus:ring-offset-[#1568ed]! hover:bg-alpac-primary-500! hover:border-alpac-primary-500!"
+                onClick={openNotifications}
+              />
+              {unreadCount > 0 && (
+                <span className="pointer-events-none absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold text-white shadow">
+                  {unreadCount > 99 ? "99+" : unreadCount}
+                </span>
+              )}
+            </div>
 
             {!isSettingPage && (
               <ButtonRounded

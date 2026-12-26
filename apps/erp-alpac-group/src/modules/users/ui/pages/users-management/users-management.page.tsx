@@ -18,7 +18,7 @@ import {
   Tabs,
   type TabItem,
 } from "@alpac/design-system";
-import { Plus, ShieldCheck, UserPlus } from "lucide-react";
+import { CalendarPlus, Megaphone, Plus, ShieldCheck, UserPlus } from "lucide-react";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
@@ -64,6 +64,8 @@ import {
   CreateModuleModal,
   type CreateModuleFormValues,
 } from "./components/create-module-modal";
+import { RemindersHolidaysTab } from "./components/reminders-holidays-tab";
+import { TopicsBroadcastsTab } from "./components/topics-broadcasts-tab";
 import {
   UserCredentialsModal,
   type CreatedUserCredentials,
@@ -98,7 +100,8 @@ interface PendingStatusAction {
 export function UsersManagementPage() {
   const navigate = useNavigate();
   const { baseUrl } = useBaseUrl();
-  const { companyId, moduleCode, role } = useUserStore();
+  const { companyId, companyAlias, companyName, moduleCode, role } =
+    useUserStore();
   const isAdministrator = role === RoleEnum.ADMINISTRATOR;
 
   // Suscripción SSE en tiempo real para actualizar estado En línea / Desconectado al instante
@@ -141,6 +144,8 @@ export function UsersManagementPage() {
 
   const [activeTab, setActiveTab] = useState<string>("users");
   const [isCreateModuleOpen, setIsCreateModuleOpen] = useState(false);
+  const [isCreateTopicOpen, setIsCreateTopicOpen] = useState(false);
+  const [isCreateReminderOpen, setIsCreateReminderOpen] = useState(false);
 
   // Modals state
   const [formModalState, setFormModalState] = useState<{
@@ -189,7 +194,12 @@ export function UsersManagementPage() {
   });
 
   const { GetModulesCatalog, CreateModule, ToggleCompanyModule } =
-    useModulesCatalog(companyId, activeTab === "modules");
+    useModulesCatalog(
+      companyId,
+      activeTab === "modules" ||
+        activeTab === "topics" ||
+        activeTab === "reminders",
+    );
 
   // Catálogos existentes del ERP (sucursales y áreas; los centros de costo se cargan al seleccionar un área en la modal)
   const { GetBranchesQuery } = useCompanies(
@@ -997,6 +1007,40 @@ export function UsersManagementPage() {
           </div>
         ),
       },
+      {
+        id: "topics",
+        label: "Topics / Comunicados",
+        render: () => (
+          <TopicsBroadcastsTab
+            companyAlias={companyAlias}
+            companyName={companyName}
+            modules={(GetModulesCatalog.data ?? []).map((m) => ({
+              module_id: m.module_id,
+              code: m.code,
+              name: m.module_name,
+            }))}
+            isCreateOpen={isCreateTopicOpen}
+            onCloseCreate={() => setIsCreateTopicOpen(false)}
+          />
+        ),
+      },
+      {
+        id: "reminders",
+        label: "Recordatorios y Feriados",
+        render: () => (
+          <RemindersHolidaysTab
+            companyAlias={companyAlias}
+            companyName={companyName}
+            modules={(GetModulesCatalog.data ?? []).map((m) => ({
+              module_id: m.module_id,
+              code: m.code,
+              name: m.module_name,
+            }))}
+            isCreateOpen={isCreateReminderOpen}
+            onCloseCreate={() => setIsCreateReminderOpen(false)}
+          />
+        ),
+      },
     ],
     [
       usersLoadError,
@@ -1006,6 +1050,10 @@ export function UsersManagementPage() {
       formModalState.open,
       profileModalState.open,
       isCreateModuleOpen,
+      isCreateTopicOpen,
+      isCreateReminderOpen,
+      companyAlias,
+      companyName,
       detailUser,
       passwordUser,
       pendingStatusAction,
@@ -1049,11 +1097,23 @@ export function UsersManagementPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 flex-1">
           <SectionHeader
-            title={activeTab === "modules" ? "Módulos" : "Usuarios"}
+            title={
+              activeTab === "modules"
+                ? "Módulos"
+                : activeTab === "topics"
+                  ? "Topics y Comunicados"
+                  : activeTab === "reminders"
+                    ? "Recordatorios y Feriados"
+                    : "Usuarios"
+            }
             subtitle={
               activeTab === "modules"
                 ? "Administra y registra los módulos disponibles para asignar accesos."
-                : "Administra cuentas, roles, accesos a módulos, bloqueos y contraseñas."
+                : activeTab === "topics"
+                  ? "Envía comunicados y notificaciones por topic global, empresa o módulo."
+                  : activeTab === "reminders"
+                    ? "Administra recordatorios de tareas, eventos y días festivos por empresa y módulo."
+                    : "Administra cuentas, roles, accesos a módulos, bloqueos y contraseñas."
             }
           />
         </div>
@@ -1066,6 +1126,24 @@ export function UsersManagementPage() {
               icon={<Plus size={16} />}
               className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
               onClick={() => setIsCreateModuleOpen(true)}
+            />
+          ) : activeTab === "topics" ? (
+            <Button
+              type="button"
+              size="giant"
+              label="Nuevo comunicado"
+              icon={<Megaphone size={16} />}
+              className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+              onClick={() => setIsCreateTopicOpen(true)}
+            />
+          ) : activeTab === "reminders" ? (
+            <Button
+              type="button"
+              size="giant"
+              label="Nuevo recordatorio"
+              icon={<CalendarPlus size={16} />}
+              className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+              onClick={() => setIsCreateReminderOpen(true)}
             />
           ) : (
             <Button

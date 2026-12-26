@@ -2,6 +2,12 @@ import type { IHttpHandler } from "@app/core/ports";
 import type { INotificationConfigServices } from "@app/modules/dashboard/application/interfaces/INotificationConfigServices";
 import type { RegisterPushTokenRequest } from "@app/modules/dashboard/domain/ApiContract/Requests/register-push-token.request";
 import type { UnlinkPushTokenRequest } from "@app/modules/dashboard/domain/ApiContract/Requests/unlink-push-token.request";
+import type {
+   GetNotificationsRequest,
+   GetNotificationsResponse,
+   MarkAllNotificationsReadResponse,
+   MarkNotificationReadResponse,
+} from "@app/modules/dashboard/domain/ApiContract/Responses/in-app-notification.response";
 
 export class NotificationConfigServices implements INotificationConfigServices {
 
@@ -37,5 +43,25 @@ export class NotificationConfigServices implements INotificationConfigServices {
       catch (error) {
          throw error;
       }
+   }
+
+   public async GetNotifications(params: GetNotificationsRequest): Promise<GetNotificationsResponse> {
+      const { company_id, page = 1, page_size = 20, unread_only = false } = params;
+      return await this.apiHandler.get<GetNotificationsResponse>(
+         `/companies/${company_id}/notifications`,
+         { params: { page, page_size, unread_only } },
+      );
+   }
+
+   public async MarkNotificationRead(companyId: string, notificationId: string): Promise<MarkNotificationReadResponse> {
+      return await this.apiHandler.patch<MarkNotificationReadResponse>(
+         `/companies/${companyId}/notifications/${notificationId}/read`,
+      );
+   }
+
+   public async MarkAllNotificationsRead(companyId: string): Promise<MarkAllNotificationsReadResponse> {
+      return await this.apiHandler.patch<MarkAllNotificationsReadResponse>(
+         `/companies/${companyId}/notifications/read-all`,
+      );
    }
 }
