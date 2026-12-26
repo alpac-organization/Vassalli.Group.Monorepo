@@ -79,7 +79,6 @@ const contextMenuButton =
   "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";
 
 const STATUS_OPTIONS = [
-  { label: "Todos", value: "" },
   { label: "Activo", value: "Active" },
   { label: "Bloqueado", value: "Locked" },
 ];
@@ -241,26 +240,22 @@ export function UsersManagementPage() {
   }, [GetUsers.error, GetCatalogs.error, getMappedError]);
 
   const branchOptions = useMemo(
-    () => [
-      { label: "Todas las sucursales", value: "" },
-      ...resolvedCatalogs.branches.map((b) => ({
+    () =>
+      resolvedCatalogs.branches.map((b) => ({
         label: b.branch_code
           ? `${b.branch_code} · ${b.branch_name}`
           : b.branch_name,
         value: b.branch_id,
       })),
-    ],
     [resolvedCatalogs.branches],
   );
 
   const areaOptions = useMemo(
-    () => [
-      { label: "Todas las áreas", value: "" },
-      ...resolvedCatalogs.areas.map((a) => ({
+    () =>
+      resolvedCatalogs.areas.map((a) => ({
         label: a.work_area_name,
         value: a.work_area_id,
       })),
-    ],
     [resolvedCatalogs.areas],
   );
 
@@ -478,7 +473,7 @@ export function UsersManagementPage() {
         targetStatus,
         title: `¿Deseas bloquear a ${displayName}? Se cerrarán sus sesiones activas y no podrá iniciar sesión.`,
         buttonLabel: "Bloquear usuario",
-        variant: "error",
+        variant: "warning",
       });
       return;
     }
@@ -489,7 +484,7 @@ export function UsersManagementPage() {
         targetStatus,
         title: `¿Deseas eliminar a ${displayName}? Se cerrarán sus sesiones activas y perderá acceso al sistema.`,
         buttonLabel: "Eliminar usuario",
-        variant: "error",
+        variant: "warning",
       });
       return;
     }
@@ -582,8 +577,8 @@ export function UsersManagementPage() {
         content: (
           <Dropdown
             label="Estado"
-            placeholder="Todos los estados"
-            value={statusDraft}
+            placeholder="Seleccione un estado..."
+            value={statusDraft || null}
             onChange={(val) => setStatusDraft((val as UserStatusValue) || "")}
             options={STATUS_OPTIONS}
             appearance="dark"
@@ -598,8 +593,8 @@ export function UsersManagementPage() {
         content: (
           <Dropdown
             label="Sucursal"
-            placeholder="Todas las sucursales"
-            value={branchDraft}
+            placeholder="Seleccione una sucursal..."
+            value={branchDraft || null}
             onChange={(val) => setBranchDraft(val ?? "")}
             options={branchOptions}
             appearance="dark"
@@ -614,8 +609,8 @@ export function UsersManagementPage() {
         content: (
           <Dropdown
             label="Área"
-            placeholder="Todas las áreas"
-            value={areaDraft}
+            placeholder="Seleccione un área..."
+            value={areaDraft || null}
             onChange={(val) => setAreaDraft(val ?? "")}
             options={areaOptions}
             appearance="dark"
@@ -1147,7 +1142,7 @@ export function UsersManagementPage() {
         title={pendingStatusAction?.title ?? ""}
         buttonActionLabel={pendingStatusAction?.buttonLabel ?? "Confirmar"}
         hasObservation={pendingStatusAction?.targetStatus !== "Active"}
-        observationLabel="motivo del cambio de estado (opcional)"
+        observationLabel="Motivo del cambio de estado (opcional)"
         isObservationRequired={false}
         isLoading={UpdateUserStatus.isPending}
         onClose={() => setPendingStatusAction(null)}
