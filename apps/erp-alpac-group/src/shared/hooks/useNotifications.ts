@@ -3,9 +3,16 @@ import { getMessagingInstance } from '@app/firebase-config';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNotificationConfig } from '@app/modules/dashboard/ui/hooks/useNotificationConfig';
-import { IN_APP_NOTIFICATIONS_QUERY_KEY } from '@app/modules/dashboard/ui/hooks/useInAppNotifications';
+import {
+   IN_APP_NOTIFICATIONS_QUERY_KEY,
+   playNotificationSound,
+} from '@app/modules/dashboard/ui/hooks/useInAppNotifications';
 import { useUserStore } from '../stores/useUserStore';
-import { getDeviceName } from '@app/shared/utils/device-name.utils';
+import {
+   getDeviceInstallationId,
+   getDeviceName,
+   getDevicePlatform,
+} from '@app/shared/utils/device-name.utils';
 
 export type PermissionRequestOutcome = "granted" | "denied" | "no-prompt";
 
@@ -68,7 +75,8 @@ export const useNotification = (): UseNotificationResult => {
    });
    const [fcmToken, setFcmToken] = useState<string | null>(null);
 
-   const hasRegisteredToken = useRef(false);
+   const lastSyncedCompanyRef = useRef<string | null>(null);
+   const lastSyncedTokenRef = useRef<string | null>(null);
    const { mutateAsync: registerPushToken } = RegisterPushToken;
 
    useEffect(() => {
@@ -129,10 +137,15 @@ export const useNotification = (): UseNotificationResult => {
          setFcmToken(token);
 
          await registerPushToken({
-            company_id: companyId, token,
-            device_name: getDeviceName()
+            company_id: companyId,
+            token,
+            device_name: getDeviceName(),
+            device_installation_id: getDeviceInstallationId(),
+            platform: getDevicePlatform(),
          });
 
+         lastSyncedCompanyRef.current = companyId;
+         lastSyncedTokenRef.current = token;
          return true;
       }
       catch (error) {
@@ -142,15 +155,15 @@ export const useNotification = (): UseNotificationResult => {
 
    }, [registerPushToken, companyId]);
 
+   // Sincroniza automáticamente al iniciar sesión, al cambiar de empresa (Switch Tenant)
+   // o si el token FCM rotó en el navegador.
    useEffect(() => {
       if (isIOS && !isStandalone()) return;
       if (!companyId) return;
-      if (hasRegisteredToken.current) return;
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+      if (lastSyncedCompanyRef.current === companyId && lastSyncedTokenRef.current) return;
 
-      void getAndSendToken().then((ok) => {
-         if (ok) hasRegisteredToken.current = true;
-      });
+      void getAndSendToken();
    }, [companyId, getAndSendToken, isIOS]);
 
    // Listener de primer plano (foreground): onBackgroundMessage en sw.ts NO se
@@ -170,7 +183,8 @@ export const useNotification = (): UseNotificationResult => {
             const icon = data.icon ?? "/web-app-manifest-192x192.png";
             const url = data.url ?? data.path ?? "/";
 
-            // Refresca la bandeja y contador en la campana al instante.
+            // Refresca la bandeja y contador en la campana al instante y reproduce sonido.
+            playNotificationSound();
             if (companyId) {
                void queryClient.invalidateQueries({
                   queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, companyId],

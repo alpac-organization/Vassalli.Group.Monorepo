@@ -20,6 +20,24 @@ const notificationServices = new NotificationConfigServices(httpHandler);
 export const IN_APP_NOTIFICATIONS_QUERY_KEY = "in-app-notifications";
 export const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 5;
 
+let sharedAudio: HTMLAudioElement | null = null;
+
+export function playNotificationSound() {
+  if (typeof window === "undefined") return;
+  try {
+    if (!sharedAudio) {
+      sharedAudio = new Audio("/notification.wav");
+      sharedAudio.preload = "auto";
+    }
+    sharedAudio.currentTime = 0;
+    void sharedAudio.play().catch(() => {
+      // El navegador puede bloquear audio hasta que exista interacción previa del usuario.
+    });
+  } catch {
+    // ignore audio errors
+  }
+}
+
 export const useInAppNotifications = (
   params: Omit<GetNotificationsRequest, "page">,
   enabled = true,
@@ -235,6 +253,7 @@ function ensureSharedStream(
   };
 
   const applyIncoming = (incoming: InAppNotificationItem) => {
+    let wasNew = false;
     queryClient.setQueriesData<InfiniteData<GetNotificationsResponse>>(
       { queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, companyId] },
       (prev) => {
@@ -243,6 +262,7 @@ function ensureSharedStream(
           p.items.some((i) => i.notification_id === incoming.notification_id),
         );
         if (exists) return prev;
+        wasNew = true;
 
         return {
           ...prev,
@@ -257,6 +277,10 @@ function ensureSharedStream(
         };
       },
     );
+
+    if (wasNew && !incoming.was_read) {
+      playNotificationSound();
+    }
 
     for (const listener of listeners) {
       listener(incoming);

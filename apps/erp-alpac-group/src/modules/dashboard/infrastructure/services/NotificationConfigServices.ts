@@ -27,11 +27,18 @@ export class NotificationConfigServices implements INotificationConfigServices {
    public async RegisterPushToken(payload: RegisterPushTokenRequest): Promise<void> {
       try {
 
-         const { company_id, token, device_name } = payload;
+         const { company_id, token, device_name, device_installation_id, platform } = payload;
 
-         const body: { token: string, device_name?: string } = { token };
+         const body: {
+            token: string;
+            device_name?: string;
+            device_installation_id?: string;
+            platform?: string;
+         } = { token };
 
          if (device_name) body["device_name"] = device_name;
+         if (device_installation_id) body["device_installation_id"] = device_installation_id;
+         if (platform) body["platform"] = platform;
 
          await this.apiHandler.post(`/companies/${company_id}/notifications/register-device-token`, body);
       }

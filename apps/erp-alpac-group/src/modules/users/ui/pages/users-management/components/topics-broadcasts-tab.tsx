@@ -1,16 +1,20 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   Alert,
   Badges,
   Button,
   DataTable,
+  DatePicker,
+  type DatePickerValue,
   Dropdown,
   InputText,
   Modal,
   ScrollArea,
   Switch,
+  TimePicker,
+  type TimePickerValue,
 } from "@alpac/design-system";
-import { Megaphone, Send } from "lucide-react";
+import { ImagePlus, Megaphone, Send, Trash2 } from "lucide-react";
 import {
   FORM_INPUT_FOCUS_TEXT_CLASS_NAME as inputClassName,
   FORM_LABEL_CLASS_NAME as labelClassName,
@@ -67,13 +71,16 @@ export const TopicsBroadcastsTab = ({
   const { broadcastsQuery, createBroadcast } =
     useNotificationBroadcasts(companyId);
 
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [scope, setScope] = useState<TopicScope>("company");
   const [selectedModuleCode, setSelectedModuleCode] = useState<string>("");
   const [title, setTitle] = useState("");
   const [message, setMessage] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [bannerBase64, setBannerBase64] = useState<string | null>(null);
+  const [bannerFileName, setBannerFileName] = useState<string | null>(null);
   const [pathRedirect, setPathRedirect] = useState("");
-  const [scheduledAt, setScheduledAt] = useState("");
+  const [scheduledDate, setScheduledDate] = useState<DatePickerValue>(null);
+  const [scheduledTime, setScheduledTime] = useState<TimePickerValue>(null);
   const [sendInApp, setSendInApp] = useState(true);
   const [sendPush, setSendPush] = useState(true);
   const [sendEmail, setSendEmail] = useState(false);
@@ -101,18 +108,60 @@ export const TopicsBroadcastsTab = ({
     [modules],
   );
 
+  const handleBannerFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFeedback({
+        type: "error",
+        title: "Archivo no válido",
+        message: "Selecciona una imagen (PNG, JPG, WEBP).",
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setBannerBase64(reader.result);
+        setBannerFileName(file.name);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const clearBanner = () => {
+    setBannerBase64(null);
+    setBannerFileName(null);
+    if (fileInputRef.current) fileInputRef.current.value = "";
+  };
+
   const resetForm = () => {
     setScope("company");
     setSelectedModuleCode("");
     setTitle("");
     setMessage("");
-    setImageUrl("");
+    clearBanner();
     setPathRedirect("");
-    setScheduledAt("");
+    setScheduledDate(null);
+    setScheduledTime(null);
     setSendInApp(true);
     setSendPush(true);
     setSendEmail(false);
   };
+
+  const resolvedScheduledIso = useMemo(() => {
+    if (!scheduledDate || !scheduledDate.isValid()) return null;
+    const combined =
+      scheduledTime && scheduledTime.isValid()
+        ? scheduledDate
+            .hour(scheduledTime.hour())
+            .minute(scheduledTime.minute())
+            .second(0)
+            .millisecond(0)
+        : scheduledDate.hour(8).minute(0).second(0).millisecond(0);
+    return combined.toISOString();
+  }, [scheduledDate, scheduledTime]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -123,7 +172,8 @@ export const TopicsBroadcastsTab = ({
       setFeedback({
         type: "error",
         title: "Selecciona al menos un canal",
-        message: "Debes activar Notificación in-app, Notificación push o Correo electrónico para enviar el comunicado.",
+        message:
+          "Activa Alertas en el sistema, Notificación push o Correo electrónico.",
       });
       return;
     }
@@ -137,18 +187,20 @@ export const TopicsBroadcastsTab = ({
         topic_key: topicKey,
         title: title.trim(),
         message: message.trim(),
-        image_url: imageUrl.trim() || null,
+        image_url: bannerBase64 ?? null,
         path_redirect: pathRedirect.trim() || null,
         send_in_app: sendInApp,
         send_push: sendPush,
         send_email: sendEmail,
-        scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+        scheduled_at: resolvedScheduledIso,
       });
 
       setFeedback({
         type: "success",
-        title: scheduledAt ? "Comunicado programado" : "Comunicado enviado",
-        message: `Topic ${topicKey} procesado correctamente.`,
+        title: resolvedScheduledIso
+          ? "Notificación programada"
+          : "Notificación enviada",
+        message: "La notificación se procesó correctamente.",
       });
       resetForm();
       onCloseCreate();
@@ -156,7 +208,7 @@ export const TopicsBroadcastsTab = ({
       setFeedback({
         type: "error",
         title: "No se pudo procesar el comunicado",
-        message: "Verifica tu conexión y que la migración de notificaciones esté aplicada en la base de datos.",
+        message: "Verifica tu conexión e intenta nuevamente.",
       });
     }
   };
@@ -165,31 +217,43 @@ export const TopicsBroadcastsTab = ({
     () => [
       {
         key: "title",
-        label: "Comunicado",
+        label: "Comunicado / Evento",
         render: (row: NotificationBroadcastItem) => (
-          <div className="flex flex-col gap-0.5 min-w-[220px]">
-            <span className="text-sm font-semibold text-slate-900 dark:text-white">
-              {row.title}
-            </span>
-            <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[300px]">
-              {row.message}
-            </span>
+          <div className="flex items-center gap-3 min-w-[220px]">
+            {row.image_url && (
+              <img
+                src={row.image_url}
+                alt={row.title}
+                className="h-10 w-14 shrink-0 rounded-md object-cover border border-slate-200 dark:border-white/10"
+              />
+            )}
+            <div className="flex flex-col gap-0.5 min-w-0">
+              <span className="text-sm font-semibold text-slate-900 dark:text-white truncate">
+                {row.title}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 truncate max-w-[280px]">
+                {row.message}
+              </span>
+            </div>
           </div>
         ),
       },
       {
-        key: "topic_key",
-        label: "Topic",
+        key: "scope_type",
+        label: "Alcance",
         render: (row: NotificationBroadcastItem) => (
-          <div className="flex flex-col gap-1">
-            <span className="font-mono text-xs text-blue-600 dark:text-blue-400">
-              {row.topic_key ?? "-"}
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+              {row.module_name ? row.module_name : "Toda la empresa"}
             </span>
-            {row.module_name ? (
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                {row.module_name}
+            {row.scheduled_at && (
+              <span className="text-[11px] text-slate-400">
+                {new Date(row.scheduled_at).toLocaleString("es-NI", {
+                  dateStyle: "short",
+                  timeStyle: "short",
+                })}
               </span>
-            ) : null}
+            )}
           </div>
         ),
       },
@@ -200,7 +264,7 @@ export const TopicsBroadcastsTab = ({
           <div className="flex flex-wrap gap-1.5">
             {row.send_in_app && (
               <Badges
-                label="App"
+                label="Sistema"
                 color="bg-blue-500/15 text-blue-400 border border-blue-500/30"
               />
             )}
@@ -212,7 +276,7 @@ export const TopicsBroadcastsTab = ({
             )}
             {row.send_email && (
               <Badges
-                label="Email"
+                label="Correo"
                 color="bg-amber-500/15 text-amber-400 border border-amber-500/30"
               />
             )}
@@ -245,14 +309,14 @@ export const TopicsBroadcastsTab = ({
         <Alert
           type="warning"
           title="No se pudieron cargar los comunicados"
-          message={`Empresa activa: ${companyName || companyAlias}. Asegúrate de haber aplicado la migración EF Core en PostgreSQL.`}
+          message={`Empresa activa: ${companyName || companyAlias}.`}
         />
       )}
 
       <DataTable
         isLoading={broadcastsQuery.isPending}
         loadingTitle="Cargando comunicados..."
-        title="Comunicados y Topics"
+        title="Comunicados, eventos y mensajes"
         data={broadcastsQuery.data ?? []}
         columns={columns}
       />
@@ -260,11 +324,11 @@ export const TopicsBroadcastsTab = ({
       <Modal
         isOpen={isCreateOpen}
         onClose={onCloseCreate}
-        title="Nuevo comunicado / topic"
-        description="Envía notificaciones por empresa o por módulo con imagen opcional."
+        title="Mandar notificación"
+        description="Envía notificaciones a toda la empresa o a un módulo específico, al instante o programadas."
         size="2xl"
         mobileFullScreen
-        panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
+        panelClassName="flex flex-col overflow-hidden"
         contentClassName="flex min-h-0 flex-1 flex-col"
       >
         <form
@@ -273,141 +337,188 @@ export const TopicsBroadcastsTab = ({
         >
           <ScrollArea contentClassName="pb-4">
             <div className="flex flex-col gap-4">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Dropdown
-              label="Alcance del topic"
-              placeholder="Selecciona el alcance..."
-              value={scope}
-              onChange={(val) => setScope((val as TopicScope) || "company")}
-              options={SCOPE_OPTIONS}
-              appearance="dark"
-              labelClassName="text-black! dark:text-white!"
-              valueClassName="text-black! dark:text-white!"
-              className={dropdownClassName}
-            />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <Dropdown
+                  label="Alcance"
+                  placeholder="Selecciona el alcance..."
+                  value={scope}
+                  onChange={(val) => setScope((val as TopicScope) || "company")}
+                  options={SCOPE_OPTIONS}
+                  appearance="dark"
+                  labelClassName="text-black! dark:text-white!"
+                  valueClassName="text-black! dark:text-white!"
+                  className={dropdownClassName}
+                />
 
-            {scope === "module" ? (
-              <Dropdown
-                label="Módulo destino"
-                placeholder="Selecciona un módulo..."
-                value={selectedModuleCode || null}
-                onChange={(val) => setSelectedModuleCode(val ?? "")}
-                options={moduleOptions}
-                appearance="dark"
-                labelClassName="text-black! dark:text-white!"
-                valueClassName="text-black! dark:text-white!"
-                className={dropdownClassName}
+                {scope === "module" ? (
+                  <Dropdown
+                    label="Módulo destino"
+                    placeholder="Selecciona un módulo..."
+                    value={selectedModuleCode || null}
+                    onChange={(val) => setSelectedModuleCode(val ?? "")}
+                    options={moduleOptions}
+                    appearance="dark"
+                    labelClassName="text-black! dark:text-white!"
+                    valueClassName="text-black! dark:text-white!"
+                    className={dropdownClassName}
+                    isRequired
+                  />
+                ) : (
+                  <div className="flex flex-col gap-1.5">
+                    <span className={labelClassName}>Empresa destino</span>
+                    <div className="flex h-11 sm:h-12 items-center gap-2 rounded-md border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-[#1e2229] px-3 text-xs font-medium text-slate-700 dark:text-slate-200">
+                      <Megaphone size={15} className="shrink-0 text-blue-500" />
+                      <span className="truncate">
+                        {companyName || companyAlias}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <InputText
+                label="Título"
+                placeholder="Ej. Aviso de cierre mensual o evento"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                labelClassName={labelClassName}
+                className={inputClassName}
                 isRequired
               />
-            ) : (
+
               <div className="flex flex-col gap-1.5">
-                <span className={labelClassName}>Topic generado</span>
-                <div className="flex h-11 sm:h-12 items-center gap-2 rounded-md border border-slate-300 dark:border-slate-600 bg-slate-100 dark:bg-[#1e2229] px-3 text-xs font-mono text-blue-600 dark:text-blue-400">
-                  <Megaphone size={15} className="shrink-0" />
-                  <span className="truncate">{topicKey}</span>
+                <label className={labelClassName}>
+                  Mensaje <span className="text-red-500 ml-0.5">*</span>
+                </label>
+                <textarea
+                  rows={3}
+                  required
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  placeholder="Escribe el detalle de la notificación..."
+                  className="w-full rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#272b34] px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
+                />
+              </div>
+
+              {/* Subida de banner desde archivo local (se sube a S3 en backend) */}
+              <div className="flex flex-col gap-1.5">
+                <label className={labelClassName}>
+                  Banner / Imagen (opcional)
+                </label>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleBannerFileChange}
+                  className="hidden"
+                />
+
+                {bannerBase64 ? (
+                  <div className="relative overflow-hidden rounded-lg border border-slate-300 dark:border-slate-600">
+                    <img
+                      src={bannerBase64}
+                      alt="Vista previa del banner"
+                      className="h-40 w-full object-cover"
+                    />
+                    <div className="flex items-center justify-between gap-2 bg-slate-100/95 px-3 py-2 text-xs dark:bg-[#1e2229]/95">
+                      <span className="truncate text-slate-600 dark:text-slate-300">
+                        {bannerFileName}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={clearBanner}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 text-xs font-medium text-red-500 hover:bg-red-500/10"
+                      >
+                        <Trash2 size={13} />
+                        <span>Quitar</span>
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-4 py-5 text-xs text-slate-500 transition-colors hover:border-blue-500 hover:text-blue-500 dark:border-slate-600 dark:bg-white/[0.02] dark:text-slate-400 dark:hover:border-blue-400 dark:hover:text-blue-400"
+                  >
+                    <ImagePlus size={20} />
+                    <span className="font-medium">
+                      Seleccionar imagen desde tu computadora
+                    </span>
+                    <span className="text-[11px] opacity-75">
+                      PNG, JPG o WEBP · Se guardará automáticamente en la nube
+                    </span>
+                  </button>
+                )}
+              </div>
+
+              <InputText
+                label="Ruta de redirección (opcional)"
+                placeholder="/purchasing"
+                value={pathRedirect}
+                onChange={(e) => setPathRedirect(e.target.value)}
+                labelClassName={labelClassName}
+                className={inputClassName}
+              />
+
+              <div className="grid grid-cols-2 gap-3">
+                <DatePicker
+                  label="Programar fecha (opcional)"
+                  labelAbove
+                  fieldWidth="large"
+                  disablePast
+                  format="DD/MM/YYYY"
+                  value={scheduledDate}
+                  onChange={(val) => {
+                    setScheduledDate(val);
+                    if (!val) setScheduledTime(null);
+                  }}
+                  labelClassName={labelClassName}
+                />
+
+                <TimePicker
+                  label="Hora programada (opcional)"
+                  labelAbove
+                  fieldWidth="large"
+                  disabled={!scheduledDate}
+                  value={scheduledTime}
+                  onChange={(val) => setScheduledTime(val)}
+                  labelClassName={labelClassName}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-slate-200 dark:border-neutral-700 p-3.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                    Alertas en el sistema
+                  </span>
+                  <Switch
+                    checked={sendInApp}
+                    onChange={(e) => setSendInApp(e.target.checked)}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                    Notificación push
+                  </span>
+                  <Switch
+                    checked={sendPush}
+                    onChange={(e) => setSendPush(e.target.checked)}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                    Correo electrónico
+                  </span>
+                  <Switch
+                    checked={sendEmail}
+                    onChange={(e) => setSendEmail(e.target.checked)}
+                  />
                 </div>
               </div>
-            )}
-          </div>
-
-          {scope === "module" && (
-            <div className="flex items-center gap-2 rounded-md border border-slate-300 dark:border-slate-700 bg-slate-100 dark:bg-[#1e2229] px-3 py-2 text-xs font-mono text-blue-600 dark:text-blue-400">
-              <Megaphone size={14} className="shrink-0" />
-              <span className="truncate">{topicKey}</span>
-            </div>
-          )}
-
-          <InputText
-            label="Título"
-            placeholder="Ej. Cierre contable de requisiciones"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            labelClassName={labelClassName}
-            className={inputClassName}
-            isRequired
-          />
-
-          <div className="flex flex-col gap-1.5">
-            <label className={labelClassName}>
-              Mensaje <span className="text-red-500 ml-0.5">*</span>
-            </label>
-            <textarea
-              rows={3}
-              required
-              value={message}
-              onChange={(e) => setMessage(e.target.value)}
-              placeholder="Escribe el detalle del comunicado o recordatorio..."
-              className="w-full rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#272b34] px-3 py-2 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <InputText
-              label="URL de imagen (opcional)"
-              placeholder="https://..."
-              value={imageUrl}
-              onChange={(e) => setImageUrl(e.target.value)}
-              labelClassName={labelClassName}
-              className={inputClassName}
-            />
-
-            <InputText
-              label="Ruta de redirección (opcional)"
-              placeholder="/purchasing"
-              value={pathRedirect}
-              onChange={(e) => setPathRedirect(e.target.value)}
-              labelClassName={labelClassName}
-              className={inputClassName}
-            />
-          </div>
-
-          {imageUrl.trim() && (
-            <div className="overflow-hidden rounded-lg border border-slate-300 dark:border-slate-600">
-              <img
-                src={imageUrl.trim()}
-                alt="Vista previa del comunicado"
-                className="h-36 w-full object-cover"
-              />
-            </div>
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <label className={labelClassName}>
-              Programar envío (opcional)
-            </label>
-            <input
-              type="datetime-local"
-              value={scheduledAt}
-              onChange={(e) => setScheduledAt(e.target.value)}
-              className="h-11 rounded-md border border-slate-300 dark:border-slate-600 bg-white dark:bg-[#272b34] px-3 text-sm text-slate-900 dark:text-white outline-none focus:border-blue-500"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-slate-200 dark:border-neutral-700 p-3.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Notificación in-app
-              </span>
-              <Switch checked={sendInApp} onChange={setSendInApp} />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Notificación push
-              </span>
-              <Switch checked={sendPush} onChange={setSendPush} />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Correo electrónico
-              </span>
-              <Switch checked={sendEmail} onChange={setSendEmail} />
-            </div>
-          </div>
-
             </div>
           </ScrollArea>
 
-          <div className="mt-2 flex shrink-0 flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 dark:border-neutral-700 sm:flex-row sm:justify-end sm:gap-2.5">
+          <div className="shrink-0 flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-neutral-700">
             <Button
               type="button"
               size="giant"
@@ -422,12 +533,12 @@ export const TopicsBroadcastsTab = ({
               label={
                 createBroadcast.isPending
                   ? "Enviando..."
-                  : scheduledAt
-                    ? "Programar"
+                  : resolvedScheduledIso
+                    ? "Programar notificación"
                     : "Enviar ahora"
               }
               icon={<Send size={15} />}
-              className="w-full! sm:w-auto! min-w-36 text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+              className="w-full! sm:w-auto! min-w-40 text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
             />
           </div>
         </form>
