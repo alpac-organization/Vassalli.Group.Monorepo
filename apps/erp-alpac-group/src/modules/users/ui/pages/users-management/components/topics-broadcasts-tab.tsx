@@ -122,7 +122,7 @@ export const TopicsBroadcastsTab = ({
       setFeedback({
         type: "error",
         title: "Selecciona al menos un canal",
-        message: "Debes activar Push (AWS SNS) o Email para enviar el comunicado.",
+        message: "Debes activar Notificación push o Correo electrónico para enviar el comunicado.",
       });
       return;
     }
@@ -380,13 +380,13 @@ export const TopicsBroadcastsTab = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-slate-200 dark:border-neutral-700 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Push (AWS SNS) + In-App
+                Notificación push
               </span>
               <Switch checked={sendPush} onChange={setSendPush} />
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Email + In-App
+                Correo electrónico
               </span>
               <Switch checked={sendEmail} onChange={setSendEmail} />
             </div>

@@ -88,10 +88,10 @@ export const NotificationsSettings = () => {
     }
     if (needsInstallOnIOS) {
       return {
-        label: "Requiere instalar PWA",
+        label: "Instalar aplicación",
         color: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
         description:
-          "En iOS debes instalar la app en tu pantalla de inicio para recibir notificaciones push.",
+          "En iPhone o iPad agrega la aplicación a tu pantalla de inicio para recibir alertas.",
       };
     }
     if (browserPermission === "granted") {
@@ -216,11 +216,11 @@ export const NotificationsSettings = () => {
       className="scroll-mt-8 flex flex-col gap-3 sm:gap-4"
     >
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <div>
-          <h2 className="m-0 text-sm font-semibold tracking-tight text-slate-900 sm:text-base dark:text-white">
+        <div className="flex flex-col gap-0.5">
+          <h2 className="m-0! text-sm font-semibold leading-tight tracking-tight text-slate-900 sm:text-base dark:text-white">
             Notificaciones
           </h2>
-          <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+          <p className="m-0! text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
             Administra los permisos de alerta para{" "}
             <span className="font-medium text-slate-700 dark:text-slate-200">
               {companyName || companyAlias || "tu empresa actual"}
@@ -245,7 +245,7 @@ export const NotificationsSettings = () => {
       {/* Card principal de estado de permisos del dispositivo */}
       <div className="rounded-xl border border-slate-200/80 bg-white/80 p-4 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:p-5 dark:border-white/10 dark:bg-white/[0.03]">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-start gap-3">
+          <div className="flex items-center gap-3">
             <div
               className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
                 browserPermission === "granted"
@@ -263,15 +263,15 @@ export const NotificationsSettings = () => {
                 <BellRing className="h-5 w-5" />
               )}
             </div>
-            <div className="min-w-0">
-              <p className="m-0 text-sm font-semibold text-slate-900 dark:text-white">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="m-0! text-sm font-semibold leading-tight text-slate-900 dark:text-white">
                 {browserPermission === "granted"
                   ? "Notificaciones habilitadas en este dispositivo"
                   : browserPermission === "denied"
                     ? "Notificaciones bloqueadas por el navegador"
-                    : "Activa las notificaciones push"}
+                    : "Activa las notificaciones en este dispositivo"}
               </p>
-              <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              <p className="m-0! text-xs leading-snug text-slate-500 dark:text-slate-400">
                 {statusMeta.description}
               </p>
             </div>
@@ -343,17 +343,17 @@ export const NotificationsSettings = () => {
       </div>
 
       {/* Canales de recepción */}
-      <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white/80 px-4 py-1 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:px-6 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
-        <div className="flex items-center justify-between gap-3 py-3.5 sm:py-4">
+      <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white/80 px-4 py-0.5 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:px-5 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
+        <div className="flex items-center justify-between gap-3 py-3 sm:py-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500 dark:text-blue-400">
               <Bell className="h-[17px] w-[17px]" />
             </div>
-            <div className="min-w-0">
-              <p className="m-0 text-xs font-medium text-slate-900 sm:text-sm dark:text-white">
-                Notificaciones Push (AWS SNS)
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="m-0! text-xs font-medium leading-tight text-slate-900 sm:text-sm dark:text-white">
+                Notificaciones push
               </p>
-              <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+              <p className="m-0! text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
                 Alertas en tiempo real en este dispositivo cuando hay
                 aprobaciones, rechazos o comunicados.
               </p>
@@ -370,17 +370,17 @@ export const NotificationsSettings = () => {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 py-3.5 sm:py-4">
+        <div className="flex items-center justify-between gap-3 py-3 sm:py-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
               <BellRing className="h-[17px] w-[17px]" />
             </div>
-            <div className="min-w-0">
-              <p className="m-0 text-xs font-medium text-slate-900 sm:text-sm dark:text-white">
-                Alertas dentro del sistema (In-App)
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="m-0! text-xs font-medium leading-tight text-slate-900 sm:text-sm dark:text-white">
+                Alertas en el sistema
               </p>
-              <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
-                Muestra el contador y bandeja en vivo en la campana superior.
+              <p className="m-0! text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
+                Muestra el contador y la bandeja en vivo en la campana superior.
               </p>
             </div>
           </div>
@@ -391,16 +391,16 @@ export const NotificationsSettings = () => {
           />
         </div>
 
-        <div className="flex items-center justify-between gap-3 py-3.5 sm:py-4">
+        <div className="flex items-center justify-between gap-3 py-3 sm:py-3.5">
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 dark:text-amber-400">
               <Mail className="h-[17px] w-[17px]" />
             </div>
-            <div className="min-w-0">
-              <p className="m-0 text-xs font-medium text-slate-900 sm:text-sm dark:text-white">
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <p className="m-0! text-xs font-medium leading-tight text-slate-900 sm:text-sm dark:text-white">
                 Correo electrónico
               </p>
-              <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+              <p className="m-0! text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
                 Recibe resúmenes y eventos importantes en tu correo corporativo.
               </p>
             </div>
@@ -412,12 +412,6 @@ export const NotificationsSettings = () => {
           />
         </div>
       </div>
-
-      {fcmToken && (
-        <p className="m-0 px-1 text-[10px] font-mono text-slate-400 dark:text-slate-500">
-          Token registrado: {fcmToken.slice(0, 18)}...{fcmToken.slice(-8)}
-        </p>
-      )}
     </section>
   );
 };
