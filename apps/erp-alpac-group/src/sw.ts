@@ -93,8 +93,20 @@ onBackgroundMessage(messaging, (payload) => {
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
+  const rawData = event.notification.data as
+    | {
+        url?: string;
+        path?: string;
+        FCM_MSG?: { data?: { url?: string; path?: string } };
+      }
+    | undefined;
+
   const url =
-    (event.notification.data as { url?: string } | undefined)?.url ?? "/";
+    rawData?.url ??
+    rawData?.path ??
+    rawData?.FCM_MSG?.data?.url ??
+    rawData?.FCM_MSG?.data?.path ??
+    "/";
 
   event.waitUntil(
     self.clients

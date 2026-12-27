@@ -5,7 +5,15 @@ import { useNotification } from "@app/shared/hooks/useNotifications";
 import { useNotificationConfig } from "@app/modules/dashboard/ui/hooks/useNotificationConfig";
 import { useNotificationPreferences } from "@app/modules/dashboard/ui/hooks/useNotificationManagement";
 import { useUserStore } from "@app/shared/stores/useUserStore";
-import { getDevicePlatform } from "@app/shared/utils/device-name.utils";
+import {
+  getDeviceInstallationId,
+  getDevicePlatform,
+} from "@app/shared/utils/device-name.utils";
+import {
+  clearStandalonePushSynced,
+  markStandalonePushSynced,
+  STANDALONE_PUSH_PROMPT_KEY,
+} from "@app/shared/components/notification/notification-banner/notification-banner";
 
 const PREFS_STORAGE_KEY = "alpac_notification_prefs_v1";
 
@@ -80,7 +88,20 @@ export const NotificationsSettings = () => {
     platform === "pwa_mobile" ||
     platform === "pwa_desktop";
 
-  const isPushSwitchOn = permissionGranted === true && resolvedAllowPush;
+  const isStandaloneSynced = (() => {
+    if (!isNativeOrInstalled) return true;
+    try {
+      return (
+        localStorage.getItem(STANDALONE_PUSH_PROMPT_KEY) ===
+        `synced:${getDeviceInstallationId()}`
+      );
+    } catch {
+      return true;
+    }
+  })();
+
+  const isPushSwitchOn =
+    permissionGranted === true && resolvedAllowPush && isStandaloneSynced;
 
   const statusMeta = (() => {
     if (!isSupported) {
@@ -140,6 +161,7 @@ export const NotificationsSettings = () => {
         const outcome = await requestPermission();
 
         if (outcome === "granted") {
+          markStandalonePushSynced();
           persistPrefs(
             { inAppEnabled: resolvedInApp, emailEnabled: resolvedEmail, pushEnabled: true },
             "granted",
@@ -192,6 +214,7 @@ export const NotificationsSettings = () => {
         });
       }
 
+      clearStandalonePushSynced();
       persistPrefs(
         { inAppEnabled: resolvedInApp, emailEnabled: resolvedEmail, pushEnabled: false },
       );
