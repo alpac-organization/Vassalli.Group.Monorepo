@@ -1,6 +1,6 @@
 import { getToken, onMessage, type Messaging } from 'firebase/messaging';
 import { getMessagingInstance } from '@app/firebase-config';
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNotificationConfig } from '@app/modules/dashboard/ui/hooks/useNotificationConfig';
 import {
@@ -26,6 +26,28 @@ interface UseNotificationResult {
 }
 
 const VAPID_KEY = import.meta.env.VITE_FIREBASE_VAPID_KEY;
+
+// Estado singleton a nivel de módulo: evita que múltiples componentes que usen
+// useNotification() (ej. Navbar + Configuración) registren el token o escuchen
+// onMessage más de una vez (lo que multiplicaba las push x2 o x4).
+let globalSyncedCompanyId: string | null = null;
+let globalSyncedToken: string | null = null;
+let globalSyncInFlight: Promise<boolean> | null = null;
+let foregroundListenerRefs = 0;
+let foregroundUnsubscribe: (() => void) | undefined;
+let foregroundLatestCompanyId: string | null = null;
+let foregroundLatestQueryClient: ReturnType<typeof useQueryClient> | null = null;
+const recentForegroundKeys = new Map<string, number>();
+
+function isDuplicateForegroundPush(key: string): boolean {
+   const now = Date.now();
+   for (const [k, ts] of recentForegroundKeys) {
+      if (now - ts > 8000) recentForegroundKeys.delete(k);
+   }
+   if (recentForegroundKeys.has(key)) return true;
+   recentForegroundKeys.set(key, now);
+   return false;
+}
 
 const isIOSDevice = (): boolean => {
    return (
@@ -53,7 +75,8 @@ export const getFirebaseCloudMessagingToken = async (messaging: Messaging) => {
    });
 }
 
-export const useNotification = (): UseNotificationResult => {
+export const useNotification = (options?: { autoSync?: boolean }): UseNotificationResult => {
+   const autoSync = options?.autoSync ?? true;
 
    const { RegisterPushToken } = useNotificationConfig();
    const queryClient = useQueryClient();
@@ -73,10 +96,8 @@ export const useNotification = (): UseNotificationResult => {
       }
       return Notification.permission === 'granted';
    });
-   const [fcmToken, setFcmToken] = useState<string | null>(null);
+   const [fcmToken, setFcmToken] = useState<string | null>(() => globalSyncedToken);
 
-   const lastSyncedCompanyRef = useRef<string | null>(null);
-   const lastSyncedTokenRef = useRef<string | null>(null);
    const { mutateAsync: registerPushToken } = RegisterPushToken;
 
    useEffect(() => {
@@ -112,111 +133,143 @@ export const useNotification = (): UseNotificationResult => {
       }
    }, [isIOS]);
 
-   // Obtiene el token FCM y lo envía al backend en AWS
-   const getAndSendToken = useCallback(async (): Promise<boolean> => {
-      try {
-         const messaging = await getMessagingInstance();
-
-         if (!messaging) {
-            console.warn('Firebase Messaging no está soportado en este navegador.');
-            return false;
-         }
-
-         if (!VAPID_KEY) {
-            console.error('Falta VITE_FIREBASE_VAPID_KEY en las variables de entorno.');
-            return false;
-         }
-
-         const token = await getFirebaseCloudMessagingToken(messaging);
-
-         if (!token) {
-            console.warn('No se pudo generar el token FCM.');
-            return false;
-         }
-
-         setFcmToken(token);
-
-         await registerPushToken({
-            company_id: companyId,
-            token,
-            device_name: getDeviceName(),
-            device_installation_id: getDeviceInstallationId(),
-            platform: getDevicePlatform(),
-         });
-
-         lastSyncedCompanyRef.current = companyId;
-         lastSyncedTokenRef.current = token;
-         return true;
-      }
-      catch (error) {
-         console.error('Error obteniendo/enviando el token FCM:', error);
-         return false;
+   // Obtiene el token FCM y lo envía al backend en AWS (con dedup en vuelo)
+   const getAndSendToken = useCallback(async (force = false): Promise<boolean> => {
+      if (!force && globalSyncInFlight) {
+         return globalSyncInFlight;
       }
 
+      const task = (async (): Promise<boolean> => {
+         try {
+            const messaging = await getMessagingInstance();
+
+            if (!messaging) {
+               console.warn('Firebase Messaging no está soportado en este navegador.');
+               return false;
+            }
+
+            if (!VAPID_KEY) {
+               console.error('Falta VITE_FIREBASE_VAPID_KEY en las variables de entorno.');
+               return false;
+            }
+
+            const token = await getFirebaseCloudMessagingToken(messaging);
+
+            if (!token) {
+               console.warn('No se pudo generar el token FCM.');
+               return false;
+            }
+
+            setFcmToken(token);
+
+            await registerPushToken({
+               company_id: companyId,
+               token,
+               device_name: getDeviceName(),
+               device_installation_id: getDeviceInstallationId(),
+               platform: getDevicePlatform(),
+            });
+
+            globalSyncedCompanyId = companyId;
+            globalSyncedToken = token;
+            return true;
+         }
+         catch (error) {
+            console.error('Error obteniendo/enviando el token FCM:', error);
+            return false;
+         }
+         finally {
+            if (globalSyncInFlight === task) {
+               globalSyncInFlight = null;
+            }
+         }
+      })();
+
+      globalSyncInFlight = task;
+      return task;
    }, [registerPushToken, companyId]);
 
-   // Sincroniza automáticamente al iniciar sesión, al cambiar de empresa (Switch Tenant)
-   // o si el token FCM rotó en el navegador.
+   // Sincroniza automáticamente al iniciar sesión o al cambiar de empresa (Switch Tenant)
+   // usando estado singleton para evitar registros duplicados entre Navbar y Configuración.
    useEffect(() => {
+      if (!autoSync) return;
       if (isIOS && !isStandalone()) return;
       if (!companyId) return;
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
-      if (lastSyncedCompanyRef.current === companyId && lastSyncedTokenRef.current) return;
+      if (globalSyncedCompanyId === companyId && globalSyncedToken) {
+         setFcmToken(globalSyncedToken);
+         return;
+      }
 
       void getAndSendToken();
-   }, [companyId, getAndSendToken, isIOS]);
+   }, [autoSync, companyId, getAndSendToken, isIOS]);
 
-   // Listener de primer plano (foreground): onBackgroundMessage en sw.ts NO se
-   // ejecuta cuando la pestaña está abierta y enfocada.
+   // Listener singleton de primer plano (foreground): garantiza 1 solo onMessage activo
+   // en toda la pestaña aunque Navbar y Configuración monten useNotification a la vez.
    useEffect(() => {
       if (typeof window === "undefined") return;
-      let unsubscribe: (() => void) | undefined;
-      let isDisposed = false;
+      foregroundLatestCompanyId = companyId;
+      foregroundLatestQueryClient = queryClient;
+      foregroundListenerRefs += 1;
 
-      void getMessagingInstance().then((messaging) => {
-         if (!messaging || isDisposed) return;
+      let cancelled = false;
 
-         unsubscribe = onMessage(messaging, (payload) => {
-            const data = payload.data ?? {};
-            const title = payload.notification?.title ?? data.title ?? "ALPAC";
-            const body = payload.notification?.body ?? data.body ?? "";
-            const icon = data.icon ?? "/web-app-manifest-192x192.png";
-            const url = data.url ?? data.path ?? "/";
+      if (!foregroundUnsubscribe) {
+         void getMessagingInstance().then((messaging) => {
+            if (!messaging || cancelled || foregroundUnsubscribe || foregroundListenerRefs <= 0) return;
 
-            // Refresca la bandeja y contador en la campana al instante y reproduce sonido.
-            playNotificationSound();
-            if (companyId) {
-               void queryClient.invalidateQueries({
-                  queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, companyId],
-               });
-            }
+            foregroundUnsubscribe = onMessage(messaging, (payload) => {
+               const data = payload.data ?? {};
+               const title = payload.notification?.title ?? data.title ?? "ALPAC";
+               const body = payload.notification?.body ?? data.body ?? "";
+               const icon = data.icon?.trim() || "/web-app-manifest-192x192.png";
+               const url = data.url ?? data.path ?? "/";
+               const dedupKey = data.notification_id ?? payload.messageId ?? `${title}::${body}`;
 
-            if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-               void navigator.serviceWorker?.ready
-                  .then((reg) =>
-                     reg.showNotification(title, {
-                        body,
-                        icon,
-                        badge: icon,
-                        data: { url },
-                        tag: payload.messageId ?? `fg-${Date.now()}`,
-                     }),
-                  )
-                  .catch(() => {
-                     // Fallback para navegadores sin SW ready en dev
-                     try {
-                        new Notification(title, { body, icon });
-                     } catch {
-                        // ignore
-                     }
+               if (isDuplicateForegroundPush(dedupKey)) {
+                  return;
+               }
+
+               // Refresca la bandeja y contador en la campana al instante y reproduce sonido.
+               playNotificationSound(dedupKey);
+               if (foregroundLatestCompanyId && foregroundLatestQueryClient) {
+                  void foregroundLatestQueryClient.invalidateQueries({
+                     queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, foregroundLatestCompanyId],
                   });
-            }
+               }
+
+               if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+                  const fgOptions: NotificationOptions & { image?: string } = {
+                     body,
+                     icon,
+                     badge: icon,
+                     image: data.image,
+                     silent: false,
+                     data: { url },
+                     tag: dedupKey,
+                  };
+
+                  void navigator.serviceWorker?.ready
+                     .then((reg) => reg.showNotification(title, fgOptions))
+                     .catch(() => {
+                        try {
+                           new Notification(title, { body, icon });
+                        } catch {
+                           // ignore
+                        }
+                     });
+               }
+            });
          });
-      });
+      }
 
       return () => {
-         isDisposed = true;
-         unsubscribe?.();
+         cancelled = true;
+         foregroundListenerRefs = Math.max(0, foregroundListenerRefs - 1);
+         if (foregroundListenerRefs === 0 && foregroundUnsubscribe) {
+            foregroundUnsubscribe();
+            foregroundUnsubscribe = undefined;
+         }
       };
    }, [companyId, queryClient]);
 
@@ -239,7 +292,7 @@ export const useNotification = (): UseNotificationResult => {
 
       if (currentPermission === "granted") {
          setPermissionGranted(true);
-         await getAndSendToken();
+         await getAndSendToken(true);
          return "granted";
       }
 
@@ -255,7 +308,7 @@ export const useNotification = (): UseNotificationResult => {
          setPermissionGranted(granted);
 
          if (granted) {
-            await getAndSendToken();
+            await getAndSendToken(true);
             return "granted";
          }
 

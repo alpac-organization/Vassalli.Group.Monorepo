@@ -70,7 +70,7 @@ onBackgroundMessage(messaging, (payload) => {
   const title = data.title ?? "ALPAC";
   const body = data.body ?? "";
   const image = data.image;
-  const icon = data.icon ?? "/web-app-manifest-192x192.png";
+  const icon = (data.icon && data.icon.trim()) || "/web-app-manifest-192x192.png";
   const url = data.url ?? data.path ?? "/";
 
   const uniqueTag =
