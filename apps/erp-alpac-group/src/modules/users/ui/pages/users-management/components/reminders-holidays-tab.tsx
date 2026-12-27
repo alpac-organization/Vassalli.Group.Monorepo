@@ -7,6 +7,7 @@ import {
   Dropdown,
   InputText,
   Modal,
+  ScrollArea,
 } from "@alpac/design-system";
 import { CalendarPlus, Trash2 } from "lucide-react";
 import {
@@ -86,7 +87,6 @@ export const RemindersHolidaysTab = ({
 
   const moduleOptions = useMemo(
     () => [
-      { label: "Global (todas las empresas)", value: "GLOBAL" },
       { label: "Toda la empresa actual", value: "ALL" },
       ...modules.map((m) => ({
         label: `${m.code} · ${m.name}`,
@@ -121,7 +121,6 @@ export const RemindersHolidaysTab = ({
         image_url: imageUrl.trim() || null,
         remind_at: new Date(remindAt).toISOString(),
         recurrence_rule: recurrenceRule,
-        is_global: moduleCode === "GLOBAL",
       });
 
       setFeedback({
@@ -171,7 +170,7 @@ export const RemindersHolidaysTab = ({
         label: "Alcance",
         render: (row: ScheduledReminderItem) => (
           <span className="text-xs text-slate-700 dark:text-slate-300">
-            {row.module_name ?? (row.company_id ? "Empresa actual" : "Global")}
+            {row.module_name ?? "Empresa actual"}
           </span>
         ),
       },
@@ -246,14 +245,18 @@ export const RemindersHolidaysTab = ({
         isOpen={isCreateOpen}
         onClose={onCloseCreate}
         title="Nuevo recordatorio o feriado"
-        description="Agenda recordatorios de tareas, eventos o días festivos a nivel global, empresa o módulo."
+        description="Agenda recordatorios de tareas, eventos o días festivos a nivel empresa o módulo."
         size="2xl"
         mobileFullScreen
+        panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
+        contentClassName="flex min-h-0 flex-1 flex-col"
       >
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="flex flex-col gap-4"
+          className="flex min-h-0 flex-1 flex-col"
         >
+          <ScrollArea contentClassName="pb-4">
+            <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Dropdown
               label="Tipo"
@@ -341,7 +344,10 @@ export const RemindersHolidaysTab = ({
             className={inputClassName}
           />
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-neutral-700">
+            </div>
+          </ScrollArea>
+
+          <div className="mt-2 flex shrink-0 flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 dark:border-neutral-700 sm:flex-row sm:justify-end sm:gap-2.5">
             <Button
               type="button"
               size="giant"

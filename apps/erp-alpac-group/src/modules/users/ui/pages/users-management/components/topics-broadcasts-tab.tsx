@@ -7,6 +7,7 @@ import {
   Dropdown,
   InputText,
   Modal,
+  ScrollArea,
   Switch,
 } from "@alpac/design-system";
 import { Megaphone, Send } from "lucide-react";
@@ -18,7 +19,7 @@ import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useNotificationBroadcasts } from "@app/modules/dashboard/ui/hooks/useNotificationManagement";
 import type { NotificationBroadcastItem } from "@app/modules/dashboard/domain/ApiContract/Responses/in-app-notification.response";
 
-type TopicScope = "global" | "company" | "module";
+type TopicScope = "company" | "module";
 
 interface TopicsBroadcastsTabProps {
   companyAlias: string;
@@ -32,7 +33,6 @@ const dropdownClassName =
   "w-full! rounded-md! text-[15px]! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600!";
 
 const SCOPE_OPTIONS = [
-  { label: "Global (todas las empresas)", value: "global" },
   { label: "Empresa actual", value: "company" },
   { label: "Módulo específico", value: "module" },
 ];
@@ -74,6 +74,7 @@ export const TopicsBroadcastsTab = ({
   const [imageUrl, setImageUrl] = useState("");
   const [pathRedirect, setPathRedirect] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
+  const [sendInApp, setSendInApp] = useState(true);
   const [sendPush, setSendPush] = useState(true);
   const [sendEmail, setSendEmail] = useState(false);
   const [feedback, setFeedback] = useState<{
@@ -85,7 +86,6 @@ export const TopicsBroadcastsTab = ({
   const safeCompanyKey = (companyAlias || "empresa").toLowerCase();
 
   const topicKey = useMemo(() => {
-    if (scope === "global") return "erp.global.all";
     if (scope === "module" && selectedModuleCode) {
       return `erp.${safeCompanyKey}.mod.${selectedModuleCode.toLowerCase()}`;
     }
@@ -109,6 +109,7 @@ export const TopicsBroadcastsTab = ({
     setImageUrl("");
     setPathRedirect("");
     setScheduledAt("");
+    setSendInApp(true);
     setSendPush(true);
     setSendEmail(false);
   };
@@ -118,11 +119,11 @@ export const TopicsBroadcastsTab = ({
     setFeedback(null);
     if (!title.trim() || !message.trim()) return;
     if (scope === "module" && !selectedModuleCode) return;
-    if (!sendPush && !sendEmail) {
+    if (!sendInApp && !sendPush && !sendEmail) {
       setFeedback({
         type: "error",
         title: "Selecciona al menos un canal",
-        message: "Debes activar Notificación push o Correo electrónico para enviar el comunicado.",
+        message: "Debes activar Notificación in-app, Notificación push o Correo electrónico para enviar el comunicado.",
       });
       return;
     }
@@ -138,6 +139,7 @@ export const TopicsBroadcastsTab = ({
         message: message.trim(),
         image_url: imageUrl.trim() || null,
         path_redirect: pathRedirect.trim() || null,
+        send_in_app: sendInApp,
         send_push: sendPush,
         send_email: sendEmail,
         scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
@@ -259,14 +261,18 @@ export const TopicsBroadcastsTab = ({
         isOpen={isCreateOpen}
         onClose={onCloseCreate}
         title="Nuevo comunicado / topic"
-        description="Envía notificaciones globales, por empresa o por módulo con imagen opcional."
+        description="Envía notificaciones por empresa o por módulo con imagen opcional."
         size="2xl"
         mobileFullScreen
+        panelClassName="flex max-h-[calc(100dvh-2rem)] flex-col overflow-hidden rounded-xl sm:!rounded-2xl !p-4 sm:!p-6"
+        contentClassName="flex min-h-0 flex-1 flex-col"
       >
         <form
           onSubmit={(e) => void handleSubmit(e)}
-          className="flex flex-col gap-4"
+          className="flex min-h-0 flex-1 flex-col"
         >
+          <ScrollArea contentClassName="pb-4">
+            <div className="flex flex-col gap-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Dropdown
               label="Alcance del topic"
@@ -377,7 +383,13 @@ export const TopicsBroadcastsTab = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-slate-200 dark:border-neutral-700 p-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-slate-200 dark:border-neutral-700 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
+                Notificación in-app
+              </span>
+              <Switch checked={sendInApp} onChange={setSendInApp} />
+            </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
                 Notificación push
@@ -392,7 +404,10 @@ export const TopicsBroadcastsTab = ({
             </div>
           </div>
 
-          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-2 border-t border-slate-200 dark:border-neutral-700">
+            </div>
+          </ScrollArea>
+
+          <div className="mt-2 flex shrink-0 flex-col-reverse gap-2.5 border-t border-slate-200 pt-4 dark:border-neutral-700 sm:flex-row sm:justify-end sm:gap-2.5">
             <Button
               type="button"
               size="giant"

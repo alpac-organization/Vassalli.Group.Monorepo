@@ -1110,7 +1110,7 @@ export function UsersManagementPage() {
               activeTab === "modules"
                 ? "Administra y registra los módulos disponibles para asignar accesos."
                 : activeTab === "topics"
-                  ? "Envía comunicados y notificaciones por topic global, empresa o módulo."
+                  ? "Envía comunicados y notificaciones por empresa o módulo."
                   : activeTab === "reminders"
                     ? "Administra recordatorios de tareas, eventos y días festivos por empresa y módulo."
                     : "Administra cuentas, roles, accesos a módulos, bloqueos y contraseñas."
