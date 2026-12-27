@@ -4,6 +4,7 @@ import { ArrowLeftRight, Bell, LogOut, Menu } from "lucide-react";
 import { CompanySwitcherModal } from "@app/shared/components/company-switcher/company-switcher";
 import { useMyProfile } from "@app/modules/setting/ui/hooks/useMyProfile";
 import {
+  DEFAULT_NOTIFICATIONS_PAGE_SIZE,
   useInAppNotifications,
   useNotificationsStream,
 } from "@app/modules/dashboard/ui/hooks/useInAppNotifications";
@@ -38,7 +39,7 @@ export const TopNavbar = ({
   } = useUserStore();
 
   const { unreadCount } = useInAppNotifications(
-    { company_id: companyId, page: 1, page_size: 30 },
+    { company_id: companyId, page_size: DEFAULT_NOTIFICATIONS_PAGE_SIZE },
     Boolean(companyId),
   );
   useNotificationsStream(companyId, Boolean(companyId));

@@ -1,5 +1,11 @@
-import { useEffect } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
+import {
+  type InfiniteData,
+  type QueryClient,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { AxiosHttpAdapter, httpHandler } from "@app/core/adapters/axiosAdapter";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { NotificationConfigServices } from "@app/modules/dashboard/infrastructure/services/NotificationConfigServices";
@@ -12,55 +18,115 @@ import type {
 const notificationServices = new NotificationConfigServices(httpHandler);
 
 export const IN_APP_NOTIFICATIONS_QUERY_KEY = "in-app-notifications";
+export const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 5;
 
 export const useInAppNotifications = (
-  params: GetNotificationsRequest,
+  params: Omit<GetNotificationsRequest, "page">,
   enabled = true,
 ) => {
   const queryClient = useQueryClient();
-  const { company_id, page = 1, page_size = 20, unread_only = false } = params;
+  const {
+    company_id,
+    page_size = DEFAULT_NOTIFICATIONS_PAGE_SIZE,
+    unread_only = false,
+  } = params;
 
-  const query = useQuery<GetNotificationsResponse>({
+  const query = useInfiniteQuery<
+    GetNotificationsResponse,
+    Error,
+    InfiniteData<GetNotificationsResponse>,
+    readonly [string, string, number, boolean],
+    number
+  >({
     queryKey: [
       IN_APP_NOTIFICATIONS_QUERY_KEY,
       company_id,
-      page,
       page_size,
       unread_only,
-    ],
-    queryFn: () =>
+    ] as const,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
       notificationServices.GetNotifications({
         company_id,
-        page,
+        page: pageParam,
         page_size,
         unread_only,
       }),
-    enabled: enabled && Boolean(company_id) && CookieStorageAdapter.hasSession(),
+    getNextPageParam: (lastPage, allPages) => {
+      if (typeof lastPage.next_page === "number") {
+        return lastPage.next_page;
+      }
+      if (lastPage.has_more === false) {
+        return undefined;
+      }
+      const loadedCount = allPages.reduce(
+        (acc, p) => acc + (p.items?.length ?? 0),
+        0,
+      );
+      if (
+        loadedCount < (lastPage.total ?? 0) &&
+        (lastPage.items?.length ?? 0) > 0
+      ) {
+        return (lastPage.page ?? allPages.length) + 1;
+      }
+      return undefined;
+    },
+    enabled:
+      enabled && Boolean(company_id) && CookieStorageAdapter.hasSession(),
     staleTime: 30_000,
   });
+
+  const notifications = useMemo(() => {
+    const pages = query.data?.pages ?? [];
+    if (pages.length === 0) return [];
+    const seen = new Set<string>();
+    const merged: InAppNotificationItem[] = [];
+    for (const page of pages) {
+      for (const item of page.items ?? []) {
+        if (!seen.has(item.notification_id)) {
+          seen.add(item.notification_id);
+          merged.push(item);
+        }
+      }
+    }
+    return merged;
+  }, [query.data]);
+
+  const firstPage = query.data?.pages[0];
 
   const markAsRead = useMutation({
     mutationFn: (notificationId: string) =>
       notificationServices.MarkNotificationRead(company_id, notificationId),
     onSuccess: (_data, notificationId) => {
-      queryClient.setQueriesData<GetNotificationsResponse>(
+      queryClient.setQueriesData<InfiniteData<GetNotificationsResponse>>(
         { queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, company_id] },
         (prev) => {
-          if (!prev) return prev;
-          let decremented = false;
-          const items = prev.items.map((item) => {
-            if (item.notification_id !== notificationId || item.was_read) {
-              return item;
+          if (!prev?.pages?.length) return prev;
+          let wasUnread = false;
+          for (const page of prev.pages) {
+            if (
+              page.items.some(
+                (it) => it.notification_id === notificationId && !it.was_read,
+              )
+            ) {
+              wasUnread = true;
+              break;
             }
-            decremented = true;
-            return { ...item, was_read: true };
-          });
+          }
+          if (!wasUnread) return prev;
+
+          const nowIso = new Date().toISOString();
           return {
             ...prev,
-            items,
-            unread_count: decremented
-              ? Math.max(0, prev.unread_count - 1)
-              : prev.unread_count,
+            pages: prev.pages.map((page) => ({
+              ...page,
+              unread_count: Math.max(0, page.unread_count - 1),
+              items: page.items.map((item) =>
+                item.notification_id === notificationId
+                  ? { ...item, was_read: true, read_at: nowIso }
+                  : item,
+              ),
+            })),
           };
         },
       );
@@ -70,24 +136,38 @@ export const useInAppNotifications = (
   const markAllAsRead = useMutation({
     mutationFn: () => notificationServices.MarkAllNotificationsRead(company_id),
     onSuccess: () => {
-      queryClient.setQueriesData<GetNotificationsResponse>(
+      const nowIso = new Date().toISOString();
+      queryClient.setQueriesData<InfiniteData<GetNotificationsResponse>>(
         { queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, company_id] },
         (prev) => {
-          if (!prev) return prev;
+          if (!prev?.pages?.length) return prev;
           return {
             ...prev,
-            items: prev.items.map((item) => ({ ...item, was_read: true })),
-            unread_count: 0,
+            pages: prev.pages.map((page) => ({
+              ...page,
+              unread_count: 0,
+              items: page.items.map((item) => ({
+                ...item,
+                was_read: true,
+                read_at: item.read_at ?? nowIso,
+              })),
+            })),
           };
         },
       );
+      void queryClient.invalidateQueries({
+        queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, company_id],
+      });
     },
   });
 
   return {
-    notifications: query.data?.items ?? [],
-    total: query.data?.total ?? 0,
-    unreadCount: query.data?.unread_count ?? 0,
+    notifications,
+    total: firstPage?.total ?? 0,
+    unreadCount: firstPage?.unread_count ?? 0,
+    hasNextPage: Boolean(query.hasNextPage),
+    isFetchingNextPage: query.isFetchingNextPage,
+    fetchNextPage: query.fetchNextPage,
     isLoading: query.isLoading,
     isFetching: query.isFetching,
     refetch: query.refetch,
@@ -96,140 +176,217 @@ export const useInAppNotifications = (
   };
 };
 
-export const useNotificationsStream = (
-  companyId: string,
-  enabled = true,
-  onNotification?: (notification: InAppNotificationItem) => void,
-) => {
-  const queryClient = useQueryClient();
+// Gestor SSE compartido por pestaña: garantiza 1 sola conexión SSE activa por empresa
+// aunque Navbar, TopNavbar y NotificationSidebar usen el hook al mismo tiempo.
+interface SharedStreamSession {
+  companyId: string;
+  subscribers: Set<(live: boolean) => void>;
+  listeners: Set<(item: InAppNotificationItem) => void>;
+  isLive: boolean;
+  dispose: () => void;
+}
 
-  useEffect(() => {
-    if (!enabled || !companyId || !CookieStorageAdapter.hasSession()) return;
+let activeSession: SharedStreamSession | null = null;
+
+function ensureSharedStream(
+  companyId: string,
+  queryClient: QueryClient,
+): SharedStreamSession {
+  if (activeSession && activeSession.companyId === companyId) {
+    return activeSession;
+  }
+
+  activeSession?.dispose();
+
+  const subscribers = new Set<(live: boolean) => void>();
+  const listeners = new Set<(item: InAppNotificationItem) => void>();
+  let isDisposed = false;
+  let abortController: AbortController | null = null;
+  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  const session: SharedStreamSession = {
+    companyId,
+    subscribers,
+    listeners,
+    isLive: false,
+    dispose: () => {
+      isDisposed = true;
+      abortController?.abort();
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (activeSession === session) {
+        activeSession = null;
+      }
+    },
+  };
+
+  const setLive = (live: boolean) => {
+    if (session.isLive === live) return;
+    session.isLive = live;
+    for (const sub of subscribers) sub(live);
+  };
+
+  const scheduleReconnect = () => {
+    setLive(false);
+    if (isDisposed) return;
+    if (reconnectTimer) clearTimeout(reconnectTimer);
+    reconnectTimer = setTimeout(() => {
+      void connect();
+    }, 3500);
+  };
+
+  const applyIncoming = (incoming: InAppNotificationItem) => {
+    queryClient.setQueriesData<InfiniteData<GetNotificationsResponse>>(
+      { queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, companyId] },
+      (prev) => {
+        if (!prev?.pages?.length) return prev;
+        const exists = prev.pages.some((p) =>
+          p.items.some((i) => i.notification_id === incoming.notification_id),
+        );
+        if (exists) return prev;
+
+        return {
+          ...prev,
+          pages: prev.pages.map((page, index) => ({
+            ...page,
+            total: page.total + 1,
+            unread_count: incoming.was_read
+              ? page.unread_count
+              : page.unread_count + 1,
+            items: index === 0 ? [incoming, ...page.items] : page.items,
+          })),
+        };
+      },
+    );
+
+    for (const listener of listeners) {
+      listener(incoming);
+    }
+  };
+
+  const connect = async () => {
+    if (isDisposed || !CookieStorageAdapter.hasSession()) return;
 
     const baseUrl = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
     if (!baseUrl) return;
 
     const apiKey = (import.meta.env.VITE_API_KEY ?? "").trim();
-    let isDisposed = false;
-    let abortController: AbortController | null = null;
-    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const scheduleReconnect = () => {
-      if (isDisposed) return;
-      if (reconnectTimer) clearTimeout(reconnectTimer);
-      reconnectTimer = setTimeout(() => {
-        void connect();
-      }, 4000);
+    abortController?.abort();
+    abortController = new AbortController();
+
+    const headers: Record<string, string> = {
+      Accept: "text/event-stream",
     };
+    if (apiKey) headers["x-api-key"] = apiKey;
 
-    const applyIncoming = (incoming: InAppNotificationItem) => {
-      queryClient.setQueriesData<GetNotificationsResponse>(
-        { queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, companyId] },
-        (prev) => {
-          if (!prev) return prev;
-          const exists = prev.items.some(
-            (i) => i.notification_id === incoming.notification_id,
-          );
-          if (exists) return prev;
-          return {
-            ...prev,
-            items: [incoming, ...prev.items],
-            total: prev.total + 1,
-            unread_count: incoming.was_read
-              ? prev.unread_count
-              : prev.unread_count + 1,
-          };
+    const token = AxiosHttpAdapter.getAccessToken();
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+
+    try {
+      const response = await fetch(
+        `${baseUrl}/companies/${companyId}/notifications/stream`,
+        {
+          method: "GET",
+          credentials: "include",
+          headers,
+          signal: abortController.signal,
+          cache: "no-store",
         },
       );
-      onNotification?.(incoming);
-    };
 
-    const connect = async () => {
-      if (isDisposed || !CookieStorageAdapter.hasSession()) return;
+      if (!response.ok || !response.body) {
+        scheduleReconnect();
+        return;
+      }
 
-      abortController?.abort();
-      abortController = new AbortController();
+      setLive(true);
 
-      const headers: Record<string, string> = {
-        Accept: "text/event-stream",
-      };
-      if (apiKey) headers["x-api-key"] = apiKey;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let buffer = "";
+      let currentEvent = "";
 
-      const token = AxiosHttpAdapter.getAccessToken();
-      if (token) headers["Authorization"] = `Bearer ${token}`;
+      while (!isDisposed) {
+        const { value, done } = await reader.read();
+        if (done) break;
 
-      try {
-        const response = await fetch(
-          `${baseUrl}/companies/${companyId}/notifications/stream`,
-          {
-            method: "GET",
-            credentials: "include",
-            headers,
-            signal: abortController.signal,
-            cache: "no-store",
-          },
-        );
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() ?? "";
 
-        if (!response.ok || !response.body) {
-          scheduleReconnect();
-          return;
-        }
+        for (const rawLine of lines) {
+          const line = rawLine.trim();
+          if (line === "") {
+            currentEvent = "";
+            continue;
+          }
+          if (line.startsWith(":")) continue;
 
-        const reader = response.body.getReader();
-        const decoder = new TextDecoder("utf-8");
-        let buffer = "";
-        let currentEvent = "";
+          if (line.startsWith("event:")) {
+            currentEvent = line.slice("event:".length).trim();
+            continue;
+          }
 
-        while (!isDisposed) {
-          const { value, done } = await reader.read();
-          if (done) break;
-
-          buffer += decoder.decode(value, { stream: true });
-          const lines = buffer.split(/\r?\n/);
-          buffer = lines.pop() ?? "";
-
-          for (const rawLine of lines) {
-            const line = rawLine.trim();
-            if (line === "") {
-              currentEvent = "";
-              continue;
-            }
-            if (line.startsWith(":")) continue;
-
-            if (line.startsWith("event:")) {
-              currentEvent = line.slice("event:".length).trim();
-              continue;
-            }
-
-            if (
-              line.startsWith("data:") &&
-              currentEvent === "notification_created"
-            ) {
-              const rawJson = line.slice("data:".length).trim();
-              try {
-                const parsed = JSON.parse(rawJson) as InAppNotificationItem;
-                if (parsed?.notification_id) {
-                  applyIncoming(parsed);
-                }
-              } catch {
-                // ignore malformed SSE payload
+          if (
+            line.startsWith("data:") &&
+            currentEvent === "notification_created"
+          ) {
+            const rawJson = line.slice("data:".length).trim();
+            try {
+              const parsed = JSON.parse(rawJson) as InAppNotificationItem;
+              if (parsed?.notification_id) {
+                applyIncoming(parsed);
               }
+            } catch {
+              // ignore malformed SSE payload
             }
           }
         }
-
-        if (!isDisposed) scheduleReconnect();
-      } catch {
-        if (!isDisposed) scheduleReconnect();
       }
-    };
 
-    void connect();
+      if (!isDisposed) scheduleReconnect();
+    } catch {
+      if (!isDisposed) scheduleReconnect();
+    }
+  };
+
+  activeSession = session;
+  void connect();
+  return session;
+}
+
+export const useNotificationsStream = (
+  companyId: string,
+  enabled = true,
+  onNotification?: (notification: InAppNotificationItem) => void,
+): { isLive: boolean } => {
+  const queryClient = useQueryClient();
+  const [isLive, setIsLive] = useState(false);
+
+  useEffect(() => {
+    if (!enabled || !companyId || !CookieStorageAdapter.hasSession()) {
+      setIsLive(false);
+      return;
+    }
+
+    const session = ensureSharedStream(companyId, queryClient);
+    setIsLive(session.isLive);
+
+    session.subscribers.add(setIsLive);
+    if (onNotification) {
+      session.listeners.add(onNotification);
+    }
 
     return () => {
-      isDisposed = true;
-      abortController?.abort();
-      if (reconnectTimer) clearTimeout(reconnectTimer);
+      session.subscribers.delete(setIsLive);
+      if (onNotification) {
+        session.listeners.delete(onNotification);
+      }
+      if (session.subscribers.size === 0) {
+        session.dispose();
+      }
     };
   }, [companyId, enabled, onNotification, queryClient]);
+
+  return { isLive };
 };
