@@ -21,16 +21,61 @@ export const IN_APP_NOTIFICATIONS_QUERY_KEY = "in-app-notifications";
 export const DEFAULT_NOTIFICATIONS_PAGE_SIZE = 5;
 
 let sharedAudio: HTMLAudioElement | null = null;
+let audioUnlockAttached = false;
+let lastPlayedKey: string | null = null;
+let lastPlayedAt = 0;
 
-export function playNotificationSound() {
+function ensurePreloadedAudio(): HTMLAudioElement | null {
+  if (typeof window === "undefined") return null;
+  if (!sharedAudio) {
+    sharedAudio = new Audio("/notification.wav");
+    sharedAudio.preload = "auto";
+    sharedAudio.load();
+  }
+  if (!audioUnlockAttached) {
+    audioUnlockAttached = true;
+    const unlock = () => {
+      if (!sharedAudio) return;
+      const prevMuted = sharedAudio.muted;
+      sharedAudio.muted = true;
+      void sharedAudio
+        .play()
+        .then(() => {
+          if (!sharedAudio) return;
+          sharedAudio.pause();
+          sharedAudio.currentTime = 0;
+          sharedAudio.muted = prevMuted;
+        })
+        .catch(() => {
+          if (sharedAudio) sharedAudio.muted = prevMuted;
+        });
+      window.removeEventListener("pointerdown", unlock);
+      window.removeEventListener("keydown", unlock);
+    };
+    window.addEventListener("pointerdown", unlock, { passive: true });
+    window.addEventListener("keydown", unlock, { passive: true });
+  }
+  return sharedAudio;
+}
+
+export function playNotificationSound(dedupKey?: string) {
   if (typeof window === "undefined") return;
+  const now = Date.now();
+  if (dedupKey && lastPlayedKey === dedupKey && now - lastPlayedAt < 4000) {
+    return;
+  }
+  if (!dedupKey && now - lastPlayedAt < 600) {
+    return;
+  }
+  lastPlayedKey = dedupKey ?? null;
+  lastPlayedAt = now;
+
   try {
-    if (!sharedAudio) {
-      sharedAudio = new Audio("/notification.wav");
-      sharedAudio.preload = "auto";
-    }
-    sharedAudio.currentTime = 0;
-    void sharedAudio.play().catch(() => {
+    const audio = ensurePreloadedAudio();
+    if (!audio) return;
+    audio.muted = false;
+    audio.currentTime = 0;
+    void audio.play().catch(() => {
       // El navegador puede bloquear audio hasta que exista interacción previa del usuario.
     });
   } catch {
@@ -218,9 +263,12 @@ function ensureSharedStream(
 
   const subscribers = new Set<(live: boolean) => void>();
   const listeners = new Set<(item: InAppNotificationItem) => void>();
+  const seenNotificationIds = new Set<string>();
   let isDisposed = false;
   let abortController: AbortController | null = null;
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+  ensurePreloadedAudio();
 
   const session: SharedStreamSession = {
     companyId,
@@ -253,7 +301,14 @@ function ensureSharedStream(
   };
 
   const applyIncoming = (incoming: InAppNotificationItem) => {
-    let wasNew = false;
+    const alreadySeen = seenNotificationIds.has(incoming.notification_id);
+    if (!alreadySeen) {
+      seenNotificationIds.add(incoming.notification_id);
+      if (!incoming.was_read) {
+        playNotificationSound(incoming.notification_id);
+      }
+    }
+
     queryClient.setQueriesData<InfiniteData<GetNotificationsResponse>>(
       { queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, companyId] },
       (prev) => {
@@ -262,7 +317,6 @@ function ensureSharedStream(
           p.items.some((i) => i.notification_id === incoming.notification_id),
         );
         if (exists) return prev;
-        wasNew = true;
 
         return {
           ...prev,
@@ -277,10 +331,6 @@ function ensureSharedStream(
         };
       },
     );
-
-    if (wasNew && !incoming.was_read) {
-      playNotificationSound();
-    }
 
     for (const listener of listeners) {
       listener(incoming);

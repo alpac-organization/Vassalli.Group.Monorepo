@@ -50,7 +50,7 @@ export const NotificationsSettings = () => {
     needsInstallOnIOS,
     isIOS,
     fcmToken,
-  } = useNotification();
+  } = useNotification({ autoSync: false });
   const { UnlinkPushToken } = useNotificationConfig();
   const { preferencesQuery, savePreferences } =
     useNotificationPreferences(companyId);
