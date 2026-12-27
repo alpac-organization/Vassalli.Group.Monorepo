@@ -101,7 +101,7 @@ export const NotificationSidebar = () => {
     Boolean(companyId),
   );
 
-  const { isLive } = useNotificationsStream(companyId, Boolean(companyId));
+  useNotificationsStream(companyId, Boolean(companyId));
 
   // Infinite scroll desde el backend (páginas de 5 en 5)
   useEffect(() => {
@@ -172,23 +172,6 @@ export const NotificationSidebar = () => {
       position="right"
       bodyRef={scrollBodyRef}
       bodyClassName="p-0"
-      badge={
-        <span
-          title={
-            isLive
-              ? "Conectado en tiempo real (SSE)"
-              : "Reconectando canal en tiempo real..."
-          }
-          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 px-2 py-0.5 text-[10.5px] font-medium text-slate-500 dark:border-white/10 dark:text-slate-400"
-        >
-          <span
-            className={`h-1.5 w-1.5 rounded-full ${
-              isLive ? "bg-emerald-400 animate-pulse" : "bg-amber-400"
-            }`}
-          />
-          <span>{isLive ? "En vivo" : "Sincronizando"}</span>
-        </span>
-      }
       headerActions={
         unreadCount > 0 ? (
           <button

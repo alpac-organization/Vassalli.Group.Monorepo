@@ -102,6 +102,30 @@ export const useNotificationPreferences = (companyId: string, enabled = true) =>
   const savePreferences = useMutation({
     mutationFn: (payload: UpdateNotificationPreferencesPayload) =>
       service.SavePreferences(companyId, payload),
+    onMutate: async (payload) => {
+      await queryClient.cancelQueries({
+        queryKey: [NOTIFICATION_PREFERENCES_KEY, companyId],
+      });
+      const previous = queryClient.getQueryData([
+        NOTIFICATION_PREFERENCES_KEY,
+        companyId,
+      ]);
+      queryClient.setQueryData([NOTIFICATION_PREFERENCES_KEY, companyId], {
+        allow_in_app: payload.allow_in_app,
+        allow_push: payload.allow_push,
+        allow_email: payload.allow_email,
+        push_permission_status: payload.push_permission_status ?? "default",
+      });
+      return { previous };
+    },
+    onError: (_err, _payload, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(
+          [NOTIFICATION_PREFERENCES_KEY, companyId],
+          context.previous,
+        );
+      }
+    },
     onSuccess: (updated) => {
       queryClient.setQueryData(
         [NOTIFICATION_PREFERENCES_KEY, companyId],

@@ -18,7 +18,7 @@ import {
   Tabs,
   type TabItem,
 } from "@alpac/design-system";
-import { CalendarPlus, Megaphone, Plus, ShieldCheck, UserPlus } from "lucide-react";
+import { Megaphone, Plus, ShieldCheck, UserPlus } from "lucide-react";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { ConfirmModal } from "@app/shared/components/confirm-modal/confirm-modal";
 import { FilterBar } from "@app/shared/components/filters/filter-bar/filter-bar";
@@ -64,7 +64,6 @@ import {
   CreateModuleModal,
   type CreateModuleFormValues,
 } from "./components/create-module-modal";
-import { RemindersHolidaysTab } from "./components/reminders-holidays-tab";
 import { TopicsBroadcastsTab } from "./components/topics-broadcasts-tab";
 import {
   UserCredentialsModal,
@@ -145,7 +144,6 @@ export function UsersManagementPage() {
   const [activeTab, setActiveTab] = useState<string>("users");
   const [isCreateModuleOpen, setIsCreateModuleOpen] = useState(false);
   const [isCreateTopicOpen, setIsCreateTopicOpen] = useState(false);
-  const [isCreateReminderOpen, setIsCreateReminderOpen] = useState(false);
 
   // Modals state
   const [formModalState, setFormModalState] = useState<{
@@ -196,9 +194,7 @@ export function UsersManagementPage() {
   const { GetModulesCatalog, CreateModule, ToggleCompanyModule } =
     useModulesCatalog(
       companyId,
-      activeTab === "modules" ||
-        activeTab === "topics" ||
-        activeTab === "reminders",
+      activeTab === "modules" || activeTab === "topics",
     );
 
   // Catálogos existentes del ERP (sucursales y áreas; los centros de costo se cargan al seleccionar un área en la modal)
@@ -1009,7 +1005,7 @@ export function UsersManagementPage() {
       },
       {
         id: "topics",
-        label: "Topics / Comunicados",
+        label: "Notificaciones",
         render: () => (
           <TopicsBroadcastsTab
             companyAlias={companyAlias}
@@ -1024,23 +1020,6 @@ export function UsersManagementPage() {
           />
         ),
       },
-      {
-        id: "reminders",
-        label: "Recordatorios y Feriados",
-        render: () => (
-          <RemindersHolidaysTab
-            companyAlias={companyAlias}
-            companyName={companyName}
-            modules={(GetModulesCatalog.data ?? []).map((m) => ({
-              module_id: m.module_id,
-              code: m.code,
-              name: m.module_name,
-            }))}
-            isCreateOpen={isCreateReminderOpen}
-            onCloseCreate={() => setIsCreateReminderOpen(false)}
-          />
-        ),
-      },
     ],
     [
       usersLoadError,
@@ -1051,7 +1030,6 @@ export function UsersManagementPage() {
       profileModalState.open,
       isCreateModuleOpen,
       isCreateTopicOpen,
-      isCreateReminderOpen,
       companyAlias,
       companyName,
       detailUser,
@@ -1101,19 +1079,15 @@ export function UsersManagementPage() {
               activeTab === "modules"
                 ? "Módulos"
                 : activeTab === "topics"
-                  ? "Topics y Comunicados"
-                  : activeTab === "reminders"
-                    ? "Recordatorios y Feriados"
-                    : "Usuarios"
+                  ? "Notificaciones"
+                  : "Usuarios"
             }
             subtitle={
               activeTab === "modules"
                 ? "Administra y registra los módulos disponibles para asignar accesos."
                 : activeTab === "topics"
-                  ? "Envía comunicados y notificaciones por empresa o módulo."
-                  : activeTab === "reminders"
-                    ? "Administra recordatorios de tareas, eventos y días festivos por empresa y módulo."
-                    : "Administra cuentas, roles, accesos a módulos, bloqueos y contraseñas."
+                  ? "Envía comunicados, eventos o mensajes por empresa o módulo, al instante o programados."
+                  : "Administra cuentas, roles, accesos a módulos, bloqueos y contraseñas."
             }
           />
         </div>
@@ -1131,19 +1105,10 @@ export function UsersManagementPage() {
             <Button
               type="button"
               size="giant"
-              label="Nuevo comunicado"
+              label="Mandar notificación"
               icon={<Megaphone size={16} />}
               className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
               onClick={() => setIsCreateTopicOpen(true)}
-            />
-          ) : activeTab === "reminders" ? (
-            <Button
-              type="button"
-              size="giant"
-              label="Nuevo recordatorio"
-              icon={<CalendarPlus size={16} />}
-              className="w-full! sm:w-auto! px-4! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
-              onClick={() => setIsCreateReminderOpen(true)}
             />
           ) : (
             <Button
