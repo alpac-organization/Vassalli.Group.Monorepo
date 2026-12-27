@@ -32,6 +32,7 @@ export default defineConfig({
         "apple-touch-icon.png",
         "web-app-manifest-192x192.png",
         "web-app-manifest-512x512.png",
+        "notification.wav",
       ],
       manifest: {
         id: "/",
@@ -40,7 +41,7 @@ export default defineConfig({
         description: "ERP Multiempresa - Grupo Vassalli",
         start_url: "/",
         scope: "/",
-        display: "fullscreen",
+        display: "standalone",
         theme_color: "#272b34",
         background_color: "#272b34",
         icons: [
