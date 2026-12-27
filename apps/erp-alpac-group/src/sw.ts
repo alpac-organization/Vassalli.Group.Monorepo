@@ -69,25 +69,41 @@ onBackgroundMessage(messaging, (payload) => {
   const data = payload.data ?? {};
   const title = data.title ?? "ALPAC";
   const body = data.body ?? "";
-  const image = data.image;
+  const image = typeof data.image === "string" && data.image.trim().length > 0
+    ? data.image.trim()
+    : undefined;
   const icon = (data.icon && data.icon.trim()) || "/web-app-manifest-192x192.png";
   const url = data.url ?? data.path ?? "/";
 
   const uniqueTag =
-    payload.messageId ?? `notif-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    data.notification_id ??
+    payload.messageId ??
+    `notif-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
   const notificationOptions: ExtendedNotificationOptions = {
     body,
     icon,
     badge: icon,
-    image,
     tag: uniqueTag,
     data: { url },
-    actions: [{ action: "open", title: "Ver más" }],
     vibrate: [200, 100, 200],
   };
 
-  return self.registration.showNotification(title, notificationOptions);
+  if (image) {
+    notificationOptions.image = image;
+  }
+
+  return self.registration
+    .showNotification(title, notificationOptions)
+    .catch(() =>
+      // Respaldo para navegadores/WebKit estrictos (ej. iOS PWA) si rechazan alguna opción extendida
+      self.registration.showNotification(title, {
+        body,
+        icon,
+        tag: uniqueTag,
+        data: { url },
+      }),
+    );
 });
 
 self.addEventListener("notificationclick", (event) => {
@@ -101,23 +117,56 @@ self.addEventListener("notificationclick", (event) => {
       }
     | undefined;
 
-  const url =
+  const rawUrl =
     rawData?.url ??
     rawData?.path ??
     rawData?.FCM_MSG?.data?.url ??
     rawData?.FCM_MSG?.data?.path ??
     "/";
 
+  const normalizedPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+
   event.waitUntil(
     self.clients
       .matchAll({ type: "window", includeUncontrolled: true })
-      .then((clientList) => {
+      .then(async (clientList) => {
         for (const client of clientList) {
           if ("focus" in client) {
+            let targetUrl = normalizedPath;
+            try {
+              const currentPathname = new URL(client.url).pathname;
+              const firstSegment = currentPathname.split("/").filter(Boolean)[0];
+              if (
+                firstSegment &&
+                firstSegment !== "auth" &&
+                normalizedPath !== "/" &&
+                !normalizedPath.startsWith(`/${firstSegment}/`) &&
+                normalizedPath !== `/${firstSegment}`
+              ) {
+                targetUrl = `/${firstSegment}${normalizedPath}`;
+              }
+            } catch {
+              // ignore URL parse error
+            }
+
+            if (targetUrl !== "/") {
+              client.postMessage({
+                type: "NOTIFICATION_NAVIGATE",
+                url: targetUrl,
+              });
+              if ("navigate" in client && typeof client.navigate === "function") {
+                try {
+                  await client.navigate(targetUrl);
+                } catch {
+                  // postMessage fallback handles SPA navigation
+                }
+              }
+            }
+
             return client.focus();
           }
         }
-        return self.clients.openWindow(url);
+        return self.clients.openWindow(normalizedPath);
       }),
   );
 });

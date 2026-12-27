@@ -5,14 +5,15 @@ import { Button, Modal } from "@alpac/design-system";
 import { NotificationConfirm } from "../notification-confirm/notification-confirm";
 import { AnimatePresence, m } from "framer-motion";
 import { detectPlatform, redirectToSettings } from "./notification-banner.variants";
-import { getDeviceInstallationId, getDevicePlatform } from "@app/shared/utils/device-name.utils";
+import {
+	getDeviceInstallationId,
+	isInstalledApp,
+} from "@app/shared/utils/device-name.utils";
 
 export const STANDALONE_PUSH_PROMPT_KEY = "alpac_standalone_push_prompt_v1";
 
 function isStandaloneInstall(): boolean {
-	if (typeof window === "undefined") return false;
-	const platform = getDevicePlatform();
-	return platform === "pwa_mobile" || platform === "pwa_desktop" || platform === "ios" || platform === "android";
+	return isInstalledApp();
 }
 
 function getStandalonePromptState(): string | null {
@@ -48,12 +49,12 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 	const permission = typeof Notification !== "undefined" ? Notification.permission : null;
 	const isDenied = permission === "denied";
 
-	// Al abrir la app instalada (teléfono o PWA) por primera vez en esta instalación,
-	// levantamos un popup amigable para pedir permiso y resincronizar el dispositivo.
-	// Si el usuario elige "Ahora no", no volvemos a molestar y puede activarlas en Configuración.
+	// Al abrir la app instalada por primera vez (para resincronizar el dispositivo)
+	// o en navegador/teléfono cuando todavía no se ha pedido permiso ("default"),
+	// levantamos el popup amigable. Si elige "Ahora no", no se vuelve a mostrar
+	// y podrá activarlas después desde Configuración → Notificaciones.
 	useEffect(() => {
 		if (typeof window === "undefined" || typeof Notification === "undefined") return;
-		if (!isStandaloneInstall()) return;
 
 		const installationId = getDeviceInstallationId();
 		const state = getStandalonePromptState();
@@ -61,9 +62,14 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 			return;
 		}
 
+		const shouldPrompt =
+			isStandaloneInstall() || Notification.permission === "default";
+
+		if (!shouldPrompt) return;
+
 		const timer = window.setTimeout(() => {
 			setIsInstallPromptOpen(true);
-		}, 900);
+		}, 700);
 
 		return () => window.clearTimeout(timer);
 	}, []);

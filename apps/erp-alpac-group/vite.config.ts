@@ -41,6 +41,7 @@ export default defineConfig({
         description: "ERP Multiempresa - Grupo Vassalli",
         start_url: "/",
         scope: "/",
+        display: "standalone",
         theme_color: "#272b34",
         background_color: "#272b34",
         icons: [
