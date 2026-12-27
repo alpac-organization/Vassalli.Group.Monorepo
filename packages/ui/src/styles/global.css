@@ -319,4 +319,40 @@ textarea {
    .scrollbar-dashboard::-webkit-scrollbar-thumb:active {
       background-color: var(--color-neutral-400);
    }
+
+   /* Scrollbar minimalista flotante (sin riel gris ni flechas nativas de Windows) */
+   .scrollbar-sleek {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.28) transparent;
+   }
+
+   .scrollbar-sleek::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+   }
+
+   .scrollbar-sleek::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+   }
+
+   .scrollbar-sleek::-webkit-scrollbar-track,
+   .scrollbar-sleek::-webkit-scrollbar-corner {
+      background: transparent;
+   }
+
+   .scrollbar-sleek::-webkit-scrollbar-thumb {
+      border-radius: 9999px;
+      background-color: rgba(148, 163, 184, 0.22);
+      transition: background-color 0.2s ease;
+   }
+
+   .scrollbar-sleek:hover::-webkit-scrollbar-thumb {
+      background-color: rgba(148, 163, 184, 0.42);
+   }
+
+   .scrollbar-sleek::-webkit-scrollbar-thumb:hover {
+      background-color: rgba(148, 163, 184, 0.68);
+   }
 }

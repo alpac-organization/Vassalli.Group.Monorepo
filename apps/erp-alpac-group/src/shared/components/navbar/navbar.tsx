@@ -12,6 +12,7 @@ import { useNotificationSidebarStore } from "@app/shared/stores/useNotificationS
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useMyProfile } from "@app/modules/setting/ui/hooks/useMyProfile";
 import {
+  DEFAULT_NOTIFICATIONS_PAGE_SIZE,
   useInAppNotifications,
   useNotificationsStream,
 } from "@app/modules/dashboard/ui/hooks/useInAppNotifications";
@@ -35,7 +36,7 @@ export const Navbar = function ({
   const { fullName, pictureUrl, companyId, companyAlias, companyName } =
     useUserStore();
   const { unreadCount } = useInAppNotifications(
-    { company_id: companyId, page: 1, page_size: 30 },
+    { company_id: companyId, page_size: DEFAULT_NOTIFICATIONS_PAGE_SIZE },
     Boolean(companyId),
   );
   useNotificationsStream(companyId, Boolean(companyId));

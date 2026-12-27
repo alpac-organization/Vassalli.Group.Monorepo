@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useNotification } from "@app/shared/hooks/useNotifications";
 import { useNotificationConfig } from "@app/modules/dashboard/ui/hooks/useNotificationConfig";
+import { useNotificationPreferences } from "@app/modules/dashboard/ui/hooks/useNotificationManagement";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 
 const PREFS_STORAGE_KEY = "alpac_notification_prefs_v1";
@@ -57,8 +58,12 @@ export const NotificationsSettings = () => {
     fcmToken,
   } = useNotification();
   const { UnlinkPushToken } = useNotificationConfig();
+  const { preferencesQuery, savePreferences } =
+    useNotificationPreferences(companyId);
 
   const [prefs, setPrefs] = useState<LocalNotificationPrefs>(readLocalPrefs);
+  const resolvedInApp = preferencesQuery.data?.allow_in_app ?? prefs.inAppEnabled;
+  const resolvedEmail = preferencesQuery.data?.allow_email ?? prefs.emailEnabled;
   const [feedback, setFeedback] = useState<{
     type: "success" | "warning" | "error" | "info";
     title: string;
@@ -184,11 +189,23 @@ export const NotificationsSettings = () => {
   };
 
   const updatePref = (key: keyof LocalNotificationPrefs, next: boolean) => {
-    setPrefs((prev) => {
-      const updated = { ...prev, [key]: next };
-      saveLocalPrefs(updated);
-      return updated;
-    });
+    const updated = {
+      inAppEnabled: key === "inAppEnabled" ? next : resolvedInApp,
+      emailEnabled: key === "emailEnabled" ? next : resolvedEmail,
+    };
+    setPrefs(updated);
+    saveLocalPrefs(updated);
+
+    if (companyId) {
+      savePreferences.mutate({
+        module_id: null,
+        allow_in_app: updated.inAppEnabled,
+        allow_push: permissionGranted === true,
+        allow_email: updated.emailEnabled,
+        push_permission_status:
+          typeof Notification !== "undefined" ? Notification.permission : "default",
+      });
+    }
   };
 
   const isPushEnabled = permissionGranted === true;
@@ -369,7 +386,7 @@ export const NotificationsSettings = () => {
           </div>
 
           <Switch
-            checked={prefs.inAppEnabled}
+            checked={resolvedInApp}
             onChange={(checked) => updatePref("inAppEnabled", checked)}
           />
         </div>
@@ -390,7 +407,7 @@ export const NotificationsSettings = () => {
           </div>
 
           <Switch
-            checked={prefs.emailEnabled}
+            checked={resolvedEmail}
             onChange={(checked) => updatePref("emailEnabled", checked)}
           />
         </div>

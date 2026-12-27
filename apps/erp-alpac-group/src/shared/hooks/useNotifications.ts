@@ -1,7 +1,9 @@
-import { getToken, type Messaging } from 'firebase/messaging';
+import { getToken, onMessage, type Messaging } from 'firebase/messaging';
 import { getMessagingInstance } from '@app/firebase-config';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNotificationConfig } from '@app/modules/dashboard/ui/hooks/useNotificationConfig';
+import { IN_APP_NOTIFICATIONS_QUERY_KEY } from '@app/modules/dashboard/ui/hooks/useInAppNotifications';
 import { useUserStore } from '../stores/useUserStore';
 import { getDeviceName } from '@app/shared/utils/device-name.utils';
 
@@ -47,6 +49,7 @@ export const getFirebaseCloudMessagingToken = async (messaging: Messaging) => {
 export const useNotification = (): UseNotificationResult => {
 
    const { RegisterPushToken } = useNotificationConfig();
+   const queryClient = useQueryClient();
    const companyId = useUserStore((state) => state.companyId);
 
    const [isIOS] = useState(isIOSDevice);
@@ -143,12 +146,65 @@ export const useNotification = (): UseNotificationResult => {
       if (isIOS && !isStandalone()) return;
       if (!companyId) return;
       if (hasRegisteredToken.current) return;
-      if (Notification.permission !== "granted") return;
+      if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
 
-      void getAndSendToken().then(() => {
-         hasRegisteredToken.current = true;
+      void getAndSendToken().then((ok) => {
+         if (ok) hasRegisteredToken.current = true;
       });
    }, [companyId, getAndSendToken, isIOS]);
+
+   // Listener de primer plano (foreground): onBackgroundMessage en sw.ts NO se
+   // ejecuta cuando la pestaña está abierta y enfocada.
+   useEffect(() => {
+      if (typeof window === "undefined") return;
+      let unsubscribe: (() => void) | undefined;
+      let isDisposed = false;
+
+      void getMessagingInstance().then((messaging) => {
+         if (!messaging || isDisposed) return;
+
+         unsubscribe = onMessage(messaging, (payload) => {
+            const data = payload.data ?? {};
+            const title = payload.notification?.title ?? data.title ?? "ALPAC";
+            const body = payload.notification?.body ?? data.body ?? "";
+            const icon = data.icon ?? "/web-app-manifest-192x192.png";
+            const url = data.url ?? data.path ?? "/";
+
+            // Refresca la bandeja y contador en la campana al instante.
+            if (companyId) {
+               void queryClient.invalidateQueries({
+                  queryKey: [IN_APP_NOTIFICATIONS_QUERY_KEY, companyId],
+               });
+            }
+
+            if (typeof Notification !== "undefined" && Notification.permission === "granted") {
+               void navigator.serviceWorker?.ready
+                  .then((reg) =>
+                     reg.showNotification(title, {
+                        body,
+                        icon,
+                        badge: icon,
+                        data: { url },
+                        tag: payload.messageId ?? `fg-${Date.now()}`,
+                     }),
+                  )
+                  .catch(() => {
+                     // Fallback para navegadores sin SW ready en dev
+                     try {
+                        new Notification(title, { body, icon });
+                     } catch {
+                        // ignore
+                     }
+                  });
+            }
+         });
+      });
+
+      return () => {
+         isDisposed = true;
+         unsubscribe?.();
+      };
+   }, [companyId, queryClient]);
 
    // Indica si el navegador puede levantar el popup nativo de permisos.
    // En iOS el popup nativo solo aparece si el PWA está instalado (standalone).

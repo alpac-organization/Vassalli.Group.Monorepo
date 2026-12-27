@@ -3,10 +3,17 @@ import type { INotificationConfigServices } from "@app/modules/dashboard/applica
 import type { RegisterPushTokenRequest } from "@app/modules/dashboard/domain/ApiContract/Requests/register-push-token.request";
 import type { UnlinkPushTokenRequest } from "@app/modules/dashboard/domain/ApiContract/Requests/unlink-push-token.request";
 import type {
+   CreateBroadcastPayload,
+   CreateReminderPayload,
    GetNotificationsRequest,
    GetNotificationsResponse,
    MarkAllNotificationsReadResponse,
    MarkNotificationReadResponse,
+   NotificationBroadcastItem,
+   NotificationPreferencesDto,
+   NotificationTopicItem,
+   ScheduledReminderItem,
+   UpdateNotificationPreferencesPayload,
 } from "@app/modules/dashboard/domain/ApiContract/Responses/in-app-notification.response";
 
 export class NotificationConfigServices implements INotificationConfigServices {
@@ -62,6 +69,64 @@ export class NotificationConfigServices implements INotificationConfigServices {
    public async MarkAllNotificationsRead(companyId: string): Promise<MarkAllNotificationsReadResponse> {
       return await this.apiHandler.patch<MarkAllNotificationsReadResponse>(
          `/companies/${companyId}/notifications/read-all`,
+      );
+   }
+
+   public async GetTopics(companyId: string): Promise<NotificationTopicItem[]> {
+      return await this.apiHandler.get<NotificationTopicItem[]>(
+         `/companies/${companyId}/notification-topics`,
+      );
+   }
+
+   public async GetBroadcasts(companyId: string): Promise<NotificationBroadcastItem[]> {
+      return await this.apiHandler.get<NotificationBroadcastItem[]>(
+         `/companies/${companyId}/notification-broadcasts`,
+      );
+   }
+
+   public async CreateBroadcast(companyId: string, payload: CreateBroadcastPayload): Promise<unknown> {
+      return await this.apiHandler.post(
+         `/companies/${companyId}/notification-broadcasts`,
+         payload,
+      );
+   }
+
+   public async GetReminders(companyId: string, moduleId?: string): Promise<ScheduledReminderItem[]> {
+      return await this.apiHandler.get<ScheduledReminderItem[]>(
+         `/companies/${companyId}/reminders`,
+         moduleId ? { params: { module_id: moduleId } } : undefined,
+      );
+   }
+
+   public async CreateReminder(
+      companyId: string,
+      payload: CreateReminderPayload,
+   ): Promise<{ reminder_id: string; status: string }> {
+      return await this.apiHandler.post<{ reminder_id: string; status: string }>(
+         `/companies/${companyId}/reminders`,
+         payload,
+      );
+   }
+
+   public async DeleteReminder(companyId: string, reminderId: string): Promise<{ deleted: boolean }> {
+      return await this.apiHandler.delete<{ deleted: boolean }>(
+         `/companies/${companyId}/reminders/${reminderId}`,
+      );
+   }
+
+   public async GetPreferences(companyId: string): Promise<NotificationPreferencesDto> {
+      return await this.apiHandler.get<NotificationPreferencesDto>(
+         `/companies/${companyId}/notifications/preferences`,
+      );
+   }
+
+   public async SavePreferences(
+      companyId: string,
+      payload: UpdateNotificationPreferencesPayload,
+   ): Promise<NotificationPreferencesDto> {
+      return await this.apiHandler.put<NotificationPreferencesDto>(
+         `/companies/${companyId}/notifications/preferences`,
+         payload,
       );
    }
 }

@@ -14,24 +14,11 @@ import {
   FORM_INPUT_FOCUS_TEXT_CLASS_NAME as inputClassName,
   FORM_LABEL_CLASS_NAME as labelClassName,
 } from "@app/shared/constants";
+import { useUserStore } from "@app/shared/stores/useUserStore";
+import { useNotificationBroadcasts } from "@app/modules/dashboard/ui/hooks/useNotificationManagement";
+import type { NotificationBroadcastItem } from "@app/modules/dashboard/domain/ApiContract/Responses/in-app-notification.response";
 
 type TopicScope = "global" | "company" | "module";
-
-interface BroadcastDraft {
-  id: string;
-  title: string;
-  message: string;
-  scope: TopicScope;
-  topic_key: string;
-  module_name?: string;
-  image_url?: string;
-  path_redirect?: string;
-  send_in_app: boolean;
-  send_push: boolean;
-  send_email: boolean;
-  scheduled_at?: string;
-  status: "programado" | "pendiente_api";
-}
 
 interface TopicsBroadcastsTabProps {
   companyAlias: string;
@@ -50,6 +37,25 @@ const SCOPE_OPTIONS = [
   { label: "Módulo específico", value: "module" },
 ];
 
+const STATUS_META: Record<string, { label: string; color: string }> = {
+  sent: {
+    label: "Enviado",
+    color: "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
+  },
+  scheduled: {
+    label: "Programado",
+    color: "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30",
+  },
+  sending: {
+    label: "Enviando",
+    color: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
+  },
+  draft: {
+    label: "Borrador",
+    color: "bg-slate-500/15 text-slate-300 border border-slate-500/30",
+  },
+};
+
 export const TopicsBroadcastsTab = ({
   companyAlias,
   companyName,
@@ -57,6 +63,10 @@ export const TopicsBroadcastsTab = ({
   isCreateOpen,
   onCloseCreate,
 }: TopicsBroadcastsTabProps) => {
+  const companyId = useUserStore((s) => s.companyId);
+  const { broadcastsQuery, createBroadcast } =
+    useNotificationBroadcasts(companyId);
+
   const [scope, setScope] = useState<TopicScope>("company");
   const [selectedModuleCode, setSelectedModuleCode] = useState<string>("");
   const [title, setTitle] = useState("");
@@ -64,10 +74,13 @@ export const TopicsBroadcastsTab = ({
   const [imageUrl, setImageUrl] = useState("");
   const [pathRedirect, setPathRedirect] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
-  const [sendInApp, setSendInApp] = useState(true);
   const [sendPush, setSendPush] = useState(true);
   const [sendEmail, setSendEmail] = useState(false);
-  const [broadcasts, setBroadcasts] = useState<BroadcastDraft[]>([]);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    title: string;
+    message: string;
+  } | null>(null);
 
   const safeCompanyKey = (companyAlias || "empresa").toLowerCase();
 
@@ -96,36 +109,54 @@ export const TopicsBroadcastsTab = ({
     setImageUrl("");
     setPathRedirect("");
     setScheduledAt("");
-    setSendInApp(true);
     setSendPush(true);
     setSendEmail(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFeedback(null);
     if (!title.trim() || !message.trim()) return;
     if (scope === "module" && !selectedModuleCode) return;
+    if (!sendPush && !sendEmail) {
+      setFeedback({
+        type: "error",
+        title: "Selecciona al menos un canal",
+        message: "Debes activar Push (AWS SNS) o Email para enviar el comunicado.",
+      });
+      return;
+    }
 
     const moduleMatch = modules.find((m) => m.code === selectedModuleCode);
-    const draft: BroadcastDraft = {
-      id: crypto.randomUUID(),
-      title: title.trim(),
-      message: message.trim(),
-      scope,
-      topic_key: topicKey,
-      module_name: moduleMatch?.name,
-      image_url: imageUrl.trim() || undefined,
-      path_redirect: pathRedirect.trim() || undefined,
-      send_in_app: sendInApp,
-      send_push: sendPush,
-      send_email: sendEmail,
-      scheduled_at: scheduledAt || undefined,
-      status: scheduledAt ? "programado" : "pendiente_api",
-    };
 
-    setBroadcasts((prev) => [draft, ...prev]);
-    resetForm();
-    onCloseCreate();
+    try {
+      await createBroadcast.mutateAsync({
+        scope_type: scope,
+        module_id: scope === "module" ? (moduleMatch?.module_id ?? null) : null,
+        topic_key: topicKey,
+        title: title.trim(),
+        message: message.trim(),
+        image_url: imageUrl.trim() || null,
+        path_redirect: pathRedirect.trim() || null,
+        send_push: sendPush,
+        send_email: sendEmail,
+        scheduled_at: scheduledAt ? new Date(scheduledAt).toISOString() : null,
+      });
+
+      setFeedback({
+        type: "success",
+        title: scheduledAt ? "Comunicado programado" : "Comunicado enviado",
+        message: `Topic ${topicKey} procesado correctamente.`,
+      });
+      resetForm();
+      onCloseCreate();
+    } catch {
+      setFeedback({
+        type: "error",
+        title: "No se pudo procesar el comunicado",
+        message: "Verifica tu conexión y que la migración de notificaciones esté aplicada en la base de datos.",
+      });
+    }
   };
 
   const columns = useMemo(
@@ -133,7 +164,7 @@ export const TopicsBroadcastsTab = ({
       {
         key: "title",
         label: "Comunicado",
-        render: (row: BroadcastDraft) => (
+        render: (row: NotificationBroadcastItem) => (
           <div className="flex flex-col gap-0.5 min-w-[220px]">
             <span className="text-sm font-semibold text-slate-900 dark:text-white">
               {row.title}
@@ -147,10 +178,10 @@ export const TopicsBroadcastsTab = ({
       {
         key: "topic_key",
         label: "Topic",
-        render: (row: BroadcastDraft) => (
+        render: (row: NotificationBroadcastItem) => (
           <div className="flex flex-col gap-1">
             <span className="font-mono text-xs text-blue-600 dark:text-blue-400">
-              {row.topic_key}
+              {row.topic_key ?? "-"}
             </span>
             {row.module_name ? (
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -163,7 +194,7 @@ export const TopicsBroadcastsTab = ({
       {
         key: "channels",
         label: "Canales",
-        render: (row: BroadcastDraft) => (
+        render: (row: NotificationBroadcastItem) => (
           <div className="flex flex-wrap gap-1.5">
             {row.send_in_app && (
               <Badges
@@ -189,16 +220,10 @@ export const TopicsBroadcastsTab = ({
       {
         key: "status",
         label: "Estado",
-        render: (row: BroadcastDraft) => (
-          <Badges
-            label={row.scheduled_at ? "Programado" : "Borrador"}
-            color={
-              row.scheduled_at
-                ? "bg-indigo-500/15 text-indigo-400 border border-indigo-500/30"
-                : "bg-slate-500/15 text-slate-300 border border-slate-500/30"
-            }
-          />
-        ),
+        render: (row: NotificationBroadcastItem) => {
+          const meta = STATUS_META[row.status] ?? STATUS_META.draft;
+          return <Badges label={meta.label} color={meta.color} />;
+        },
       },
     ],
     [],
@@ -206,15 +231,27 @@ export const TopicsBroadcastsTab = ({
 
   return (
     <div className="flex flex-col gap-4 pt-2">
-      <Alert
-        type="info"
-        title="Gestión de Topics y Comunicados"
-        message={`Empresa activa: ${companyName || companyAlias}. Los envíos reales a AWS SNS y Email se conectarán al publicar ERP.Core 1.239.5 y ejecutar la migración EF Core.`}
-      />
+      {feedback && (
+        <Alert
+          type={feedback.type}
+          title={feedback.title}
+          message={feedback.message}
+        />
+      )}
+
+      {broadcastsQuery.isError && (
+        <Alert
+          type="warning"
+          title="No se pudieron cargar los comunicados"
+          message={`Empresa activa: ${companyName || companyAlias}. Asegúrate de haber aplicado la migración EF Core en PostgreSQL.`}
+        />
+      )}
 
       <DataTable
+        isLoading={broadcastsQuery.isPending}
+        loadingTitle="Cargando comunicados..."
         title="Comunicados y Topics"
-        data={broadcasts}
+        data={broadcastsQuery.data ?? []}
         columns={columns}
       />
 
@@ -226,7 +263,10 @@ export const TopicsBroadcastsTab = ({
         size="2xl"
         mobileFullScreen
       >
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex flex-col gap-4"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Dropdown
               label="Alcance del topic"
@@ -337,22 +377,16 @@ export const TopicsBroadcastsTab = ({
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 rounded-lg border border-slate-200 dark:border-neutral-700 p-3.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-slate-200 dark:border-neutral-700 p-3.5">
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                In-App (SSE)
-              </span>
-              <Switch checked={sendInApp} onChange={setSendInApp} />
-            </div>
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Push (AWS SNS)
+                Push (AWS SNS) + In-App
               </span>
               <Switch checked={sendPush} onChange={setSendPush} />
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="text-xs font-medium text-slate-700 dark:text-slate-200">
-                Email
+                Email + In-App
               </span>
               <Switch checked={sendEmail} onChange={setSendEmail} />
             </div>
@@ -369,7 +403,14 @@ export const TopicsBroadcastsTab = ({
             <Button
               type="submit"
               size="giant"
-              label={scheduledAt ? "Programar" : "Guardar envío"}
+              disabled={createBroadcast.isPending}
+              label={
+                createBroadcast.isPending
+                  ? "Enviando..."
+                  : scheduledAt
+                    ? "Programar"
+                    : "Enviar ahora"
+              }
               icon={<Send size={15} />}
               className="w-full! sm:w-auto! min-w-36 text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
             />

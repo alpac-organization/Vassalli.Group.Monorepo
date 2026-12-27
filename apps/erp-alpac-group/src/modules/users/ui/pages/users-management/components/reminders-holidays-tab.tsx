@@ -8,25 +8,17 @@ import {
   InputText,
   Modal,
 } from "@alpac/design-system";
-import { CalendarPlus } from "lucide-react";
+import { CalendarPlus, Trash2 } from "lucide-react";
 import {
   FORM_INPUT_FOCUS_TEXT_CLASS_NAME as inputClassName,
   FORM_LABEL_CLASS_NAME as labelClassName,
 } from "@app/shared/constants";
+import { useUserStore } from "@app/shared/stores/useUserStore";
+import { useScheduledReminders } from "@app/modules/dashboard/ui/hooks/useNotificationManagement";
+import type { ScheduledReminderItem } from "@app/modules/dashboard/domain/ApiContract/Responses/in-app-notification.response";
 
 type ReminderType = "reminder" | "holiday" | "event";
 type RecurrenceRule = "none" | "daily" | "weekly" | "monthly" | "yearly";
-
-interface ReminderDraft {
-  id: string;
-  reminder_type: ReminderType;
-  title: string;
-  description?: string;
-  module_name: string;
-  remind_at: string;
-  recurrence_rule: RecurrenceRule;
-  image_url?: string;
-}
 
 interface RemindersHolidaysTabProps {
   companyName: string;
@@ -75,6 +67,10 @@ export const RemindersHolidaysTab = ({
   isCreateOpen,
   onCloseCreate,
 }: RemindersHolidaysTabProps) => {
+  const companyId = useUserStore((s) => s.companyId);
+  const { remindersQuery, createReminder, deleteReminder } =
+    useScheduledReminders(companyId);
+
   const [reminderType, setReminderType] = useState<ReminderType>("holiday");
   const [moduleCode, setModuleCode] = useState<string>("ALL");
   const [title, setTitle] = useState("");
@@ -82,11 +78,16 @@ export const RemindersHolidaysTab = ({
   const [remindAt, setRemindAt] = useState("");
   const [recurrenceRule, setRecurrenceRule] = useState<RecurrenceRule>("yearly");
   const [imageUrl, setImageUrl] = useState("");
-  const [items, setItems] = useState<ReminderDraft[]>([]);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    title: string;
+    message: string;
+  } | null>(null);
 
   const moduleOptions = useMemo(
     () => [
-      { label: "Toda la empresa", value: "ALL" },
+      { label: "Global (todas las empresas)", value: "GLOBAL" },
+      { label: "Toda la empresa actual", value: "ALL" },
       ...modules.map((m) => ({
         label: `${m.code} · ${m.name}`,
         value: m.code,
@@ -105,25 +106,38 @@ export const RemindersHolidaysTab = ({
     setImageUrl("");
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFeedback(null);
     if (!title.trim() || !remindAt) return;
 
     const match = modules.find((m) => m.code === moduleCode);
-    const nextItem: ReminderDraft = {
-      id: crypto.randomUUID(),
-      reminder_type: reminderType,
-      title: title.trim(),
-      description: description.trim() || undefined,
-      module_name: match ? `${match.code} · ${match.name}` : "Toda la empresa",
-      remind_at: remindAt,
-      recurrence_rule: recurrenceRule,
-      image_url: imageUrl.trim() || undefined,
-    };
+    try {
+      await createReminder.mutateAsync({
+        reminder_type: reminderType,
+        module_id: match?.module_id ?? null,
+        title: title.trim(),
+        description: description.trim() || null,
+        image_url: imageUrl.trim() || null,
+        remind_at: new Date(remindAt).toISOString(),
+        recurrence_rule: recurrenceRule,
+        is_global: moduleCode === "GLOBAL",
+      });
 
-    setItems((prev) => [nextItem, ...prev]);
-    resetForm();
-    onCloseCreate();
+      setFeedback({
+        type: "success",
+        title: "Recordatorio guardado",
+        message: "El worker lo enviará automáticamente en la fecha programada.",
+      });
+      resetForm();
+      onCloseCreate();
+    } catch {
+      setFeedback({
+        type: "error",
+        title: "No se pudo guardar",
+        message: "Verifica tu conexión y que la migración EF Core esté aplicada en PostgreSQL.",
+      });
+    }
   };
 
   const columns = useMemo(
@@ -131,15 +145,15 @@ export const RemindersHolidaysTab = ({
       {
         key: "reminder_type",
         label: "Tipo",
-        render: (row: ReminderDraft) => {
-          const meta = TYPE_LABELS[row.reminder_type];
+        render: (row: ScheduledReminderItem) => {
+          const meta = TYPE_LABELS[row.reminder_type] ?? TYPE_LABELS.reminder;
           return <Badges label={meta.label} color={meta.color} />;
         },
       },
       {
         key: "title",
         label: "Título",
-        render: (row: ReminderDraft) => (
+        render: (row: ScheduledReminderItem) => (
           <div className="flex flex-col gap-0.5 min-w-[200px]">
             <span className="text-sm font-semibold text-slate-900 dark:text-white">
               {row.title}
@@ -155,16 +169,16 @@ export const RemindersHolidaysTab = ({
       {
         key: "module_name",
         label: "Alcance",
-        render: (row: ReminderDraft) => (
+        render: (row: ScheduledReminderItem) => (
           <span className="text-xs text-slate-700 dark:text-slate-300">
-            {row.module_name}
+            {row.module_name ?? (row.company_id ? "Empresa actual" : "Global")}
           </span>
         ),
       },
       {
         key: "remind_at",
         label: "Fecha / Hora",
-        render: (row: ReminderDraft) => (
+        render: (row: ScheduledReminderItem) => (
           <span className="text-xs text-slate-600 dark:text-slate-300">
             {new Date(row.remind_at).toLocaleString("es-NI", {
               dateStyle: "medium",
@@ -176,28 +190,55 @@ export const RemindersHolidaysTab = ({
       {
         key: "recurrence_rule",
         label: "Recurrencia",
-        render: (row: ReminderDraft) => (
-          <span className="text-xs text-slate-500 dark:text-slate-400 capitalize">
+        render: (row: ScheduledReminderItem) => (
+          <span className="text-xs text-slate-500 dark:text-slate-400">
             {RECURRENCE_OPTIONS.find((o) => o.value === row.recurrence_rule)
               ?.label ?? row.recurrence_rule}
           </span>
         ),
       },
+      {
+        key: "actions",
+        label: "",
+        render: (row: ScheduledReminderItem) => (
+          <button
+            type="button"
+            onClick={() => deleteReminder.mutate(row.reminder_id)}
+            disabled={deleteReminder.isPending}
+            aria-label="Eliminar recordatorio"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md border border-red-500/30 text-red-400 transition-colors hover:bg-red-500/15"
+          >
+            <Trash2 size={14} />
+          </button>
+        ),
+      },
     ],
-    [],
+    [deleteReminder],
   );
 
   return (
     <div className="flex flex-col gap-4 pt-2">
-      <Alert
-        type="info"
-        title="Recordatorios y días feriados por empresa y módulo"
-        message={`Empresa activa: ${companyName || companyAlias}. La persistencia en BD (scheduled_reminders) se activará al publicar ERP.Core 1.239.5 y ejecutar la migración EF Core.`}
-      />
+      {feedback && (
+        <Alert
+          type={feedback.type}
+          title={feedback.title}
+          message={feedback.message}
+        />
+      )}
+
+      {remindersQuery.isError && (
+        <Alert
+          type="warning"
+          title="No se pudieron cargar los recordatorios"
+          message={`Empresa activa: ${companyName || companyAlias}. Asegúrate de haber aplicado la migración EF Core en PostgreSQL.`}
+        />
+      )}
 
       <DataTable
+        isLoading={remindersQuery.isPending}
+        loadingTitle="Cargando recordatorios y feriados..."
         title="Recordatorios, eventos y feriados"
-        data={items}
+        data={remindersQuery.data ?? []}
         columns={columns}
       />
 
@@ -205,11 +246,14 @@ export const RemindersHolidaysTab = ({
         isOpen={isCreateOpen}
         onClose={onCloseCreate}
         title="Nuevo recordatorio o feriado"
-        description="Agenda recordatorios de tareas, eventos o días festivos a nivel de empresa o módulo."
+        description="Agenda recordatorios de tareas, eventos o días festivos a nivel global, empresa o módulo."
         size="2xl"
         mobileFullScreen
       >
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <form
+          onSubmit={(e) => void handleSubmit(e)}
+          className="flex flex-col gap-4"
+        >
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Dropdown
               label="Tipo"
@@ -226,7 +270,7 @@ export const RemindersHolidaysTab = ({
             />
 
             <Dropdown
-              label="Empresa / Módulo"
+              label="Alcance"
               placeholder="Selecciona el alcance..."
               value={moduleCode}
               onChange={(val) => setModuleCode(val ?? "ALL")}
@@ -308,7 +352,8 @@ export const RemindersHolidaysTab = ({
             <Button
               type="submit"
               size="giant"
-              label="Guardar"
+              disabled={createReminder.isPending}
+              label={createReminder.isPending ? "Guardando..." : "Guardar"}
               icon={<CalendarPlus size={15} />}
               className="w-full! sm:w-auto! min-w-36 text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
             />
