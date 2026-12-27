@@ -5,12 +5,12 @@ import { Button, Modal } from "@alpac/design-system";
 import { NotificationConfirm } from "../notification-confirm/notification-confirm";
 import { AnimatePresence, m } from "framer-motion";
 import { detectPlatform, redirectToSettings } from "./notification-banner.variants";
-import {
-	getDeviceInstallationId,
-	isInstalledApp,
-} from "@app/shared/utils/device-name.utils";
+import { getDeviceInstallationId, isInstalledApp } from "@app/shared/utils/device-name.utils";
+import { useNotificationPreferences } from "@app/modules/dashboard/ui/hooks/useNotificationManagement";
+import { useUserStore } from "@app/shared/stores/useUserStore";
 
 export const STANDALONE_PUSH_PROMPT_KEY = "alpac_standalone_push_prompt_v1";
+const SESSION_DISMISSED_KEY = "alpac_push_prompt_dismissed_session";
 
 function isStandaloneInstall(): boolean {
 	return isInstalledApp();
@@ -41,43 +41,70 @@ export function clearStandalonePushSynced() {
 }
 
 export function NotificationPermissionBanner({ permissionGranted, requestPermission, isLoading }: NotificationBannerProps) {
-	const [dismissed] = useState(false);
+	const companyId = useUserStore((s) => s.companyId);
+	const { preferencesQuery, savePreferences } = useNotificationPreferences(companyId, Boolean(companyId));
+
 	const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 	const [isInstallPromptOpen, setIsInstallPromptOpen] = useState(false);
 	const [willChange, setWillChange] = useState("transform, opacity");
 
-	const permission = typeof Notification !== "undefined" ? Notification.permission : null;
+	const isSupported = typeof window !== "undefined" && typeof Notification !== "undefined";
+	const permission: NotificationPermission | "unsupported" = isSupported ? Notification.permission : "unsupported";
 	const isDenied = permission === "denied";
+	const needsIOSInstall =
+		typeof navigator !== "undefined" &&
+		/iPad|iPhone|iPod/.test(navigator.userAgent) &&
+		!isStandaloneInstall();
 
-	// Al abrir la app instalada por primera vez (para resincronizar el dispositivo)
-	// o en navegador/teléfono cuando todavía no se ha pedido permiso ("default"),
-	// levantamos el popup amigable. Si elige "Ahora no", no se vuelve a mostrar
-	// y podrá activarlas después desde Configuración → Notificaciones.
+	const enablePushPreference = () => {
+		if (!companyId) return;
+		const current = preferencesQuery.data;
+		savePreferences.mutate({
+			module_id: null,
+			allow_in_app: current?.allow_in_app ?? true,
+			allow_push: true,
+			allow_email: current?.allow_email ?? true,
+			push_permission_status: "granted",
+		});
+	};
+
+	// Levanta el popup automáticamente al entrar si:
+	// 1. El permiso del navegador/teléfono sigue pendiente ("default")
+	// 2. O si es PWA instalada y aún no se ha sincronizado esta instalación
+	// 3. O si es iPhone/iPad en navegador y necesita instalar la app
+	// Si el usuario pulsa "Ahora no", se oculta solo durante esta sesión.
 	useEffect(() => {
-		if (typeof window === "undefined" || typeof Notification === "undefined") return;
+		if (typeof window === "undefined") return;
 
-		const installationId = getDeviceInstallationId();
-		const state = getStandalonePromptState();
-		if (state === `synced:${installationId}` || state === `dismissed:${installationId}`) {
-			return;
+		try {
+			if (sessionStorage.getItem(SESSION_DISMISSED_KEY) === "1") return;
+		} catch {
+			// ignore storage errors
 		}
 
+		const installationId = getDeviceInstallationId();
+		const syncedState = getStandalonePromptState();
+		const isThisInstallSynced = syncedState === `synced:${installationId}`;
+
 		const shouldPrompt =
-			isStandaloneInstall() || Notification.permission === "default";
+			needsIOSInstall ||
+			(isSupported && permission === "default") ||
+			(isStandaloneInstall() && !isThisInstallSynced && permission !== "denied");
 
 		if (!shouldPrompt) return;
 
 		const timer = window.setTimeout(() => {
 			setIsInstallPromptOpen(true);
-		}, 700);
+		}, 600);
 
 		return () => window.clearTimeout(timer);
-	}, []);
+	}, [isSupported, needsIOSInstall, permission]);
 
 	const handleInstallPromptActivate = async () => {
 		const outcome = await requestPermission();
 		if (outcome === "granted") {
 			markStandalonePushSynced();
+			enablePushPreference();
 			setIsInstallPromptOpen(false);
 			return;
 		}
@@ -87,10 +114,7 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 
 	const handleInstallPromptDismiss = () => {
 		try {
-			localStorage.setItem(
-				STANDALONE_PUSH_PROMPT_KEY,
-				`dismissed:${getDeviceInstallationId()}`,
-			);
+			sessionStorage.setItem(SESSION_DISMISSED_KEY, "1");
 		} catch {
 			// ignore storage errors
 		}
@@ -98,12 +122,13 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 	};
 
 	// 1ro: intenta levantar el popup nativo de permisos.
-	// Si no lo levanta (denegado / no soportado / no se preguntó de nuevo),
+	// Si no lo levanta (denegado / no soportado / iOS sin instalar),
 	// se abre la modal con el instructivo según la plataforma.
 	const handleActivate = async () => {
 		const outcome = await requestPermission();
 		if (outcome === "granted") {
 			markStandalonePushSynced();
+			enablePushPreference();
 			return;
 		}
 		setIsConfirmOpen(true);
@@ -115,6 +140,7 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 		const outcome = await requestPermission();
 		if (outcome === "granted") {
 			markStandalonePushSynced();
+			enablePushPreference();
 			setIsConfirmOpen(false);
 			return;
 		}
@@ -122,10 +148,12 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 		setIsConfirmOpen(false);
 	};
 
+	const showBanner = permissionGranted === false || needsIOSInstall;
+
 	return (
 		<>
 			<AnimatePresence>
-				{permissionGranted === false && !dismissed && (
+				{showBanner && (
 					<m.div
 						key="notification-permission-banner"
 						initial={{ opacity: 0, y: -8 }}
@@ -142,36 +170,37 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 									<Bell size={18} />
 								</div>
 
-								{/* Mobile: copy corto + dos botones */}
 								<div className="flex flex-1 min-w-0 items-center justify-between gap-2 md:hidden">
-									<p className="text-xs text-white/85 truncate">
-										Notificaciones desactivadas
+									<p className="m-0! text-xs text-white/85 truncate">
+										{needsIOSInstall
+											? "Instala la app para activar notificaciones"
+											: "Permite las notificaciones en este dispositivo"}
 									</p>
 
 									<div className="flex shrink-0 gap-2">
 										<button
 											type="button"
 											className="rounded-lg bg-white px-2.5 py-1.5 text-xs font-medium text-[#5b2d8f] transition hover:bg-white/90"
-											onClick={handleActivate}
+											onClick={() => void handleActivate()}
 										>
-											Activar
+											{isDenied ? "Cómo activar" : "Permitir"}
 										</button>
 									</div>
 								</div>
 
 								<div className="hidden flex-1 min-w-0 items-center justify-between gap-4 md:flex">
-
-									<p className="text-sm text-white/85 truncate">
-										Actualmente no tienes permisos para recibir notificaciones. Activalas para no perderte actualizaciones importantes.
+									<p className="m-0! text-sm text-white/85 truncate">
+										{needsIOSInstall
+											? "Para recibir notificaciones en iPhone/iPad, agrega la aplicación a tu pantalla de inicio."
+											: "Permite las notificaciones para recibir alertas de aprobaciones, rechazos y comunicados."}
 									</p>
 
 									<Button
-										label={isDenied ? "Cómo activar" : "Activar notificaciones"}
+										label={isDenied ? "Cómo activar" : "Permitir notificaciones"}
 										size="medium"
-										className="shrink-0! rounded-lg! bg-white! px-4! py-1.5! text-[16px]! font-medium! text-[#5b2d8f]! transition! hover:bg-white/90!"
-										onClick={handleActivate}
+										className="shrink-0! rounded-lg! bg-white! px-4! py-1.5! text-[15px]! font-medium! text-[#5b2d8f]! transition! hover:bg-white/90!"
+										onClick={() => void handleActivate()}
 									/>
-
 								</div>
 							</div>
 						</div>
@@ -182,7 +211,7 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 			<Modal
 				isOpen={isInstallPromptOpen}
 				onClose={handleInstallPromptDismiss}
-				title="Activar notificaciones en este dispositivo"
+				title="Permitir notificaciones en este dispositivo"
 				size="md"
 			>
 				<div className="flex flex-col gap-4">
@@ -192,10 +221,12 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 						</div>
 						<div className="flex flex-col gap-1">
 							<p className="m-0! text-sm text-slate-700 dark:text-slate-200">
-								Vincula esta aplicación para recibir alertas de aprobaciones, rechazos y comunicados incluso cuando esté cerrada.
+								{needsIOSInstall
+									? "Agrega esta aplicación a tu pantalla de inicio desde Compartir → Agregar a pantalla de inicio para poder activar las notificaciones."
+									: "Autoriza las notificaciones para vincular este dispositivo y recibir alertas de aprobaciones, rechazos y comunicados."}
 							</p>
 							<p className="m-0! text-xs text-slate-500 dark:text-slate-400">
-								Si prefieres hacerlo después, podrás activarlas en cualquier momento desde Configuración → Notificaciones.
+								Luego podrás activar o desactivar las notificaciones push cuando quieras desde Configuración → Notificaciones.
 							</p>
 						</div>
 					</div>
@@ -212,7 +243,13 @@ export function NotificationPermissionBanner({ permissionGranted, requestPermiss
 							type="button"
 							size="giant"
 							disabled={isLoading}
-							label={isLoading ? "Activando..." : "Activar notificaciones"}
+							label={
+								isLoading
+									? "Activando..."
+									: needsIOSInstall
+										? "Ver instrucciones"
+										: "Permitir notificaciones"
+							}
 							onClick={() => void handleInstallPromptActivate()}
 							className="w-full! sm:w-auto! text-[14px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
 						/>

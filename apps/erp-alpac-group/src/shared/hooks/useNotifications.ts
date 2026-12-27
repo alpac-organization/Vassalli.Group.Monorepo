@@ -3,6 +3,7 @@ import { getMessagingInstance } from '@app/firebase-config';
 import { useState, useEffect, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNotificationConfig } from '@app/modules/dashboard/ui/hooks/useNotificationConfig';
+import { useNotificationPreferences } from '@app/modules/dashboard/ui/hooks/useNotificationManagement';
 import {
    IN_APP_NOTIFICATIONS_QUERY_KEY,
    playNotificationSound,
@@ -82,6 +83,8 @@ export const useNotification = (options?: { autoSync?: boolean }): UseNotificati
    const queryClient = useQueryClient();
    const companyId = useUserStore((state) => state.companyId);
    const companyAlias = useUserStore((state) => state.companyAlias);
+   const { preferencesQuery } = useNotificationPreferences(companyId, autoSync && Boolean(companyId));
+   const isPushPreferenceEnabled = preferencesQuery.data?.allow_push ?? false;
 
    const [isIOS] = useState(isIOSDevice);
    const [isLoading, setIsLoading] = useState(false);
@@ -191,9 +194,10 @@ export const useNotification = (options?: { autoSync?: boolean }): UseNotificati
    }, [registerPushToken, companyId]);
 
    // Sincroniza automáticamente al iniciar sesión o al cambiar de empresa (Switch Tenant)
-   // usando estado singleton para evitar registros duplicados entre Navbar y Configuración.
+   // únicamente si el usuario ya otorgó permiso Y tiene activado allow_push en sus preferencias.
    useEffect(() => {
       if (!autoSync) return;
+      if (!isPushPreferenceEnabled) return;
       if (isIOS && !isStandalone()) return;
       if (!companyId) return;
       if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
@@ -203,7 +207,7 @@ export const useNotification = (options?: { autoSync?: boolean }): UseNotificati
       }
 
       void getAndSendToken();
-   }, [autoSync, companyId, getAndSendToken, isIOS]);
+   }, [autoSync, companyId, getAndSendToken, isIOS, isPushPreferenceEnabled]);
 
    // Listener singleton de primer plano (foreground): garantiza 1 solo onMessage activo
    // en toda la pestaña aunque Navbar y Configuración monten useNotification a la vez.

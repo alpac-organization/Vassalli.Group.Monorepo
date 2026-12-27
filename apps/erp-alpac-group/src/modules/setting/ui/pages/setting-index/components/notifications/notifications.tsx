@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Alert, Badges, Switch } from "@alpac/design-system";
-import { Bell, BellRing, Mail, ShieldAlert, Smartphone } from "lucide-react";
+import { Alert, Badges, Button, Switch } from "@alpac/design-system";
+import { Bell, BellRing, Mail, ShieldAlert, ShieldCheck, Smartphone } from "lucide-react";
 import { useNotification } from "@app/shared/hooks/useNotifications";
 import { useNotificationConfig } from "@app/modules/dashboard/ui/hooks/useNotificationConfig";
 import { useNotificationPreferences } from "@app/modules/dashboard/ui/hooks/useNotificationManagement";
@@ -26,15 +26,15 @@ interface LocalNotificationPrefs {
 function readLocalPrefs(): LocalNotificationPrefs {
   try {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY);
-    if (!raw) return { inAppEnabled: true, emailEnabled: true, pushEnabled: true };
+    if (!raw) return { inAppEnabled: true, emailEnabled: true, pushEnabled: false };
     const parsed = JSON.parse(raw) as Partial<LocalNotificationPrefs>;
     return {
       inAppEnabled: parsed.inAppEnabled ?? true,
       emailEnabled: parsed.emailEnabled ?? true,
-      pushEnabled: parsed.pushEnabled ?? true,
+      pushEnabled: parsed.pushEnabled ?? false,
     };
   } catch {
-    return { inAppEnabled: true, emailEnabled: true, pushEnabled: true };
+    return { inAppEnabled: true, emailEnabled: true, pushEnabled: false };
   }
 }
 
@@ -100,8 +100,8 @@ export const NotificationsSettings = () => {
     }
   })();
 
-  const isPushSwitchOn =
-    permissionGranted === true && resolvedAllowPush && isStandaloneSynced;
+  const hasDevicePermission = permissionGranted === true && isStandaloneSynced;
+  const isPushSwitchOn = hasDevicePermission && resolvedAllowPush;
 
   const statusMeta = (() => {
     if (!isSupported) {
@@ -116,6 +116,18 @@ export const NotificationsSettings = () => {
         color: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
       };
     }
+    if (browserPermission === "denied") {
+      return {
+        label: "Bloqueadas",
+        color: "bg-red-500/15 text-red-400 border border-red-500/30",
+      };
+    }
+    if (!hasDevicePermission) {
+      return {
+        label: "Pendiente de permiso",
+        color: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
+      };
+    }
     if (isPushSwitchOn) {
       return {
         label: "Activas",
@@ -123,15 +135,9 @@ export const NotificationsSettings = () => {
           "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
       };
     }
-    if (browserPermission === "denied") {
-      return {
-        label: "Bloqueadas",
-        color: "bg-red-500/15 text-red-400 border border-red-500/30",
-      };
-    }
     return {
-      label: "Desactivadas",
-      color: "bg-slate-500/15 text-slate-400 border border-slate-500/30",
+      label: "Permitidas (Push apagadas)",
+      color: "bg-slate-500/15 text-slate-300 border border-slate-500/30",
     };
   })();
 
@@ -152,59 +158,75 @@ export const NotificationsSettings = () => {
     }
   };
 
+  // Paso 1: Permitir notificaciones en este dispositivo (solicita permiso nativo + registra token)
+  const handleAllowDevicePermission = async (alsoEnablePush: boolean) => {
+    setFeedback(null);
+    try {
+      setIsUpdatingPush(true);
+      const outcome = await requestPermission();
+
+      if (outcome === "granted") {
+        markStandalonePushSynced();
+        persistPrefs(
+          {
+            inAppEnabled: resolvedInApp,
+            emailEnabled: resolvedEmail,
+            pushEnabled: alsoEnablePush,
+          },
+          "granted",
+        );
+        setFeedback({
+          type: "success",
+          title: alsoEnablePush
+            ? "Permiso otorgado y notificaciones push activadas"
+            : "Permiso otorgado en este dispositivo",
+          message: alsoEnablePush
+            ? "Este dispositivo quedó vinculado y habilitado para recibir notificaciones push."
+            : "El dispositivo ya tiene permiso. Ahora puedes activar el switch de Notificaciones push cuando gustes.",
+        });
+        return;
+      }
+
+      if (outcome === "denied") {
+        persistPrefs(
+          {
+            inAppEnabled: resolvedInApp,
+            emailEnabled: resolvedEmail,
+            pushEnabled: false,
+          },
+          "denied",
+        );
+        setFeedback({
+          type: "warning",
+          title: "Permiso bloqueado en el dispositivo",
+          message: isNativeOrInstalled
+            ? "Abre Ajustes del dispositivo → Aplicaciones → Grupo Vassalli → Notificaciones y actívalas."
+            : "Haz clic en el ícono de configuración junto a la dirección del sitio, permite Notificaciones y recarga.",
+        });
+        return;
+      }
+
+      setFeedback({
+        type: "info",
+        title: "Permiso pendiente",
+        message: isIOS
+          ? "Agrega esta aplicación a tu pantalla de inicio y ábrela desde ese ícono para permitir notificaciones."
+          : "Acepta el aviso del navegador para permitir las notificaciones en este dispositivo.",
+      });
+    } finally {
+      setIsUpdatingPush(false);
+    }
+  };
+
+  // Paso 2: Activar o desactivar Push (requiere permiso previo)
   const handleTogglePush = async (checked: boolean) => {
     setFeedback(null);
 
     if (checked) {
-      try {
-        setIsUpdatingPush(true);
-        const outcome = await requestPermission();
-
-        if (outcome === "granted") {
-          markStandalonePushSynced();
-          persistPrefs(
-            { inAppEnabled: resolvedInApp, emailEnabled: resolvedEmail, pushEnabled: true },
-            "granted",
-          );
-          setFeedback({
-            type: "success",
-            title: "Notificaciones push activadas",
-            message: isNativeOrInstalled
-              ? "Este dispositivo quedó activo como destino principal de notificaciones push."
-              : "Este dispositivo quedó habilitado para recibir notificaciones push.",
-          });
-          return;
-        }
-
-        if (outcome === "denied") {
-          persistPrefs(
-            { inAppEnabled: resolvedInApp, emailEnabled: resolvedEmail, pushEnabled: false },
-            "denied",
-          );
-          setFeedback({
-            type: "warning",
-            title: "Permiso bloqueado en el dispositivo",
-            message: isNativeOrInstalled
-              ? "Abre Ajustes del dispositivo → Aplicaciones → Grupo Vassalli → Notificaciones y actívalas."
-              : "Haz clic en el ícono de configuración junto a la dirección del sitio, permite Notificaciones y recarga.",
-          });
-          return;
-        }
-
-        setFeedback({
-          type: "info",
-          title: "No se activaron las notificaciones",
-          message: isIOS
-            ? "Abre la aplicación desde el ícono instalado en tu pantalla de inicio e inténtalo de nuevo."
-            : "Se cerró la solicitud de permiso antes de aceptarla.",
-        });
-      } finally {
-        setIsUpdatingPush(false);
-      }
+      await handleAllowDevicePermission(true);
       return;
     }
 
-    // Desactivar push
     try {
       setIsUpdatingPush(true);
       if (companyId && fcmToken) {
@@ -215,15 +237,17 @@ export const NotificationsSettings = () => {
       }
 
       clearStandalonePushSynced();
-      persistPrefs(
-        { inAppEnabled: resolvedInApp, emailEnabled: resolvedEmail, pushEnabled: false },
-      );
+      persistPrefs({
+        inAppEnabled: resolvedInApp,
+        emailEnabled: resolvedEmail,
+        pushEnabled: false,
+      });
 
       setFeedback({
         type: "info",
         title: "Notificaciones push desactivadas",
         message: isNativeOrInstalled
-          ? "Se desactivaron las alertas push en tu perfil. Si también deseas revocar el permiso del sistema, abre Ajustes del dispositivo → Aplicaciones → Grupo Vassalli → Notificaciones."
+          ? "Ya no recibirás notificaciones push en este dispositivo. Si también deseas revocar el permiso del sistema, abre Ajustes del dispositivo → Aplicaciones → Grupo Vassalli → Notificaciones."
           : "Ya no recibirás notificaciones push de esta empresa en este dispositivo.",
       });
     } catch {
@@ -248,7 +272,7 @@ export const NotificationsSettings = () => {
             Notificaciones
           </h2>
           <p className="m-0! text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
-            Administra los canales de alerta para{" "}
+            Administra el permiso del dispositivo y los canales de alerta para{" "}
             <span className="font-medium text-slate-700 dark:text-slate-200">
               {companyName || companyAlias || "tu empresa actual"}
             </span>
@@ -286,11 +310,40 @@ export const NotificationsSettings = () => {
           <span>
             En Safari (iPhone/iPad), pulsa <strong>Compartir</strong> y elige{" "}
             <strong>Agregar a pantalla de inicio</strong>. Luego abre la
-            aplicación desde ese ícono para activar las notificaciones.
+            aplicación desde ese ícono para permitir notificaciones.
           </span>
         </div>
       )}
 
+      {/* Paso 1: Permitir notificaciones en este dispositivo */}
+      {!hasDevicePermission && !needsInstallOnIOS && browserPermission !== "denied" && (
+        <div className="flex flex-col gap-3 rounded-xl border border-blue-500/30 bg-blue-500/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/15 text-blue-500 dark:text-blue-400">
+              <ShieldCheck className="h-[18px] w-[18px]" />
+            </div>
+            <div className="flex flex-col gap-0.5">
+              <p className="m-0! text-xs font-semibold text-slate-900 sm:text-sm dark:text-white">
+                Paso 1 · Permitir notificaciones en este dispositivo
+              </p>
+              <p className="m-0! text-[11px] leading-snug text-slate-600 sm:text-xs dark:text-slate-300">
+                Autoriza el permiso del navegador o aplicación instalada para poder recibir alertas push.
+              </p>
+            </div>
+          </div>
+
+          <Button
+            type="button"
+            size="medium"
+            disabled={!isSupported || isLoading || isUpdatingPush}
+            label={isLoading || isUpdatingPush ? "Solicitando..." : "Permitir notificaciones"}
+            onClick={() => void handleAllowDevicePermission(true)}
+            className="shrink-0! rounded-lg! bg-alpac-primary-500! px-4! py-2! text-xs! font-semibold! text-white! dark:bg-alpac-primary-700!"
+          />
+        </div>
+      )}
+
+      {/* Paso 2: Activar o desactivar canales */}
       <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white/80 px-4 py-0.5 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:px-5 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
         <div className="flex items-center justify-between gap-3 py-3 sm:py-3.5">
           <div className="flex min-w-0 items-center gap-3">
@@ -299,18 +352,19 @@ export const NotificationsSettings = () => {
             </div>
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="m-0! text-xs font-medium leading-tight text-slate-900 sm:text-sm dark:text-white">
-                Activar notificaciones push
+                Notificaciones push
               </p>
               <p className="m-0! text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
-                Solicita el permiso del dispositivo para recibir alertas de
-                aprobaciones, rechazos y comunicados.
+                {hasDevicePermission
+                  ? "Recibe alertas en tiempo real en este dispositivo sobre aprobaciones, rechazos y comunicados."
+                  : "Primero permite las notificaciones en este dispositivo para poder activar este canal."}
               </p>
             </div>
           </div>
 
           <Switch
             checked={isPushSwitchOn}
-            disabled={!isSupported || isLoading || isUpdatingPush}
+            disabled={!isSupported || isLoading || isUpdatingPush || needsInstallOnIOS}
             onChange={(e) => void handleTogglePush(e.target.checked)}
           />
         </div>
