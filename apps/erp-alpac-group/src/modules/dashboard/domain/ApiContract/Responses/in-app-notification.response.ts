@@ -43,7 +43,7 @@ export interface MarkAllNotificationsReadResponse {
 
 export interface NotificationTopicItem {
   topic_id: string;
-  scope_type: "global" | "company" | "module";
+  scope_type: "company" | "module";
   company_id: string | null;
   module_id: string | null;
   topic_key: string;
@@ -57,7 +57,7 @@ export interface NotificationBroadcastItem {
   module_id: string | null;
   module_name: string | null;
   topic_key: string | null;
-  scope_type: string;
+  scope_type: "company" | "module";
   title: string;
   message: string;
   image_url: string | null;
@@ -72,7 +72,7 @@ export interface NotificationBroadcastItem {
 }
 
 export interface CreateBroadcastPayload {
-  scope_type: "global" | "company" | "module";
+  scope_type: "company" | "module";
   module_id?: string | null;
   branch_id?: string | null;
   role_id?: string | null;
@@ -81,6 +81,7 @@ export interface CreateBroadcastPayload {
   message: string;
   image_url?: string | null;
   path_redirect?: string | null;
+  send_in_app: boolean;
   send_push: boolean;
   send_email: boolean;
   scheduled_at?: string | null;
@@ -113,7 +114,6 @@ export interface CreateReminderPayload {
   path_redirect?: string | null;
   remind_at: string;
   recurrence_rule: "none" | "daily" | "weekly" | "monthly" | "yearly";
-  is_global?: boolean;
 }
 
 export interface NotificationPreferencesDto {

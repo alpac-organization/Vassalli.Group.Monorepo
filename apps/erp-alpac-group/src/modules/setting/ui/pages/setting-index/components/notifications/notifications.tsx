@@ -19,20 +19,23 @@ const PREFS_STORAGE_KEY = "alpac_notification_prefs_v1";
 
 interface LocalNotificationPrefs {
   inAppEnabled: boolean;
+  pushEnabled: boolean;
   emailEnabled: boolean;
 }
 
 function readLocalPrefs(): LocalNotificationPrefs {
   try {
     const raw = localStorage.getItem(PREFS_STORAGE_KEY);
-    if (!raw) return { inAppEnabled: true, emailEnabled: true };
+    if (!raw)
+      return { inAppEnabled: true, pushEnabled: true, emailEnabled: true };
     const parsed = JSON.parse(raw) as Partial<LocalNotificationPrefs>;
     return {
       inAppEnabled: parsed.inAppEnabled ?? true,
+      pushEnabled: parsed.pushEnabled ?? true,
       emailEnabled: parsed.emailEnabled ?? true,
     };
   } catch {
-    return { inAppEnabled: true, emailEnabled: true };
+    return { inAppEnabled: true, pushEnabled: true, emailEnabled: true };
   }
 }
 
@@ -50,7 +53,6 @@ export const NotificationsSettings = () => {
   const companyAlias = useUserStore((state) => state.companyAlias);
 
   const {
-    permissionGranted,
     requestPermission,
     isLoading,
     needsInstallOnIOS,
@@ -63,6 +65,7 @@ export const NotificationsSettings = () => {
 
   const [prefs, setPrefs] = useState<LocalNotificationPrefs>(readLocalPrefs);
   const resolvedInApp = preferencesQuery.data?.allow_in_app ?? prefs.inAppEnabled;
+  const resolvedPush = preferencesQuery.data?.allow_push ?? prefs.pushEnabled;
   const resolvedEmail = preferencesQuery.data?.allow_email ?? prefs.emailEnabled;
   const [feedback, setFeedback] = useState<{
     type: "success" | "warning" | "error" | "info";
@@ -119,11 +122,23 @@ export const NotificationsSettings = () => {
     };
   })();
 
+  const syncPermissionStatus = (status: string) => {
+    if (!companyId) return;
+    savePreferences.mutate({
+      module_id: null,
+      allow_in_app: resolvedInApp,
+      allow_push: resolvedPush,
+      allow_email: resolvedEmail,
+      push_permission_status: status,
+    });
+  };
+
   const handleEnableOrSync = async () => {
     setFeedback(null);
     const outcome = await requestPermission();
 
     if (outcome === "granted") {
+      syncPermissionStatus("granted");
       setFeedback({
         type: "success",
         title: "Notificaciones activadas",
@@ -134,6 +149,7 @@ export const NotificationsSettings = () => {
     }
 
     if (outcome === "denied") {
+      syncPermissionStatus("denied");
       setFeedback({
         type: "warning",
         title: "Permiso bloqueado en el navegador",
@@ -143,6 +159,7 @@ export const NotificationsSettings = () => {
       return;
     }
 
+    syncPermissionStatus("default");
     setFeedback({
       type: "info",
       title: "No se activaron las notificaciones",
@@ -191,6 +208,7 @@ export const NotificationsSettings = () => {
   const updatePref = (key: keyof LocalNotificationPrefs, next: boolean) => {
     const updated = {
       inAppEnabled: key === "inAppEnabled" ? next : resolvedInApp,
+      pushEnabled: key === "pushEnabled" ? next : resolvedPush,
       emailEnabled: key === "emailEnabled" ? next : resolvedEmail,
     };
     setPrefs(updated);
@@ -200,15 +218,16 @@ export const NotificationsSettings = () => {
       savePreferences.mutate({
         module_id: null,
         allow_in_app: updated.inAppEnabled,
-        allow_push: permissionGranted === true,
+        allow_push: updated.pushEnabled,
         allow_email: updated.emailEnabled,
         push_permission_status:
-          typeof Notification !== "undefined" ? Notification.permission : "default",
+          typeof Notification !== "undefined" &&
+          typeof Notification.permission === "string"
+            ? Notification.permission
+            : "default",
       });
     }
   };
-
-  const isPushEnabled = permissionGranted === true;
 
   return (
     <section
@@ -351,22 +370,18 @@ export const NotificationsSettings = () => {
             </div>
             <div className="flex min-w-0 flex-col gap-0.5">
               <p className="m-0! text-xs font-medium leading-tight text-slate-900 sm:text-sm dark:text-white">
-                Notificaciones push
+                Notificaciones push del sistema
               </p>
               <p className="m-0! text-[11px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
-                Alertas en tiempo real en este dispositivo cuando hay
-                aprobaciones, rechazos o comunicados.
+                Permite que el sistema envíe alertas push a tus dispositivos
+                vinculados. Requiere el permiso del dispositivo.
               </p>
             </div>
           </div>
 
           <Switch
-            checked={isPushEnabled}
-            disabled={!isSupported || isLoading}
-            onChange={(checked) => {
-              if (checked) void handleEnableOrSync();
-              else void handleDisablePush();
-            }}
+            checked={resolvedPush}
+            onChange={(checked) => updatePref("pushEnabled", checked)}
           />
         </div>
 

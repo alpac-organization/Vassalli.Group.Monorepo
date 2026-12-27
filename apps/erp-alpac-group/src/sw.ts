@@ -71,7 +71,7 @@ onBackgroundMessage(messaging, (payload) => {
   const body = data.body ?? "";
   const image = data.image;
   const icon = data.icon ?? "/web-app-manifest-192x192.png";
-  const url = data.url ?? "/";
+  const url = data.url ?? data.path ?? "/";
 
   const uniqueTag =
     payload.messageId ?? `notif-${Date.now()}-${Math.random().toString(36).slice(2)}`;
