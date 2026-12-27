@@ -1,79 +1,406 @@
-import { Bell, BellRing, Mail } from "lucide-react";
+import { useState } from "react";
+import { Alert, Badges, Button, Switch } from "@alpac/design-system";
+import {
+  Bell,
+  BellOff,
+  BellRing,
+  CheckCircle2,
+  Mail,
+  RefreshCw,
+  ShieldAlert,
+  Smartphone,
+} from "lucide-react";
+import { useNotification } from "@app/shared/hooks/useNotifications";
+import { useNotificationConfig } from "@app/modules/dashboard/ui/hooks/useNotificationConfig";
+import { useUserStore } from "@app/shared/stores/useUserStore";
 
-interface DisabledNotificationChannel {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
+const PREFS_STORAGE_KEY = "alpac_notification_prefs_v1";
+
+interface LocalNotificationPrefs {
+  inAppEnabled: boolean;
+  emailEnabled: boolean;
 }
 
-const NOTIFICATION_CHANNELS: DisabledNotificationChannel[] = [
-  {
-    icon: <BellRing className="h-3.5 w-3.5 sm:h-[17px] sm:w-[17px]" />,
-    title: "Permitir notificaciones",
-    description: "Habilita o deshabilita el permiso general de notificaciones en este dispositivo.",
-  },
-  {
-    icon: <Bell className="h-3.5 w-3.5 sm:h-[17px] sm:w-[17px]" />,
-    title: "Notificaciones Push",
-    description: "Permitir recibir alertas en tiempo real en este dispositivo.",
-  },
-  {
-    icon: <Mail className="h-3.5 w-3.5 sm:h-[17px] sm:w-[17px]" />,
-    title: "Correo electrónico",
-    description: "Permitir el envío de notificaciones a tu correo corporativo.",
-  },
-];
+function readLocalPrefs(): LocalNotificationPrefs {
+  try {
+    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+    if (!raw) return { inAppEnabled: true, emailEnabled: true };
+    const parsed = JSON.parse(raw) as Partial<LocalNotificationPrefs>;
+    return {
+      inAppEnabled: parsed.inAppEnabled ?? true,
+      emailEnabled: parsed.emailEnabled ?? true,
+    };
+  } catch {
+    return { inAppEnabled: true, emailEnabled: true };
+  }
+}
+
+function saveLocalPrefs(prefs: LocalNotificationPrefs) {
+  try {
+    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify(prefs));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export const NotificationsSettings = () => {
+  const companyId = useUserStore((state) => state.companyId);
+  const companyName = useUserStore((state) => state.companyName);
+  const companyAlias = useUserStore((state) => state.companyAlias);
+
+  const {
+    permissionGranted,
+    requestPermission,
+    isLoading,
+    needsInstallOnIOS,
+    isIOS,
+    fcmToken,
+  } = useNotification();
+  const { UnlinkPushToken } = useNotificationConfig();
+
+  const [prefs, setPrefs] = useState<LocalNotificationPrefs>(readLocalPrefs);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "warning" | "error" | "info";
+    title: string;
+    message: string;
+  } | null>(null);
+  const [isUnlinking, setIsUnlinking] = useState(false);
+
+  const isSupported =
+    typeof window !== "undefined" && typeof Notification !== "undefined";
+  const browserPermission: NotificationPermission | "unsupported" = isSupported
+    ? Notification.permission
+    : "unsupported";
+
+  const statusMeta = (() => {
+    if (!isSupported) {
+      return {
+        label: "No compatible",
+        color: "bg-slate-500/15 text-slate-400 border border-slate-500/30",
+        description:
+          "Este navegador no admite notificaciones push del sistema.",
+      };
+    }
+    if (needsInstallOnIOS) {
+      return {
+        label: "Requiere instalar PWA",
+        color: "bg-amber-500/15 text-amber-400 border border-amber-500/30",
+        description:
+          "En iOS debes instalar la app en tu pantalla de inicio para recibir notificaciones push.",
+      };
+    }
+    if (browserPermission === "granted") {
+      return {
+        label: "Activas",
+        color:
+          "bg-emerald-500/15 text-emerald-400 border border-emerald-500/30",
+        description:
+          "Tu navegador permite notificaciones y este dispositivo puede recibir alertas push.",
+      };
+    }
+    if (browserPermission === "denied") {
+      return {
+        label: "Bloqueadas",
+        color: "bg-red-500/15 text-red-400 border border-red-500/30",
+        description:
+          "El navegador bloqueó el permiso. Debes habilitarlo manualmente en la configuración del sitio.",
+      };
+    }
+    return {
+      label: "Pendiente",
+      color: "bg-blue-500/15 text-blue-400 border border-blue-500/30",
+      description:
+        "Activa el permiso para recibir aprobaciones, rechazos y recordatorios al instante.",
+    };
+  })();
+
+  const handleEnableOrSync = async () => {
+    setFeedback(null);
+    const outcome = await requestPermission();
+
+    if (outcome === "granted") {
+      setFeedback({
+        type: "success",
+        title: "Notificaciones activadas",
+        message:
+          "Este dispositivo quedó registrado para recibir alertas push en la empresa actual.",
+      });
+      return;
+    }
+
+    if (outcome === "denied") {
+      setFeedback({
+        type: "warning",
+        title: "Permiso bloqueado en el navegador",
+        message:
+          "Haz clic en el ícono de candado/ajustes junto a la barra de direcciones, permite Notificaciones y recarga la página.",
+      });
+      return;
+    }
+
+    setFeedback({
+      type: "info",
+      title: "No se activaron las notificaciones",
+      message: isIOS
+        ? "En iPhone/iPad abre la app desde el ícono instalado en tu pantalla de inicio e inténtalo de nuevo."
+        : "El navegador descartó la solicitud de permiso. Vuelve a intentarlo cuando estés listo.",
+    });
+  };
+
+  const handleDisablePush = async () => {
+    setFeedback(null);
+    if (!companyId || !fcmToken) {
+      setFeedback({
+        type: "info",
+        title: "Sin token activo en esta sesión",
+        message:
+          "Si deseas bloquear por completo las notificaciones push, desactívalas desde los permisos del navegador.",
+      });
+      return;
+    }
+
+    try {
+      setIsUnlinking(true);
+      await UnlinkPushToken.mutateAsync({
+        company_id: companyId,
+        token: fcmToken,
+      });
+      setFeedback({
+        type: "success",
+        title: "Dispositivo desvinculado",
+        message:
+          "Ya no recibirás notificaciones push de esta empresa en este dispositivo.",
+      });
+    } catch {
+      setFeedback({
+        type: "error",
+        title: "No se pudo desvincular",
+        message:
+          "Intenta de nuevo en unos momentos o revisa tu conexión.",
+      });
+    } finally {
+      setIsUnlinking(false);
+    }
+  };
+
+  const updatePref = (key: keyof LocalNotificationPrefs, next: boolean) => {
+    setPrefs((prev) => {
+      const updated = { ...prev, [key]: next };
+      saveLocalPrefs(updated);
+      return updated;
+    });
+  };
+
+  const isPushEnabled = permissionGranted === true;
+
   return (
-    <section id="notificaciones" className="scroll-mt-8 flex flex-col gap-2.5 sm:gap-4">
-      <div className="flex items-center justify-between gap-2.5">
+    <section
+      id="notificaciones"
+      className="scroll-mt-8 flex flex-col gap-3 sm:gap-4"
+    >
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 className="m-0 text-xs font-semibold tracking-tight text-slate-900 sm:text-base dark:text-white">
+          <h2 className="m-0 text-sm font-semibold tracking-tight text-slate-900 sm:text-base dark:text-white">
             Notificaciones
           </h2>
-          <p className="m-0 mt-0.5 text-[10px] text-slate-500 sm:text-xs dark:text-slate-400">
-            Permisos y recepción de notificaciones en este dispositivo.
+          <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+            Administra los permisos de alerta para{" "}
+            <span className="font-medium text-slate-700 dark:text-slate-200">
+              {companyName || companyAlias || "tu empresa actual"}
+            </span>
+            .
           </p>
         </div>
 
-        <span className="shrink-0 rounded-full border border-slate-200/80 px-2 py-0.5 text-[10px] font-medium text-slate-500 sm:px-2.5 sm:text-[11px] dark:border-white/10 dark:text-slate-400">
-          Deshabilitado
-        </span>
+        <div className="self-start sm:self-auto">
+          <Badges label={statusMeta.label} color={statusMeta.color} />
+        </div>
       </div>
 
-      <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white/80 px-3 py-0.5 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:px-6 sm:py-1 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
-        {NOTIFICATION_CHANNELS.map((item) => (
-          <div
-            key={item.title}
-            className="flex items-center justify-between gap-2.5 py-2.5 sm:gap-5 sm:py-4"
-          >
-            <div className="flex min-w-0 items-center gap-2.5 opacity-75 sm:gap-3.5">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-500 sm:h-9 sm:w-9 sm:rounded-xl dark:bg-white/[0.06] dark:text-slate-400">
-                {item.icon}
-              </div>
-              <div className="min-w-0">
-                <p className="m-0 text-xs font-medium leading-snug text-slate-900 sm:text-sm dark:text-white">
-                  {item.title}
-                </p>
-                <p className="m-0 mt-0.5 text-[10px] leading-snug text-slate-500 sm:text-xs dark:text-slate-400">
-                  {item.description}
-                </p>
-              </div>
-            </div>
+      {feedback && (
+        <Alert
+          type={feedback.type}
+          title={feedback.title}
+          message={feedback.message}
+        />
+      )}
 
-            <button
-              type="button"
-              role="switch"
-              aria-checked={false}
-              disabled
-              className="relative inline-flex h-5 w-9 shrink-0 cursor-not-allowed items-center rounded-full bg-slate-200/90 opacity-65 sm:h-6 sm:w-11 dark:bg-white/10"
+      {/* Card principal de estado de permisos del dispositivo */}
+      <div className="rounded-xl border border-slate-200/80 bg-white/80 p-4 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:p-5 dark:border-white/10 dark:bg-white/[0.03]">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <div
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                browserPermission === "granted"
+                  ? "bg-emerald-500/15 text-emerald-500 dark:text-emerald-400"
+                  : browserPermission === "denied"
+                    ? "bg-red-500/15 text-red-500 dark:text-red-400"
+                    : "bg-alpac-primary-500/15 text-alpac-primary-600 dark:text-alpac-primary-400"
+              }`}
             >
-              <span className="inline-block h-3.5 w-3.5 translate-x-0.5 transform rounded-full bg-white shadow-xs sm:h-4.5 sm:w-4.5 sm:translate-x-1 dark:bg-slate-400" />
-            </button>
+              {browserPermission === "granted" ? (
+                <CheckCircle2 className="h-5 w-5" />
+              ) : browserPermission === "denied" ? (
+                <BellOff className="h-5 w-5" />
+              ) : (
+                <BellRing className="h-5 w-5" />
+              )}
+            </div>
+            <div className="min-w-0">
+              <p className="m-0 text-sm font-semibold text-slate-900 dark:text-white">
+                {browserPermission === "granted"
+                  ? "Notificaciones habilitadas en este dispositivo"
+                  : browserPermission === "denied"
+                    ? "Notificaciones bloqueadas por el navegador"
+                    : "Activa las notificaciones push"}
+              </p>
+              <p className="m-0 mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                {statusMeta.description}
+              </p>
+            </div>
           </div>
-        ))}
+
+          <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
+            {browserPermission === "granted" ? (
+              <>
+                <Button
+                  type="button"
+                  size="giant"
+                  label={isLoading ? "Sincronizando..." : "Resincronizar"}
+                  icon={<RefreshCw size={15} />}
+                  disabled={isLoading}
+                  onClick={() => void handleEnableOrSync()}
+                  className="w-full! sm:w-auto! px-4! text-[13px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-200! border! border-slate-300! dark:border-slate-600!"
+                />
+                <Button
+                  type="button"
+                  size="giant"
+                  label={isUnlinking ? "Desvinculando..." : "Desvincular"}
+                  disabled={isUnlinking || !fcmToken}
+                  onClick={() => void handleDisablePush()}
+                  className="w-full! sm:w-auto! px-4! text-[13px]! rounded-md! bg-red-500/15! text-red-500! dark:text-red-400! border! border-red-500/30!"
+                />
+              </>
+            ) : (
+              <Button
+                type="button"
+                size="giant"
+                label={
+                  isLoading
+                    ? "Solicitando..."
+                    : browserPermission === "denied"
+                      ? "Reintentar verificación"
+                      : "Permitir notificaciones"
+                }
+                icon={<BellRing size={15} />}
+                disabled={!isSupported || isLoading}
+                onClick={() => void handleEnableOrSync()}
+                className="w-full! sm:w-auto! px-4! text-[13px]! rounded-md! text-white! bg-alpac-primary-500! dark:bg-alpac-primary-700!"
+              />
+            )}
+          </div>
+        </div>
+
+        {browserPermission === "denied" && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-800 dark:text-amber-200">
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              Para volver a activarlas: haz clic en el ícono de configuración
+              del sitio junto a la URL, cambia{" "}
+              <strong>Notificaciones</strong> a <strong>Permitir</strong> y
+              recarga la aplicación.
+            </span>
+          </div>
+        )}
+
+        {needsInstallOnIOS && (
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-800 dark:text-blue-200">
+            <Smartphone className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              En Safari (iPhone/iPad), pulsa <strong>Compartir</strong> y elige{" "}
+              <strong>Agregar a pantalla de inicio</strong>. Luego abre ALPAC
+              desde ese ícono y activa las notificaciones aquí.
+            </span>
+          </div>
+        )}
       </div>
+
+      {/* Canales de recepción */}
+      <div className="divide-y divide-slate-200/75 rounded-xl border border-slate-200/80 bg-white/80 px-4 py-1 shadow-2xs backdrop-blur-xs sm:rounded-2xl sm:px-6 dark:divide-white/10 dark:border-white/10 dark:bg-white/[0.03]">
+        <div className="flex items-center justify-between gap-3 py-3.5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-500/10 text-blue-500 dark:text-blue-400">
+              <Bell className="h-[17px] w-[17px]" />
+            </div>
+            <div className="min-w-0">
+              <p className="m-0 text-xs font-medium text-slate-900 sm:text-sm dark:text-white">
+                Notificaciones Push (AWS SNS)
+              </p>
+              <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+                Alertas en tiempo real en este dispositivo cuando hay
+                aprobaciones, rechazos o comunicados.
+              </p>
+            </div>
+          </div>
+
+          <Switch
+            checked={isPushEnabled}
+            disabled={!isSupported || isLoading}
+            onChange={(checked) => {
+              if (checked) void handleEnableOrSync();
+              else void handleDisablePush();
+            }}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 py-3.5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-500 dark:text-indigo-400">
+              <BellRing className="h-[17px] w-[17px]" />
+            </div>
+            <div className="min-w-0">
+              <p className="m-0 text-xs font-medium text-slate-900 sm:text-sm dark:text-white">
+                Alertas dentro del sistema (In-App)
+              </p>
+              <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+                Muestra el contador y bandeja en vivo en la campana superior.
+              </p>
+            </div>
+          </div>
+
+          <Switch
+            checked={prefs.inAppEnabled}
+            onChange={(checked) => updatePref("inAppEnabled", checked)}
+          />
+        </div>
+
+        <div className="flex items-center justify-between gap-3 py-3.5 sm:py-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-500 dark:text-amber-400">
+              <Mail className="h-[17px] w-[17px]" />
+            </div>
+            <div className="min-w-0">
+              <p className="m-0 text-xs font-medium text-slate-900 sm:text-sm dark:text-white">
+                Correo electrónico
+              </p>
+              <p className="m-0 mt-0.5 text-[11px] text-slate-500 sm:text-xs dark:text-slate-400">
+                Recibe resúmenes y eventos importantes en tu correo corporativo.
+              </p>
+            </div>
+          </div>
+
+          <Switch
+            checked={prefs.emailEnabled}
+            onChange={(checked) => updatePref("emailEnabled", checked)}
+          />
+        </div>
+      </div>
+
+      {fcmToken && (
+        <p className="m-0 px-1 text-[10px] font-mono text-slate-400 dark:text-slate-500">
+          Token registrado: {fcmToken.slice(0, 18)}...{fcmToken.slice(-8)}
+        </p>
+      )}
     </section>
   );
 };
