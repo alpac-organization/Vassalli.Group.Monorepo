@@ -10,6 +10,8 @@ import {
 } from "@app/modules/dashboard/ui/hooks/useInAppNotifications";
 import { useNotificationSidebarStore } from "@app/shared/stores/useNotificationSidebarStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { useNotification } from "@app/shared/hooks/useNotifications";
+import { NotificationPermissionBanner } from "@app/shared/components/notification/notification-banner/notification-banner";
 
 interface TopNavbarProps {
   isOpen: boolean;
@@ -27,6 +29,7 @@ export const TopNavbar = ({
   const [companyModalOpen, setCompanyModalOpen] = useState(false);
 
   const { openNotifications } = useNotificationSidebarStore();
+  const { permissionGranted, requestPermission, isLoading } = useNotification();
   const { myProfileQuery } = useMyProfile();
   const {
     fullName,
@@ -122,6 +125,12 @@ export const TopNavbar = ({
       <CompanySwitcherModal
         isOpen={companyModalOpen}
         onClose={() => setCompanyModalOpen(false)}
+      />
+
+      <NotificationPermissionBanner
+        permissionGranted={permissionGranted}
+        requestPermission={requestPermission}
+        isLoading={isLoading}
       />
     </>
   );

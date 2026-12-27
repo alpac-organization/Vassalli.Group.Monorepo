@@ -6,6 +6,9 @@ import { useUserStore } from "@app/shared/stores/useUserStore";
 import { Modal } from "@alpac/design-system";
 import { CookieStorageAdapter } from "@app/core/adapters/cookie-storage-adapter";
 import { useAuth } from "@app/modules/auth/ui/hooks/useAuth";
+import { useNotificationConfig } from "@app/modules/dashboard/ui/hooks/useNotificationConfig";
+import { getFirebaseCloudMessagingToken } from "@app/shared/hooks/useNotifications";
+import { getMessagingInstance } from "@app/firebase-config";
 import { useNavigate } from "react-router-dom";
 
 import Sidebarlayout from "@app/shared/layouts/dashboard-layout/components/Sidebar/Sidebar-layout";
@@ -51,6 +54,7 @@ export const DashboardLayout = () => {
    const [isLogout, setLogout] = useState(false);
    const { isOpenSidebar, setIsOpenSidebar } = useSessionStorageSidebar();
    const { startProcessToCloseSession } = useAuth();
+   const { UnlinkPushToken } = useNotificationConfig();
    const location = useLocation();
    const navigate = useNavigate();
    const mainContentRef = useRef<HTMLElement | null>(null);
@@ -73,6 +77,28 @@ export const DashboardLayout = () => {
 
          const companyId = useUserStore.getState().companyId ?? "";
          const refreshToken = CookieStorageAdapter.getRefreshToken() ?? "";
+
+         // Cierre de sesión intencional: revocar únicamente el token push de este dispositivo/plataforma
+         if (
+            companyId &&
+            typeof Notification !== "undefined" &&
+            Notification.permission === "granted"
+         ) {
+            try {
+               const messaging = await getMessagingInstance();
+               const fcmToken = messaging
+                  ? ((await getFirebaseCloudMessagingToken(messaging)) ?? "")
+                  : "";
+               if (fcmToken) {
+                  await UnlinkPushToken.mutateAsync({
+                     company_id: companyId,
+                     token: fcmToken,
+                  });
+               }
+            } catch {
+               // No bloquear el cierre de sesión si falla la desvinculación push
+            }
+         }
 
          await startProcessToCloseSession.mutateAsync({
             company_id: companyId,

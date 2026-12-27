@@ -81,6 +81,7 @@ export const useNotification = (options?: { autoSync?: boolean }): UseNotificati
    const { RegisterPushToken } = useNotificationConfig();
    const queryClient = useQueryClient();
    const companyId = useUserStore((state) => state.companyId);
+   const companyAlias = useUserStore((state) => state.companyAlias);
 
    const [isIOS] = useState(isIOSDevice);
    const [isLoading, setIsLoading] = useState(false);
@@ -223,7 +224,14 @@ export const useNotification = (options?: { autoSync?: boolean }): UseNotificati
                const title = payload.notification?.title ?? data.title ?? "ALPAC";
                const body = payload.notification?.body ?? data.body ?? "";
                const icon = data.icon?.trim() || "/web-app-manifest-192x192.png";
-               const url = data.url ?? data.path ?? "/";
+               const rawUrl = data.url ?? data.path ?? "/";
+               const cleanPath = rawUrl.startsWith("/") ? rawUrl : `/${rawUrl}`;
+               const url =
+                  companyAlias &&
+                  cleanPath !== "/" &&
+                  !cleanPath.startsWith(`/${companyAlias}`)
+                     ? `/${companyAlias}${cleanPath}`
+                     : cleanPath;
                const dedupKey = data.notification_id ?? payload.messageId ?? `${title}::${body}`;
 
                if (isDuplicateForegroundPush(dedupKey)) {

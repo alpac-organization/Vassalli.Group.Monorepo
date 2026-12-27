@@ -32,23 +32,31 @@ export const getDeviceInstallationId = (): string => {
    }
 };
 
+export const isInstalledApp = (): boolean => {
+   if (typeof window === "undefined") return false;
+   const nav = window.navigator as Navigator & { standalone?: boolean };
+   return Boolean(
+      window.matchMedia?.("(display-mode: standalone)").matches ||
+      window.matchMedia?.("(display-mode: window-controls-overlay)").matches ||
+      window.matchMedia?.("(display-mode: minimal-ui)").matches ||
+      window.matchMedia?.("(display-mode: fullscreen)").matches ||
+      nav.standalone === true,
+   );
+};
+
 export const getDevicePlatform = (): DevicePlatform => {
    if (typeof navigator === "undefined" || typeof window === "undefined") return "web";
    const ua = navigator.userAgent;
-   const nav = window.navigator as Navigator & { standalone?: boolean };
-   const isStandalone =
-      window.matchMedia?.("(display-mode: standalone)").matches ||
-      window.matchMedia?.("(display-mode: fullscreen)").matches ||
-      nav.standalone === true;
+   const standalone = isInstalledApp();
 
    const isIOS = /iPad|iPhone|iPod/.test(ua) && !("MSStream" in window);
    const isAndroid = /Android/i.test(ua);
    const isMobile = isIOS || isAndroid || /Mobi/i.test(ua);
 
    if (isIOS) return "ios";
-   if (isAndroid) return isStandalone ? "pwa_mobile" : "android";
-   if (isMobile) return isStandalone ? "pwa_mobile" : "web";
-   return isStandalone ? "pwa_desktop" : "web";
+   if (isAndroid) return standalone ? "pwa_mobile" : "android";
+   if (isMobile) return standalone ? "pwa_mobile" : "web";
+   return standalone ? "pwa_desktop" : "web";
 };
 
 export const getDeviceName = () => {
