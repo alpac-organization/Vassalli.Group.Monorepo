@@ -76,32 +76,32 @@ export const Notification = ({
           onClick?.();
         }
       }}
-      className={`group relative flex w-full cursor-pointer items-start gap-3.5 px-5 py-3.5 text-left transition-colors duration-150 outline-none focus-visible:bg-slate-100/80 dark:focus-visible:bg-white/[0.04] ${
+      className={`group relative flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition-colors duration-150 outline-none focus-visible:bg-slate-100/80 sm:gap-3.5 sm:px-5 sm:py-3.5 dark:focus-visible:bg-white/[0.04] ${
         wasRead
           ? "bg-transparent hover:bg-slate-50 dark:hover:bg-white/[0.03]"
           : "bg-blue-500/[0.04] hover:bg-blue-500/[0.07] dark:bg-white/[0.03] dark:hover:bg-white/[0.055]"
       }`}
     >
       <div
-        className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${iconClass}`}
+        className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full sm:h-8 sm:w-8 ${iconClass}`}
       >
-        <CategoryIcon size={15} strokeWidth={2} />
+        <CategoryIcon size={14} strokeWidth={1.85} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center justify-between gap-2">
           <p
-            className={`m-0! truncate text-[13px] leading-snug ${
+            className={`m-0! truncate text-[12.5px] leading-snug sm:text-[13px] ${
               wasRead
-                ? "font-medium text-slate-700 dark:text-slate-300"
-                : "font-semibold text-slate-900 dark:text-white"
+                ? "font-normal text-slate-700 sm:font-medium dark:text-slate-300"
+                : "font-medium text-slate-900 sm:font-semibold dark:text-white"
             }`}
           >
             {title}
           </p>
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="whitespace-nowrap text-[11px] text-slate-400 dark:text-slate-500">
+            <span className="whitespace-nowrap text-[10.5px] font-normal text-slate-400 sm:text-[11px] dark:text-slate-500">
               {time}
             </span>
             {!wasRead && (
@@ -114,7 +114,7 @@ export const Notification = ({
         </div>
 
         <p
-          className={`m-0! line-clamp-2 break-words text-[12px] leading-relaxed ${
+          className={`m-0! line-clamp-2 break-words text-[11.5px] font-normal leading-relaxed sm:text-[12px] ${
             wasRead
               ? "text-slate-500 dark:text-slate-400/80"
               : "text-slate-600 dark:text-slate-300/90"
