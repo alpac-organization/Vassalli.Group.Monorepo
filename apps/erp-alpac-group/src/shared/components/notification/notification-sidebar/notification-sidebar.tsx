@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Drawer } from "@alpac/design-system";
-import { Bell, CheckCheck, Loader2, Settings } from "lucide-react";
+import { Bell, CheckCheck, Loader2 } from "lucide-react";
 import { useNotificationSidebarStore } from "@app/shared/stores/useNotificationSidebarStore";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { Notification } from "@app/shared/components/notification/notification/notification";
@@ -84,7 +84,6 @@ export const NotificationSidebar = () => {
 
   const {
     notifications,
-    total,
     unreadCount,
     hasNextPage,
     isFetchingNextPage,
@@ -157,19 +156,14 @@ export const NotificationSidebar = () => {
     }
   };
 
-  const handleOpenSettings = () => {
-    closeNotifications();
-    const target = companyAlias ? `/${companyAlias}/setting` : "/setting";
-    navigate(target);
-  };
-
   return (
     <Drawer
       isOpen={isOpen}
       onClose={closeNotifications}
       title="Notificaciones"
-      size="md"
+      size="lg"
       position="right"
+      panelClassName="sm:max-w-[460px] lg:max-w-[500px]"
       bodyRef={scrollBodyRef}
       bodyClassName="p-0"
       headerActions={
@@ -224,21 +218,6 @@ export const NotificationSidebar = () => {
           </button>
         </div>
       }
-      footer={
-        <div className="flex items-center justify-between gap-2">
-          <span className="text-[11px] text-slate-400 dark:text-slate-500">
-            {total > 0 ? `${notifications.length} de ${total}` : "Sin alertas"}
-          </span>
-          <button
-            type="button"
-            onClick={handleOpenSettings}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-[11.5px] font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white"
-          >
-            <Settings size={13} />
-            <span>Configurar alertas</span>
-          </button>
-        </div>
-      }
     >
       {isLoading ? (
         <div className="divide-y divide-slate-100 dark:divide-white/[0.06]">
@@ -286,15 +265,24 @@ export const NotificationSidebar = () => {
             />
           ))}
 
-          {/* Sentinel de Infinite Scroll (carga de 5 en 5 desde el backend) */}
-          <div ref={sentinelRef} className="px-5 py-3">
+          {/* Sentinel de Infinite Scroll + botón explícito "Ver más" */}
+          <div ref={sentinelRef} className="px-4 py-3 sm:px-5">
             {isFetchingNextPage ? (
               <div className="flex items-center justify-center gap-2 py-1 text-xs text-slate-400 dark:text-slate-500">
                 <Loader2 size={13} className="animate-spin" />
                 <span>Cargando anteriores...</span>
               </div>
-            ) : !hasNextPage &&
-              notifications.length > DEFAULT_NOTIFICATIONS_PAGE_SIZE ? (
+            ) : hasNextPage ? (
+              <div className="flex justify-center py-0.5">
+                <button
+                  type="button"
+                  onClick={() => void fetchNextPage()}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200/90 bg-slate-50/80 px-4 py-1.5 text-xs font-normal text-slate-600 transition-colors hover:border-blue-400 hover:bg-blue-50/60 hover:text-blue-600 sm:font-medium dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:border-blue-500/50 dark:hover:bg-blue-500/10 dark:hover:text-blue-400"
+                >
+                  <span>Ver más</span>
+                </button>
+              </div>
+            ) : notifications.length > DEFAULT_NOTIFICATIONS_PAGE_SIZE ? (
               <p className="m-0! py-1 text-center text-[11px] text-slate-400 dark:text-slate-500">
                 Fin del historial
               </p>
