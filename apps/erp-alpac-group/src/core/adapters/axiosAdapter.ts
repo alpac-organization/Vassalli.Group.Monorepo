@@ -210,7 +210,13 @@ class AxiosHttpAdapter implements IHttpHandler {
               throw new Error("No se pudo renovar la sesión");
             }
           } catch (refreshTokenError) {
-            this.logout();
+            const refreshErr = refreshTokenError as Partial<ApiErrorResponse> | undefined;
+            const refreshStatus = refreshErr?.status;
+            // Solo cerramos sesión si el servidor rechazó el refresh (401/403).
+            // Evita cerrar sesión por micro-cortes de red al refrescar en móvil.
+            if (refreshStatus === 401 || refreshStatus === 403) {
+              this.logout();
+            }
 
             // Rechazo la promesa para que el codigo que llama al servicio pueda manejar el error
             return Promise.reject(refreshTokenError);
