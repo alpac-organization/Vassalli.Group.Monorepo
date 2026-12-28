@@ -64,7 +64,7 @@ function MerchandiseCard({
   onToggle: () => void;
 }) {
   const statusBadge = getAssignmentStatusBadgeProps(item.status);
-  const curve = "absolute top-[calc(100%+1px)] hidden size-3";
+  const curve = "pointer-events-none absolute top-full hidden size-3";
 
   return (
     <div className={`relative flex h-full ${isOpen ? "z-10" : ""}`}>
@@ -72,10 +72,10 @@ function MerchandiseCard({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className={`flex min-h-[4.5rem] h-full w-full items-center justify-between gap-2 border p-3 text-left transition-colors ${
+        className={`flex min-h-[4.5rem] h-full w-full items-center justify-between gap-2 border-0 p-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/60 ${
           isOpen
-            ? "rounded-t-xl border-(--tab-border) border-b-transparent bg-(--tab-bg)"
-            : "rounded-xl border-slate-200 bg-slate-50/70 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:bg-slate-800"
+            ? "rounded-t-xl bg-(--tab-bg)"
+            : "rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800"
         }`}
       >
         <div className="flex min-w-0 flex-col">
@@ -103,14 +103,14 @@ function MerchandiseCard({
       </button>
       {isOpen && (
         <>
-          <i className="absolute inset-x-0 top-full h-[13px] border-x border-(--tab-border) bg-(--tab-bg)" />
+          <i className="absolute inset-x-0 top-full h-[13px] bg-(--tab-bg)" />
           <i
-            className={`${curve} -left-[11px] bg-[radial-gradient(circle_at_0_0,transparent_10.5px,var(--tab-border)_11px_12px,var(--tab-bg)_12px)] ${
+            className={`${curve} right-full bg-[radial-gradient(circle_at_0_0,transparent_11.5px,var(--tab-bg)_12px)] ${
               index % 2 === 0 ? "sm:hidden" : "sm:block"
             } ${index % 3 === 0 ? "lg:hidden" : "lg:block"}`}
           />
           <i
-            className={`${curve} -right-[11px] bg-[radial-gradient(circle_at_100%_0,transparent_10.5px,var(--tab-border)_11px_12px,var(--tab-bg)_12px)] ${
+            className={`${curve} left-full bg-[radial-gradient(circle_at_100%_0,transparent_11.5px,var(--tab-bg)_12px)] ${
               index % 2 === 1 ? "sm:hidden" : "sm:block"
             } ${index % 3 === 2 ? "lg:hidden" : "lg:block"}`}
           />
@@ -118,6 +118,14 @@ function MerchandiseCard({
       )}
     </div>
   );
+}
+
+function panelClass(index: number) {
+  return `col-span-full rounded-xl rounded-t-none bg-(--tab-bg) p-3 ${
+    index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
+  } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
+    index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
+  } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`;
 }
 
 function MerchandiseDetailPanel({
@@ -290,11 +298,7 @@ function MerchandiseDetailPanel({
   if (isEditing) {
     return (
       <div
-        className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
-          index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
-        } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
-          index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
-        } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
+        className={panelClass(index)}
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Dropdown
@@ -616,11 +620,7 @@ function MerchandiseDetailPanel({
 
   return (
     <div
-      className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
-        index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
-      } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
-        index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
-      } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
+      className={panelClass(index)}
     >
       <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
 
@@ -981,7 +981,7 @@ export function AssignmentDetailModal({
                           : "pr-1"
                       }
                     >
-                      <div className="grid grid-flow-row-dense grid-cols-1 gap-3 [--tab-bg:#f8fafc] [--tab-border:#cbd5e1] sm:grid-cols-2 lg:grid-cols-3 dark:[--tab-bg:#1e293b] dark:[--tab-border:#475569]">
+                      <div className="grid grid-flow-row-dense grid-cols-1 gap-3 [--tab-bg:#f1f5f9] sm:grid-cols-2 lg:grid-cols-3 dark:[--tab-bg:#2a364b]">
                         {detail.merchandises.map((item, index) => {
                           const id = item.assignment_merchandise_id;
                           const isOpen = openMerchandiseId === id;
@@ -999,11 +999,7 @@ export function AssignmentDetailModal({
                                 editingMerchandiseId ===
                                 item.assignment_merchandise_id ? (
                                   <div
-                                    className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
-                                      index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
-                                    } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
-                                      index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
-                                    } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
+                                    className={panelClass(index)}
                                   >
                                     <MerchandiseEditForm
                                       item={item}
