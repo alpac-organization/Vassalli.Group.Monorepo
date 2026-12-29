@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { FormLayout } from "@app/shared/layouts";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { useCompanies } from "@app/modules/auth/ui/hooks/useCompanies";
@@ -14,6 +14,12 @@ import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { setDocumentFavicon } from "@app/shared/utils/set-document-favicon";
 import defaultColorLogo from "@app/assets/logos/color/vasalli-neutral-logo.png";
 import defaultNeutralLogo from "@app/assets/logos/blanco/vasalli-logo.png";
+import { Pause, Play } from "lucide-react";
+import {
+  NewYearFireworksOverlay,
+  type NewYearFireworksOverlayHandle,
+} from "@app/shared/components/new-year-fireworks-overlay/new-year-fireworks-overlay";
+import { useNewYearDecorationActive } from "@app/shared/utils/new-year-season.utils";
 
 const DEFAULT_LOGIN_BRANDING = "Grupo Vassalli";
 
@@ -50,6 +56,18 @@ export const LoginPage = function () {
   const [errorTitle, setErrorTitle] = useState("Error");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isUserBlockedError, setIsUserBlockedError] = useState(false);
+  const [isDecorationPaused, setIsDecorationPaused] = useState(false);
+  const isNewYearActive = useNewYearDecorationActive();
+  const fireworksRef = useRef<NewYearFireworksOverlayHandle>(null);
+
+  const handleBackgroundClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!isNewYearActive || isDecorationPaused) return;
+
+    const target = event.target as HTMLElement | null;
+    if (target?.closest("[data-login-card], button, input, a")) return;
+
+    fireworksRef.current?.burstConfetti(event.clientX, event.clientY);
+  };
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -231,16 +249,25 @@ export const LoginPage = function () {
   return (
     <Fragment>
       <div
+        onClick={handleBackgroundClick}
         className="relative flex h-dvh w-full items-stretch justify-center overflow-hidden bg-cover bg-center md:items-center"
         style={{ backgroundImage: `url(${fondoLogin})` }}
       >
-        <div className="absolute inset-0 z-0 bg-slate-950/35 backdrop-brightness-[0.62] backdrop-blur-[1.5px]"></div>
+        <div className="pointer-events-none absolute inset-0 z-0 bg-slate-950/35 backdrop-brightness-[0.62] backdrop-blur-[1.5px]"></div>
+
+        {isNewYearActive && (
+          <NewYearFireworksOverlay
+            ref={fireworksRef}
+            isPaused={isDecorationPaused}
+          />
+        )}
 
         <div className="relative z-10 flex h-full w-full items-stretch justify-center md:items-center">
           <FormLayout
             title="Bienvenido"
             imageUrl={companyLogos.color}
             copyrightEntityName={brandingName}
+            newYearDecorationPaused={isDecorationPaused}
           >
             <form
               onSubmit={handleSubmit(handleLogin)}
@@ -325,6 +352,26 @@ export const LoginPage = function () {
             </form>
           </FormLayout>
         </div>
+
+        {isNewYearActive && (
+          <button
+            type="button"
+            onClick={() => setIsDecorationPaused((prev) => !prev)}
+            aria-label={
+              isDecorationPaused
+                ? "Reanudar decoración de Año Nuevo"
+                : "Pausar decoración de Año Nuevo"
+            }
+            className="absolute top-3 right-3 z-30 inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-amber-200/50 bg-slate-900/75 px-3 py-1.5 text-xs font-medium text-amber-100 shadow-sm backdrop-blur-md transition-colors duration-200 hover:bg-slate-900/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:top-4 sm:right-4"
+          >
+            {isDecorationPaused ? (
+              <Play aria-hidden="true" className="h-3.5 w-3.5" />
+            ) : (
+              <Pause aria-hidden="true" className="h-3.5 w-3.5" />
+            )}
+            <span>{isDecorationPaused ? "Reanudar" : "Pausar"}</span>
+          </button>
+        )}
       </div>
     </Fragment>
   );
