@@ -1,4 +1,11 @@
-import { Fragment, useCallback, useMemo, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Badges, Button, Dropdown, InputText, Modal, Textarea } from "@alpac/design-system";
 import { warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
@@ -24,6 +31,7 @@ import { useOperationalOrders } from "@app/modules/warehouse/ui/hooks/warehouse-
 import type {
   AssignmentMerchandiseDetailsDto,
   AssignmentOperationalDetailsDto,
+  ReceptionAssignmentShortcutDto,
 } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details";
 import { parseOperationalOrderAdditionalData } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-operational-order-detail-response";
 import { GeneralInformationSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/general-information-section";
@@ -38,6 +46,7 @@ import {
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
 import { EquipmentCascadeSelect } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/equipment-cascade-select";
 import { MerchandiseEditForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
+import { ReceptionAssignmentsSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/reception-assignments-section";
 import type { MerchandiseChanges, ApplyConfigRequest } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
 
 interface AssignmentDetailModalProps {
@@ -47,6 +56,10 @@ interface AssignmentDetailModalProps {
   assignmentId: string | null;
   onSendToUnloading?: (assignment: AssignmentOperationalDetailsDto) => void;
   isSendingToUnloading?: boolean;
+  onNavigateToAssignment?: (
+    operationalOrderId: string,
+    assignmentId: string,
+  ) => void;
   primaryActionLabel?: string;
   onPrimaryAction?: (assignment: AssignmentOperationalDetailsDto) => void;
   isPrimaryActionLoading?: boolean;
@@ -841,32 +854,54 @@ export function AssignmentDetailModal({
   assignmentId,
   onSendToUnloading,
   isSendingToUnloading,
+  onNavigateToAssignment,
   primaryActionLabel,
   onPrimaryAction,
   isPrimaryActionLoading = false,
 }: AssignmentDetailModalProps) {
   const { companyId, moduleCode } = useUserStore();
 
+  const [localSelection, setLocalSelection] = useState<{
+    operationalOrderId: string;
+    assignmentId: string;
+  } | null>(null);
+
+  const activeOperationalOrderId =
+    localSelection?.operationalOrderId ?? operationalOrderId;
+  const activeAssignmentId = localSelection?.assignmentId ?? assignmentId;
+
+  useEffect(() => {
+    setLocalSelection(null);
+  }, [operationalOrderId, assignmentId, isOpen]);
+
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+
   const payloadAssignmentDetails = useMemo(() => {
-    if (!isOpen || !operationalOrderId || !assignmentId) return null;
+    if (!isOpen || !activeOperationalOrderId || !activeAssignmentId) return null;
     return {
       company_id: companyId,
       module_code: moduleCode,
-      operational_order_id: operationalOrderId,
-      assignment_id: assignmentId,
+      operational_order_id: activeOperationalOrderId,
+      assignment_id: activeAssignmentId,
     };
-  }, [isOpen, operationalOrderId, assignmentId, companyId, moduleCode]);
+  }, [
+    isOpen,
+    activeOperationalOrderId,
+    activeAssignmentId,
+    companyId,
+    moduleCode,
+  ]);
 
   const { GetAssignmentDetails } = useWarehouseAssignment({
     payloadAssignmentDetails,
   });
   const { GetOperationalOrderDetail } = useOperationalOrders({
     detailPayload:
-      isOpen && operationalOrderId && companyId && moduleCode
+      isOpen && activeOperationalOrderId && companyId && moduleCode
         ? {
             company_id: companyId,
             module_code: moduleCode,
-            operational_order_id: operationalOrderId,
+            operational_order_id: activeOperationalOrderId,
           }
         : null,
   });
@@ -880,6 +915,40 @@ export function AssignmentDetailModal({
   const [editingMerchandiseId, setEditingMerchandiseId] = useState<string | null>(
     null,
   );
+
+  useEffect(() => {
+    setOpenMerchandiseId(null);
+    setEditingMerchandiseId(null);
+  }, [activeAssignmentId]);
+
+  const handleSelectReceptionAssignment = useCallback(
+    (item: ReceptionAssignmentShortcutDto) => {
+      if (!item.assignment_id || !item.operational_order_id) return;
+      if (
+        item.assignment_id === activeAssignmentId &&
+        item.operational_order_id === activeOperationalOrderId
+      ) {
+        return;
+      }
+      setOpenMerchandiseId(null);
+      setEditingMerchandiseId(null);
+      scrollContainerRef.current?.scrollTo({ top: 0 });
+      if (onNavigateToAssignment) {
+        onNavigateToAssignment(item.operational_order_id, item.assignment_id);
+      } else {
+        setLocalSelection({
+          operationalOrderId: item.operational_order_id,
+          assignmentId: item.assignment_id,
+        });
+      }
+    },
+    [
+      activeAssignmentId,
+      activeOperationalOrderId,
+      onNavigateToAssignment,
+    ],
+  );
+
   const [isSavingEdit, setIsSavingEdit] = useState(false);
   const handleEditDirtyChange = useCallback((dirty: boolean) => {
     void dirty;
@@ -889,7 +958,7 @@ export function AssignmentDetailModal({
 
   const handleApplyConfig = useCallback(
     async (request: ApplyConfigRequest) => {
-      if (!operationalOrderId || !assignmentId) return;
+      if (!activeOperationalOrderId || !activeAssignmentId) return;
       const source = request.source;
       const targets = (detail?.merchandises ?? []).filter((m) =>
         request.targetIds.includes(m.assignment_merchandise_id),
@@ -935,15 +1004,22 @@ export function AssignmentDetailModal({
         await UpdateAssignment.mutateAsync({
           company_id: companyId ?? "",
           module_code: moduleCode ?? "",
-          operational_order_id: operationalOrderId,
-          assignment_id: assignmentId,
+          operational_order_id: activeOperationalOrderId,
+          assignment_id: activeAssignmentId,
           merchandises: patches as any,
         });
       } finally {
         setIsSavingEdit(false);
       }
     },
-    [operationalOrderId, assignmentId, detail, companyId, moduleCode, UpdateAssignment],
+    [
+      activeOperationalOrderId,
+      activeAssignmentId,
+      detail,
+      companyId,
+      moduleCode,
+      UpdateAssignment,
+    ],
   );
 
   const { GetWarehouses } = useWarehouse({
@@ -986,7 +1062,7 @@ export function AssignmentDetailModal({
 
   return (
     <Modal
-      isOpen={isOpen && Boolean(assignmentId)}
+      isOpen={isOpen && Boolean(activeAssignmentId)}
       onClose={onClose}
       variant="default"
       size="5xl"      // dejalo asi, no lo cambies
@@ -1043,7 +1119,10 @@ export function AssignmentDetailModal({
           </div>
         ) : (
           <>
-            <div className="scrollbar-dashboard min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pr-1">
+            <div
+              ref={scrollContainerRef}
+              className="scrollbar-dashboard min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain pr-1"
+            >
               <div className="flex flex-col gap-5 pb-2">
                 <section className="flex flex-col gap-3">
                   <h4 className={sectionTitleClassName}>Información general</h4>
@@ -1121,14 +1200,14 @@ export function AssignmentDetailModal({
                                       onCancel={() => setEditingMerchandiseId(null)}
                                       onApplyConfig={handleApplyConfig}
                                       onSave={async (changes: MerchandiseChanges) => {
-                                        if (!operationalOrderId || !assignmentId) return;
+                                        if (!activeOperationalOrderId || !activeAssignmentId) return;
                                         setIsSavingEdit(true);
                                         try {
                                           await UpdateAssignment.mutateAsync({
                                             company_id: companyId ?? "",
                                             module_code: moduleCode ?? "",
-                                            operational_order_id: operationalOrderId,
-                                            assignment_id: assignmentId,
+                                            operational_order_id: activeOperationalOrderId,
+                                            assignment_id: activeAssignmentId,
                                             merchandises: [
                                               {
                                                 assignment_merchandise_id:
@@ -1214,6 +1293,11 @@ export function AssignmentDetailModal({
                       hidePoCode
                       hideDescription
                       hideAlertedBadge
+                      hideConsigneesSection
+                    />
+                    <ReceptionAssignmentsSection
+                      assignments={detail.other_reception_assignments}
+                      onSelectAssignment={handleSelectReceptionAssignment}
                     />
                     {orderDetail.reception_entrance_information ? (
                       <ReceptionInformationSection

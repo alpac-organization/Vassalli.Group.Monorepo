@@ -162,6 +162,13 @@ export function AssignmentPage() {
         onClose={() => setSelectedDetail(null)}
         operationalOrderId={selectedDetail?.operational_order_id ?? null}
         assignmentId={selectedDetail?.assignment_id ?? null}
+        onNavigateToAssignment={(orderId, assignmentId) => {
+          setSelectedDetail((prev) =>
+            prev
+              ? { ...prev, operational_order_id: orderId, assignment_id: assignmentId }
+              : prev,
+          );
+        }}
         onSendToUnloading={() => {
           if (!selectedDetail) return;
           void handleSendToUnloading(selectedDetail).then((sent) => {

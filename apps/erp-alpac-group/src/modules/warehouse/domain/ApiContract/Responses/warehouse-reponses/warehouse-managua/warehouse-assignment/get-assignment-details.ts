@@ -91,6 +91,15 @@ export interface AssignmentMerchandiseDetailsDto {
   additional_data_assignment_merchandise?: string | null;
 }
 
+export interface ReceptionAssignmentShortcutDto {
+  assignment_id: string;
+  operational_order_id: string;
+  reception_code?: string | null;
+  po_code?: string | null;
+  customer_name?: string | null;
+  status: AssignmentOperationalStatus | number | string;
+}
+
 export interface AssignmentOperationalDetailsDto
   extends AssignmentOperationalDto {
   is_alerted: boolean;
@@ -98,6 +107,7 @@ export interface AssignmentOperationalDetailsDto
   additional_data_assignment_operational?: string | null;
   consignee?: AssignmentConsigneeDto | null;
   merchandises: AssignmentMerchandiseDetailsDto[];
+  other_reception_assignments?: ReceptionAssignmentShortcutDto[];
 }
 
 export type GetAssignmentDetailsResponse = AssignmentOperationalDetailsDto;

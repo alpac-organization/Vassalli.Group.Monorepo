@@ -413,6 +413,13 @@ export function DescarguePage() {
           selectedAssignmentForStart?.operational_order_id ?? null
         }
         assignmentId={selectedAssignmentForStart?.assignment_id ?? null}
+        onNavigateToAssignment={(orderId, assignmentId) => {
+          setSelectedAssignmentForStart((prev) =>
+            prev
+              ? { ...prev, operational_order_id: orderId, assignment_id: assignmentId }
+              : prev,
+          );
+        }}
         primaryActionLabel="Iniciar Descarga y Asignar en 3D"
         onPrimaryAction={handleStartFromAssignmentDetail}
         isPrimaryActionLoading={isStartingTask}
