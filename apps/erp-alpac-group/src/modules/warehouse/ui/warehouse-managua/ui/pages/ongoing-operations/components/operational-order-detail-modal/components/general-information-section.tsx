@@ -42,6 +42,7 @@ type GeneralInformationSectionProps = {
 	hidePoCode?: boolean;
 	hideDescription?: boolean;
 	hideAlertedBadge?: boolean;
+	hideConsigneesSection?: boolean;
 	onSave?: (values: {
 		description?: string | null;
 		document_number?: string | null;
@@ -80,6 +81,7 @@ export const GeneralInformationSection = forwardRef<
 		hidePoCode = false,
 		hideDescription = false,
 		hideAlertedBadge = false,
+		hideConsigneesSection = false,
 	},
 	ref,
 ) {
@@ -725,6 +727,8 @@ export const GeneralInformationSection = forwardRef<
 				</div>
 			)}
 
+			{!hideConsigneesSection && (
+			<>
 			{/* Consignatarios y mercadería */}
 			<h4 className={sectionTitleClassName}>
 				Consignatarios y mercadería{" "}
@@ -1152,6 +1156,8 @@ export const GeneralInformationSection = forwardRef<
 						))}
 					</div>
 				</>
+			)}
+			</>
 			)}
 
 		</section>
