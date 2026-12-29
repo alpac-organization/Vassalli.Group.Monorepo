@@ -153,7 +153,16 @@ export const GeneralInformationSection = forwardRef<
 	const [isCreateMerchandiseOpen, setIsCreateMerchandiseOpen] = useState(false);
 	const [newMerchandiseName, setNewMerchandiseName] = useState("");
 	const [newMerchandiseDescription, setNewMerchandiseDescription] = useState("");
+	const [newMerchandiseCategory, setNewMerchandiseCategory] = useState("");
 	const [isCreatingMerchandise, setIsCreatingMerchandise] = useState(false);
+
+	const MERCHANDISE_CATEGORY_OPTIONS = [
+		{ label: "Refrigerada", value: "1" },
+		{ label: "Perecedera", value: "2" },
+		{ label: "Peligrosa", value: "3" },
+		{ label: "Ordinaria", value: "4" },
+		{ label: "Química", value: "5" },
+	];
 
 	const [isCreatePresentationOpen, setIsCreatePresentationOpen] = useState(false);
 	const [newPresentationName, setNewPresentationName] = useState("");
@@ -361,7 +370,11 @@ export const GeneralInformationSection = forwardRef<
 		try {
 			const result = await warehouseHttpHandler.post<{ merchandise_id: string }>(
 				`/companies/${companyId}/modules/${moduleCode}/merchandises`,
-				{ name: newMerchandiseName.trim(), description: newMerchandiseDescription.trim() || null },
+				{
+					name: newMerchandiseName.trim(),
+					description: newMerchandiseDescription.trim() || null,
+					category: newMerchandiseCategory ? Number(newMerchandiseCategory) : null,
+				},
 			);
 			await merchandisesQuery.refetch();
 			if (activeMerchandiseRow && result?.merchandise_id) {
@@ -378,6 +391,7 @@ export const GeneralInformationSection = forwardRef<
 			}
 			setNewMerchandiseName("");
 			setNewMerchandiseDescription("");
+			setNewMerchandiseCategory("");
 			setIsCreateMerchandiseOpen(false);
 			setActiveMerchandiseRow(null);
 		} catch {
@@ -1200,7 +1214,12 @@ export const GeneralInformationSection = forwardRef<
 		{/* Modal crear mercadería */}
 		<Modal
 			isOpen={isCreateMerchandiseOpen}
-			onClose={() => setIsCreateMerchandiseOpen(false)}
+			onClose={() => {
+				setIsCreateMerchandiseOpen(false);
+				setNewMerchandiseName("");
+				setNewMerchandiseDescription("");
+				setNewMerchandiseCategory("");
+			}}
 			variant="form"
 			size="sm"
 			title="Crear mercadería"
@@ -1221,8 +1240,17 @@ export const GeneralInformationSection = forwardRef<
 					onChange={(e) => setNewMerchandiseDescription(e.target.value)}
 					className="w-full! rounded-md! text-[15px]! text-white! dark:bg-[#272b34]! dark:border-slate-600!"
 				/>
+				<Dropdown
+					label="Categoría"
+					appearance="dark"
+					placeholder="Sin categoría"
+					options={MERCHANDISE_CATEGORY_OPTIONS}
+					value={newMerchandiseCategory}
+					onChange={(v) => setNewMerchandiseCategory(String(v ?? ""))}
+					className="w-full! rounded-md! text-[15px]!"
+				/>
 				<div className="flex justify-end gap-3">
-					<Button type="button" size="giant" label="Cancelar" onClick={() => setIsCreateMerchandiseOpen(false)} disabled={isCreatingMerchandise} className="w-full sm:w-auto! text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600!" />
+					<Button type="button" size="giant" label="Cancelar" onClick={() => { setIsCreateMerchandiseOpen(false); setNewMerchandiseName(""); setNewMerchandiseDescription(""); setNewMerchandiseCategory(""); }} disabled={isCreatingMerchandise} className="w-full sm:w-auto! text-[15px]! rounded-md! bg-white! dark:bg-transparent! text-slate-700! dark:text-slate-300! border! border-slate-300! dark:border-slate-600!" />
 					<Button type="submit" size="giant" label="Guardar" isLoading={isCreatingMerchandise} disabled={isCreatingMerchandise} className="w-full sm:w-auto! text-[15px]! rounded-md! bg-alpac-primary-500 text-white!" />
 				</div>
 			</form>

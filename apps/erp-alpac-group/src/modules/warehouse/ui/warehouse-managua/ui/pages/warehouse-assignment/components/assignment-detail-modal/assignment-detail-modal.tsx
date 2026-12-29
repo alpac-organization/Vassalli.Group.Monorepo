@@ -12,7 +12,6 @@ import {
   Pencil,
   Send,
   UserRound,
-  Wrench,
   XIcon,
 } from "lucide-react";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
@@ -37,8 +36,9 @@ import {
   getAssignmentStatusBadgeProps,
 } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+import { EquipmentCascadeSelect } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/equipment-cascade-select";
 import { MerchandiseEditForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
-import type { MerchandiseChanges } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
+import type { MerchandiseChanges, ApplyConfigRequest } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
 
 interface AssignmentDetailModalProps {
   isOpen: boolean;
@@ -64,7 +64,7 @@ function MerchandiseCard({
   onToggle: () => void;
 }) {
   const statusBadge = getAssignmentStatusBadgeProps(item.status);
-  const curve = "absolute top-[calc(100%+1px)] hidden size-3";
+  const curve = "pointer-events-none absolute top-full hidden size-3";
 
   return (
     <div className={`relative flex h-full ${isOpen ? "z-10" : ""}`}>
@@ -72,10 +72,10 @@ function MerchandiseCard({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className={`flex min-h-[4.5rem] h-full w-full items-center justify-between gap-2 border p-3 text-left transition-colors ${
+        className={`flex min-h-[4.5rem] h-full w-full items-center justify-between gap-2 border-0 p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-alpac-primary-500/60 ${
           isOpen
-            ? "rounded-t-xl border-(--tab-border) border-b-transparent bg-(--tab-bg)"
-            : "rounded-xl border-slate-200 bg-slate-50/70 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:bg-slate-800"
+            ? "rounded-t-xl bg-(--tab-bg)"
+            : "rounded-xl bg-slate-100/80 hover:bg-slate-200/80 dark:bg-slate-800/60 dark:hover:bg-slate-700/60"
         }`}
       >
         <div className="flex min-w-0 flex-col">
@@ -103,14 +103,14 @@ function MerchandiseCard({
       </button>
       {isOpen && (
         <>
-          <i className="absolute inset-x-0 top-full h-[13px] border-x border-(--tab-border) bg-(--tab-bg)" />
+          <i className="absolute inset-x-0 top-full h-[13px] bg-(--tab-bg)" />
           <i
-            className={`${curve} -left-[11px] bg-[radial-gradient(circle_at_0_0,transparent_10.5px,var(--tab-border)_11px_12px,var(--tab-bg)_12px)] ${
+            className={`${curve} right-full bg-[radial-gradient(circle_at_0_0,transparent_11.5px,var(--tab-bg)_12px)] ${
               index % 2 === 0 ? "sm:hidden" : "sm:block"
             } ${index % 3 === 0 ? "lg:hidden" : "lg:block"}`}
           />
           <i
-            className={`${curve} -right-[11px] bg-[radial-gradient(circle_at_100%_0,transparent_10.5px,var(--tab-border)_11px_12px,var(--tab-bg)_12px)] ${
+            className={`${curve} left-full bg-[radial-gradient(circle_at_100%_0,transparent_11.5px,var(--tab-bg)_12px)] ${
               index % 2 === 1 ? "sm:hidden" : "sm:block"
             } ${index % 3 === 2 ? "lg:hidden" : "lg:block"}`}
           />
@@ -118,6 +118,14 @@ function MerchandiseCard({
       )}
     </div>
   );
+}
+
+function panelClass(index: number) {
+  return `col-span-full rounded-xl rounded-t-none bg-(--tab-bg) p-3 shadow-sm ${
+    index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
+  } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
+    index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
+  } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`;
 }
 
 function MerchandiseDetailPanel({
@@ -216,8 +224,14 @@ function MerchandiseDetailPanel({
   const [presentationId, setPresentationId] = useState(
     item.merchandise_presentation_id || "",
   );
+  const normalizeMerchandiseType = (v: unknown) => {
+    const s = v == null ? "" : String(v).toLowerCase();
+    if (s === "1" || s === "bulk") return "1";
+    if (s === "2" || s === "armed") return "2";
+    return "1";
+  };
   const [merchandiseType, setMerchandiseType] = useState(
-    item.merchandise_type != null ? String(item.merchandise_type) : "1",
+    normalizeMerchandiseType(item.merchandise_type),
   );
   const [saving, setSaving] = useState(false);
 
@@ -290,11 +304,7 @@ function MerchandiseDetailPanel({
   if (isEditing) {
     return (
       <div
-        className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
-          index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
-        } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
-          index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
-        } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
+        className={panelClass(index)}
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <Dropdown
@@ -312,7 +322,6 @@ function MerchandiseDetailPanel({
               setPresentationId("");
              
             }}
-            className={inputClass}
           />
           <Dropdown
             label="Presentación"
@@ -330,39 +339,34 @@ function MerchandiseDetailPanel({
               setPresentationId(v != null ? String(v) : "");
              
             }}
-            className={inputClass}
           />
           <Dropdown
-            label="Tipo"
+            label="Tipo de Descarga"
             appearance="dark"
             options={[
-              { value: "1", label: "Bulk" },
-              { value: "2", label: "Armed" },
+              { value: "1", label: "Granel" },
+              { value: "2", label: "Armado" },
             ]}
             value={merchandiseType}
             onChange={(v) => {
               setMerchandiseType(v != null ? String(v) : "1");
              
             }}
-            className={inputClass}
           />
           <InputText
             label="Cantidad"
             value={quantity}
             onChange={(e) => { setQuantity(e.target.value); }}
-            className={inputClass}
           />
           <InputText
             label="Peso"
             value={weight}
             onChange={(e) => { setWeight(e.target.value); }}
-            className={inputClass}
           />
           <InputText
             label="Bultos"
             value={packageCount}
             onChange={(e) => { setPackageCount(e.target.value); }}
-            className={inputClass}
           />
           <Dropdown
             label="Bodega"
@@ -379,20 +383,11 @@ function MerchandiseDetailPanel({
             onChange={(v) => { setWarehouseId(v != null ? String(v) : ""); }}
             className={inputClass}
           />
-          <Dropdown
+          <EquipmentCascadeSelect
+            equipments={equipments}
+            value={equipmentId}
+            onChange={setEquipmentId}
             label="Equipo"
-            appearance="dark"
-            placeholder="Sin equipo"
-            options={[
-              { value: "", label: "Sin equipo" },
-              ...equipments.map((e: any) => ({
-                value: e.equipment_id,
-                label: e.code || e.license_plate || e.equipment_id,
-              })),
-            ]}
-            value={equipmentId || undefined}
-            onChange={(v) => { setEquipmentId(v != null ? String(v) : ""); }}
-            className={inputClass}
           />
         </div>
         <div className="mt-3">
@@ -400,7 +395,6 @@ function MerchandiseDetailPanel({
             label="Descripción"
             value={description}
             onChange={(e) => { setDescription(e.target.value); }}
-            className={inputClass}
           />
         </div>
         <div className="mt-3">
@@ -408,7 +402,6 @@ function MerchandiseDetailPanel({
             label="Observaciones"
             value={observations}
             onChange={(e) => { setObservations(e.target.value); }}
-            className={inputClass}
           />
         </div>
 
@@ -613,173 +606,229 @@ function MerchandiseDetailPanel({
   }
 
   const val = (v: unknown) => (v == null || v === "" ? "—" : String(v));
+  const CATEGORY_LABELS: Record<string, string> = {
+    None: "—",
+    Refrigerated: "Refrigerada",
+    Perishable: "Perecedera",
+    Dangerous: "Peligrosa",
+    Ordinary: "Ordinaria",
+    Chemicals: "Química",
+  };
+  const TYPE_LABELS: Record<string, string> = {
+    Bulk: "Granel",
+    Armed: "Armado",
+    "1": "Granel",
+    "2": "Armado",
+  };
+  const ROLE_LABELS: Record<string, string> = {
+    WarehouseAssistant: "Auxiliar",
+    ForkliftOperator: "Operador de montacargas",
+    "1": "Auxiliar",
+    "2": "Operador de montacargas",
+  };
+  const MACHINE_TYPE_LABELS = [
+    "Montacargas",
+    "Cargadora frontal",
+    "Camión",
+    "Camioneta",
+    "Transportador",
+    "Desbrozadora",
+    "Generador",
+    "Hidrolavadora",
+    "Sopladora",
+    "Motobomba",
+  ];
+  const WAREHOUSE_TYPE_LABELS: Record<string, string> = {
+    Fiscal: "Fiscal",
+    General: "General",
+    Internal: "Interna",
+  };
+  const labelOf = (map: Record<string, string>, v: unknown) =>
+    v == null || v === "" ? "—" : (map[String(v)] ?? String(v));
+
+  const readOutsourcedResource = (raw?: string | null) => {
+    try {
+      const r = (raw ? JSON.parse(raw) : null)?.outsourced_resource?.[0] ?? {};
+      const crews = (Array.isArray(r.outsourced_crews) ? r.outsourced_crews : [])
+        .map((c: any) => ({
+          name: String(c?.name ?? "").trim(),
+          id: String(c?.identification_number ?? "").trim(),
+        }))
+        .filter((c: { name: string; id: string }) => c.name || c.id);
+      const machines = (Array.isArray(r.outsourced_machineries) ? r.outsourced_machineries : [])
+        .map((m: any) => ({
+          type: m?.type != null ? String(m.type) : "",
+          supplier: String(m?.supplier ?? "").trim(),
+          chasis: String(m?.chasis ?? "").trim(),
+        }))
+        .filter((m: { type: string; supplier: string; chasis: string }) => m.type || m.supplier || m.chasis);
+      return { crews, machines };
+    } catch {
+      return { crews: [] as { name: string; id: string }[], machines: [] as { type: string; supplier: string; chasis: string }[] };
+    }
+  };
+
+  const outsourced = readOutsourcedResource(item.additional_data_assignment_merchandise);
+
+  const ownCollaborators = (item.collaborators ?? []).map((c) => ({
+    name: c.full_name || c.collaborator_code || "—",
+    detail: [c.collaborator_code, c.role != null ? labelOf(ROLE_LABELS, c.role) : ""].filter(Boolean).join(" · "),
+  }));
+  const outsourcedCrewRows = outsourced.crews.map((c: { name: string; id: string }) => ({
+    name: c.name || "—",
+    detail: c.id,
+  }));
+
+  const ownEquipment = item.equipment
+    ? [{
+        name: [item.equipment.brand, item.equipment.model].filter(Boolean).join(" ") || item.equipment.code || item.equipment.license_plate || "—",
+        detail: [item.equipment.code || item.equipment.license_plate, item.equipment.equipment_type_name].filter(Boolean).join(" · "),
+      }]
+    : [];
+  const outsourcedMachines = outsourced.machines.map((m: { type: string; supplier: string; chasis: string }) => {
+    const n = Number(m.type);
+    const typeLabel = n >= 1 && n <= MACHINE_TYPE_LABELS.length ? MACHINE_TYPE_LABELS[n - 1] : (m.type ? `Tipo ${m.type}` : "Maquinaria");
+    return {
+      name: typeLabel,
+      detail: [m.supplier, m.chasis].filter(Boolean).join(" · "),
+    };
+  });
+
+  const resourceCard = (
+    title: string,
+    badge: string | null,
+    rows: { name: string; detail: string }[],
+    emptyText = "Sin Datos",
+  ) => (
+    <div className="rounded-lg bg-slate-500/5 px-3 py-2 dark:bg-slate-700/25">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{title}</span>
+        {badge && (
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+              badge === "Propio"
+                ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
+                : "bg-orange-500/10 text-orange-600 dark:text-orange-300"
+            }`}
+          >
+            {badge}
+          </span>
+        )}
+      </div>
+      <div className="mt-1.5 flex flex-col gap-1.5">
+        {rows.length > 0 ? rows.map((r, i) => (
+          <div key={`${r.name}-${i}`} className="min-w-0">
+            <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-100">{r.name}</p>
+            {r.detail && <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{r.detail}</p>}
+          </div>
+        )) : (
+          <p className="text-xs text-slate-500 dark:text-slate-400">{emptyText}</p>
+        )}
+      </div>
+    </div>
+  );
+
+  const warehouseLabel = item.warehouse
+    ? [item.warehouse.code || "—", item.warehouse.warehouse_type != null ? labelOf(WAREHOUSE_TYPE_LABELS, item.warehouse.warehouse_type) : ""]
+        .filter(Boolean)
+        .join(" · ")
+    : "—";
+
+  const positionsLabel = item.stock_placements.length > 0
+    ? `${item.stock_placements.length}${
+        item.stock_placements.map((sp) => sp.section_information?.code).filter(Boolean).length > 0
+          ? ` (${item.stock_placements.map((sp) => sp.section_information?.code).filter(Boolean).join(", ")})`
+          : ""
+      }`
+    : "";
+
+  const codesLabel = item.codes && item.codes.length > 0
+    ? item.codes.map((c) => c.code_generated || c.code_id).join(", ")
+    : "";
 
   return (
-    <div
-      className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
-        index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
-      } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
-        index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
-      } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
-    >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
-
+    <div className={panelClass(index)}>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-slate-600 dark:text-slate-300 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.5fr)]">
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Tipo
-          </span>
-          <span>{val(item.merchandise_type)}</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tipo de Descarga</span>
+          <span>{labelOf(TYPE_LABELS, item.merchandise_type)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Categoría
-          </span>
-          <span>{val(item.category)}</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Categoría</span>
+          <span>{labelOf(CATEGORY_LABELS, item.category)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Cantidad
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Cantidad</span>
           <span>{val(item.quantity)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Peso
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Peso</span>
           <span>{item.weight != null ? `${item.weight} kg` : "—"}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Bultos
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bultos</span>
           <span>{val(item.package_count)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Bodega
-          </span>
-          <span>
-            {item.warehouse
-              ? `${item.warehouse.code || "—"}${
-                  item.warehouse.warehouse_type != null
-                    ? ` (${item.warehouse.warehouse_type})`
-                    : ""
-                }`
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Equipo
-          </span>
-          <span>
-            {item.equipment
-              ? `${item.equipment.code || item.equipment.license_plate || "—"}${
-                  item.equipment.brand || item.equipment.model
-                    ? ` · ${[item.equipment.brand, item.equipment.model]
-                        .filter(Boolean)
-                        .join(" ")}`
-                    : ""
-                }`
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Colaboradores
-          </span>
-          <span>
-            {item.collaborators.length > 0
-              ? item.collaborators
-                  .map((c) => c.full_name || c.collaborator_code || "—")
-                  .join(", ")
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Posiciones
-          </span>
-          <span>
-            {item.stock_placements.length > 0
-              ? `${item.stock_placements.length}${
-                  item.stock_placements
-                    .map((sp) => sp.section_information?.code)
-                    .filter(Boolean).length > 0
-                    ? ` (${item.stock_placements
-                        .map((sp) => sp.section_information?.code)
-                        .filter(Boolean)
-                        .join(", ")})`
-                    : ""
-                }`
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Códigos
-          </span>
-          <span>
-            {item.codes && item.codes.length > 0
-              ? item.codes
-                  .map((c) => c.code_generated || c.code_id)
-                  .join(", ")
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Datos adicionales
-          </span>
-          <span>
-            {item.additional_data_assignment_merchandise &&
-            item.additional_data_assignment_merchandise !== "{}"
-              ? item.additional_data_assignment_merchandise
-              : "—"}
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bodega</span>
+          <span>{warehouseLabel}</span>
         </div>
       </div>
 
-      {item.merchandise_description && (
-        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-          {item.merchandise_description}
-        </p>
-      )}
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {ownCollaborators.length > 0
+          ? resourceCard("Personal", "Propio", ownCollaborators)
+          : outsourcedCrewRows.length > 0
+            ? resourceCard("Personal", "Tercerizado", outsourcedCrewRows)
+            : resourceCard("Personal", null, [])}
 
-      {(item.has_outsourced_crew || item.has_outsourced_machinery) && (
-        <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600 dark:text-slate-300">
-          {item.has_outsourced_crew && (
-            <span className="inline-flex items-center gap-1">
-              <UserRound size={14} /> Cuadrilla tercerizada
-            </span>
+        {ownEquipment.length > 0
+          ? resourceCard("Equipo y maquinaria", "Propio", ownEquipment)
+          : outsourcedMachines.length > 0
+            ? resourceCard("Equipo y maquinaria", "Tercerizado", outsourcedMachines)
+            : resourceCard("Equipo y maquinaria", null, [])}
+      </div>
+
+      {(positionsLabel || codesLabel) && (
+        <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
+          {positionsLabel && (
+            <div className="flex flex-col">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Posiciones</span>
+              <span>{positionsLabel}</span>
+            </div>
           )}
-          {item.has_outsourced_machinery && (
-            <span className="inline-flex items-center gap-1">
-              <Wrench size={14} /> Maquinaria tercerizada
-            </span>
+          {codesLabel && (
+            <div className="flex flex-col">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Códigos</span>
+              <span>{codesLabel}</span>
+            </div>
           )}
         </div>
       )}
+
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          {item.merchandise_description && (
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-slate-500 dark:text-slate-400">Descripción: </span>
+              {item.merchandise_description}
+            </p>
+          )}
+        </div>
+        <Button
+          type="button"
+          size="small"
+          label="Editar"
+          icon={<Pencil size={14} />}
+          onClick={onEdit}
+          className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!"
+        />
+      </div>
 
       {item.observations && (
         <p className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
           {item.observations}
         </p>
-      )}
-
-      {(item.status === "Pending" ||
-        item.status === 1 ||
-        item.status === "1") && (
-        <div className="mt-3 flex justify-end">
-          <Button
-            type="button"
-            size="small"
-            label="Editar"
-            icon={<Pencil size={14} />}
-            onClick={onEdit}
-            className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!"
-          />
-        </div>
       )}
     </div>
   );
@@ -838,10 +887,69 @@ export function AssignmentDetailModal({
 
   const { UpdateAssignment } = useWarehouseAssignment();
 
+  const handleApplyConfig = useCallback(
+    async (request: ApplyConfigRequest) => {
+      if (!operationalOrderId || !assignmentId) return;
+      const source = request.source;
+      const targets = (detail?.merchandises ?? []).filter((m) =>
+        request.targetIds.includes(m.assignment_merchandise_id),
+      );
+      if (targets.length === 0) return;
+
+      const patches = targets.map((target) => {
+        const patch: Record<string, unknown> = {
+          assignment_merchandise_id: target.assignment_merchandise_id,
+          merchandise_id: target.merchandise_id,
+        };
+        if (request.categories.warehouse) {
+          patch.warehouse_id = source.warehouseId || null;
+        }
+        if (request.categories.equipment) {
+          patch.equipment_id = source.equipmentId || null;
+          patch.has_outsourced_machinery = source.hasMachine;
+          patch.outsourced_machineries = source.hasMachine
+            ? source.machines.map((m) => ({ ...m, type: Number(m.type) }))
+            : [];
+        }
+        if (request.categories.collaborators) {
+          patch.has_outsourced_crew = source.hasCrew;
+          patch.outsourced_crews = source.hasCrew ? source.crews : [];
+          const existingCollabs = (target.collaborators ?? []).map((c) => ({
+            assignment_collaborator_id: c.assignment_collaborator_id,
+            collaborator_id: c.collaborator_id,
+            role: 1,
+            is_deleted: true,
+          }));
+          const newCollabs = source.collaborators.map((c) => ({
+            collaborator_id: c.collaborator_id,
+            role: Number(c.role) || 1,
+            is_deleted: false,
+          }));
+          patch.collaborators = [...existingCollabs, ...newCollabs];
+        }
+        return patch;
+      });
+
+      setIsSavingEdit(true);
+      try {
+        await UpdateAssignment.mutateAsync({
+          company_id: companyId ?? "",
+          module_code: moduleCode ?? "",
+          operational_order_id: operationalOrderId,
+          assignment_id: assignmentId,
+          merchandises: patches as any,
+        });
+      } finally {
+        setIsSavingEdit(false);
+      }
+    },
+    [operationalOrderId, assignmentId, detail, companyId, moduleCode, UpdateAssignment],
+  );
+
   const { GetWarehouses } = useWarehouse({
     getWarehousesPayload:
       companyId && moduleCode
-        ? { company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }
+        ? { company_id: companyId, module_code: moduleCode }
         : undefined,
   });
   const warehouses = GetWarehouses.data?.data ?? [];
@@ -981,7 +1089,7 @@ export function AssignmentDetailModal({
                           : "pr-1"
                       }
                     >
-                      <div className="grid grid-flow-row-dense grid-cols-1 gap-3 [--tab-bg:#f8fafc] [--tab-border:#cbd5e1] sm:grid-cols-2 lg:grid-cols-3 dark:[--tab-bg:#1e293b] dark:[--tab-border:#475569]">
+                      <div className="grid grid-flow-row-dense grid-cols-1 gap-3 [--tab-bg:#f1f5f9] sm:grid-cols-2 lg:grid-cols-3 dark:[--tab-bg:#2a364b]">
                         {detail.merchandises.map((item, index) => {
                           const id = item.assignment_merchandise_id;
                           const isOpen = openMerchandiseId === id;
@@ -999,19 +1107,19 @@ export function AssignmentDetailModal({
                                 editingMerchandiseId ===
                                 item.assignment_merchandise_id ? (
                                   <div
-                                    className={`col-span-full rounded-xl rounded-t-none border border-(--tab-border) bg-(--tab-bg) p-3 ${
-                                      index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
-                                    } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
-                                      index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
-                                    } ${index % 3 === 2 ? "lg:rounded-tr-none" : "lg:rounded-tr-xl"}`}
+                                    className={panelClass(index)}
                                   >
                                     <MerchandiseEditForm
                                       item={item}
                                       warehouses={warehouses}
                                       equipments={equipments}
+                                      otherMerchandises={detail.merchandises.filter(
+                                        (m) => m.assignment_merchandise_id !== item.assignment_merchandise_id,
+                                      )}
                                       isSaving={isSavingEdit}
                                       onDirtyChange={handleEditDirtyChange}
                                       onCancel={() => setEditingMerchandiseId(null)}
+                                      onApplyConfig={handleApplyConfig}
                                       onSave={async (changes: MerchandiseChanges) => {
                                         if (!operationalOrderId || !assignmentId) return;
                                         setIsSavingEdit(true);
