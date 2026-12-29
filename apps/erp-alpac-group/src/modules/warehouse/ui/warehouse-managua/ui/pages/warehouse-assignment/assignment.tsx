@@ -83,8 +83,9 @@ export function AssignmentPage() {
   }, []);
 
   const handleSendToUnloading = useCallback(
-    async (assignment: AssignmentOperationalDto) => {
-      if (!assignment.operational_order_id || !assignment.assignment_id) return;
+    async (assignment: AssignmentOperationalDto): Promise<boolean> => {
+      if (!assignment.operational_order_id || !assignment.assignment_id)
+        return false;
       try {
         await SendToUnloading.mutateAsync({
           company_id: companyId,
@@ -95,11 +96,13 @@ export function AssignmentPage() {
         handleRequestSuccess(
           "Asignación operativa enviada a bodega para descarga exitosamente",
         );
+        return true;
       } catch (err: unknown) {
         const mapped = getMappedError(err as ApiErrorResponse);
         handleRequestError(
           mapped?.description || "Error al enviar la asignación a bodega",
         );
+        return false;
       }
     },
     [
@@ -161,7 +164,9 @@ export function AssignmentPage() {
         assignmentId={selectedDetail?.assignment_id ?? null}
         onSendToUnloading={() => {
           if (!selectedDetail) return;
-          void handleSendToUnloading(selectedDetail);
+          void handleSendToUnloading(selectedDetail).then((sent) => {
+            if (sent) setSelectedDetail(null);
+          });
         }}
         isSendingToUnloading={SendToUnloading.isPending}
       />

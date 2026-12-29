@@ -32,7 +32,7 @@ import { TransportInformationSection } from "@app/modules/warehouse/ui/warehouse
 import { EvidenceInformationSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/components/evidence-information-section";
 import { mapEvidenceImages } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/ongoing-operations/components/operational-order-detail-modal/utils/operational-order-detail.utils";
 import {
-  canSendAssignmentToUnloading,
+  canSendDetailToUnloading,
   getAssignmentStatusBadgeProps,
 } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
@@ -748,29 +748,29 @@ function MerchandiseDetailPanel({
 
   return (
     <div className={panelClass(index)}>
-      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-slate-600 dark:text-slate-300 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.5fr)]">
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[17px] text-slate-600 dark:text-slate-300 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.5fr)]">
         <div className="flex flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tipo de Descarga</span>
+          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tipo de Descarga</span>
           <span>{labelOf(TYPE_LABELS, item.merchandise_type)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Categoría</span>
+          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Categoría</span>
           <span>{labelOf(CATEGORY_LABELS, item.category)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Cantidad</span>
+          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Cantidad</span>
           <span>{val(item.quantity)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Peso</span>
+          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Peso</span>
           <span>{item.weight != null ? `${item.weight} kg` : "—"}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bultos</span>
+          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bultos</span>
           <span>{val(item.package_count)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bodega</span>
+          <span className="text-[12px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bodega</span>
           <span>{warehouseLabel}</span>
         </div>
       </div>
@@ -1261,11 +1261,11 @@ export function AssignmentDetailModal({
                     disabled={isPrimaryActionLoading}
                     className="w-full sm:w-auto text-[14px]! rounded-md! text-white! bg-alpac-primary-500! hover:bg-alpac-primary-600 dark:bg-alpac-primary-700! justify-center!"
                   />
-                ) : canSendAssignmentToUnloading(detail.status) && onSendToUnloading && (
+                ) : canSendDetailToUnloading(detail) && onSendToUnloading && (
                   <Button
                     type="button"
                     label={
-                      isSendingToUnloading ? "Enviando..." : "Enviar a Bodega"
+                      isSendingToUnloading ? "Enviando..." : "Enviar a descarga"
                     }
                     size="giant"
                     icon={<Send size={18} />}

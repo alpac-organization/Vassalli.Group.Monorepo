@@ -129,6 +129,20 @@ export function canSendAssignmentToUnloading(
   );
 }
 
+export function canSendDetailToUnloading(detail?: {
+  status?: AssignmentOperationalStatus | number | string | null;
+  merchandises?: Array<{
+    status?: AssignmentOperationalStatus | number | string | null;
+  }>;
+} | null): boolean {
+  if (!detail || !canSendAssignmentToUnloading(detail.status)) return false;
+  const merchandises = detail.merchandises ?? [];
+  return (
+    merchandises.length > 0 &&
+    merchandises.every((item) => canSendAssignmentToUnloading(item.status))
+  );
+}
+
 export function canStartTask(
   status?: AssignmentOperationalStatus | number | string | null,
 ): boolean {
