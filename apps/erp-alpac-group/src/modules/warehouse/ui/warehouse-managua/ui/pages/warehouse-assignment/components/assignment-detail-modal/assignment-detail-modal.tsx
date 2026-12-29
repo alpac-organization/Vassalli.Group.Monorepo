@@ -12,7 +12,6 @@ import {
   Pencil,
   Send,
   UserRound,
-  Wrench,
   XIcon,
 } from "lucide-react";
 import { DetailField } from "@app/shared/components/detail-field/detail-field";
@@ -225,8 +224,14 @@ function MerchandiseDetailPanel({
   const [presentationId, setPresentationId] = useState(
     item.merchandise_presentation_id || "",
   );
+  const normalizeMerchandiseType = (v: unknown) => {
+    const s = v == null ? "" : String(v).toLowerCase();
+    if (s === "1" || s === "bulk") return "1";
+    if (s === "2" || s === "armed") return "2";
+    return "1";
+  };
   const [merchandiseType, setMerchandiseType] = useState(
-    item.merchandise_type != null ? String(item.merchandise_type) : "1",
+    normalizeMerchandiseType(item.merchandise_type),
   );
   const [saving, setSaving] = useState(false);
 
@@ -336,11 +341,11 @@ function MerchandiseDetailPanel({
             }}
           />
           <Dropdown
-            label="Tipo"
+            label="Tipo de Descarga"
             appearance="dark"
             options={[
-              { value: "1", label: "Bulk" },
-              { value: "2", label: "Armed" },
+              { value: "1", label: "Granel" },
+              { value: "2", label: "Armado" },
             ]}
             value={merchandiseType}
             onChange={(v) => {
@@ -601,157 +606,215 @@ function MerchandiseDetailPanel({
   }
 
   const val = (v: unknown) => (v == null || v === "" ? "—" : String(v));
+  const CATEGORY_LABELS: Record<string, string> = {
+    None: "—",
+    Refrigerated: "Refrigerada",
+    Perishable: "Perecedera",
+    Dangerous: "Peligrosa",
+    Ordinary: "Ordinaria",
+    Chemicals: "Química",
+  };
+  const TYPE_LABELS: Record<string, string> = {
+    Bulk: "Granel",
+    Armed: "Armado",
+    "1": "Granel",
+    "2": "Armado",
+  };
+  const ROLE_LABELS: Record<string, string> = {
+    WarehouseAssistant: "Auxiliar",
+    ForkliftOperator: "Operador de montacargas",
+    "1": "Auxiliar",
+    "2": "Operador de montacargas",
+  };
+  const MACHINE_TYPE_LABELS = [
+    "Montacargas",
+    "Cargadora frontal",
+    "Camión",
+    "Camioneta",
+    "Transportador",
+    "Desbrozadora",
+    "Generador",
+    "Hidrolavadora",
+    "Sopladora",
+    "Motobomba",
+  ];
+  const WAREHOUSE_TYPE_LABELS: Record<string, string> = {
+    Fiscal: "Fiscal",
+    General: "General",
+    Internal: "Interna",
+  };
+  const labelOf = (map: Record<string, string>, v: unknown) =>
+    v == null || v === "" ? "—" : (map[String(v)] ?? String(v));
+
+  const readOutsourcedResource = (raw?: string | null) => {
+    try {
+      const r = (raw ? JSON.parse(raw) : null)?.outsourced_resource?.[0] ?? {};
+      const crews = (Array.isArray(r.outsourced_crews) ? r.outsourced_crews : [])
+        .map((c: any) => ({
+          name: String(c?.name ?? "").trim(),
+          id: String(c?.identification_number ?? "").trim(),
+        }))
+        .filter((c: { name: string; id: string }) => c.name || c.id);
+      const machines = (Array.isArray(r.outsourced_machineries) ? r.outsourced_machineries : [])
+        .map((m: any) => ({
+          type: m?.type != null ? String(m.type) : "",
+          supplier: String(m?.supplier ?? "").trim(),
+          chasis: String(m?.chasis ?? "").trim(),
+        }))
+        .filter((m: { type: string; supplier: string; chasis: string }) => m.type || m.supplier || m.chasis);
+      return { crews, machines };
+    } catch {
+      return { crews: [] as { name: string; id: string }[], machines: [] as { type: string; supplier: string; chasis: string }[] };
+    }
+  };
+
+  const outsourced = readOutsourcedResource(item.additional_data_assignment_merchandise);
+
+  const ownCollaborators = (item.collaborators ?? []).map((c) => ({
+    name: c.full_name || c.collaborator_code || "—",
+    detail: [c.collaborator_code, c.role != null ? labelOf(ROLE_LABELS, c.role) : ""].filter(Boolean).join(" · "),
+  }));
+  const outsourcedCrewRows = outsourced.crews.map((c: { name: string; id: string }) => ({
+    name: c.name || "—",
+    detail: c.id,
+  }));
+
+  const ownEquipment = item.equipment
+    ? [{
+        name: [item.equipment.brand, item.equipment.model].filter(Boolean).join(" ") || item.equipment.code || item.equipment.license_plate || "—",
+        detail: [item.equipment.code || item.equipment.license_plate, item.equipment.equipment_type_name].filter(Boolean).join(" · "),
+      }]
+    : [];
+  const outsourcedMachines = outsourced.machines.map((m: { type: string; supplier: string; chasis: string }) => {
+    const n = Number(m.type);
+    const typeLabel = n >= 1 && n <= MACHINE_TYPE_LABELS.length ? MACHINE_TYPE_LABELS[n - 1] : (m.type ? `Tipo ${m.type}` : "Maquinaria");
+    return {
+      name: typeLabel,
+      detail: [m.supplier, m.chasis].filter(Boolean).join(" · "),
+    };
+  });
+
+  const resourceCard = (
+    title: string,
+    badge: string | null,
+    rows: { name: string; detail: string }[],
+    emptyText = "Sin Datos",
+  ) => (
+    <div className="rounded-lg bg-slate-500/5 px-3 py-2 dark:bg-slate-700/25">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">{title}</span>
+        {badge && (
+          <span
+            className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+              badge === "Propio"
+                ? "bg-blue-500/10 text-blue-600 dark:text-blue-300"
+                : "bg-orange-500/10 text-orange-600 dark:text-orange-300"
+            }`}
+          >
+            {badge}
+          </span>
+        )}
+      </div>
+      <div className="mt-1.5 flex flex-col gap-1.5">
+        {rows.length > 0 ? rows.map((r, i) => (
+          <div key={`${r.name}-${i}`} className="min-w-0">
+            <p className="truncate text-xs font-medium text-slate-700 dark:text-slate-100">{r.name}</p>
+            {r.detail && <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">{r.detail}</p>}
+          </div>
+        )) : (
+          <p className="text-xs text-slate-500 dark:text-slate-400">{emptyText}</p>
+        )}
+      </div>
+    </div>
+  );
+
+  const warehouseLabel = item.warehouse
+    ? [item.warehouse.code || "—", item.warehouse.warehouse_type != null ? labelOf(WAREHOUSE_TYPE_LABELS, item.warehouse.warehouse_type) : ""]
+        .filter(Boolean)
+        .join(" · ")
+    : "—";
+
+  const positionsLabel = item.stock_placements.length > 0
+    ? `${item.stock_placements.length}${
+        item.stock_placements.map((sp) => sp.section_information?.code).filter(Boolean).length > 0
+          ? ` (${item.stock_placements.map((sp) => sp.section_information?.code).filter(Boolean).join(", ")})`
+          : ""
+      }`
+    : "";
+
+  const codesLabel = item.codes && item.codes.length > 0
+    ? item.codes.map((c) => c.code_generated || c.code_id).join(", ")
+    : "";
 
   return (
-    <div
-      className={panelClass(index)}
-    >
-      <div className="grid grid-cols-1 gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
-
+    <div className={panelClass(index)}>
+      <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px] text-slate-600 dark:text-slate-300 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,0.8fr)_minmax(0,1.5fr)]">
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Tipo
-          </span>
-          <span>{val(item.merchandise_type)}</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Tipo de Descarga</span>
+          <span>{labelOf(TYPE_LABELS, item.merchandise_type)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Categoría
-          </span>
-          <span>{val(item.category)}</span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Categoría</span>
+          <span>{labelOf(CATEGORY_LABELS, item.category)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Cantidad
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Cantidad</span>
           <span>{val(item.quantity)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Peso
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Peso</span>
           <span>{item.weight != null ? `${item.weight} kg` : "—"}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Bultos
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bultos</span>
           <span>{val(item.package_count)}</span>
         </div>
         <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Bodega
-          </span>
-          <span>
-            {item.warehouse
-              ? `${item.warehouse.code || "—"}${
-                  item.warehouse.warehouse_type != null
-                    ? ` (${item.warehouse.warehouse_type})`
-                    : ""
-                }`
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Equipo
-          </span>
-          <span>
-            {item.equipment
-              ? `${item.equipment.code || item.equipment.license_plate || "—"}${
-                  item.equipment.brand || item.equipment.model
-                    ? ` · ${[item.equipment.brand, item.equipment.model]
-                        .filter(Boolean)
-                        .join(" ")}`
-                    : ""
-                }`
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Colaboradores
-          </span>
-          <span>
-            {item.collaborators.length > 0
-              ? item.collaborators
-                  .map((c) => c.full_name || c.collaborator_code || "—")
-                  .join(", ")
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Posiciones
-          </span>
-          <span>
-            {item.stock_placements.length > 0
-              ? `${item.stock_placements.length}${
-                  item.stock_placements
-                    .map((sp) => sp.section_information?.code)
-                    .filter(Boolean).length > 0
-                    ? ` (${item.stock_placements
-                        .map((sp) => sp.section_information?.code)
-                        .filter(Boolean)
-                        .join(", ")})`
-                    : ""
-                }`
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Códigos
-          </span>
-          <span>
-            {item.codes && item.codes.length > 0
-              ? item.codes
-                  .map((c) => c.code_generated || c.code_id)
-                  .join(", ")
-              : "—"}
-          </span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">
-            Datos adicionales
-          </span>
-          <span>
-            {item.additional_data_assignment_merchandise &&
-            item.additional_data_assignment_merchandise !== "{}"
-              ? item.additional_data_assignment_merchandise
-              : "—"}
-          </span>
+          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Bodega</span>
+          <span>{warehouseLabel}</span>
         </div>
       </div>
 
-      {item.merchandise_description && (
-        <p className="mt-2 text-xs text-slate-600 dark:text-slate-300">
-          {item.merchandise_description}
-        </p>
-      )}
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {ownCollaborators.length > 0
+          ? resourceCard("Personal", "Propio", ownCollaborators)
+          : outsourcedCrewRows.length > 0
+            ? resourceCard("Personal", "Tercerizado", outsourcedCrewRows)
+            : resourceCard("Personal", null, [])}
 
-      {(item.has_outsourced_crew || item.has_outsourced_machinery) && (
-        <div className="mt-2 flex flex-wrap gap-2 text-xs text-slate-600 dark:text-slate-300">
-          {item.has_outsourced_crew && (
-            <span className="inline-flex items-center gap-1">
-              <UserRound size={14} /> Cuadrilla tercerizada
-            </span>
+        {ownEquipment.length > 0
+          ? resourceCard("Equipo y maquinaria", "Propio", ownEquipment)
+          : outsourcedMachines.length > 0
+            ? resourceCard("Equipo y maquinaria", "Tercerizado", outsourcedMachines)
+            : resourceCard("Equipo y maquinaria", null, [])}
+      </div>
+
+      {(positionsLabel || codesLabel) && (
+        <div className="mt-3 grid grid-cols-1 gap-x-4 gap-y-2 text-xs text-slate-600 dark:text-slate-300 sm:grid-cols-2">
+          {positionsLabel && (
+            <div className="flex flex-col">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Posiciones</span>
+              <span>{positionsLabel}</span>
+            </div>
           )}
-          {item.has_outsourced_machinery && (
-            <span className="inline-flex items-center gap-1">
-              <Wrench size={14} /> Maquinaria tercerizada
-            </span>
+          {codesLabel && (
+            <div className="flex flex-col">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Códigos</span>
+              <span>{codesLabel}</span>
+            </div>
           )}
         </div>
       )}
 
-      {item.observations && (
-        <p className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
-          {item.observations}
-        </p>
-      )}
-
-      <div className="mt-3 flex justify-end">
+      <div className="mt-3 flex flex-wrap items-end justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          {item.merchandise_description && (
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              <span className="font-semibold text-slate-500 dark:text-slate-400">Descripción: </span>
+              {item.merchandise_description}
+            </p>
+          )}
+        </div>
         <Button
           type="button"
           size="small"
@@ -761,6 +824,12 @@ function MerchandiseDetailPanel({
           className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!"
         />
       </div>
+
+      {item.observations && (
+        <p className="mt-2 text-xs italic text-slate-500 dark:text-slate-400">
+          {item.observations}
+        </p>
+      )}
     </div>
   );
 }

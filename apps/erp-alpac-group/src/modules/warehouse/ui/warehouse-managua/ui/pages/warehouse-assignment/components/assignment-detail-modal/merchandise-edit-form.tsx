@@ -168,12 +168,19 @@ function readOutsourced(raw?: string | null): { crews: Crew[]; machines: Machine
   }
 }
 
+function normalizeMerchandiseType(v: unknown) {
+  const s = v == null ? "" : String(v).toLowerCase();
+  if (s === "1" || s === "bulk") return "1";
+  if (s === "2" || s === "armed") return "2";
+  return "1";
+}
+
 function toDraft(item: AssignmentMerchandiseDetailsDto) {
   const out = readOutsourced(item.additional_data_assignment_merchandise);
   return {
     merchandiseId: item.merchandise_id || "",
     presentationId: item.merchandise_presentation_id || "",
-    type: item.merchandise_type != null ? String(item.merchandise_type) : "1",
+    type: normalizeMerchandiseType(item.merchandise_type),
     quantity: item.quantity != null ? String(item.quantity) : "",
     weight: item.weight != null ? String(item.weight) : "",
     packages: item.package_count != null ? String(item.package_count) : "",
@@ -336,17 +343,12 @@ export function MerchandiseEditForm({
       }
       if (draft.collaborators.length > 0 && draft.hasCrew && draft.crews.length > 0) {
         setTab("resources");
-        showError("No puedes enviar colaboradores propios y cuadrilla tercerizada en la misma mercadería. Quita uno de los dos.");
-        return;
-      }
-      if (draft.collaborators.length > 0 && draft.hasMachine && draft.machines.length > 0) {
-        setTab("resources");
-        showError("No puedes enviar colaboradores propios y maquinaria tercerizada en la misma mercadería. Quita uno de los dos.");
+        showError("No puedes combinar colaboradores propios y cuadrilla tercerizada. Quita uno de los dos.");
         return;
       }
       if (draft.equipmentId && draft.hasMachine && draft.machines.length > 0) {
         setTab("resources");
-        showError("No puedes enviar equipo propio y maquinaria tercerizada en la misma mercadería. Quita uno de los dos.");
+        showError("No puedes combinar equipo propio y maquinaria tercerizada. Quita uno de los dos.");
         return;
       }
     }
@@ -495,8 +497,8 @@ export function MerchandiseEditForm({
               onChange={(v) => set({ presentationId: text(v) })} />
           </div>
           <div className="sm:col-span-2">
-            <Dropdown label="Tipo" appearance="dark" className={inputClass}
-              options={[{ value: "1", label: "Bulk" }, { value: "2", label: "Armed" }]}
+            <Dropdown label="Tipo de Descarga" appearance="dark" className={inputClass}
+              options={[{ value: "1", label: "Granel" }, { value: "2", label: "Armado" }]}
               value={draft.type}
               onChange={(v) => set({ type: text(v) })} />
           </div>
@@ -676,7 +678,10 @@ export function MerchandiseEditForm({
                   <InputText placeholder="Identificación" value={c.identification_number} className={inputClass}
                     onChange={(e) => setCrew(i, { identification_number: e.target.value })} />
                   <button type="button" aria-label="Quitar cuadrilla" className={removeClass}
-                    onClick={() => set({ crews: draft.crews.filter((_, x) => x !== i) })}>✕</button>
+                    onClick={() => {
+                      const next = draft.crews.filter((_, x) => x !== i);
+                      set({ crews: next, hasCrew: next.length > 0 ? draft.hasCrew : false });
+                    }}>✕</button>
                 </div>
               ))}
               <button type="button" className={linkClass}
@@ -704,7 +709,10 @@ export function MerchandiseEditForm({
                   <InputText placeholder="Chasis" value={m.chasis} className={inputClass}
                     onChange={(e) => setMachine(i, { chasis: e.target.value })} />
                   <button type="button" aria-label="Quitar maquinaria" className={removeClass}
-                    onClick={() => set({ machines: draft.machines.filter((_, x) => x !== i) })}>✕</button>
+                    onClick={() => {
+                      const next = draft.machines.filter((_, x) => x !== i);
+                      set({ machines: next, hasMachine: next.length > 0 ? draft.hasMachine : false });
+                    }}>✕</button>
                 </div>
               ))}
               <button type="button" className={linkClass}
