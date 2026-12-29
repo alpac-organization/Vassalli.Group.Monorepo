@@ -37,8 +37,9 @@ import {
   getAssignmentStatusBadgeProps,
 } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
 import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+import { EquipmentCascadeSelect } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/equipment-cascade-select";
 import { MerchandiseEditForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
-import type { MerchandiseChanges } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
+import type { MerchandiseChanges, ApplyConfigRequest } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
 
 interface AssignmentDetailModalProps {
   isOpen: boolean;
@@ -72,10 +73,10 @@ function MerchandiseCard({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className={`flex min-h-[4.5rem] h-full w-full items-center justify-between gap-2 border-0 p-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-sky-400/60 ${
+        className={`flex min-h-[4.5rem] h-full w-full items-center justify-between gap-2 border-0 p-3 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-alpac-primary-500/60 ${
           isOpen
             ? "rounded-t-xl bg-(--tab-bg)"
-            : "rounded-xl bg-slate-50 hover:bg-slate-100 dark:bg-slate-800/60 dark:hover:bg-slate-800"
+            : "rounded-xl bg-slate-100/80 hover:bg-slate-200/80 dark:bg-slate-800/60 dark:hover:bg-slate-700/60"
         }`}
       >
         <div className="flex min-w-0 flex-col">
@@ -121,7 +122,7 @@ function MerchandiseCard({
 }
 
 function panelClass(index: number) {
-  return `col-span-full rounded-xl rounded-t-none bg-(--tab-bg) p-3 ${
+  return `col-span-full rounded-xl rounded-t-none bg-(--tab-bg) p-3 shadow-sm ${
     index % 2 === 0 ? "sm:rounded-tl-none" : "sm:rounded-tl-xl"
   } ${index % 2 === 1 ? "sm:rounded-tr-none" : "sm:rounded-tr-xl"} ${
     index % 3 === 0 ? "lg:rounded-tl-none" : "lg:rounded-tl-xl"
@@ -316,7 +317,6 @@ function MerchandiseDetailPanel({
               setPresentationId("");
              
             }}
-            className={inputClass}
           />
           <Dropdown
             label="Presentación"
@@ -334,7 +334,6 @@ function MerchandiseDetailPanel({
               setPresentationId(v != null ? String(v) : "");
              
             }}
-            className={inputClass}
           />
           <Dropdown
             label="Tipo"
@@ -348,25 +347,21 @@ function MerchandiseDetailPanel({
               setMerchandiseType(v != null ? String(v) : "1");
              
             }}
-            className={inputClass}
           />
           <InputText
             label="Cantidad"
             value={quantity}
             onChange={(e) => { setQuantity(e.target.value); }}
-            className={inputClass}
           />
           <InputText
             label="Peso"
             value={weight}
             onChange={(e) => { setWeight(e.target.value); }}
-            className={inputClass}
           />
           <InputText
             label="Bultos"
             value={packageCount}
             onChange={(e) => { setPackageCount(e.target.value); }}
-            className={inputClass}
           />
           <Dropdown
             label="Bodega"
@@ -383,20 +378,11 @@ function MerchandiseDetailPanel({
             onChange={(v) => { setWarehouseId(v != null ? String(v) : ""); }}
             className={inputClass}
           />
-          <Dropdown
+          <EquipmentCascadeSelect
+            equipments={equipments}
+            value={equipmentId}
+            onChange={setEquipmentId}
             label="Equipo"
-            appearance="dark"
-            placeholder="Sin equipo"
-            options={[
-              { value: "", label: "Sin equipo" },
-              ...equipments.map((e: any) => ({
-                value: e.equipment_id,
-                label: e.code || e.license_plate || e.equipment_id,
-              })),
-            ]}
-            value={equipmentId || undefined}
-            onChange={(v) => { setEquipmentId(v != null ? String(v) : ""); }}
-            className={inputClass}
           />
         </div>
         <div className="mt-3">
@@ -404,7 +390,6 @@ function MerchandiseDetailPanel({
             label="Descripción"
             value={description}
             onChange={(e) => { setDescription(e.target.value); }}
-            className={inputClass}
           />
         </div>
         <div className="mt-3">
@@ -412,7 +397,6 @@ function MerchandiseDetailPanel({
             label="Observaciones"
             value={observations}
             onChange={(e) => { setObservations(e.target.value); }}
-            className={inputClass}
           />
         </div>
 
@@ -767,20 +751,16 @@ function MerchandiseDetailPanel({
         </p>
       )}
 
-      {(item.status === "Pending" ||
-        item.status === 1 ||
-        item.status === "1") && (
-        <div className="mt-3 flex justify-end">
-          <Button
-            type="button"
-            size="small"
-            label="Editar"
-            icon={<Pencil size={14} />}
-            onClick={onEdit}
-            className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!"
-          />
-        </div>
-      )}
+      <div className="mt-3 flex justify-end">
+        <Button
+          type="button"
+          size="small"
+          label="Editar"
+          icon={<Pencil size={14} />}
+          onClick={onEdit}
+          className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!"
+        />
+      </div>
     </div>
   );
 }
@@ -838,10 +818,69 @@ export function AssignmentDetailModal({
 
   const { UpdateAssignment } = useWarehouseAssignment();
 
+  const handleApplyConfig = useCallback(
+    async (request: ApplyConfigRequest) => {
+      if (!operationalOrderId || !assignmentId) return;
+      const source = request.source;
+      const targets = (detail?.merchandises ?? []).filter((m) =>
+        request.targetIds.includes(m.assignment_merchandise_id),
+      );
+      if (targets.length === 0) return;
+
+      const patches = targets.map((target) => {
+        const patch: Record<string, unknown> = {
+          assignment_merchandise_id: target.assignment_merchandise_id,
+          merchandise_id: target.merchandise_id,
+        };
+        if (request.categories.warehouse) {
+          patch.warehouse_id = source.warehouseId || null;
+        }
+        if (request.categories.equipment) {
+          patch.equipment_id = source.equipmentId || null;
+          patch.has_outsourced_machinery = source.hasMachine;
+          patch.outsourced_machineries = source.hasMachine
+            ? source.machines.map((m) => ({ ...m, type: Number(m.type) }))
+            : [];
+        }
+        if (request.categories.collaborators) {
+          patch.has_outsourced_crew = source.hasCrew;
+          patch.outsourced_crews = source.hasCrew ? source.crews : [];
+          const existingCollabs = (target.collaborators ?? []).map((c) => ({
+            assignment_collaborator_id: c.assignment_collaborator_id,
+            collaborator_id: c.collaborator_id,
+            role: 1,
+            is_deleted: true,
+          }));
+          const newCollabs = source.collaborators.map((c) => ({
+            collaborator_id: c.collaborator_id,
+            role: Number(c.role) || 1,
+            is_deleted: false,
+          }));
+          patch.collaborators = [...existingCollabs, ...newCollabs];
+        }
+        return patch;
+      });
+
+      setIsSavingEdit(true);
+      try {
+        await UpdateAssignment.mutateAsync({
+          company_id: companyId ?? "",
+          module_code: moduleCode ?? "",
+          operational_order_id: operationalOrderId,
+          assignment_id: assignmentId,
+          merchandises: patches as any,
+        });
+      } finally {
+        setIsSavingEdit(false);
+      }
+    },
+    [operationalOrderId, assignmentId, detail, companyId, moduleCode, UpdateAssignment],
+  );
+
   const { GetWarehouses } = useWarehouse({
     getWarehousesPayload:
       companyId && moduleCode
-        ? { company_id: companyId, module_code: moduleCode, page_number: 1, page_size: 100 }
+        ? { company_id: companyId, module_code: moduleCode }
         : undefined,
   });
   const warehouses = GetWarehouses.data?.data ?? [];
@@ -1005,9 +1044,13 @@ export function AssignmentDetailModal({
                                       item={item}
                                       warehouses={warehouses}
                                       equipments={equipments}
+                                      otherMerchandises={detail.merchandises.filter(
+                                        (m) => m.assignment_merchandise_id !== item.assignment_merchandise_id,
+                                      )}
                                       isSaving={isSavingEdit}
                                       onDirtyChange={handleEditDirtyChange}
                                       onCancel={() => setEditingMerchandiseId(null)}
+                                      onApplyConfig={handleApplyConfig}
                                       onSave={async (changes: MerchandiseChanges) => {
                                         if (!operationalOrderId || !assignmentId) return;
                                         setIsSavingEdit(true);
