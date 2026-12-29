@@ -15,6 +15,7 @@ import type { GetPositionDetailRequest } from "@app/modules/warehouse/domain/Api
 import type { PositionDetailResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-position-detail";
 import type { AssignmentDetailsByCode } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details-by-code";
 import type { AssignmentDetailsByCodeRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/get-assignment-details-by-code";
+import type { CreateAssignmentResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/create-assignment";
 
 export interface IWarehouseAssignmentServices {
 
@@ -28,7 +29,7 @@ export interface IWarehouseAssignmentServices {
     payload: GetAssignmentDetailsRequest,
   ): Promise<GetAssignmentDetailsResponse>;
 
-  createAssignment(payload: CreateAssignmentRequest): Promise<void>;
+  createAssignment(payload: CreateAssignmentRequest): Promise<CreateAssignmentResponse>;
 
   updateAssignment(payload: UpdateAssignmentRequest): Promise<void>;
 
