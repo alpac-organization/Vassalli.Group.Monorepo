@@ -38,6 +38,7 @@ import { useAreas } from "@app/modules/admin/ui/hooks/areas/useAreas";
 import type {
   CompanyModuleCatalogItem,
   GetUsersRequest,
+  ModuleStatusValue,
   UserManagementCatalogs,
   UserManagementListItem,
   UserProfileDetail,
@@ -86,6 +87,12 @@ const contextMenuButton =
 const STATUS_OPTIONS = [
   { label: "Activo", value: "Active" },
   { label: "Bloqueado", value: "Locked" },
+];
+
+const MODULE_STATUS_OPTIONS: { label: string; value: ModuleStatusValue }[] = [
+  { label: "Activo", value: "Active" },
+  { label: "Mantenimiento", value: "Maintenance" },
+  { label: "Inactivo", value: "Inactive" },
 ];
 
 interface PendingStatusAction {
@@ -325,7 +332,10 @@ export function UsersManagementPage() {
         code: values.code,
         path_redirect: values.path_redirect,
         description: values.description,
-        image_url: values.image_url,
+        icon_normal_url: values.icon_normal_url,
+        icon_neutral_url: values.icon_neutral_url,
+        status: values.status,
+        assign_to_all_companies: values.assign_to_all_companies,
       });
       handleRequestSuccess(
         "El módulo fue registrado correctamente en el catálogo.",
@@ -869,6 +879,31 @@ export function UsersManagementPage() {
     [ToggleCompanyModule, handleRequestSuccess, showApiError],
   );
 
+  const handleChangeModuleStatus = useCallback(
+    async (mod: CompanyModuleCatalogItem, nextStatus: ModuleStatusValue) => {
+      if (nextStatus === mod.module_status) return;
+      try {
+        await ToggleCompanyModule.mutateAsync({
+          module_id: mod.module_id,
+          module_status: nextStatus,
+        });
+        const label =
+          nextStatus === "Maintenance"
+            ? "Mantenimiento"
+            : nextStatus === "Inactive"
+              ? "Inactivo"
+              : "Activo";
+        handleRequestSuccess(
+          `El estado de "${mod.module_name}" cambió a ${label}.`,
+          "Estado del módulo actualizado",
+        );
+      } catch (err) {
+        showApiError(err, "No se pudo cambiar el estado del módulo");
+      }
+    },
+    [ToggleCompanyModule, handleRequestSuccess, showApiError],
+  );
+
   const moduleColumns = useMemo(
     () => [
       {
@@ -911,6 +946,41 @@ export function UsersManagementPage() {
         ),
       },
       {
+        key: "module_status",
+        label: "Estado",
+        render: (row: CompanyModuleCatalogItem) => {
+          const statusLabel =
+            row.module_status === "Maintenance"
+              ? "Mantenimiento"
+              : row.module_status === "Inactive"
+                ? "Inactivo"
+                : "Activo";
+          const statusColor =
+            row.module_status === "Maintenance"
+              ? USER_BADGE_COLORS.warning
+              : row.module_status === "Inactive"
+                ? USER_BADGE_COLORS.danger
+                : USER_BADGE_COLORS.primary;
+          return (
+            <div className="flex flex-col gap-1.5 min-w-[160px]">
+              <div className="flex items-center">
+                <Badges label={statusLabel} color={statusColor} />
+              </div>
+              <Dropdown
+                options={MODULE_STATUS_OPTIONS}
+                value={row.module_status}
+                disabled={ToggleCompanyModule.isPending}
+                onChange={(val) => {
+                  const next = val as ModuleStatusValue;
+                  if (next) void handleChangeModuleStatus(row, next);
+                }}
+                className="w-full! rounded-md! text-xs! dark:bg-[#272b34]! dark:border-slate-600!"
+              />
+            </div>
+          );
+        },
+      },
+      {
         key: "is_enabled_for_company",
         label: "Habilitado en empresa",
         render: (row: CompanyModuleCatalogItem) => (
@@ -932,7 +1002,11 @@ export function UsersManagementPage() {
         ),
       },
     ],
-    [ToggleCompanyModule.isPending, handleToggleCompanyModule],
+    [
+      ToggleCompanyModule.isPending,
+      handleToggleCompanyModule,
+      handleChangeModuleStatus,
+    ],
   );
 
   const tabItems = useMemo<TabItem<string>[]>(

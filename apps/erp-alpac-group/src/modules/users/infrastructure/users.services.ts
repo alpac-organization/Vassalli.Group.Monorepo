@@ -8,6 +8,7 @@ import type {
   CreateUserResponse,
   GetUsersRequest,
   GetUsersResponse,
+  UpdateCompanyModuleRequest,
   UpdateUserProfileRequest,
   UpdateUserRequest,
   UpdateUserStatusRequest,
@@ -64,7 +65,7 @@ export class UsersServices {
     companyId: string,
   ): Promise<CompanyModuleCatalogItem[]> {
     return this.apiHandler.get<CompanyModuleCatalogItem[]>(
-      `/companies/${companyId}/modules/catalog`,
+      `/companies/${companyId}/modules`,
     );
   }
 
@@ -76,11 +77,11 @@ export class UsersServices {
   public async toggleCompanyModule(
     companyId: string,
     moduleId: string,
-    isActive: boolean,
+    payload: UpdateCompanyModuleRequest,
   ): Promise<CompanyModuleCatalogItem> {
     return this.apiHandler.put<CompanyModuleCatalogItem>(
       `/companies/${companyId}/modules/${moduleId}`,
-      { is_active: isActive },
+      payload,
     );
   }
 

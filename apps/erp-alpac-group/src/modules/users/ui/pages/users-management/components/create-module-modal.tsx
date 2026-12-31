@@ -1,14 +1,17 @@
 import { useEffect } from "react";
-import { useForm } from "react-hook-form";
+import { Controller, useForm } from "react-hook-form";
 import {
   Button,
+  Dropdown,
   InputText,
   Modal,
   ScrollArea,
   SectionHeader,
+  Switch,
   Textarea,
 } from "@alpac/design-system";
 import { Save, X } from "lucide-react";
+import type { ModuleStatusValue } from "@app/modules/users/domain/api-contract/users.types";
 import {
   FORM_INPUT_FOCUS_TEXT_CLASS_NAME as inputClassName,
   FORM_LABEL_CLASS_NAME as labelClassName,
@@ -21,7 +24,10 @@ export interface CreateModuleFormValues {
   code?: string;
   path_redirect?: string;
   description?: string;
-  image_url?: string;
+  icon_normal_url?: string;
+  icon_neutral_url?: string;
+  status: ModuleStatusValue;
+  assign_to_all_companies: boolean;
 }
 
 export interface CreateModuleModalProps {
@@ -31,6 +37,12 @@ export interface CreateModuleModalProps {
   onSubmit: (values: CreateModuleFormValues) => void;
 }
 
+const MODULE_STATUS_OPTIONS: { label: string; value: ModuleStatusValue }[] = [
+  { label: "Activo", value: "Active" },
+  { label: "En mantenimiento", value: "Maintenance" },
+  { label: "Inactivo", value: "Inactive" },
+];
+
 export function CreateModuleModal({
   isOpen,
   isSaving = false,
@@ -39,6 +51,7 @@ export function CreateModuleModal({
 }: CreateModuleModalProps) {
   const {
     register,
+    control,
     handleSubmit,
     reset,
     formState: { errors },
@@ -49,7 +62,10 @@ export function CreateModuleModal({
       code: "",
       path_redirect: "",
       description: "",
-      image_url: "",
+      icon_normal_url: "",
+      icon_neutral_url: "",
+      status: "Active",
+      assign_to_all_companies: false,
     },
   });
 
@@ -60,7 +76,10 @@ export function CreateModuleModal({
       code: "",
       path_redirect: "",
       description: "",
-      image_url: "",
+      icon_normal_url: "",
+      icon_neutral_url: "",
+      status: "Active",
+      assign_to_all_companies: false,
     });
   }, [isOpen, reset]);
 
@@ -70,7 +89,10 @@ export function CreateModuleModal({
       code: data.code?.trim() || undefined,
       path_redirect: data.path_redirect?.trim() || undefined,
       description: data.description?.trim() || undefined,
-      image_url: data.image_url?.trim() || undefined,
+      icon_normal_url: data.icon_normal_url?.trim() || undefined,
+      icon_neutral_url: data.icon_neutral_url?.trim() || undefined,
+      status: data.status,
+      assign_to_all_companies: Boolean(data.assign_to_all_companies),
     });
   };
 
@@ -93,7 +115,7 @@ export function CreateModuleModal({
             <SectionHeader
               headerClassName="pr-10"
               title="Crear nuevo módulo"
-              subtitle="Registra un módulo faltante en el catálogo para poder asignarlo a los perfiles de usuario."
+              subtitle="Registra un módulo para la empresa actual o para todas las empresas activas."
             />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -109,8 +131,8 @@ export function CreateModuleModal({
               />
 
               <InputText
-                label="Código (opcional, se genera automático si se omite)"
-                placeholder="Ej. COM-129U, INV-001, USER-002"
+                label="Código (opcional, automático si se omite)"
+                placeholder="Ej. COM-001, INV-002"
                 className={inputClassName}
                 labelClassName={labelClassName}
                 {...register("code")}
@@ -118,20 +140,66 @@ export function CreateModuleModal({
 
               <InputText
                 label="Ruta de redirección (path_redirect)"
-                placeholder="Ej. purchasing, inventory, control-users"
+                placeholder="Ej. /purchasing, /inventory"
                 className={inputClassName}
                 labelClassName={labelClassName}
                 {...register("path_redirect")}
               />
 
+              <Controller
+                name="status"
+                control={control}
+                render={({ field }) => (
+                  <Dropdown
+                    label="Estado del módulo"
+                    labelClassName={labelClassName}
+                    className={inputClassName}
+                    options={MODULE_STATUS_OPTIONS}
+                    value={field.value}
+                    onChange={(val) =>
+                      field.onChange((val as ModuleStatusValue) || "Active")
+                    }
+                  />
+                )}
+              />
+
               <InputText
-                label="URL de imagen (opcional)"
-                placeholder="https://..."
+                label="Ícono modo claro (icon_normal_url)"
+                placeholder="https://... o /icons/modules/..."
                 className={inputClassName}
                 labelClassName={labelClassName}
-                {...register("image_url")}
+                {...register("icon_normal_url")}
+              />
+
+              <InputText
+                label="Ícono modo oscuro (icon_neutral_url)"
+                placeholder="https://... o /icons/modules/..."
+                className={inputClassName}
+                labelClassName={labelClassName}
+                {...register("icon_neutral_url")}
               />
             </div>
+
+            <Controller
+              name="assign_to_all_companies"
+              control={control}
+              render={({ field }) => (
+                <div className="flex items-center justify-between rounded-xl border border-slate-200 px-4 py-3 dark:border-neutral-700">
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-slate-900 dark:text-slate-100">
+                      Habilitar en todas las empresas activas
+                    </span>
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                      Si está desactivado, solo se vinculará a la empresa actual.
+                    </span>
+                  </div>
+                  <Switch
+                    checked={field.value}
+                    onChange={() => field.onChange(!field.value)}
+                  />
+                </div>
+              )}
+            />
 
             <Textarea
               label="Descripción"

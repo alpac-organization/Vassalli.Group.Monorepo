@@ -33,6 +33,7 @@ export const HomePage = function () {
 
    const [isLogout, setLogout] = useState(false);
    const [showModal, setShowModal] = useState(false);
+   const [modalMessage, setModalMessage] = useState('No se ha podido cargar el modulo seleccionado.');
 
    const { userName, fullName, email, companyId, companyName } = useUserStore();
 
@@ -97,8 +98,14 @@ export const HomePage = function () {
    }
 
    const handleSelectModule = (module: ModulesAvailableResponse) => {
+      if (module.module_status === 'Maintenance') {
+         setModalMessage(`El módulo "${module.module_name}" se encuentra actualmente en mantenimiento. Inténtalo más tarde.`);
+         setShowModal(true);
+         return;
+      }
 
       if (!module.module_code || !module.role_type || !module.path_redirect) {
+         setModalMessage('No se ha podido cargar el modulo seleccionado.');
          setShowModal(true);
          return;
       }
@@ -182,9 +189,17 @@ export const HomePage = function () {
                            >
                               <DashBoardCard
                                  title={module.module_name}
-                                 image={module.image_url}
+                                 image={
+                                    (theme === 'dark'
+                                       ? module.icon_neutral_url || module.icon_normal_url
+                                       : module.icon_normal_url || module.icon_neutral_url) || ''
+                                 }
                                  onClick={() => handleSelectModule(module)}
-                                 description={module.description}
+                                 description={
+                                    module.module_status === 'Maintenance'
+                                       ? 'En mantenimiento'
+                                       : (module.description ?? '')
+                                 }
                               />
                            </motion.div>
                         ))
@@ -197,7 +212,7 @@ export const HomePage = function () {
             isOpen={showModal}
             title="Ha ocurrido un error"
             variant="warning"
-            description="No se ha podido cargar el modulo seleccionado."
+            description={modalMessage}
             onClose={() => {
                setShowModal(false);
             }}

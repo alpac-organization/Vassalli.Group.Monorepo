@@ -9,7 +9,6 @@ import type { UserCompanyTenantResponse } from "../../domain/ApiContract/Respons
 export class AuthenticationServices implements IAuthenticationServices {
 
    private apiHandler: IHttpHandler;
-   private isEmail = (value: string): boolean => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 
    public constructor(httpHandler: IHttpHandler) {
       this.apiHandler = httpHandler;
@@ -18,12 +17,9 @@ export class AuthenticationServices implements IAuthenticationServices {
    public async StartLoginProcess(payload: LoginRequest): Promise<LoginResponse> {
       try {
 
-         const key = this.isEmail(payload.username) ? "email" : "username";
-
-         const filteredPayload =
-         {
+         const filteredPayload = {
+            username: payload.username.trim(),
             password: payload.password,
-            [key]: payload.username,
             company_id: payload.company_id
          }
 
@@ -37,7 +33,7 @@ export class AuthenticationServices implements IAuthenticationServices {
 
    public async StartProcessToCloseSession(payload: LogoutRequest): Promise<void> {
       try {
-         await this.apiHandler.post(`companies/${payload.company_id}/auth/logout`, payload);
+         await this.apiHandler.post(`/companies/${payload.company_id}/auth/logout`, payload);
       }
       catch (error) {
          throw error;

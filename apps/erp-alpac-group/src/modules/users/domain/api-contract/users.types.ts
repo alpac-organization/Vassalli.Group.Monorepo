@@ -47,6 +47,8 @@ export interface UserCatalogModuleItem {
   name: string;
 }
 
+export type ModuleStatusValue = "Active" | "Inactive" | "Maintenance";
+
 export interface CompanyModuleCatalogItem {
   module_id: string;
   code: string;
@@ -54,9 +56,15 @@ export interface CompanyModuleCatalogItem {
   module_name: string;
   description: string | null;
   path_redirect: string | null;
-  image_url: string | null;
-  is_active: boolean;
+  icon_normal_url: string | null;
+  icon_neutral_url: string | null;
+  module_status: ModuleStatusValue;
   is_enabled_for_company: boolean;
+}
+
+export interface UpdateCompanyModuleRequest {
+  is_active?: boolean;
+  module_status?: ModuleStatusValue;
 }
 
 export interface CreateModuleRequest {
@@ -65,7 +73,11 @@ export interface CreateModuleRequest {
   code?: string;
   description?: string;
   path_redirect?: string;
-  image_url?: string;
+  icon_normal_url?: string;
+  icon_neutral_url?: string;
+  status?: ModuleStatusValue;
+  assign_to_all_companies?: boolean;
+  company_ids?: string[];
 }
 
 export interface UserCatalogRoleItem {
