@@ -19,6 +19,7 @@ import type { AssignPositionsResponse } from "@app/modules/warehouse/domain/ApiC
 import type { PositionDetailResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-position-detail";
 import type { AssignmentDetailsByCodeRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/get-assignment-details-by-code";
 import type { AssignmentDetailsByCode } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details-by-code";
+import type { CreateAssignmentResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/create-assignment";
 
 export class WarehouseAssignmentServices
   implements IWarehouseAssignmentServices
@@ -29,15 +30,14 @@ export class WarehouseAssignmentServices
     this.httpHandler = httpHandler;
   }
 
-  public async getAssignmentDetailsByCode(payload: AssignmentDetailsByCodeRequest): Promise<AssignmentDetailsByCode> {
-    try {
-      const { assignment_code, company_id, module_code } = payload;
+  public async getAssignmentDetailsByCode(
+    payload: AssignmentDetailsByCodeRequest,
+  ): Promise<AssignmentDetailsByCode> {
+    const { assignment_code, company_id, module_code } = payload;
 
-      return this.httpHandler.get<AssignmentDetailsByCode>(`/companies/${company_id}/modules/${module_code}/assignments/code?assignment_code=${assignment_code}`);
-    }
-    catch (error) {
-      throw error;
-    }
+    return this.httpHandler.get<AssignmentDetailsByCode>(
+      `/companies/${company_id}/modules/${module_code}/assignments/code?assignment_code=${assignment_code}`,
+    );
   }
 
   public async getAssignments(
@@ -65,7 +65,7 @@ export class WarehouseAssignmentServices
 
   public async createAssignment(
     payload: CreateAssignmentRequest,
-  ): Promise<void> {
+  ): Promise<CreateAssignmentResponse> {
     const {
       company_id,
       module_code,
@@ -80,7 +80,10 @@ export class WarehouseAssignmentServices
       merchandises: body.merchandises,
     };
 
-    return this.httpHandler.post<void>(url, cleanParams(requestBody));
+    return this.httpHandler.post<CreateAssignmentResponse>(
+      url,
+      cleanParams(requestBody),
+    );
   }
 
   public async updateAssignment(

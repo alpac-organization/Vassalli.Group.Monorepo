@@ -17,6 +17,7 @@ import {
   FileText,
   Package,
   Pencil,
+  Plus,
   Send,
   UserRound,
   XIcon,
@@ -48,6 +49,8 @@ import { EquipmentCascadeSelect } from "@app/modules/warehouse/ui/warehouse-mana
 import { MerchandiseEditForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
 import { ReceptionAssignmentsSection } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/reception-assignments-section";
 import type { MerchandiseChanges, ApplyConfigRequest } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
+import type { UpdateAssignmentMerchandiseBody } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/update-assignment";
+import { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/assignment-enums";
 
 interface AssignmentDetailModalProps {
   isOpen: boolean;
@@ -132,6 +135,27 @@ function MerchandiseCard({
     </div>
   );
 }
+
+const NEW_MERCHANDISE_ITEM: AssignmentMerchandiseDetailsDto = {
+  assignment_merchandise_id: "",
+  status: AssignmentOperationalStatus.Pending,
+  merchandise_id: null,
+  merchandise_name: "Nueva mercadería",
+  merchandise_presentation_id: null,
+  merchandise_description: null,
+  quantity: null,
+  weight: null,
+  package_count: null,
+  merchandise_type: null,
+  observations: null,
+  has_outsourced_crew: false,
+  has_outsourced_machinery: false,
+  warehouse: null,
+  equipment: null,
+  collaborators: [],
+  stock_placements: [],
+  codes: [],
+};
 
 function panelClass(index: number) {
   return `col-span-full rounded-xl rounded-t-none bg-(--tab-bg) p-3 shadow-sm ${
@@ -915,10 +939,12 @@ export function AssignmentDetailModal({
   const [editingMerchandiseId, setEditingMerchandiseId] = useState<string | null>(
     null,
   );
+  const [isAddingMerchandise, setIsAddingMerchandise] = useState(false);
 
   useEffect(() => {
     setOpenMerchandiseId(null);
     setEditingMerchandiseId(null);
+    setIsAddingMerchandise(false);
   }, [activeAssignmentId]);
 
   const handleSelectReceptionAssignment = useCallback(
@@ -932,6 +958,7 @@ export function AssignmentDetailModal({
       }
       setOpenMerchandiseId(null);
       setEditingMerchandiseId(null);
+      setIsAddingMerchandise(false);
       scrollContainerRef.current?.scrollTo({ top: 0 });
       if (onNavigateToAssignment) {
         onNavigateToAssignment(item.operational_order_id, item.assignment_id);
@@ -1021,6 +1048,59 @@ export function AssignmentDetailModal({
       UpdateAssignment,
     ],
   );
+
+  const handleSaveNewMerchandise = async (changes: MerchandiseChanges) => {
+    if (changes.is_deleted) {
+      setIsAddingMerchandise(false);
+      return;
+    }
+    if (!activeOperationalOrderId || !activeAssignmentId) return;
+
+    const crews = (changes.outsourced_crews ?? []).filter(
+      (c) => Boolean(c.name?.trim()) || Boolean(c.identification_number?.trim()),
+    );
+    const machines = changes.outsourced_machineries ?? [];
+    const hasCrew = crews.length > 0;
+    const hasMachine = machines.length > 0;
+
+    const newMerchandise: UpdateAssignmentMerchandiseBody = {
+      merchandise_id: changes.merchandise_id ?? null,
+      merchandise_presentation_id: changes.merchandise_presentation_id ?? null,
+      merchandise_type: changes.merchandise_type ?? null,
+      quantity: changes.quantity ?? null,
+      weight: changes.weight ?? null,
+      package_count: changes.package_count ?? null,
+      merchandise_description: changes.merchandise_description ?? null,
+      observations: changes.observations ?? null,
+      warehouse_id: changes.warehouse_id ?? null,
+      equipment_id: changes.equipment_id ?? null,
+      has_outsourced_crew: hasCrew,
+      outsourced_crews: hasCrew ? crews : [],
+      has_outsourced_machinery: hasMachine,
+      outsourced_machineries: hasMachine ? machines : [],
+      collaborators: (changes.collaborators ?? [])
+        .filter((c) => !c.is_deleted)
+        .map((c) => ({
+          collaborator_id: c.collaborator_id,
+          role: Number(c.role) || 1,
+        })),
+      is_deleted: false,
+    };
+
+    setIsSavingEdit(true);
+    try {
+      await UpdateAssignment.mutateAsync({
+        company_id: companyId ?? "",
+        module_code: moduleCode ?? "",
+        operational_order_id: activeOperationalOrderId,
+        assignment_id: activeAssignmentId,
+        merchandises: [newMerchandise],
+      });
+      setIsAddingMerchandise(false);
+    } finally {
+      setIsSavingEdit(false);
+    }
+  };
 
   const { GetWarehouses } = useWarehouse({
     getWarehousesPayload:
@@ -1156,14 +1236,34 @@ export function AssignmentDetailModal({
                   </div>
                 </section>
 
-                {detail.merchandises.length > 0 && (
+                {detail && (
                   <section className="flex flex-col gap-3">
-                    <h4 className={sectionTitleClassName}>
-                      Mercaderías asignadas
+                    <h4
+                      className={`${sectionTitleClassName} flex items-center justify-between gap-2`}
+                    >
+                      <span>Mercaderías asignadas</span>
+                      <Button
+                        type="button"
+                        size="small"
+                        label="Crear mercadería"
+                        icon={<Plus className="h-3.5 w-3.5" />}
+                        disabled={isAddingMerchandise}
+                        onClick={() => {
+                          setOpenMerchandiseId(null);
+                          setEditingMerchandiseId(null);
+                          setIsAddingMerchandise(true);
+                        }}
+                        className="shrink-0 rounded-md! bg-alpac-primary-500 tracking-normal! text-white!"
+                      />
                     </h4>
+                    {detail.merchandises.length === 0 && !isAddingMerchandise && (
+                      <p className="m-0 text-xs text-slate-500 dark:text-slate-400">
+                        No hay mercaderías asignadas.
+                      </p>
+                    )}
                     <div
                       className={
-                        openMerchandiseId === null
+                        openMerchandiseId === null && !isAddingMerchandise
                           ? "max-h-[10.5rem] overflow-y-auto pr-1"
                           : "pr-1"
                       }
@@ -1178,9 +1278,10 @@ export function AssignmentDetailModal({
                                 item={item}
                                 index={index}
                                 isOpen={isOpen}
-                                onToggle={() =>
-                                  setOpenMerchandiseId(isOpen ? null : id)
-                                }
+                                onToggle={() => {
+                                  setIsAddingMerchandise(false);
+                                  setOpenMerchandiseId(isOpen ? null : id);
+                                }}
                               />
                               {isOpen && (
                                 editingMerchandiseId ===
@@ -1267,6 +1368,29 @@ export function AssignmentDetailModal({
                             </Fragment>
                           );
                         })}
+                        {isAddingMerchandise && (
+                          <Fragment key="__new_merchandise__">
+                            <MerchandiseCard
+                              item={NEW_MERCHANDISE_ITEM}
+                              index={detail.merchandises.length}
+                              isOpen={true}
+                              onToggle={() => setIsAddingMerchandise(false)}
+                            />
+                            <div className={panelClass(detail.merchandises.length)}>
+                              <MerchandiseEditForm
+                                item={NEW_MERCHANDISE_ITEM}
+                                warehouses={warehouses}
+                                equipments={equipments}
+                                otherMerchandises={detail.merchandises}
+                                isSaving={isSavingEdit}
+                                onDirtyChange={handleEditDirtyChange}
+                                onCancel={() => setIsAddingMerchandise(false)}
+                                onSave={handleSaveNewMerchandise}
+                                canCreateCatalogItems
+                              />
+                            </div>
+                          </Fragment>
+                        )}
                       </div>
                     </div>
                   </section>

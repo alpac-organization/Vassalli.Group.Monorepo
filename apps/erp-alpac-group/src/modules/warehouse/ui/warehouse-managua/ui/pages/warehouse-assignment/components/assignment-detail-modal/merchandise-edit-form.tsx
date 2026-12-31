@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, X } from "lucide-react";
 import { Button, Dropdown, InputText, Modal, Textarea } from "@alpac/design-system";
 import { httpHandler, warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
@@ -87,6 +87,26 @@ const ROLE_OPTIONS = [
   { value: "2", label: "Montacargas" },
 ];
 
+const ADD_MERCHANDISE_VALUE = "__add_merchandise__";
+const ADD_PRESENTATION_VALUE = "__add_presentation__";
+
+const MERCHANDISE_CATEGORY_OPTIONS = [
+  { label: "Refrigerada", value: "1" },
+  { label: "Perecedera", value: "2" },
+  { label: "Peligrosa", value: "3" },
+  { label: "Ordinaria", value: "4" },
+  { label: "Química", value: "5" },
+];
+
+function getCatalogErrorMessage(err: unknown, fallback: string): string {
+  const apiErr = err as Partial<ApiErrorResponse> | undefined;
+  return (
+    apiErr?.error?.description ||
+    (err instanceof Error ? err.message : "") ||
+    fallback
+  );
+}
+
 function runWithViewTransition(update: () => void) {
   if (typeof document === "undefined") {
     update();
@@ -149,19 +169,33 @@ function buildCollaboratorsPayload(
 const inputClass =
   "w-full! rounded-md! text-[13px]! text-slate-800 dark:text-white! dark:bg-[#272b34]! dark:border-slate-600!";
 
+type CatalogMerchandise = {
+  merchandise_id: string;
+  name?: string | null;
+};
+
+type CatalogPresentation = {
+  merchandise_presentation_id: string;
+  name?: string | null;
+};
+
 function readOutsourced(raw?: string | null): { crews: Crew[]; machines: Machine[] } {
   try {
     const res = (raw ? JSON.parse(raw) : null)?.outsourced_resource?.[0] ?? {};
     return {
-      crews: (res.outsourced_crews ?? []).map((c: any) => ({
-        name: c.name ?? "",
-        identification_number: c.identification_number ?? "",
-      })),
-      machines: (res.outsourced_machineries ?? []).map((m: any) => ({
-        type: m.type != null ? String(m.type) : "1",
-        supplier: m.supplier ?? "",
-        chasis: m.chasis ?? "",
-      })),
+      crews: (res.outsourced_crews ?? []).map(
+        (c: { name?: string | null; identification_number?: string | null }) => ({
+          name: c.name ?? "",
+          identification_number: c.identification_number ?? "",
+        }),
+      ),
+      machines: (res.outsourced_machineries ?? []).map(
+        (m: { type?: string | number | null; supplier?: string | null; chasis?: string | null }) => ({
+          type: m.type != null ? String(m.type) : "1",
+          supplier: m.supplier ?? "",
+          chasis: m.chasis ?? "",
+        }),
+      ),
     };
   } catch {
     return { crews: [], machines: [] };
@@ -212,16 +246,22 @@ export function MerchandiseEditForm({
   onCancel,
   onDirtyChange,
   onApplyConfig,
+  canCreateCatalogItems = false,
 }: {
   item: AssignmentMerchandiseDetailsDto;
-  warehouses: any[];
-  equipments: any[];
+  warehouses: Array<{ warehouse_id: string; code?: string | null }>;
+  equipments: Array<{
+    equipment_id: string;
+    equipment_type_id?: string;
+    equipment_type_name?: string;
+  }>;
   otherMerchandises?: AssignmentMerchandiseDetailsDto[];
   isSaving: boolean;
   onSave: (changes: MerchandiseChanges) => Promise<void>;
   onCancel: () => void;
   onDirtyChange: (dirty: boolean) => void;
   onApplyConfig?: (request: ApplyConfigRequest) => Promise<void>;
+  canCreateCatalogItems?: boolean;
 }) {
   const [initial] = useState(() => toDraft(item));
   const [draft, setDraft] = useState(initial);
@@ -252,19 +292,149 @@ export function MerchandiseEditForm({
   }, [isDirty, onDirtyChange]);
 
   const { companyId, moduleCode, branchId } = useUserStore();
+  const queryClient = useQueryClient();
   const base = `/companies/${companyId}/modules/${moduleCode}/merchandises`;
-  const { data: merchandises = [] } = useQuery<any[]>({
+  const { data: merchandises = [], isFetching: isFetchingMerchandises } = useQuery<CatalogMerchandise[]>({
     queryKey: ["warehouse-merchandises", companyId, moduleCode],
-    queryFn: () => warehouseHttpHandler.get<any[]>(base),
+    queryFn: () => warehouseHttpHandler.get<CatalogMerchandise[]>(base),
     enabled: Boolean(companyId && moduleCode),
     staleTime: 300000,
   });
-  const { data: presentations = [] } = useQuery<any[]>({
+  const { data: presentations = [], isFetching: isFetchingPresentations } = useQuery<CatalogPresentation[]>({
     queryKey: ["warehouse-presentations", companyId, moduleCode, draft.merchandiseId],
-    queryFn: () => warehouseHttpHandler.get<any[]>(`${base}/${draft.merchandiseId}/presentations`),
+    queryFn: () => warehouseHttpHandler.get<CatalogPresentation[]>(`${base}/${draft.merchandiseId}/presentations`),
     enabled: Boolean(companyId && moduleCode && draft.merchandiseId),
     staleTime: 300000,
   });
+
+  const [isCreateMerchandiseOpen, setIsCreateMerchandiseOpen] = useState(false);
+  const [newMerchandiseName, setNewMerchandiseName] = useState("");
+  const [newMerchandiseDescription, setNewMerchandiseDescription] = useState("");
+  const [newMerchandiseCategory, setNewMerchandiseCategory] = useState("");
+  const [isCreatingMerchandise, setIsCreatingMerchandise] = useState(false);
+  const [createMerchandiseError, setCreateMerchandiseError] = useState("");
+
+  const [isCreatePresentationOpen, setIsCreatePresentationOpen] = useState(false);
+  const [newPresentationName, setNewPresentationName] = useState("");
+  const [isCreatingPresentation, setIsCreatingPresentation] = useState(false);
+  const [createPresentationError, setCreatePresentationError] = useState("");
+
+  const closeCreateMerchandise = () => {
+    if (isCreatingMerchandise) return;
+    setIsCreateMerchandiseOpen(false);
+    setNewMerchandiseName("");
+    setNewMerchandiseDescription("");
+    setNewMerchandiseCategory("");
+    setCreateMerchandiseError("");
+  };
+
+  const closeCreatePresentation = () => {
+    if (isCreatingPresentation) return;
+    setIsCreatePresentationOpen(false);
+    setNewPresentationName("");
+    setCreatePresentationError("");
+  };
+
+  const handleCreateMerchandise = async () => {
+    if (!companyId || !moduleCode) return;
+    const trimmedName = newMerchandiseName.trim();
+    if (!trimmedName) {
+      setCreateMerchandiseError("El nombre de la mercadería es obligatorio.");
+      return;
+    }
+
+    setIsCreatingMerchandise(true);
+    setCreateMerchandiseError("");
+    try {
+      const result = await warehouseHttpHandler.post<{ merchandise_id: string }>(base, {
+        name: trimmedName,
+        description: newMerchandiseDescription.trim() || null,
+        category: newMerchandiseCategory ? Number(newMerchandiseCategory) : null,
+      });
+      if (!result?.merchandise_id) {
+        throw new Error("La mercadería se creó pero no se recibió su identificador.");
+      }
+
+      await queryClient.invalidateQueries({
+        queryKey: ["warehouse-merchandises", companyId, moduleCode],
+      });
+      set({ merchandiseId: result.merchandise_id, presentationId: "" });
+      setIsCreateMerchandiseOpen(false);
+      setNewMerchandiseName("");
+      setNewMerchandiseDescription("");
+      setNewMerchandiseCategory("");
+      setCreateMerchandiseError("");
+    } catch (err) {
+      setCreateMerchandiseError(
+        getCatalogErrorMessage(err, "No se pudo crear la mercadería."),
+      );
+    } finally {
+      setIsCreatingMerchandise(false);
+    }
+  };
+
+  const handleCreatePresentation = async () => {
+    if (!companyId || !moduleCode || !draft.merchandiseId) {
+      setCreatePresentationError("Selecciona una mercadería antes de crear la presentación.");
+      return;
+    }
+    const trimmedName = newPresentationName.trim();
+    if (!trimmedName) {
+      setCreatePresentationError("El nombre de la presentación es obligatorio.");
+      return;
+    }
+
+    const merchandiseId = draft.merchandiseId;
+    const presentationsUrl = `${base}/${merchandiseId}/presentations`;
+
+    setIsCreatingPresentation(true);
+    setCreatePresentationError("");
+    try {
+      const before = await warehouseHttpHandler.get<CatalogPresentation[]>(presentationsUrl);
+      const previousIds = new Set(
+        (Array.isArray(before) ? before : []).map((p) => String(p.merchandise_presentation_id)),
+      );
+
+      await warehouseHttpHandler.post(presentationsUrl, {
+        presentations: [{ name: trimmedName }],
+      });
+
+      const fresh = await warehouseHttpHandler.get<CatalogPresentation[]>(presentationsUrl);
+      const list = Array.isArray(fresh) ? fresh : [];
+      queryClient.setQueryData(
+        ["warehouse-presentations", companyId, moduleCode, merchandiseId],
+        list,
+      );
+
+      const normalizedName = trimmedName.toLowerCase();
+      const newPresentation =
+        list.find(
+          (p) =>
+            p.merchandise_presentation_id &&
+            !previousIds.has(String(p.merchandise_presentation_id)),
+        ) ??
+        [...list]
+          .reverse()
+          .find(
+            (p) =>
+              String(p.name ?? "").trim().toLowerCase() === normalizedName,
+          );
+
+      if (newPresentation?.merchandise_presentation_id) {
+        set({ presentationId: String(newPresentation.merchandise_presentation_id) });
+      }
+
+      setIsCreatePresentationOpen(false);
+      setNewPresentationName("");
+      setCreatePresentationError("");
+    } catch (err) {
+      setCreatePresentationError(
+        getCatalogErrorMessage(err, "No se pudo crear la presentación."),
+      );
+    } finally {
+      setIsCreatingPresentation(false);
+    }
+  };
 
   // Colaboradores activos de la sucursal desde nómina (Manager API).
   const { data: catalogCollaborators = [], isLoading: isLoadingCollaborators } =
@@ -483,18 +653,53 @@ export function MerchandiseEditForm({
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-6">
           <div className="sm:col-span-2">
             <Dropdown label="Mercadería" appearance="dark" placeholder="Seleccionar" className={inputClass}
-              options={merchandises.map((m) => ({ value: m.merchandise_id, label: m.name }))}
+              isLoading={isFetchingMerchandises}
+              options={[
+                ...(canCreateCatalogItems
+                  ? [{ value: ADD_MERCHANDISE_VALUE, label: "+ Agregar mercadería" }]
+                  : []),
+                ...merchandises.map((m) => ({ value: m.merchandise_id, label: m.name || m.merchandise_id })),
+              ]}
               value={draft.merchandiseId || undefined}
-              onChange={(v) => set({ merchandiseId: text(v), presentationId: "" })} />
+              onChange={(v) => {
+                const val = text(v);
+                if (canCreateCatalogItems && val === ADD_MERCHANDISE_VALUE) {
+                  setCreateMerchandiseError("");
+                  setIsCreateMerchandiseOpen(true);
+                  return;
+                }
+                set({ merchandiseId: val, presentationId: "" });
+              }} />
           </div>
           <div className="sm:col-span-2">
             <Dropdown label="Presentación" appearance="dark" placeholder="Sin presentación" className={inputClass}
+              isLoading={isFetchingPresentations}
               options={[
+                ...(canCreateCatalogItems
+                  ? [{ value: ADD_PRESENTATION_VALUE, label: "+ Agregar presentación" }]
+                  : []),
                 { value: "", label: "Sin presentación" },
-                ...presentations.map((p) => ({ value: p.merchandise_presentation_id, label: p.name })),
+                ...presentations.map((p) => ({
+                  value: p.merchandise_presentation_id,
+                  label: p.name || p.merchandise_presentation_id,
+                })),
               ]}
               value={draft.presentationId || undefined}
-              onChange={(v) => set({ presentationId: text(v) })} />
+              onChange={(v) => {
+                const val = text(v);
+                if (canCreateCatalogItems && val === ADD_PRESENTATION_VALUE) {
+                  if (!draft.merchandiseId) {
+                    setTab("cargo");
+                    showError("Selecciona una mercadería antes de agregar una presentación.");
+                    return;
+                  }
+                  setError("");
+                  setCreatePresentationError("");
+                  setIsCreatePresentationOpen(true);
+                  return;
+                }
+                set({ presentationId: val });
+              }} />
           </div>
           <div className="sm:col-span-2">
             <Dropdown label="Tipo de Descarga" appearance="dark" className={inputClass}
@@ -879,6 +1084,89 @@ export function MerchandiseEditForm({
           </div>
         </div>
       </Modal>
+
+      {canCreateCatalogItems && (
+        <>
+          <Modal
+            isOpen={isCreateMerchandiseOpen}
+            onClose={closeCreateMerchandise}
+            variant="form"
+            size="sm"
+            title="Crear mercadería"
+          >
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleCreateMerchandise();
+              }}
+            >
+              <InputText
+                label="Nombre"
+                value={newMerchandiseName}
+                onChange={(e) => setNewMerchandiseName(e.target.value)}
+                className={inputClass}
+              />
+              <InputText
+                label="Descripción"
+                value={newMerchandiseDescription}
+                onChange={(e) => setNewMerchandiseDescription(e.target.value)}
+                className={inputClass}
+              />
+              <Dropdown
+                label="Categoría"
+                appearance="dark"
+                placeholder="Sin categoría"
+                options={MERCHANDISE_CATEGORY_OPTIONS}
+                value={newMerchandiseCategory || undefined}
+                onChange={(v) => setNewMerchandiseCategory(text(v))}
+                className={inputClass}
+              />
+              {createMerchandiseError && (
+                <p role="alert" className="text-xs text-red-500">{createMerchandiseError}</p>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <Button type="button" size="small" label="Cancelar" disabled={isCreatingMerchandise}
+                  onClick={closeCreateMerchandise} className="text-[12px]! rounded-md! bg-slate-500 text-white!" />
+                <Button type="submit" size="small" label="Guardar" isLoading={isCreatingMerchandise}
+                  disabled={isCreatingMerchandise} className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!" />
+              </div>
+            </form>
+          </Modal>
+
+          <Modal
+            isOpen={isCreatePresentationOpen}
+            onClose={closeCreatePresentation}
+            variant="form"
+            size="sm"
+            title="Crear presentación"
+          >
+            <form
+              className="flex flex-col gap-3"
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleCreatePresentation();
+              }}
+            >
+              <InputText
+                label="Nombre"
+                value={newPresentationName}
+                onChange={(e) => setNewPresentationName(e.target.value)}
+                className={inputClass}
+              />
+              {createPresentationError && (
+                <p role="alert" className="text-xs text-red-500">{createPresentationError}</p>
+              )}
+              <div className="flex justify-end gap-2 pt-1">
+                <Button type="button" size="small" label="Cancelar" disabled={isCreatingPresentation}
+                  onClick={closeCreatePresentation} className="text-[12px]! rounded-md! bg-slate-500 text-white!" />
+                <Button type="submit" size="small" label="Guardar" isLoading={isCreatingPresentation}
+                  disabled={isCreatingPresentation} className="text-[12px]! rounded-md! bg-alpac-primary-500 text-white!" />
+              </div>
+            </form>
+          </Modal>
+        </>
+      )}
     </div>
   );
 }
