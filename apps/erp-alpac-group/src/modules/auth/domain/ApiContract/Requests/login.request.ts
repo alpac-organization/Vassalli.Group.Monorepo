@@ -5,8 +5,7 @@
  */
 export interface LoginRequest {
     /** 
-     * Identificador único del colaborador. 
-     * Puede ser el correo corporativo o el nombre de usuario asignado por ALPAC.
+     * Nombre de usuario único asignado por ALPAC.
      * @example "j.perez" o "admin_alpac"
      */
     username: string;
