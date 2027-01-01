@@ -39,7 +39,7 @@ describe('authentication_services_infrastructure', () => {
       const login_payload = {
          username: 'test_user',
          password: 'password123',
-         company_id: 101
+         company_id: '101'
       };
 
       const result = await service.StartLoginProcess(login_payload);

@@ -1,15 +1,10 @@
 /**
- * Respuesta del servidor que detalla los módulos disponibles para una empresa.
- * Se utiliza para mapear la oferta de servicios contratados en el frontend.
- * * @interface ModulesAvailableResponse
+ * Respuesta del servidor (`GET /companies/{company_id}/users/modules`) que detalla
+ * los módulos disponibles para el usuario en una empresa.
+ * Sincronizada con `UserModuleDto` del backend.
+ * @interface ModulesAvailableResponse
  */
 export interface ModulesAvailableResponse {
-  /**
-   * Identificador único del módulo en la base de datos.
-   * @example 101
-   */
-  module_id: number;
-
   /**
    * Nombre comercial o descriptivo del módulo.
    * @example "Nómina"
@@ -17,22 +12,14 @@ export interface ModulesAvailableResponse {
   module_name: string;
 
   /**
-   * Identificador único de la empresa (Tenant).
-   * Nota: Si el sistema soporta UUID, asegúrate de que el tipo coincida con la implementación.
-   * @example 550
-   */
-  company_id: number;
-
-  /**
    * Breve explicación de las funcionalidades incluidas en el módulo.
-   * Ideal para componentes de UI como Tooltips o Cards informativas.
    * @example "Gestión integral de salarios, prestaciones y seguridad social."
    */
-  description: string;
+  description?: string | null;
 
   /**
    * Código interno alfanumérico para validaciones de permisos o lógica de negocio.
-   * @example "XXX-XXXX"
+   * @example "ALM-004"
    */
   module_code: string;
 
@@ -40,13 +27,22 @@ export interface ModulesAvailableResponse {
    * Ruta de redirección del módulo.
    * @example "/payroll/collaborators"
    */
-  path_redirect: string;
+  path_redirect?: string | null;
 
   /**
-   * Ruta de la imagen del módulo.
-   * @example "/payroll/collaborators"
+   * Ícono del módulo para modo claro.
    */
-  image_url: string;
+  icon_normal_url?: string | null;
+
+  /**
+   * Ícono del módulo para modo oscuro/neutral.
+   */
+  icon_neutral_url?: string | null;
+
+  /**
+   * Estado operativo del módulo.
+   */
+  module_status: "Active" | "Inactive" | "Maintenance";
 
   /**
    * Tipo de rol del módulo.

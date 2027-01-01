@@ -30,6 +30,10 @@ export const USER_BADGE_COLORS = {
   info: "bg-blue-500/15 text-blue-700 border border-blue-500/30 dark:text-blue-300 dark:border-blue-400/40",
   primary:
     "bg-emerald-500/15 text-emerald-700 border border-emerald-500/30 dark:text-emerald-300 dark:border-emerald-400/40",
+  warning:
+    "bg-amber-500/15 text-amber-700 border border-amber-500/30 dark:text-amber-300 dark:border-amber-400/40",
+  danger:
+    "bg-red-500/15 text-red-700 border border-red-500/30 dark:text-red-300 dark:border-red-400/40",
 } as const;
 
 export function resolveUserStatusBadge(status?: string | null) {

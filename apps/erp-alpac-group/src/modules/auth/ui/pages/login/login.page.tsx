@@ -300,12 +300,12 @@ export const LoginPage = function () {
 
               <InputText
                 type="text"
-                label="Usuario / Correo"
+                label="Usuario"
                 labelClassName={LOGIN_LABEL_CLASS}
                 className={LOGIN_INPUT_CLASS}
-                placeholder="Ingrese su usuario o correo"
+                placeholder="Ingrese su usuario"
                 {...register("username", {
-                  required: "El usuario o correo es requerido",
+                  required: "El usuario es requerido",
                 })}
                 error={errors.username && errors.username.message}
               />

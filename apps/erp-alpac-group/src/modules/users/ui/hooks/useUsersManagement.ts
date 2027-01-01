@@ -10,6 +10,7 @@ import type {
   CreateUserRequest,
   GetUsersRequest,
   GetUsersResponse,
+  ModuleStatusValue,
   UpdateUserProfileRequest,
   UpdateUserRequest,
   UpdateUserStatusRequest,
@@ -41,6 +42,7 @@ export const useModulesCatalog = (companyId: string, enabled = true) => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [MODULES_CATALOG_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [USERS_CATALOGS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["modules"] });
     },
   });
 
@@ -49,13 +51,20 @@ export const useModulesCatalog = (companyId: string, enabled = true) => {
     mutationFn: ({
       module_id,
       is_active,
+      module_status,
     }: {
       module_id: string;
-      is_active: boolean;
-    }) => usersServices.toggleCompanyModule(companyId, module_id, is_active),
+      is_active?: boolean;
+      module_status?: ModuleStatusValue;
+    }) =>
+      usersServices.toggleCompanyModule(companyId, module_id, {
+        ...(is_active !== undefined ? { is_active } : {}),
+        ...(module_status !== undefined ? { module_status } : {}),
+      }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [MODULES_CATALOG_QUERY_KEY] });
       queryClient.invalidateQueries({ queryKey: [USERS_CATALOGS_QUERY_KEY] });
+      queryClient.invalidateQueries({ queryKey: ["modules"] });
     },
   });
 
