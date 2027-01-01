@@ -30,3 +30,18 @@ export const MODAL_PRIMARY_BUTTON_CLASS_NAME =
 
 export const MODAL_SECONDARY_BUTTON_CLASS_NAME =
    "text-[15px]! rounded-md! text-slate-500! hover:bg-slate-200! bg-slate-500! dark:bg-slate-700! dark:text-slate-300! dark:hover:bg-slate-600!";
+
+export const FORM_INPUT_SLATE_CLASS_NAME =
+   "w-full! rounded-md! text-[15px]! text-slate-800 dark:text-white! dark:bg-[#272b34]! dark:border-slate-600! dark:hover:border-neutral-600! dark:placeholder:text-slate-500!";
+
+export const FORM_DROPDOWN_SLATE_CLASS_NAME =
+   `${FORM_INPUT_SLATE_CLASS_NAME} focus:border-blue-600! focus:ring-2! focus:ring-green-50/50!`;
+
+export const FORM_DROPDOWN_CLASS_NAME =
+   `${FORM_INPUT_CLASS_NAME} focus:border-blue-600! focus:ring-2! focus:ring-green-50/50!`;
+
+export const SECTION_TITLE_CLASS_NAME =
+   "m-0 pb-2 text-xs font-bold tracking-wider text-slate-500 dark:text-slate-200 border-b border-slate-200 dark:border-neutral-600";
+
+export const CONTEXT_MENU_BUTTON_CLASS_NAME =
+   "rounded-md! w-10! bg-transparent! border dark:border-slate-600! dark:hover:border-neutral-600!";

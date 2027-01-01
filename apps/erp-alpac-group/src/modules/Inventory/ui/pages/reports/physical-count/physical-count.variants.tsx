@@ -3,7 +3,7 @@ import { Badges, ContextMenu } from "@alpac/design-system";
 import { resolveEnumEntry } from "@app/shared/utils/enum.utils";
 import { PhysicalCountStatus } from "@app/modules/Inventory/domain/enums/physical-count-status.enum";
 import { PhysicalCountType } from "@app/modules/Inventory/domain/enums/physical-count-type.enum";
-import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+import { CONTEXT_MENU_BUTTON_CLASS_NAME as contextMenuButton } from "@app/shared/constants";
 
 import type { ContextMenuItem, TableColumn } from "@alpac/design-system";
 import type { PhysicalCountListItem } from "@app/modules/Inventory/domain/api-contract/responses/physical-count.response";

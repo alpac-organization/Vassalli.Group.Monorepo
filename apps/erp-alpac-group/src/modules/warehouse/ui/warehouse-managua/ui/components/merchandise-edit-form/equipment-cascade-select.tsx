@@ -1,6 +1,10 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
+import {
+  PORTAL_SCROLL_CLASS,
+  usePortalPopover,
+} from "./use-portal-popover";
 
 interface EquipmentItem {
   equipment_id: string;
@@ -19,9 +23,6 @@ interface EquipmentCascadeSelectProps {
   label?: string;
 }
 
-const SCROLL_CLASS =
-  "overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-track]:bg-transparent";
-
 export function EquipmentCascadeSelect({
   equipments,
   value,
@@ -29,16 +30,29 @@ export function EquipmentCascadeSelect({
   placeholder = "Sin equipo",
   label,
 }: EquipmentCascadeSelectProps) {
-  const listId = useId();
   const typeId = useId();
   const [open, setOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string>("");
   const [narrow, setNarrow] = useState(false);
   const [typeHeight, setTypeHeight] = useState(0);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const typeRef = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
+
+  const { listId, pos, triggerRef } = usePortalPopover({
+    open,
+    setOpen,
+    menuRef: listRef,
+    extraMenuRefs: [typeRef],
+    onPositionUpdate: (r) => {
+      const vw = window.innerWidth;
+      const typeWidth = r.width * 0.7;
+      setNarrow(vw < 640 || r.left + typeWidth + 8 + r.width > vw);
+    },
+    onOpenFocus: () => {
+      const first = typeRef.current?.querySelector<HTMLButtonElement>("button");
+      first?.focus();
+    },
+  });
 
   const types = useMemo(() => {
     const map = new Map<string, string>();
@@ -73,58 +87,10 @@ export function EquipmentCascadeSelect({
     setOpen(true);
   };
 
-  useEffect(() => {
-    if (!open) return;
-    const update = () => {
-      const r = triggerRef.current?.getBoundingClientRect();
-      if (!r) return;
-      const vw = window.innerWidth;
-      const typeWidth = r.width * 0.7;
-      setNarrow(vw < 640 || r.left + typeWidth + 8 + r.width > vw);
-      setPos({ top: r.bottom + 4, left: r.left, width: r.width });
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    return () => {
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-    };
-  }, [open]);
-
   useLayoutEffect(() => {
     if (!open || !typeRef.current) return;
     setTypeHeight(typeRef.current.getBoundingClientRect().height);
   }, [open, selectedType, narrow]);
-
-  useEffect(() => {
-    if (!open) return;
-    // Move focus into the type panel on open
-    const t = window.setTimeout(() => {
-      const first = typeRef.current?.querySelector<HTMLButtonElement>("button");
-      first?.focus();
-    }, 0);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    const onClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (triggerRef.current?.contains(target)) return;
-      if (listRef.current?.contains(target)) return;
-      if (typeRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClick);
-    return () => {
-      window.clearTimeout(t);
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClick);
-    };
-  }, [open]);
 
   const selectEquipment = (id: string) => {
     onChange(id);
@@ -193,7 +159,7 @@ export function EquipmentCascadeSelect({
                 left: pos.left,
                 width: narrow ? pos.width : typeWidth,
               }}
-              className={`z-[10000] max-h-[240px] rounded-[12px] border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-[#272b34] ${SCROLL_CLASS}`}
+              className={`z-[10000] max-h-[240px] rounded-[12px] border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-[#272b34] ${PORTAL_SCROLL_CLASS}`}
             >
               {types.map((t) => (
                 <button
@@ -240,7 +206,7 @@ export function EquipmentCascadeSelect({
                   ? { position: "fixed", top: pos.top + typeHeight + 4, left: pos.left, width: pos.width }
                   : { position: "fixed", top: pos.top, left: pos.left + typeWidth + 8, width: pos.width }
               }
-              className={`z-[10000] max-h-[240px] rounded-[12px] border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-[#272b34] ${SCROLL_CLASS}`}
+              className={`z-[10000] max-h-[240px] rounded-[12px] border border-slate-200 bg-white p-1 shadow-lg dark:border-slate-700 dark:bg-[#272b34] ${PORTAL_SCROLL_CLASS}`}
             >
               <button
                 type="button"

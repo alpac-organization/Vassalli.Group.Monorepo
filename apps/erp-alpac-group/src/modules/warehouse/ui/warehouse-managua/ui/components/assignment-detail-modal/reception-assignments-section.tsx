@@ -1,8 +1,8 @@
 import { Badges } from "@alpac/design-system";
 import { ExternalLink, FileText } from "lucide-react";
 import type { ReceptionAssignmentShortcutDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details";
-import { getAssignmentStatusBadgeProps } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
-import { sectionTitleClassName } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+import { getAssignmentStatusBadgeProps } from "@app/modules/warehouse/ui/warehouse-managua/ui/utils/assignment.utils";
+import { SECTION_TITLE_CLASS_NAME as sectionTitleClassName } from "@app/shared/constants";
 
 type ReceptionAssignmentsSectionProps = {
   assignments?: ReceptionAssignmentShortcutDto[] | null;

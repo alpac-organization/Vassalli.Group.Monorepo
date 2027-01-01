@@ -1,5 +1,5 @@
 import type { BaseRequest } from "@app/shared/interfaces/base-request/base-request";
-import type { AssignmentOperationalStatus } from "./assignment-enums";
+import type { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/enums/warehouse-managua/assignment-enums";
 
 export interface GetAssignmentsQueryParams {
   operational_order_id?: string;

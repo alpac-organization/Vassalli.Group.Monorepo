@@ -1,9 +1,14 @@
-import { Breadcrumb, useTheme } from "@alpac/design-system";
+import { Breadcrumb, Button, useTheme } from "@alpac/design-system";
+import { Plus } from "lucide-react";
 import { useCompanyStore } from "@app/shared/stores/useCompanyStore";
 import { useBaseUrl } from "@app/shared/hooks/useBaseUrl";
 import { useNavigate } from "react-router-dom";
 
-export function AssignmentHeader() {
+interface AssignmentHeaderProps {
+  onCreateClick?: () => void;
+}
+
+export function AssignmentHeader({ onCreateClick }: AssignmentHeaderProps) {
   const navigate = useNavigate();
   const { baseUrl } = useBaseUrl();
   const { theme } = useTheme();
@@ -39,13 +44,24 @@ export function AssignmentHeader() {
           </small>
         </div>
 
-        {activeLogo && (
-          <img
-            className="h-10 sm:h-16 md:h-20 w-auto max-w-[35%] sm:max-w-none object-contain shrink-0 self-start sm:self-center"
-            src={activeLogo}
-            alt="vassalli group"
-          />
-        )}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0 self-start sm:self-center">
+          {onCreateClick && (
+            <Button
+              type="button"
+              className="justify-center rounded-md! bg-alpac-primary-500 text-white!"
+              icon={<Plus className="h-4 w-4" />}
+              onClick={onCreateClick}
+              label="Crear asignación"
+            />
+          )}
+          {activeLogo && (
+            <img
+              className="h-10 sm:h-16 md:h-20 w-auto max-w-[35vw] sm:max-w-none object-contain shrink-0"
+              src={activeLogo}
+              alt="vassalli group"
+            />
+          )}
+        </div>
       </div>
     </div>
   );

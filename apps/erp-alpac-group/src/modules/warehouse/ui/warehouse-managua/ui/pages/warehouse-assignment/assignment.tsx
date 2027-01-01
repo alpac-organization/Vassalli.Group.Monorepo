@@ -11,8 +11,9 @@ import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/Api
 import { AssignmentHeader } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-header/assignment-header";
 import { AssignmentFilters } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-filters/assignment-filters";
 import { getAssignmentColumns } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-table/assignment-columns";
-import { AssignmentDetailModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/assignment-detail-modal";
-import { DeleteAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/delete-assignment-modal";
+import { AssignmentDetailModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/assignment-detail-modal/assignment-detail-modal";
+import { DeleteAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/delete-assignment-modal/delete-assignment-modal";
+import { CreateAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/create-assignment-modal";
 import type { AssignmentPageFilters } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/types/assignment-page.types";
 
 const PAGE_SIZE = 10;
@@ -22,6 +23,11 @@ const EMPTY_FILTERS: AssignmentPageFilters = {
   document_number: "",
   status: "",
   customer_id: "",
+};
+
+type AssignmentDetailSelection = {
+  operational_order_id: string | null;
+  assignment_id: string | null;
 };
 
 export function AssignmentPage() {
@@ -35,9 +41,10 @@ export function AssignmentPage() {
     useState<AssignmentPageFilters>(EMPTY_FILTERS);
 
   const [selectedDetail, setSelectedDetail] =
-    useState<AssignmentOperationalDto | null>(null);
+    useState<AssignmentDetailSelection | null>(null);
   const [deletingAssignment, setDeletingAssignment] =
     useState<AssignmentOperationalDto | null>(null);
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   const payloadAssignments = useMemo(
     () => ({
@@ -75,15 +82,37 @@ export function AssignmentPage() {
   }, []);
 
   const handleViewDetail = useCallback((assignment: AssignmentOperationalDto) => {
-    setSelectedDetail(assignment);
+    setSelectedDetail({
+      operational_order_id: assignment.operational_order_id ?? null,
+      assignment_id: assignment.assignment_id ?? null,
+    });
   }, []);
+
+  const handleCreateClick = useCallback(() => {
+    setIsCreateModalOpen(true);
+  }, []);
+
+  const handleCreateSuccess = useCallback(
+    (data: { assignment_id: string; operational_order_id: string }) => {
+      setIsCreateModalOpen(false);
+      handleRequestSuccess("Asignación operativa creada exitosamente");
+      setSelectedDetail({
+        operational_order_id: data.operational_order_id,
+        assignment_id: data.assignment_id,
+      });
+    },
+    [handleRequestSuccess],
+  );
 
   const handleDelete = useCallback((assignment: AssignmentOperationalDto) => {
     setDeletingAssignment(assignment);
   }, []);
 
   const handleSendToUnloading = useCallback(
-    async (assignment: AssignmentOperationalDto): Promise<boolean> => {
+    async (assignment: {
+      operational_order_id?: string | null;
+      assignment_id?: string | null;
+    }): Promise<boolean> => {
       if (!assignment.operational_order_id || !assignment.assignment_id)
         return false;
       try {
@@ -135,7 +164,7 @@ export function AssignmentPage() {
     >
       {isLoading && <Loader title="Cargando asignaciones..." />}
 
-      <AssignmentHeader />
+      <AssignmentHeader onCreateClick={handleCreateClick} />
 
       <AssignmentFilters
         onApply={handleApplyFilters}
@@ -158,7 +187,7 @@ export function AssignmentPage() {
       />
 
       <AssignmentDetailModal
-        isOpen={Boolean(selectedDetail)}
+        isOpen={Boolean(selectedDetail?.assignment_id && selectedDetail?.operational_order_id)}
         onClose={() => setSelectedDetail(null)}
         operationalOrderId={selectedDetail?.operational_order_id ?? null}
         assignmentId={selectedDetail?.assignment_id ?? null}
@@ -169,13 +198,20 @@ export function AssignmentPage() {
               : prev,
           );
         }}
-        onSendToUnloading={() => {
-          if (!selectedDetail) return;
-          void handleSendToUnloading(selectedDetail).then((sent) => {
+        onSendToUnloading={(detail) => {
+          void handleSendToUnloading(detail).then((sent) => {
             if (sent) setSelectedDetail(null);
           });
         }}
         isSendingToUnloading={SendToUnloading.isPending}
+      />
+
+      <CreateAssignmentModal
+        key={isCreateModalOpen ? "create-assignment-open" : "create-assignment-closed"}
+        isOpen={isCreateModalOpen}
+        onClose={() => setIsCreateModalOpen(false)}
+        onCreated={handleCreateSuccess}
+        onError={handleRequestError}
       />
 
       <DeleteAssignmentModal
@@ -195,4 +231,3 @@ export function AssignmentPage() {
     </m.div>
   );
 }
-export default AssignmentPage;

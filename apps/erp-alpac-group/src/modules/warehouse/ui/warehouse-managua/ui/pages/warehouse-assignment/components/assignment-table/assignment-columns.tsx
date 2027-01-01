@@ -9,12 +9,11 @@ import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/Api
 import {
   canSendAssignmentToUnloading,
   getAssignmentStatusBadgeProps,
-} from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
-import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+} from "@app/modules/warehouse/ui/warehouse-managua/ui/utils/assignment.utils";
+import { CONTEXT_MENU_BUTTON_CLASS_NAME as contextMenuButton } from "@app/shared/constants";
 
 export interface GetAssignmentColumnsProps {
   onViewDetail: (assignment: AssignmentOperationalDto) => void;
-  onEdit?: (assignment: AssignmentOperationalDto) => void;
   onDelete: (assignment: AssignmentOperationalDto) => void;
   onSendToUnloading: (assignment: AssignmentOperationalDto) => void;
 }
@@ -37,7 +36,6 @@ const IconCountPill = ({
 
 export function getAssignmentColumns({
   onViewDetail,
-  onEdit,
   onDelete,
   onSendToUnloading,
 }: GetAssignmentColumnsProps): TableColumn<AssignmentOperationalDto>[] {
@@ -135,14 +133,6 @@ export function getAssignmentColumns({
             label: "Ver detalle",
             onClick: () => onViewDetail(item),
           },
-          ...(onEdit
-            ? [
-                {
-                  label: "Editar",
-                  onClick: () => onEdit(item),
-                },
-              ]
-            : []),
           ...(canSendToUnloading
             ? [
                 {

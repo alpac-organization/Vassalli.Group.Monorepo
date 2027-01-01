@@ -3,9 +3,7 @@ import {
   AssignmentOperationalStatusLabels,
   DestinationType,
   DestinationTypeLabels,
-  MachineryType,
-  MachineryTypeLabels,
-} from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/assignment-enums";
+} from "@app/modules/warehouse/domain/enums/warehouse-managua/assignment-enums";
 
 const STATUS_CONFIG: Record<
   string | number,
@@ -143,28 +141,6 @@ export function canSendDetailToUnloading(detail?: {
   );
 }
 
-export function canStartTask(
-  status?: AssignmentOperationalStatus | number | string | null,
-): boolean {
-  if (status == null) return false;
-  return (
-    status === AssignmentOperationalStatus.Pending ||
-    status === 1 ||
-    status === "Pending"
-  );
-}
-
-export function canAssignPositions(
-  status?: AssignmentOperationalStatus | number | string | null,
-): boolean {
-  if (status == null) return false;
-  return (
-    status === AssignmentOperationalStatus.InProgress ||
-    status === 2 ||
-    status === "InProgress"
-  );
-}
-
 const DESTINATION_LABELS: Record<string | number, string> = {
   Warehouse: DestinationTypeLabels[DestinationType.Warehouse],
   [DestinationType.Warehouse]: DestinationTypeLabels[DestinationType.Warehouse],
@@ -179,16 +155,4 @@ export function getDestinationLabel(
 ): string {
   if (type == null) return "—";
   return DESTINATION_LABELS[type] ?? "Ninguno";
-}
-
-const MACHINERY_LABELS: Record<string | number, string> = {
-  Forklift: MachineryTypeLabels[MachineryType.Forklift],
-  [MachineryType.Forklift]: MachineryTypeLabels[MachineryType.Forklift],
-};
-
-export function getMachineryTypeLabel(
-  type?: MachineryType | number | string | null,
-): string {
-  if (type == null) return "Maquinaria";
-  return MACHINERY_LABELS[type] ?? "Maquinaria";
 }

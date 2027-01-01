@@ -6,12 +6,12 @@ import {
 } from "@alpac/design-system";
 import dayjs from "dayjs";
 import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignments";
-import { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/assignment-enums";
+import { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/enums/warehouse-managua/assignment-enums";
 import {
   getAssignmentStatusBadgeProps,
   getDestinationLabel,
-} from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
-import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+} from "@app/modules/warehouse/ui/warehouse-managua/ui/utils/assignment.utils";
+import { CONTEXT_MENU_BUTTON_CLASS_NAME as contextMenuButton } from "@app/shared/constants";
 
 export interface GetDescargueColumnsProps {
   onStartDescargue: (assignment: AssignmentOperationalDto) => void;

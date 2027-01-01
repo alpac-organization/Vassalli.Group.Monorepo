@@ -13,3 +13,9 @@ export interface GetOperationalOrdersRequest extends BaseRequest {
   page_number?: number;
   page_size?: number;
 }
+
+export interface GetAvailableOperationalOrdersForAssignmentRequest extends BaseRequest {
+  code?: string;
+  page_number?: number;
+  page_size?: number;
+}

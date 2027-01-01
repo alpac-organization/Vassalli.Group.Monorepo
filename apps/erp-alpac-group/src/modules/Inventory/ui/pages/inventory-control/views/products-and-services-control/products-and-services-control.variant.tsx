@@ -2,7 +2,7 @@ import { Badges, ContextMenu, type TableColumn } from "@alpac/design-system"
 
 import { ProductUsageType } from "@app/core/enums/product-usage-type.enum"
 import { ProductStatus } from "@app/core/enums/product-status.enum"
-import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles"
+import { CONTEXT_MENU_BUTTON_CLASS_NAME as contextMenuButton } from "@app/shared/constants"
 
 import type { GetProductResponse } from "@app/modules/product/domain/ApiContract/Responses/product/get-product.response"
 import type { ProductsAndServicesFilters } from "./views/products-and-services-section-filters/products-and-services-section-filters.types"

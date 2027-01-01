@@ -22,6 +22,7 @@ import type { AssignPositionsResponse } from "@app/modules/warehouse/domain/ApiC
 import type { PositionDetailResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-position-detail";
 import type { AssignmentDetailsByCodeRequest } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/get-assignment-details-by-code";
 import type { AssignmentDetailsByCode } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details-by-code";
+import type { CreateAssignmentResponse } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/create-assignment";
 
 const warehouseAssignmentServices = new WarehouseAssignmentServices(
   warehouseHttpHandler,
@@ -114,7 +115,7 @@ export const useWarehouseAssignment = (props?: UseWarehouseAssignmentProps) => {
   });
 
   const CreateAssignment = useMutation<
-    void,
+    CreateAssignmentResponse,
     ApiErrorResponse,
     CreateAssignmentRequest
   >({
@@ -123,6 +124,12 @@ export const useWarehouseAssignment = (props?: UseWarehouseAssignmentProps) => {
     onSuccess: () => {
       queryClient.invalidateQueries({
         queryKey: ["assignments"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["operational-orders-available-for-assignment"],
+      });
+      queryClient.invalidateQueries({
+        queryKey: ["operational-orders"],
       });
     },
   });
