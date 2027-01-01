@@ -1,4 +1,4 @@
-import type { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/assignment-enums";
+import type { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/enums/warehouse-managua/assignment-enums";
 import type { AssignmentOperationalDto } from "./get-assignments";
 
 export interface WarehouseInformationDto {

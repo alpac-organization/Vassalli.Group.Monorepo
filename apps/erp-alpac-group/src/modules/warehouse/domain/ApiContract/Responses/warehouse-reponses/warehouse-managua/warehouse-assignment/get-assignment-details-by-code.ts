@@ -2,7 +2,7 @@ import type { RackStatusEnum } from "@app/modules/admin-warehouse/warehouse-mana
 import type { SectionStorageTypeEnum } from "@app/modules/admin-warehouse/warehouse-managua/enum/section-storage-type";
 import type { SectionTypeEnum } from "@app/modules/admin-warehouse/warehouse-managua/enum/section-type";
 import type { WarehouseTypeEnum } from "@app/modules/warehouse/domain/enums/warehouse.enum";
-import type { DestinationType } from "../../../../Requests/warehouse-requests/warehouse-managua/warehouse-assignment/assignment-enums";
+import type { DestinationType } from "@app/modules/warehouse/domain/enums/warehouse-managua/assignment-enums";
 
 
 export interface warehouse_information {

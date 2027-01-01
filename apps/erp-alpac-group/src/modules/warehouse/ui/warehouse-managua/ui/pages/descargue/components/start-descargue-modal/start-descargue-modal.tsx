@@ -7,11 +7,11 @@ import { CheckCircle2, ShieldAlert } from "lucide-react";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useWarehouseAssignment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useAssignment";
 import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignments";
-import { getDestinationLabel } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
+import { getDestinationLabel } from "@app/modules/warehouse/ui/warehouse-managua/ui/utils/assignment.utils";
 import {
-  inputClassName,
-  labelClassName,
-} from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+  FORM_INPUT_SLATE_CLASS_NAME as inputClassName,
+  FORM_LABEL_CLASS_NAME as labelClassName,
+} from "@app/shared/constants";
 
 interface StartDescargueModalProps {
   isOpen: boolean;

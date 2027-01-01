@@ -1,11 +1,19 @@
-import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { flushSync } from "react-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Copy, X } from "lucide-react";
 import { Button, Dropdown, InputText, Modal, Textarea } from "@alpac/design-system";
-import { httpHandler, warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 import { useUserStore } from "@app/shared/stores/useUserStore";
+import { useMerchandiseCatalog } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useMerchandiseCatalog";
+import {
+  COLLABORATOR_ROLE_OPTIONS,
+  MACHINERY_TYPE_OPTIONS,
+  MERCHANDISE_CATEGORY_OPTIONS,
+  MERCHANDISE_TYPE_OPTIONS,
+  normalizeMerchandiseType,
+  parseOutsourcedResources,
+} from "@app/modules/warehouse/ui/warehouse-managua/ui/utils/assignment-merchandise.utils";
 import { CollaboratorMultiSelect } from "./collaborator-multi-select";
 import { EquipmentCascadeSelect } from "./equipment-cascade-select";
 import type { AssignmentMerchandiseDetailsDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details";
@@ -42,17 +50,6 @@ type DraftCollaborator = {
   role: string;
 };
 
-type CatalogCollaborator = {
-  collaborator_id: string;
-  full_name: string | null;
-  collaborator_code?: string | null;
-};
-
-type CollaboratorsPage = {
-  data: CatalogCollaborator[];
-  total_records: number;
-};
-
 export type MerchandiseChanges = {
   merchandise_id?: string | null;
   merchandise_presentation_id?: string | null;
@@ -77,26 +74,8 @@ export type MerchandiseChanges = {
   is_deleted?: boolean;
 };
 
-const MACHINE_TYPES = [
-  "Montacargas", "Cargadora frontal", "Camión", "Camioneta", "Transportador",
-  "Desbrozadora", "Generador", "Hidrolavadora", "Sopladora", "Motobomba",
-].map((label, i) => ({ value: String(i + 1), label }));
-
-const ROLE_OPTIONS = [
-  { value: "1", label: "Auxiliar" },
-  { value: "2", label: "Montacargas" },
-];
-
 const ADD_MERCHANDISE_VALUE = "__add_merchandise__";
 const ADD_PRESENTATION_VALUE = "__add_presentation__";
-
-const MERCHANDISE_CATEGORY_OPTIONS = [
-  { label: "Refrigerada", value: "1" },
-  { label: "Perecedera", value: "2" },
-  { label: "Peligrosa", value: "3" },
-  { label: "Ordinaria", value: "4" },
-  { label: "Química", value: "5" },
-];
 
 function getCatalogErrorMessage(err: unknown, fallback: string): string {
   const apiErr = err as Partial<ApiErrorResponse> | undefined;
@@ -169,48 +148,17 @@ function buildCollaboratorsPayload(
 const inputClass =
   "w-full! rounded-md! text-[13px]! text-slate-800 dark:text-white! dark:bg-[#272b34]! dark:border-slate-600!";
 
-type CatalogMerchandise = {
-  merchandise_id: string;
-  name?: string | null;
-};
-
-type CatalogPresentation = {
-  merchandise_presentation_id: string;
-  name?: string | null;
-};
-
-function readOutsourced(raw?: string | null): { crews: Crew[]; machines: Machine[] } {
-  try {
-    const res = (raw ? JSON.parse(raw) : null)?.outsourced_resource?.[0] ?? {};
-    return {
-      crews: (res.outsourced_crews ?? []).map(
-        (c: { name?: string | null; identification_number?: string | null }) => ({
-          name: c.name ?? "",
-          identification_number: c.identification_number ?? "",
-        }),
-      ),
-      machines: (res.outsourced_machineries ?? []).map(
-        (m: { type?: string | number | null; supplier?: string | null; chasis?: string | null }) => ({
-          type: m.type != null ? String(m.type) : "1",
-          supplier: m.supplier ?? "",
-          chasis: m.chasis ?? "",
-        }),
-      ),
-    };
-  } catch {
-    return { crews: [], machines: [] };
-  }
-}
-
-function normalizeMerchandiseType(v: unknown) {
-  const s = v == null ? "" : String(v).toLowerCase();
-  if (s === "1" || s === "bulk") return "1";
-  if (s === "2" || s === "armed") return "2";
-  return "1";
-}
-
 function toDraft(item: AssignmentMerchandiseDetailsDto) {
-  const out = readOutsourced(item.additional_data_assignment_merchandise);
+  const out = parseOutsourcedResources(item.additional_data_assignment_merchandise);
+  const crews: Crew[] = out.crews.map((c) => ({
+    name: c.name ?? "",
+    identification_number: c.identification_number ?? "",
+  }));
+  const machines: Machine[] = out.machines.map((m) => ({
+    type: m.type != null ? String(m.type) : "1",
+    supplier: m.supplier ?? "",
+    chasis: m.chasis ?? "",
+  }));
   return {
     merchandiseId: item.merchandise_id || "",
     presentationId: item.merchandise_presentation_id || "",
@@ -229,10 +177,10 @@ function toDraft(item: AssignmentMerchandiseDetailsDto) {
       collaborator_code: c.collaborator_code ?? null,
       role: normalizeRole(c.role),
     })),
-    hasCrew: Boolean(item.has_outsourced_crew) || out.crews.length > 0,
-    crews: out.crews,
-    hasMachine: Boolean(item.has_outsourced_machinery) || out.machines.length > 0,
-    machines: out.machines,
+    hasCrew: Boolean(item.has_outsourced_crew) || crews.length > 0,
+    crews,
+    hasMachine: Boolean(item.has_outsourced_machinery) || machines.length > 0,
+    machines,
   };
 }
 
@@ -244,7 +192,6 @@ export function MerchandiseEditForm({
   isSaving,
   onSave,
   onCancel,
-  onDirtyChange,
   onApplyConfig,
   canCreateCatalogItems = false,
 }: {
@@ -259,7 +206,6 @@ export function MerchandiseEditForm({
   isSaving: boolean;
   onSave: (changes: MerchandiseChanges) => Promise<void>;
   onCancel: () => void;
-  onDirtyChange: (dirty: boolean) => void;
   onApplyConfig?: (request: ApplyConfigRequest) => Promise<void>;
   canCreateCatalogItems?: boolean;
 }) {
@@ -286,26 +232,22 @@ export function MerchandiseEditForm({
   const set = (patch: Partial<typeof initial>) => setDraft((d) => ({ ...d, ...patch }));
   const isDirty = JSON.stringify(draft) !== JSON.stringify(initial);
 
-  useEffect(() => {
-    onDirtyChange(isDirty);
-    return () => onDirtyChange(false);
-  }, [isDirty, onDirtyChange]);
-
-  const { companyId, moduleCode, branchId } = useUserStore();
+  const { companyId, moduleCode } = useUserStore();
   const queryClient = useQueryClient();
-  const base = `/companies/${companyId}/modules/${moduleCode}/merchandises`;
-  const { data: merchandises = [], isFetching: isFetchingMerchandises } = useQuery<CatalogMerchandise[]>({
-    queryKey: ["warehouse-merchandises", companyId, moduleCode],
-    queryFn: () => warehouseHttpHandler.get<CatalogMerchandise[]>(base),
-    enabled: Boolean(companyId && moduleCode),
-    staleTime: 300000,
+  const {
+    GetMerchandises,
+    GetPresentations,
+    GetCatalogCollaborators,
+    getPresentations,
+    createMerchandise,
+    createPresentations,
+  } = useMerchandiseCatalog({
+    merchandiseId: draft.merchandiseId,
+    enablePresentations: true,
+    collaboratorsEnabled: tab === "resources",
   });
-  const { data: presentations = [], isFetching: isFetchingPresentations } = useQuery<CatalogPresentation[]>({
-    queryKey: ["warehouse-presentations", companyId, moduleCode, draft.merchandiseId],
-    queryFn: () => warehouseHttpHandler.get<CatalogPresentation[]>(`${base}/${draft.merchandiseId}/presentations`),
-    enabled: Boolean(companyId && moduleCode && draft.merchandiseId),
-    staleTime: 300000,
-  });
+  const { data: merchandises = [], isFetching: isFetchingMerchandises } = GetMerchandises;
+  const { data: presentations = [], isFetching: isFetchingPresentations } = GetPresentations;
 
   const [isCreateMerchandiseOpen, setIsCreateMerchandiseOpen] = useState(false);
   const [newMerchandiseName, setNewMerchandiseName] = useState("");
@@ -346,7 +288,9 @@ export function MerchandiseEditForm({
     setIsCreatingMerchandise(true);
     setCreateMerchandiseError("");
     try {
-      const result = await warehouseHttpHandler.post<{ merchandise_id: string }>(base, {
+      const result = await createMerchandise({
+        company_id: companyId,
+        module_code: moduleCode,
         name: trimmedName,
         description: newMerchandiseDescription.trim() || null,
         category: newMerchandiseCategory ? Number(newMerchandiseCategory) : null,
@@ -385,21 +329,26 @@ export function MerchandiseEditForm({
     }
 
     const merchandiseId = draft.merchandiseId;
-    const presentationsUrl = `${base}/${merchandiseId}/presentations`;
+    const presentationsPayload = {
+      company_id: companyId,
+      module_code: moduleCode,
+      merchandise_id: merchandiseId,
+    };
 
     setIsCreatingPresentation(true);
     setCreatePresentationError("");
     try {
-      const before = await warehouseHttpHandler.get<CatalogPresentation[]>(presentationsUrl);
+      const before = await getPresentations(presentationsPayload);
       const previousIds = new Set(
         (Array.isArray(before) ? before : []).map((p) => String(p.merchandise_presentation_id)),
       );
 
-      await warehouseHttpHandler.post(presentationsUrl, {
+      await createPresentations({
+        ...presentationsPayload,
         presentations: [{ name: trimmedName }],
       });
 
-      const fresh = await warehouseHttpHandler.get<CatalogPresentation[]>(presentationsUrl);
+      const fresh = await getPresentations(presentationsPayload);
       const list = Array.isArray(fresh) ? fresh : [];
       queryClient.setQueryData(
         ["warehouse-presentations", companyId, moduleCode, merchandiseId],
@@ -436,37 +385,8 @@ export function MerchandiseEditForm({
     }
   };
 
-  // Colaboradores activos de la sucursal desde nómina (Manager API).
   const { data: catalogCollaborators = [], isLoading: isLoadingCollaborators } =
-    useQuery<CatalogCollaborator[]>({
-      queryKey: ["payroll-collaborators", companyId, moduleCode, branchId],
-      queryFn: async () => {
-        const url = `/companies/${companyId}/modules/${moduleCode}/collaborators`;
-        const params = {
-          ...(branchId ? { branch_id: branchId } : {}),
-          status: 1,
-          page_size: 100,
-        };
-        const first = await httpHandler.get<CollaboratorsPage>(url, {
-          params: { ...params, page_number: 1 },
-        });
-        let all = first.data ?? [];
-        const totalPages = Math.ceil((first.total_records ?? all.length) / 100);
-        if (totalPages > 1) {
-          const rest = await Promise.all(
-            Array.from({ length: totalPages - 1 }, (_, i) =>
-              httpHandler.get<CollaboratorsPage>(url, {
-                params: { ...params, page_number: i + 2 },
-              }),
-            ),
-          );
-          all = [...all, ...rest.flatMap((r) => r.data ?? [])];
-        }
-        return all;
-      },
-      enabled: Boolean(companyId && moduleCode && tab === "resources"),
-      staleTime: 300000,
-    });
+    GetCatalogCollaborators;
 
   const availableCollaboratorOptions = catalogCollaborators
     .filter((c) => !draft.collaborators.some((s) => s.collaborator_id === c.collaborator_id))
@@ -546,11 +466,8 @@ export function MerchandiseEditForm({
         is_deleted: isDeleted,
       });
     } catch (err) {
-      const apiErr = err as Partial<ApiErrorResponse> | undefined;
       showError(
-        apiErr?.error?.description ||
-        (err instanceof Error ? err.message : "") ||
-        "No se pudieron guardar los cambios de la mercadería.",
+        getCatalogErrorMessage(err, "No se pudieron guardar los cambios de la mercadería."),
       );
     }
   };
@@ -703,7 +620,7 @@ export function MerchandiseEditForm({
           </div>
           <div className="sm:col-span-2">
             <Dropdown label="Tipo de Descarga" appearance="dark" className={inputClass}
-              options={[{ value: "1", label: "Granel" }, { value: "2", label: "Armado" }]}
+              options={MERCHANDISE_TYPE_OPTIONS}
               value={draft.type}
               onChange={(v) => set({ type: text(v) })} />
           </div>
@@ -820,7 +737,7 @@ export function MerchandiseEditForm({
                             >
                               <legend className="sr-only">Rol de {c.full_name || "colaborador"}</legend>
                               <div className="flex items-center rounded-md bg-slate-500/10 p-0.5 dark:bg-slate-800/60">
-                                {ROLE_OPTIONS.map((o) => {
+                                {COLLABORATOR_ROLE_OPTIONS.map((o) => {
                                   const disabled = o.value === "2" && c.role !== "2" && hasOtherForklift;
                                   if (disabled) return null;
                                   return (
@@ -907,7 +824,7 @@ export function MerchandiseEditForm({
             <>
               {draft.machines.map((m, i) => (
                 <div key={i} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto]">
-                  <Dropdown appearance="dark" options={MACHINE_TYPES} value={m.type} className={inputClass}
+                  <Dropdown appearance="dark" options={MACHINERY_TYPE_OPTIONS} value={m.type} className={inputClass}
                     onChange={(v) => setMachine(i, { type: text(v) || "1" })} />
                   <InputText placeholder="Proveedor" value={m.supplier} className={inputClass}
                     onChange={(e) => setMachine(i, { supplier: e.target.value })} />
@@ -1069,11 +986,8 @@ export function MerchandiseEditForm({
                   });
                   setIsApplyOpen(false);
                 } catch (err) {
-                  const apiErr = err as Partial<ApiErrorResponse> | undefined;
                   setApplyError(
-                    apiErr?.error?.description ||
-                      (err instanceof Error ? err.message : "") ||
-                      "No se pudo aplicar la configuración.",
+                    getCatalogErrorMessage(err, "No se pudo aplicar la configuración."),
                   );
                 } finally {
                   setIsApplying(false);

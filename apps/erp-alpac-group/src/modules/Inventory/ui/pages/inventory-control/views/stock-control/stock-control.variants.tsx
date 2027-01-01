@@ -1,6 +1,6 @@
 import { InventoryStockStatus } from "@app/core/enums/inventory-stock-status.enum"
 import { Badges, ContextMenu, InputText } from "@alpac/design-system"
-import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles"
+import { CONTEXT_MENU_BUTTON_CLASS_NAME as contextMenuButton } from "@app/shared/constants"
 
 import type { ContextMenuItem, Option, TableColumn } from "@alpac/design-system"
 import type { InventoryStockData } from "@app/modules/Inventory/domain/api-contract/responses/inventory-stocks.response"

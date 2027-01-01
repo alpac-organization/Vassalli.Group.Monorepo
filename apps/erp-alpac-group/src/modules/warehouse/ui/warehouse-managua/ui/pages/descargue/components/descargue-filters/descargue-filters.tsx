@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { Button, Dropdown, InputText, type Option } from "@alpac/design-system";
 import {
-  dropdownClassName,
-  inputClassName,
-  labelClassName,
-} from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+  FORM_DROPDOWN_SLATE_CLASS_NAME as dropdownClassName,
+  FORM_INPUT_SLATE_CLASS_NAME as inputClassName,
+  FORM_LABEL_CLASS_NAME as labelClassName,
+} from "@app/shared/constants";
 
 interface DescargueFiltersProps {
   onApply: (search: string, status: string) => void;

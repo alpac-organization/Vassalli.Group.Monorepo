@@ -13,10 +13,10 @@ import { useWarehouseAssignment } from "@app/modules/warehouse/ui/hooks/warehous
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useAlertState } from "@app/shared/hooks/useAlertState";
 import {
-  dropdownClassName,
-  inputClassName,
-  labelClassName,
-} from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+  FORM_DROPDOWN_SLATE_CLASS_NAME as dropdownClassName,
+  FORM_INPUT_SLATE_CLASS_NAME as inputClassName,
+  FORM_LABEL_CLASS_NAME as labelClassName,
+} from "@app/shared/constants";
 import {
   ArrowLeft,
   Building2,

@@ -13,11 +13,11 @@ import { Loader } from "@app/shared/components/loaders/loader";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useWarehouseAssignment } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useAssignment";
 import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignments";
-import { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/assignment-enums";
+import { AssignmentOperationalStatus } from "@app/modules/warehouse/domain/enums/warehouse-managua/assignment-enums";
 import {
   getAssignmentStatusBadgeProps,
   getDestinationLabel,
-} from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/assignment-page.utils";
+} from "@app/modules/warehouse/ui/warehouse-managua/ui/utils/assignment.utils";
 
 interface DescargueModalProps {
   isOpen: boolean;

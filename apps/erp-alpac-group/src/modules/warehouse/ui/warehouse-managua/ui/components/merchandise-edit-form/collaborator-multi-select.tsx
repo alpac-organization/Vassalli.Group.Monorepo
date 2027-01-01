@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
-
-const SCROLL_CLASS =
-  "overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-slate-300 dark:[&::-webkit-scrollbar-thumb]:bg-slate-600 [&::-webkit-scrollbar-button]:hidden [&::-webkit-scrollbar-track]:bg-transparent";
+import {
+  PORTAL_SCROLL_CLASS,
+  usePortalPopover,
+} from "./use-portal-popover";
 
 interface CollaboratorMultiSelectProps {
   options: { value: string; label: string }[];
@@ -24,54 +25,22 @@ export function CollaboratorMultiSelect({
   label,
   placeholder = "Seleccionar colaboradores",
 }: CollaboratorMultiSelectProps) {
-  const listId = useId();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [pos, setPos] = useState({ top: 0, left: 0, width: 0 });
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+
+  const { listId, pos, triggerRef } = usePortalPopover({
+    open,
+    setOpen,
+    menuRef,
+    onOpenFocus: () => searchRef.current?.focus(),
+    onClose: () => setSearch(""),
+  });
 
   const filtered = search
     ? options.filter((o) => o.label.toLowerCase().includes(search.toLowerCase()))
     : options;
-
-  useEffect(() => {
-    if (!open) {
-      setSearch("");
-      return;
-    }
-    const update = () => {
-      const r = triggerRef.current?.getBoundingClientRect();
-      if (!r) return;
-      setPos({ top: r.bottom + 4, left: r.left, width: r.width });
-    };
-    update();
-    window.addEventListener("resize", update);
-    window.addEventListener("scroll", update, true);
-    const t = window.setTimeout(() => searchRef.current?.focus(), 0);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    const onClick = (e: MouseEvent) => {
-      const target = e.target as Node;
-      if (triggerRef.current?.contains(target)) return;
-      if (menuRef.current?.contains(target)) return;
-      setOpen(false);
-    };
-    document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onClick);
-    return () => {
-      window.clearTimeout(t);
-      window.removeEventListener("resize", update);
-      window.removeEventListener("scroll", update, true);
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onClick);
-    };
-  }, [open]);
 
   const toggle = (id: string) => {
     if (value.includes(id)) onChange(value.filter((x) => x !== id));
@@ -135,7 +104,7 @@ export function CollaboratorMultiSelect({
               />
             </div>
             <ul
-              className={`m-0! p-1 ${SCROLL_CLASS}`}
+              className={`m-0! p-1 ${PORTAL_SCROLL_CLASS}`}
               style={{ maxHeight: 200 }}
               aria-label="Colaboradores disponibles"
             >

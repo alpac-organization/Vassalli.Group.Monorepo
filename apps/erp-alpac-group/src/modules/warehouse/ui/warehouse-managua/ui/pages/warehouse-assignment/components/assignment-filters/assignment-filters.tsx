@@ -5,15 +5,15 @@ import { useCustomer } from "@app/modules/customer/ui/hooks/useCustomer";
 import type { CustomerDto } from "@app/modules/customer/domain/ApiContract/Responses/customer-responses/get-customer.response";
 import { FilterActions } from "@app/shared/components/filters/filter-actions/filter-actions";
 import {
-  dropdownClassName,
-  inputClassName,
-  labelClassName,
-} from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+  FORM_DROPDOWN_SLATE_CLASS_NAME as dropdownClassName,
+  FORM_INPUT_SLATE_CLASS_NAME as inputClassName,
+  FORM_LABEL_CLASS_NAME as labelClassName,
+} from "@app/shared/constants";
 import type { AssignmentPageFilters } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/types/assignment-page.types";
 import {
   AssignmentOperationalStatus,
   AssignmentOperationalStatusLabels,
-} from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/assignment-enums";
+} from "@app/modules/warehouse/domain/enums/warehouse-managua/assignment-enums";
 
 interface AssignmentFiltersProps {
   onApply: (filters: AssignmentPageFilters) => void;

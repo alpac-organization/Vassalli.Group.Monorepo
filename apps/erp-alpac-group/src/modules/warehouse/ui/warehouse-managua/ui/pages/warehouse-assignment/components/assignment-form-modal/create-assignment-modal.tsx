@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { Button, InputText, Modal, Pagination, Textarea } from "@alpac/design-system";
 import {
 	CheckCircle2,
@@ -11,7 +10,6 @@ import {
 	Trash2,
 } from "lucide-react";
 
-import { warehouseHttpHandler } from "@app/core/adapters/axiosAdapter";
 import { useMappedError } from "@app/shared/hooks/useMappedError";
 import { useUserStore } from "@app/shared/stores/useUserStore";
 import { useWarehouse } from "@app/modules/warehouse/ui/hooks/useWarehouse";
@@ -22,8 +20,10 @@ import type { AvailableAssignmentConsignee } from "@app/modules/warehouse/domain
 import type { AvailableAssignmentOperationalOrder } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/operational-orders/get-available-operational-orders-response";
 import type { AssignmentMerchandiseDetailsDto } from "@app/modules/warehouse/domain/ApiContract/Responses/warehouse-reponses/warehouse-managua/warehouse-assignment/get-assignment-details";
 import type { CreateAssignmentMerchandiseBody } from "@app/modules/warehouse/domain/ApiContract/Requests/warehouse-requests/warehouse-managua/warehouse-assignment/create-assignment";
-import { MerchandiseEditForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
-import type { MerchandiseChanges } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/merchandise-edit-form";
+import { MerchandiseEditForm } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/merchandise-edit-form/merchandise-edit-form";
+import type { MerchandiseChanges } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/merchandise-edit-form/merchandise-edit-form";
+import { useMerchandiseCatalog } from "@app/modules/warehouse/ui/hooks/warehouse-managua/useMerchandiseCatalog";
+import { mapChangesToCreateMerchandiseBody } from "@app/modules/warehouse/ui/warehouse-managua/ui/utils/assignment-merchandise.utils";
 import type { ApiErrorResponse } from "@app/core/interfaces/ErrorResponse";
 
 interface CreateAssignmentModalProps {
@@ -49,8 +49,6 @@ const ORDERS_PAGE_SIZE = 8;
 
 type Step = "order" | "customer" | "merchandises";
 
-const noop = () => {};
-
 function createLocalId(): string {
 	return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
@@ -75,39 +73,6 @@ function createBlankMerchandiseItem(localId: string): AssignmentMerchandiseDetai
 		stock_placements: [],
 		codes: [],
 		additional_data_assignment_merchandise: null,
-	};
-}
-
-function mapChangesToBody(
-	changes: MerchandiseChanges,
-	previous?: DraftMerchandiseItem,
-): CreateAssignmentMerchandiseBody {
-	return {
-		merchandise_id: changes.merchandise_id ?? null,
-		merchandise_presentation_id: changes.merchandise_presentation_id ?? null,
-		merchandise_type: changes.merchandise_type ?? null,
-		quantity: changes.quantity ?? null,
-		weight: changes.weight ?? null,
-		package_count: changes.package_count ?? null,
-		merchandise_description: changes.merchandise_description ?? null,
-		observations: changes.observations ?? null,
-		warehouse_id: changes.warehouse_id ?? null,
-		equipment_id: changes.equipment_id ?? null,
-		collaborators:
-			changes.collaborators !== undefined
-				? changes.collaborators
-						.filter((c) => !c.is_deleted)
-						.map((c) => ({
-							collaborator_id: c.collaborator_id,
-							role: Number(c.role) || 1,
-						}))
-				: (previous?.body.collaborators ?? []),
-		has_outsourced_crew: Boolean(changes.has_outsourced_crew),
-		outsourced_crews: changes.has_outsourced_crew ? (changes.outsourced_crews ?? []) : [],
-		has_outsourced_machinery: Boolean(changes.has_outsourced_machinery),
-		outsourced_machineries: changes.has_outsourced_machinery
-			? (changes.outsourced_machineries ?? [])
-			: [],
 	};
 }
 
@@ -227,14 +192,10 @@ export function CreateAssignmentModal({
 	);
 	const equipments = GetEquipments.data?.data ?? [];
 
-	const { data: catalogMerchandises = [] } = useQuery<
-		{ merchandise_id: string; name?: string | null }[]
-	>({
-		queryKey: ["warehouse-merchandises", companyId, moduleCode],
-		queryFn: () => warehouseHttpHandler.get(`/companies/${companyId}/modules/${moduleCode}/merchandises`),
-		enabled: Boolean(isOpen && companyId && moduleCode && step === "merchandises"),
-		staleTime: 300000,
+	const { GetMerchandises } = useMerchandiseCatalog({
+		enabled: isOpen && step === "merchandises",
 	});
+	const { data: catalogMerchandises = [] } = GetMerchandises;
 
 	const merchandiseNameById = useMemo(() => {
 		const map = new Map<string, string>();
@@ -313,7 +274,10 @@ export function CreateAssignmentModal({
 		}
 
 		const previous = draftMerchandises.find((d) => d.local_id === editingDraft.local_id);
-		const body = mapChangesToBody(changes, previous);
+		const body = mapChangesToCreateMerchandiseBody(
+			changes,
+			previous?.body.collaborators,
+		);
 		const warehouseCode = String(
 			(warehouses as { warehouse_id: string; code?: string | null }[]).find(
 				(w) => w.warehouse_id === body.warehouse_id,
@@ -638,7 +602,6 @@ export function CreateAssignmentModal({
 									otherMerchandises={draftMerchandises.map((d) => d.display_item)}
 									canCreateCatalogItems
 									isSaving={false}
-									onDirtyChange={noop}
 									onCancel={() => setEditingDraft(null)}
 									onSave={handleDraftSave}
 								/>

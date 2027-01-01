@@ -11,8 +11,8 @@ import type { AssignmentOperationalDto } from "@app/modules/warehouse/domain/Api
 import { AssignmentHeader } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-header/assignment-header";
 import { AssignmentFilters } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-filters/assignment-filters";
 import { getAssignmentColumns } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-table/assignment-columns";
-import { AssignmentDetailModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-detail-modal/assignment-detail-modal";
-import { DeleteAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/delete-assignment-modal";
+import { AssignmentDetailModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/components/assignment-detail-modal/assignment-detail-modal";
+import { DeleteAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/delete-assignment-modal/delete-assignment-modal";
 import { CreateAssignmentModal } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/components/assignment-form-modal/create-assignment-modal";
 import type { AssignmentPageFilters } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/types/assignment-page.types";
 
@@ -231,4 +231,3 @@ export function AssignmentPage() {
     </m.div>
   );
 }
-export default AssignmentPage;

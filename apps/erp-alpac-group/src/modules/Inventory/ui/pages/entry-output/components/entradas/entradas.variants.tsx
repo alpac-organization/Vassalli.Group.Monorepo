@@ -4,7 +4,7 @@ import { EntryTypeEnum } from "@app/core/enums/entry-type.enum";
 import { PriorityLevelEnum } from "@app/modules/purchasing/domain/enums/purchase-request-priority-level.enum";
 import { purchaseRequestPriorityBadgeVariants } from "@app/modules/purchasing/ui/pages/purchase-requests/purchase-request.variants";
 import { formatBranchDisplay } from "@app/shared/utils/branch-display.utils";
-import { contextMenuButton } from "@app/modules/warehouse/ui/warehouse-managua/ui/pages/warehouse-assignment/utils/styles";
+import { CONTEXT_MENU_BUTTON_CLASS_NAME as contextMenuButton } from "@app/shared/constants";
 
 import type { ContextMenuItem, TableColumn } from "@alpac/design-system";
 import type { InventoryEntry } from "@app/modules/Inventory/domain/api-contract/responses/inventory-entries.response";
